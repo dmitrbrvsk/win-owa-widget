@@ -47,6 +47,7 @@ import {
     clearEventCache,
     hasUnassignedNotes,
     loadEventCache,
+    loadParticipantGroups,
     loadPassword,
     loadSettings,
     saveEventCache,
@@ -61,6 +62,17 @@ import { SyncScheduler } from './syncScheduler';
 export const STALE_MEETING_MESSAGE =
     'Встреча изменилась. Обновите календарь и откройте встречу заново';
 
+export interface CalendarProfileStorage {
+    partition: string;
+    settings: AppSettings;
+    loadPassword(account: AppSettings['account']): string | undefined;
+    savePassword(password: string | undefined, account: AppSettings['account']): boolean;
+    loadCache(owner: string): CalendarEvent[];
+    saveCache(events: CalendarEvent[], owner: string): void;
+    clearCache(): void;
+    saveSettings(settings: AppSettings): void;
+}
+
 // eslint-disable-next-line unicorn/prefer-event-target -- Electron integrations and existing listeners use named EventEmitter events with multiple payload arguments.
 export class CalendarService extends EventEmitter {
     settings: AppSettings;
@@ -69,6 +81,7 @@ export class CalendarService extends EventEmitter {
     readonly demo: boolean;
 
     private client?: OwaClient;
+    private probe?: OwaClient;
     private generation = 0;
     private readonly scheduler: SyncScheduler;
     private inFlight?: Promise<void>;
@@ -101,12 +114,19 @@ export class CalendarService extends EventEmitter {
     private readonly requestGate = new RequestGate(3, 120, 10 * 60_000);
     private readonly attendeeSearch = new AttendeeSearch();
 
-    constructor(demo: boolean, isOnline = () => true) {
+    constructor(
+        demo: boolean,
+        isOnline = () => true,
+        private readonly profile?: CalendarProfileStorage,
+    ) {
         super();
         this.demo = demo;
-        this.settings = loadSettings();
+        this.settings = profile?.settings ?? loadSettings();
         this.local = new AccountData(participantGroupAccount(this.settings.account), demo);
-        if (!demo) this.events = loadEventCache(participantGroupAccount(this.settings.account));
+        if (!demo && this.settings.account.serverUrl) {
+            const owner = participantGroupAccount(this.settings.account);
+            this.events = profile ? profile.loadCache(owner) : loadEventCache(owner);
+        }
         if (!demo && !this.settings.account.serverUrl) this.sync = { phase: 'notConfigured' };
         this.scheduler = new SyncScheduler({
             interval: () => this.settings.syncIntervalMinutes * 60_000,
@@ -129,6 +149,30 @@ export class CalendarService extends EventEmitter {
 
     stop() {
         this.scheduler.stop();
+        this.generation += 1;
+        this.client?.dispose();
+        this.probe?.dispose();
+        this.client = undefined;
+        this.probe = undefined;
+        this.inFlight = undefined;
+    }
+
+    setSharedSettings(settings: AppSettings) {
+        const previous = this.settings;
+        this.settings = { ...settings, account: previous.account };
+        if (previous.syncIntervalMinutes !== settings.syncIntervalMinutes)
+            this.scheduler.intervalChanged();
+    }
+
+    private passwordFor(account: AppSettings['account']): string | undefined {
+        return this.profile
+            ? this.profile.loadPassword(account)
+            : loadPassword(serverKey(account.serverUrl));
+    }
+
+    private persistSettings(settings: AppSettings) {
+        if (this.profile) this.profile.saveSettings(settings);
+        else saveSettings(settings);
     }
 
     private rebuildClient() {
@@ -137,13 +181,14 @@ export class CalendarService extends EventEmitter {
         this.inFlight = undefined;
         this.untrusted = undefined;
         this.client?.dispose();
+        this.probe?.dispose();
         this.client = undefined;
         const a = this.settings.account;
         if (this.demo || !a.serverUrl) return;
         try {
             // The selected owner and the real transport must use the same auth mode, even if DPAPI
             // availability changes after settings load. A missing manual secret never enables SSO.
-            const password = a.useWindowsAuth ? undefined : loadPassword(serverKey(a.serverUrl));
+            const password = a.useWindowsAuth ? undefined : this.passwordFor(a);
             if (!a.useWindowsAuth && (!a.username || !password))
                 throw new OwaError(
                     'auth',
@@ -151,7 +196,7 @@ export class CalendarService extends EventEmitter {
                 );
             this.client = new OwaClient({
                 serverUrl: a.serverUrl,
-                partition: 'owa',
+                partition: this.profile?.partition ?? 'owa',
                 useWindowsAuth: a.useWindowsAuth,
                 username: a.useWindowsAuth ? undefined : a.username,
                 password,
@@ -292,7 +337,9 @@ export class CalendarService extends EventEmitter {
         this.events = events.toSorted((a, b) => a.start.localeCompare(b.start));
         let cacheWriteFailed = false;
         try {
-            saveEventCache(this.events, participantGroupAccount(this.settings.account));
+            const owner = participantGroupAccount(this.settings.account);
+            if (this.profile) this.profile.saveCache(this.events, owner);
+            else saveEventCache(this.events, owner);
         } catch (e) {
             cacheWriteFailed = true;
             log.warn(`cache: could not save the synced calendar: ${describeError(e)}`);
@@ -407,7 +454,8 @@ export class CalendarService extends EventEmitter {
 
     participantGroupState(): ParticipantGroupState {
         const account = participantGroupAccount(this.settings.account);
-        return { account, groups: this.local.groups.list(account) };
+        const groups = this.profile ? loadParticipantGroups() : this.local.groups;
+        return { account, groups: groups.list(account) };
     }
     private checkGroupAccount(account: unknown): string {
         const expected = participantGroupAccount(this.settings.account);
@@ -418,7 +466,9 @@ export class CalendarService extends EventEmitter {
     saveParticipantGroup(account: unknown, input: unknown) {
         this.local.assertWritable();
         const key = this.checkGroupAccount(account);
-        const next = ParticipantGroupBook.parse(this.local.groups.toJSON());
+        const next = this.profile
+            ? loadParticipantGroups()
+            : ParticipantGroupBook.parse(this.local.groups.toJSON());
         const saved = next.save(key, input, randomUUID);
         if (!this.demo && !saveParticipantGroups(next))
             throw new Error('Группу нельзя сохранить: недоступно шифрование Windows');
@@ -429,7 +479,9 @@ export class CalendarService extends EventEmitter {
     deleteParticipantGroup(account: unknown, id: unknown) {
         this.local.assertWritable();
         const key = this.checkGroupAccount(account);
-        const next = ParticipantGroupBook.parse(this.local.groups.toJSON());
+        const next = this.profile
+            ? loadParticipantGroups()
+            : ParticipantGroupBook.parse(this.local.groups.toJSON());
         next.remove(key, id);
         if (!this.demo && !saveParticipantGroups(next))
             throw new Error('Группу нельзя удалить: недоступно шифрование Windows');
@@ -440,7 +492,7 @@ export class CalendarService extends EventEmitter {
         if (typeof enabled !== 'boolean') throw new Error('Недопустимый режим приватности');
         const prev = this.settings;
         const next = { ...prev, privacyMode: enabled };
-        if (!this.demo) saveSettings(next);
+        if (!this.demo) this.persistSettings(next);
         this.settings = next;
         this.emit('settings', prev, next);
         this.emit('changed');
@@ -494,7 +546,7 @@ export class CalendarService extends EventEmitter {
     markWelcomeDone() {
         if (this.settings.welcomeDone) return;
         this.settings = { ...this.settings, welcomeDone: true };
-        saveSettings(this.settings);
+        this.persistSettings(this.settings);
         this.emit('changed');
     }
 
@@ -749,7 +801,8 @@ export class CalendarService extends EventEmitter {
         this.rebuildClient();
         log.info('cache: cleared on request');
         this.events = [];
-        clearEventCache();
+        if (this.profile) this.profile.clearCache();
+        else clearEventCache();
         this.emit('cacheCleared');
         this.emit('changed');
         void this.syncNow('manual');
@@ -771,9 +824,11 @@ export class CalendarService extends EventEmitter {
         confirmRetry?: () => Promise<boolean>,
     ): Promise<SaveResult> {
         const prev = this.settings;
+        const { generation } = this;
         // Whatever the renderer sent is rebuilt field by field: types, enums and ranges are enforced here.
         // The certificate pin and hasPassword are copied from the current state, never from the page.
         const clean = sanitizeUpdate(update, prev);
+        if (this.profile) clean.settings.account = { ...prev.account };
         if (clean.settings.account.serverUrl) {
             const check = checkServerUrl(clean.settings.account.serverUrl);
             if (!check.ok) throw new Error(serverUrlError(check));
@@ -787,11 +842,16 @@ export class CalendarService extends EventEmitter {
         const retryApproved = credentialsChanged
             ? await this.authorizeAuthenticationRetry(confirmRetry)
             : false;
+        this.assertGeneration(generation);
         const key = serverKey(account.serverUrl);
         let { hasPassword } = prev.account;
         let passwordRemoved = false;
         if (clean.password !== undefined) {
-            hasPassword = savePassword(clean.password || undefined, key) && !!clean.password;
+            if (this.profile && account.useWindowsAuth && clean.password)
+                throw new Error('Этот аккаунт использует вход Windows');
+            hasPassword = this.profile
+                ? this.profile.savePassword(clean.password || undefined, account)
+                : savePassword(clean.password || undefined, key) && !!clean.password;
         } else if (hasPassword && key !== serverKey(prev.account.serverUrl)) {
             // The saved password was typed for the previous server; it is never sent to a different one.
             savePassword(undefined, key);
@@ -801,9 +861,15 @@ export class CalendarService extends EventEmitter {
         }
         const next = {
             ...clean.settings,
-            account: { ...account, hasPassword, useWindowsAuth: !account.username || !hasPassword },
+            account: {
+                ...account,
+                hasPassword,
+                useWindowsAuth: this.profile
+                    ? account.useWindowsAuth
+                    : !account.username || !hasPassword,
+            },
         };
-        saveSettings(next);
+        this.persistSettings(next);
         this.settings = next;
         if (retryApproved) this.authLatched = false;
 
@@ -817,7 +883,8 @@ export class CalendarService extends EventEmitter {
             this.lastDiagnostics = undefined;
             this.events = [];
             try {
-                clearEventCache();
+                if (this.profile) this.profile.clearCache();
+                else clearEventCache();
             } catch {
                 log.warn(
                     'cache: could not remove the old account cache; owner check still applies',
@@ -842,8 +909,10 @@ export class CalendarService extends EventEmitter {
         confirmRetry?: () => Promise<boolean>,
     ): Promise<ConnectionTestResult> {
         const release = this.testGate.enter();
+        const { generation } = this;
         try {
             const retryApproved = await this.authorizeAuthenticationRetry(confirmRetry);
+            this.assertGeneration(generation);
             return await this.doTestConnection(update, progress, retryApproved);
         } finally {
             release();
@@ -876,7 +945,7 @@ export class CalendarService extends EventEmitter {
             return { ok: true, message: 'Демо-режим: подключение не проверялось', diagnostics };
         }
         const clean = sanitizeUpdate(update, this.settings);
-        const a = clean.settings.account;
+        const a = this.profile ? this.settings.account : clean.settings.account;
         let client: OwaClient | undefined;
         try {
             if (this.authLatched && !retryApproved)
@@ -885,18 +954,19 @@ export class CalendarService extends EventEmitter {
                     'Вход заблокирован после ошибки: подтвердите повторную попытку в настройках',
                 );
             const password =
-                clean.password === undefined
-                    ? loadPassword(serverKey(a.serverUrl))
-                    : clean.password || undefined;
+                clean.password === undefined ? this.passwordFor(a) : clean.password || undefined;
+            const useWindowsAuth = this.profile ? a.useWindowsAuth : !a.username || !password;
+            if (!useWindowsAuth && !password) throw new Error('Введите пароль для ручного входа');
             client = new OwaClient({
                 serverUrl: a.serverUrl,
-                partition: 'owa-test',
+                partition: this.profile ? `${this.profile.partition}-test` : 'owa-test',
                 onConnectionStage: passed,
-                useWindowsAuth: !a.username || !password,
-                username: a.username || undefined,
-                password,
+                useWindowsAuth,
+                username: useWindowsAuth ? undefined : a.username,
+                password: useWindowsAuth ? undefined : password,
                 trustedFingerprint: trustedFingerprintFor(this.settings.account, a.serverUrl),
             });
+            this.probe = client;
             log.info(`test: connecting to ${client.host}`);
             const now = new Date();
             const events = await client.fetchCalendarView(
@@ -964,6 +1034,7 @@ export class CalendarService extends EventEmitter {
             };
         } finally {
             client?.dispose();
+            if (this.probe === client) this.probe = undefined;
         }
     }
 
@@ -994,7 +1065,7 @@ export class CalendarService extends EventEmitter {
                 trustedCertHost: pending.host,
             },
         };
-        saveSettings(this.settings);
+        this.persistSettings(this.settings);
         this.rebuildClient();
         this.emit('changed');
         void this.syncNow('manual');
@@ -1011,7 +1082,7 @@ export class CalendarService extends EventEmitter {
                 trustedCertHost: undefined,
             },
         };
-        saveSettings(this.settings);
+        this.persistSettings(this.settings);
         this.rebuildClient();
         this.scheduler.schedule();
         this.emit('changed');

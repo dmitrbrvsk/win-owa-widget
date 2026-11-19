@@ -33,6 +33,7 @@ import {
     demoTemplate,
 } from './browserDemoFixtures';
 import { mockReportsApi } from './browserDemoReports';
+import { mockAccountsApi } from './accountsMock';
 import { mockMcpApi } from './mcpMock';
 import { connectPagesDemo, postPagesDemo } from './pagesDemoBridge';
 import { mockShortcutsApi } from './shortcutsMock';
@@ -122,6 +123,7 @@ export function mockApi(): OwaApi {
     };
     window.addEventListener('hashchange', emit);
     const api: OwaApi = {
+        ...mockAccountsApi,
         getMeetingExtras: async (a, id) => {
             const key = templateAccount(a) + id;
             return displayExtras(key, extras.get(key) ?? EMPTY_MEETING);

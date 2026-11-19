@@ -19,6 +19,7 @@ import {
 } from '../shared/smartAvailability';
 import { type AvailabilityRequest, type AvailabilityResult, type Snapshot } from '../shared/types';
 
+import { AccountPicker } from './AccountControls';
 import { Alert } from './Alert';
 import { api, isBrowserDemo } from './api';
 import { useAvailabilityGrid, useAvailabilityGridScroll } from './availabilityGrid';
@@ -260,21 +261,34 @@ export function Availability({ snap }: { snap: Snapshot }) {
     const [error, setError] = useState<string | null>(null);
     const [pickedStart, setPickedStart] = useState<number | null>(null);
     const [createError, setCreateError] = useState<string | null>(null);
-    const local = useMemo(() => localPeople(snap.events), [snap.events]);
+    const local = useMemo(
+        () =>
+            localPeople(
+                snap.events.filter(
+                    (event) =>
+                        !snap.selectedAccountId || event.accountId === snap.selectedAccountId,
+                ),
+            ),
+        [snap.events, snap.selectedAccountId],
+    );
     const l = smartLabels(lang);
     const attendees = useSmartAttendees(t, () => {
         setPickedStart(null);
         setCreateError(null);
     });
     const emailsKey = attendees.emails.map(emailKey).toSorted().join(',');
-    const request = useMemo<AvailabilityRequest>(() => {
+    const accountsKey = snap.accounts?.map((account) => account.id).join(',');
+    type CalendarRequest = AvailabilityRequest & { source?: string; accountsKey?: string };
+    const request = useMemo<CalendarRequest>(() => {
         const w = weekWindow(week);
         return {
             emails: emailsKey ? emailsKey.split(',') : [],
             start: w.start.toISOString(),
             end: w.end.toISOString(),
+            source: snap.selectedAccountId,
+            accountsKey,
         };
-    }, [emailsKey, week]);
+    }, [emailsKey, week, snap.selectedAccountId, accountsKey]);
 
     const requestKey = JSON.stringify(request);
     const latest = useRef(requestKey);
@@ -291,9 +305,10 @@ export function Availability({ snap }: { snap: Snapshot }) {
 
     // One request at a time (the main process allows no more); a newer one waits and replaces older ones in the queue.
     const running = useRef(false);
-    const queued = useRef<AvailabilityRequest | null>(null);
+    const queued = useRef<CalendarRequest | null>(null);
     // eslint-disable-next-line react-hooks/preserve-manual-memoization -- This stable callback drains its ref-backed queue recursively; React Compiler is not used.
-    const run = useCallback(async (req: AvailabilityRequest) => {
+    const run = useCallback(async (req: CalendarRequest) => {
+        if (JSON.stringify(req) !== latest.current) return;
         if (running.current) {
             queued.current = req;
             return;
@@ -301,7 +316,7 @@ export function Availability({ snap }: { snap: Snapshot }) {
         running.current = true;
         setLoading(true);
         try {
-            const r = await api.getAvailability(req);
+            const r = await api.getAvailability(req, req.source);
             if (!queued.current && JSON.stringify(req) === latest.current) {
                 setResponse({ key: JSON.stringify(req), value: r });
                 setError(null);
@@ -387,6 +402,7 @@ export function Availability({ snap }: { snap: Snapshot }) {
         <div className='avail'>
             <header className='av-head'>
                 <h1>{t.availTitle}</h1>
+                <AccountPicker snap={snap} />
                 <p className='sec'>{t.availLead}</p>
             </header>
 
@@ -419,6 +435,8 @@ export function Availability({ snap }: { snap: Snapshot }) {
                     <div className='av-field av-smart-person-field' key={role}>
                         <div className='av-label'>{l[role]}</div>
                         <PeopleField
+                            key={snap.selectedAccountId}
+                            source={snap.selectedAccountId}
                             label={l[role]}
                             t={t}
                             values={attendees.lists[role]}

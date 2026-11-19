@@ -14,6 +14,7 @@ import { searchEvents } from '../shared/search';
 import { type CalendarEvent, type CalendarSelection, type Snapshot } from '../shared/types';
 
 import { AdvancedSearch } from './AdvancedSearch';
+import { AccountFilters, useCalendarEvents } from './AccountControls';
 import { AllDayMeetings } from './AllDayMeetings';
 import { api } from './api';
 import { CacheWriteWarning } from './CacheWriteWarning';
@@ -28,6 +29,7 @@ import { Timeline } from './Timeline';
 
 export function Calendar({ snap }: { snap: Snapshot }) {
     const { t, lang } = useI18n(snap);
+    const shownEvents = useCalendarEvents(snap);
     const now = useNow(15_000);
     const [mode, setMode] = useState<CalendarMode>('day');
     const [palette, setPalette] = useState(false);
@@ -88,7 +90,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
         return () => clearTimeout(timer);
     }, [message]);
 
-    const dayEvents = useMemo(() => eventsOnDay(snap.events, day), [snap.events, day]);
+    const dayEvents = useMemo(() => eventsOnDay(shownEvents, day), [shownEvents, day]);
     const workday = {
         startHour: snap.settings.workdayStartHour,
         endHour: snap.settings.workdayEndHour,
@@ -97,7 +99,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
     const today = day.toDateString() === now.toDateString();
     const allDay = dayEvents.filter((event) => event.isAllDay);
     const selected = dayEvents.find((event) => event.id === selectedId);
-    const results = useMemo(() => searchEvents(snap.events, query, now), [snap.events, query, now]);
+    const results = useMemo(() => searchEvents(shownEvents, query, now), [shownEvents, query, now]);
     const activeIndex = Math.max(0, Math.min(activeHit, results.length - 1));
     const searchingText = !!query.trim();
     const searching = searchingText || advancedOpen;
@@ -284,9 +286,10 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                     </span>
                 )}
             </div>
+            <AccountFilters snap={snap} />
             {!searching && mode !== 'day' ? (
                 <CalendarOverview
-                    snap={snap}
+                    snap={{ ...snap, events: shownEvents }}
                     day={day}
                     mode={mode}
                     now={now}
@@ -305,7 +308,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                         {searching ? (
                             <React.Fragment>
                                 <AdvancedSearch
-                                    events={snap.events}
+                                    events={shownEvents}
                                     lang={lang}
                                     onOpen={open}
                                     expanded={advancedOpen}
@@ -326,7 +329,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                             </React.Fragment>
                         ) : dateIsLoaded(day, snap.sync, snap.demo) || dayEvents.length > 0 ? (
                             <React.Fragment>
-                                {today && <DailyBriefing snap={snap} now={now} />}
+                                {today && <DailyBriefing snap={{ ...snap, events: shownEvents }} now={now} />}
                                 <FocusTime snap={snap} day={day} now={now} onError={setMessage} />
                                 <AllDayMeetings
                                     key={day.toDateString()}

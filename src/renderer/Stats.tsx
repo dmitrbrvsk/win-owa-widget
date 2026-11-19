@@ -16,6 +16,7 @@ import {
 } from '../shared/stats';
 import { type Snapshot } from '../shared/types';
 
+import { AccountPicker } from './AccountControls';
 import { Alert } from './Alert';
 import { isBrowserDemo } from './api';
 import { useI18n, useNow } from './hooks';
@@ -172,7 +173,7 @@ export function Stats({ snap }: { snap: Snapshot }) {
 
     const [kind, setKind] = useState<StatsPeriodKind>('thisWeek');
     const period = useMemo(() => statsPeriod(kind, new Date(todayMs)), [kind, todayMs]);
-    const data = useStatsData(period, isBrowserDemo ? lang : undefined);
+    const data = useStatsData(period, isBrowserDemo ? lang : undefined, snap.selectedAccountId);
     const { events, loading, error } = data;
 
     const stats: MeetingStats = useMemo(
@@ -219,6 +220,7 @@ export function Stats({ snap }: { snap: Snapshot }) {
         <div className='stats'>
             <header className='st-head'>
                 <h1>{t.statsTitle}</h1>
+                <AccountPicker snap={snap} />
                 <p className='sec'>{t.statsLead}</p>
             </header>
 
