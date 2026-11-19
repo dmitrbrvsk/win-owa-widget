@@ -20,8 +20,8 @@ import { urlHost } from '../shared/meetingUrl';
 import { searchEvents } from '../shared/search';
 import { type CalendarEvent, type Snapshot } from '../shared/types';
 
-import { AdvancedSearch } from './AdvancedSearch';
 import { AccountFilters, useCalendarEvents } from './AccountControls';
+import { AdvancedSearch } from './AdvancedSearch';
 import { AllDayMeetings } from './AllDayMeetings';
 import { api } from './api';
 import { CacheWriteWarning } from './CacheWriteWarning';
@@ -390,7 +390,7 @@ export function Popup({ snap }: { snap: Snapshot }) {
                         )}
 
                         <Favorites events={shownEvents} now={now} lang={lang} onOpen={showEvent} />
-                        {isToday && <DailyBriefing snap={{ ...snap, events: shownEvents }} now={now} />}
+                        {isToday && <DailyBriefing snap={snap} now={now} />}
                         {bannerEvent && isToday && (
                             <Banner
                                 event={bannerEvent}
@@ -478,7 +478,12 @@ export function Popup({ snap }: { snap: Snapshot }) {
                                     type='button'
                                     className='btn compact'
                                     onClick={() => {
-                                        void api.trustCertificate(sync.untrustedCert!.fingerprint);
+                                        void api
+                                            .trustCertificate(
+                                                sync.untrustedCert!.fingerprint,
+                                                snap.syncAccountId,
+                                            )
+                                            .catch((error) => toast(ipcMessage(error)));
                                     }}
                                 >
                                     {t.trustCert}

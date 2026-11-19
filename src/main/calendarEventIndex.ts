@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
+import { accountOwner } from '../shared/accountOwner';
 import { type EventChange } from '../shared/changes';
 import { type CalendarEvent } from '../shared/types';
 
 import { profileLabel, type SavedAccount } from './accountProfiles';
 import { type CalendarService } from './calendarService';
+import { withReminderIdentity } from './reminders';
 
 interface Projection {
     calendar: CalendarService;
@@ -26,6 +28,10 @@ export class CalendarEventIndex {
         const target = this.targets.get(id);
         if (!target) throw new Error('Встреча не найдена — обновите календарь');
         return target;
+    }
+
+    sourceId(id: string) {
+        return this.targets.get(id)?.id;
     }
 
     noteIds() {
@@ -82,16 +88,20 @@ export class CalendarEventIndex {
             )
                 continue;
             const ids = new Map<string, string>();
+            const owner = accountOwner(profile.settings);
             const events = calendar.events.map((event) => {
                 const id = (same ? old.ids.get(event.id) : undefined) ?? randomUUID();
                 ids.set(event.id, id);
-                return {
-                    ...event,
-                    id,
-                    accountId: profile.id,
-                    accountColor: color,
-                    accountLabel: label,
-                };
+                return withReminderIdentity(
+                    {
+                        ...event,
+                        id,
+                        accountId: profile.id,
+                        accountColor: color,
+                        accountLabel: label,
+                    },
+                    JSON.stringify([profile.id, owner, event.id]),
+                );
             });
             this.projections.set(profile.id, {
                 calendar,

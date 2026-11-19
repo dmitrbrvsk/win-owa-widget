@@ -9,15 +9,20 @@ import {
     accountFolder,
     discardLegacyArtifact,
     MIGRATED_ACCOUNT_ID,
+    removeAccountPasswordFiles,
     type SavedAccount,
 } from './accountProfiles';
+import { removeMeetingExtras } from './meetingExtrasStore';
 import { removeRecent } from './recentStorage';
+import { removeReminderState } from './reminderStorage';
 import { saveSettings } from './store';
+import { removeTemplates } from './templateStorage';
 
 export function removeProfileFiles(profile: SavedAccount, settings: AppSettings) {
     const owner = accountOwner(profile.settings);
     const folder = accountFolder(profile.id);
-    for (const name of ['secret.bin', 'secret.bin.tmp', 'cache.bin', 'cache.bin.tmp']) {
+    removeAccountPasswordFiles(profile.id);
+    for (const name of ['cache.bin', 'cache.bin.tmp']) {
         rmSync(nodePath.join(folder, name), { force: true });
     }
     if (profile.id === MIGRATED_ACCOUNT_ID) {
@@ -28,4 +33,7 @@ export function removeProfileFiles(profile: SavedAccount, settings: AppSettings)
     if (existsSync(folder)) rmdirSync(folder);
     removeMigratedAccountData(owner);
     removeRecent(owner);
+    removeMeetingExtras(owner);
+    removeTemplates(owner);
+    removeReminderState(owner);
 }

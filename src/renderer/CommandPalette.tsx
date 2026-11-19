@@ -7,6 +7,7 @@ import { canSuggestFocus, focusPrefill, focusSlot } from '../shared/productivity
 import { searchEvents } from '../shared/search';
 import { type CalendarEvent, type Snapshot } from '../shared/types';
 
+import { useCalendarEvents } from './AccountControls';
 import { api } from './api';
 import { ipcMessage, useI18n } from './hooks';
 import { Icon } from './icons';
@@ -36,6 +37,7 @@ export function CommandPalette({
     onEvent: (event: CalendarEvent) => void;
 }) {
     const { t, lang } = useI18n(snap);
+    const shownEvents = useCalendarEvents(snap);
     const ru = lang === 'ru';
     const [query, setQuery] = useState('');
     const [active, setActive] = useState(0);
@@ -89,7 +91,7 @@ export function CommandPalette({
     const options = [
         ...commands.filter((c) => c.label.toLocaleLowerCase().includes(q)),
         ...(q
-            ? searchEvents(snap.events, q, now)
+            ? searchEvents(shownEvents, q, now)
                   .slice(0, 12)
                   .map((e) => ({
                       id: `event-${e.id}`,

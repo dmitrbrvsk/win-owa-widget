@@ -56,7 +56,7 @@ beforeAll(async () => {
             {
                 name: 'isolated-preload',
                 setup(builder) {
-                    builder.onLoad({ filter: /src\/renderer\/api\.ts$/ }, () => ({
+                    builder.onLoad({ filter: /src[\\/]renderer[\\/]api\.ts$/ }, () => ({
                         contents: 'export const api = {}; export const isBrowserDemo = false;',
                         loader: 'ts',
                     }));

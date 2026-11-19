@@ -23,6 +23,7 @@ import {
 } from '../shared/types';
 import { updatePreferences } from '../shared/updateNotice';
 
+import { mockAccountsApi } from './accountsMock';
 import {
     createDemoFixtures,
     demoEditPrefill,
@@ -33,7 +34,6 @@ import {
     demoTemplate,
 } from './browserDemoFixtures';
 import { mockReportsApi } from './browserDemoReports';
-import { mockAccountsApi } from './accountsMock';
 import { mockMcpApi } from './mcpMock';
 import { connectPagesDemo, postPagesDemo } from './pagesDemoBridge';
 import { mockShortcutsApi } from './shortcutsMock';

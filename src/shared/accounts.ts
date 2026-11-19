@@ -94,13 +94,4 @@ export const ACCOUNT_IPC = {
     setAccountVisible: 'owa:setAccountVisible',
     showAllAccounts: 'owa:showAllAccounts',
     selectAccount: 'owa:selectAccount',
-    getMcpState: 'owa:getMcpState',
-    setMcpAccess: 'owa:setMcpAccess',
-    setPrivacyMode: 'owa:setPrivacyMode',
-    saveParticipantGroup: 'owa:saveParticipantGroup',
-    deleteParticipantGroup: 'owa:deleteParticipantGroup',
-    connectionProgress: 'owa:connectionProgress',
-    getSupportReport: 'owa:getSupportReport',
-    checkForUpdates: 'owa:checkForUpdates',
-    openUpdatePage: 'owa:openUpdatePage',
 } as const;

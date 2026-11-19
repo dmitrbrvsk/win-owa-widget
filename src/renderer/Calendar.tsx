@@ -13,8 +13,8 @@ import {
 import { searchEvents } from '../shared/search';
 import { type CalendarEvent, type CalendarSelection, type Snapshot } from '../shared/types';
 
-import { AdvancedSearch } from './AdvancedSearch';
 import { AccountFilters, useCalendarEvents } from './AccountControls';
+import { AdvancedSearch } from './AdvancedSearch';
 import { AllDayMeetings } from './AllDayMeetings';
 import { api } from './api';
 import { CacheWriteWarning } from './CacheWriteWarning';
@@ -329,7 +329,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                             </React.Fragment>
                         ) : dateIsLoaded(day, snap.sync, snap.demo) || dayEvents.length > 0 ? (
                             <React.Fragment>
-                                {today && <DailyBriefing snap={{ ...snap, events: shownEvents }} now={now} />}
+                                {today && <DailyBriefing snap={snap} now={now} />}
                                 <FocusTime snap={snap} day={day} now={now} onError={setMessage} />
                                 <AllDayMeetings
                                     key={day.toDateString()}

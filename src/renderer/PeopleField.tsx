@@ -141,7 +141,13 @@ export function PeopleField({
     /** The query whose suggestions Escape closed: they come back when the text changes. */
     const [dismissed, setDismissed] = useState('');
     const listId = useId();
-    const { items, searching } = useSuggestions(draft, local, taken, isBrowserDemo ? t : undefined, source);
+    const { items, searching } = useSuggestions(
+        draft,
+        local,
+        taken,
+        isBrowserDemo ? t : undefined,
+        source,
+    );
     const query = draft.trim();
     // A complete address with nothing to suggest needs no "no matches" note.
     const open =

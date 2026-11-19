@@ -25,19 +25,20 @@ export interface ToastOptions {
     silent?: boolean;
     /** A new toast of the same group replaces the previous one (an old reminder is no use next to a new one). */
     group?: string;
+    accountId?: string;
 }
 
 /**
  * Notifications on screen. A reference has to be kept: a Notification that is collected loses its
  * click handlers, and a button press would silently do nothing.
  */
-const live = new Map<Notification, string | undefined>();
+const live = new Map<Notification, ToastOptions>();
 
 export const toastsSupported = () => Notification.isSupported();
 
-export function dismissToastGroup(group: string) {
-    for (const [n, g] of live) {
-        if (g !== group) continue;
+function dismiss(match: (options: ToastOptions) => boolean) {
+    for (const [n, options] of live) {
+        if (!match(options)) continue;
         live.delete(n);
         try {
             n.close();
@@ -46,6 +47,12 @@ export function dismissToastGroup(group: string) {
         }
     }
 }
+
+export const dismissToastGroup = (group: string) => dismiss((options) => options.group === group);
+export const closeAccountToasts = (accountId: string) =>
+    dismiss((options) => options.accountId === accountId);
+export const closeReminderToast = () => dismiss((options) => options.group === 'reminder');
+export const hasReminderToast = () => [...live.values()].some(({ group }) => group === 'reminder');
 
 /** Returns false when nothing could be shown, so the caller can use something else. */
 export function showToast(
@@ -69,7 +76,7 @@ export function showToast(
         log.warn(`toast: not created: ${describeError(e)}`);
         return false;
     }
-    live.set(n, opts.group);
+    live.set(n, opts);
     let acted = false;
     const guard = (what: string, fn: () => void) => {
         try {
@@ -119,12 +126,5 @@ export function showToast(
 
 /** Best effort dismissal of notifications already shown when privacy is enabled. */
 export function closeAllToasts() {
-    for (const n of live.keys()) {
-        live.delete(n);
-        try {
-            n.close();
-        } catch {
-            /* already closed */
-        }
-    }
+    dismiss(() => true);
 }

@@ -16,7 +16,11 @@ const MAX_PLACE_CHIPS = 4;
 const NONE: FrequentSuggestions = { people: [], places: [] };
 
 /** Asked again whenever the privacy mode is switched off: while it is on, the window holds no names or places. */
-export function useFrequent(privacy: boolean, language?: Lang, source?: string): FrequentSuggestions {
+export function useFrequent(
+    privacy: boolean,
+    language?: Lang,
+    source?: string,
+): FrequentSuggestions {
     const demoLocale = isBrowserDemo ? language : undefined;
     const [frequent, setFrequent] = useState<{ source?: string; value: FrequentSuggestions }>();
     // Dropped as soon as the privacy mode is on, not only hidden.

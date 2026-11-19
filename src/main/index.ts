@@ -18,6 +18,7 @@ import { execFile } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import nodePath from 'node:path';
 
+import { accountOwner } from '../shared/accountOwner';
 import { type AccountDraft, accountDraft } from '../shared/accounts';
 import { calendarDateValue, parseCalendarSelection } from '../shared/calendar';
 import { describeChanges, type EventChange } from '../shared/changes';
@@ -69,6 +70,7 @@ import { createAppMcp } from './mcp/appMcp';
 import { type McpController } from './mcp/controller';
 import { OwaError } from './owa/errors';
 import { changedFields } from './owa/ewsMeeting';
+import { MIGRATED_ACCOUNT_ID } from './accountProfiles';
 import { confirmAccountRecovery } from './accountRecovery';
 import { createAppUpdates } from './appUpdates';
 import { CalendarAccounts } from './calendarAccounts';
@@ -80,14 +82,22 @@ import { describeError, log, logPath } from './log';
 import { registerMeetingData } from './meetingDataIpc';
 import { MeetingExtrasStore } from './meetingExtrasStore';
 import { MeetingGate, SlidingWindow } from './meetingGate';
-import { reminderKey, ReminderScheduler } from './reminders';
+import { decisionKey, reminderKey, ReminderScheduler } from './reminders';
 import { loadReminderState, saveReminderState } from './reminderStorage';
 import { reminderAsToast, ReminderWindow } from './reminderWindow';
 import { installRendererProtocol, registerRendererScheme } from './rendererProtocol';
 import { afterRendererReady } from './rendererReady';
 import { hardenSession, hardenWebContents, isTrustedSender } from './security';
 import { isFirstRun } from './store';
-import { closeAllToasts, dismissToastGroup, showToast, toastsSupported } from './toasts';
+import {
+    closeAccountToasts,
+    closeAllToasts,
+    closeReminderToast,
+    dismissToastGroup,
+    hasReminderToast,
+    showToast,
+    toastsSupported,
+} from './toasts';
 import { TrayPulse } from './trayPulse';
 import { drawTrayBitmap, TRAY_ICON_SIZE } from './trayRaster';
 import { type UpdateNotifications } from './updateNotifications';
@@ -239,9 +249,38 @@ let reminders: ReminderScheduler;
 let extras: MeetingExtrasStore;
 let mini: { win: BrowserWindow; owner: string } | undefined;
 let quitting = false;
-const extrasOwner = (calendar = calendarFor()) => calendar.participantGroupState().account;
-const extraPrefs = () => extras.preferences(extrasOwner());
-const decoratedEvents = () => extras.decorate(extrasOwner(), service.events);
+const extrasOwner = (calendar = calendarFor()) => accountOwner(calendar.settings.account);
+function eventOwner(event: CalendarEvent) {
+    const id = event.accountId;
+    return extrasOwner(id && accounts?.has(id) ? accounts.calendar(id) : calendarFor());
+}
+
+function groupEvents<K>(events: CalendarEvent[], key: (event: CalendarEvent) => K) {
+    const groups = new Map<K, CalendarEvent[]>();
+    for (const event of events) {
+        const id = key(event);
+        const group = groups.get(id);
+        if (group) group.push(event);
+        else groups.set(id, [event]);
+    }
+    return groups;
+}
+
+function decorateEvents(events: CalendarEvent[]) {
+    if (!extras) return events;
+    const registry = accounts;
+    if (!registry) return extras.decorate(extrasOwner(), events);
+    const decorated = new Map<string, CalendarEvent>();
+    for (const [id, list] of groupEvents(events, (event) => event.accountId)) {
+        if (!id || !registry.has(id)) continue;
+        const owner = extrasOwner(registry.calendar(id));
+        for (const event of extras.decorate(owner, list, (e) => registry.sourceId(e.id) ?? e.id))
+            decorated.set(event.id, event);
+    }
+    return events.map((event) => decorated.get(event.id) ?? event);
+}
+
+const decoratedEvents = () => decorateEvents(calendarEvents());
 function refreshMini() {
     const owner = extrasOwner();
     const enabled = extras.preferences(owner).mini;
@@ -270,17 +309,63 @@ function recordReminders(
     status: ExtraHistory['status'],
     displayConfirmed?: true,
 ) {
-    extras.record(
-        extrasOwner(),
-        events.map((e) => ({
-            key: `reminder|${reminderKey(e)}`,
-            title: service.settings.privacyMode ? '' : e.title.slice(0, 500),
-            at: new Date().toISOString(),
-            kind: 'reminder',
-            status,
-            displayConfirmed,
-        })),
-    );
+    const { privacyMode } = service.settings;
+    for (const [owner, group] of groupEvents(events, eventOwner)) {
+        extras.record(
+            owner,
+            group.map((e) => ({
+                key: `reminder|${reminderKey(e)}`,
+                title: privacyMode ? '' : e.title.slice(0, 500),
+                at: new Date().toISOString(),
+                kind: 'reminder',
+                status,
+                displayConfirmed,
+            })),
+        );
+    }
+}
+
+const reminderStorageOwner = () => (accounts ? 'calendar-accounts-v1' : extrasOwner());
+
+function previousReminderDecisions() {
+    const registry = accounts;
+    if (!registry?.has(MIGRATED_ACCOUNT_ID)) return;
+    const owner = extrasOwner(registry.calendar(MIGRATED_ACCOUNT_ID));
+    const legacy = loadReminderState(owner);
+    return (event: CalendarEvent) => {
+        if (event.accountId !== MIGRATED_ACCOUNT_ID || eventOwner(event) !== owner) return;
+        const raw = registry.sourceId(event.id);
+        return raw ? legacy.get(decisionKey(`${raw}|${event.start}`)) : undefined;
+    };
+}
+
+function recordedReminders() {
+    if (!accounts) return extras.reminderKeys(extrasOwner());
+    const recorded = new Set<string>();
+    for (const [owner, events] of groupEvents(calendarEvents(), eventOwner)) {
+        const history = extras.reminderKeys(owner);
+        for (const key of history) recorded.add(key);
+        for (const event of events) {
+            const raw = accounts.sourceId(event.id);
+            if (raw && history.has(`${raw}|${event.start}`)) recorded.add(reminderKey(event));
+        }
+    }
+    return recorded;
+}
+
+function reminderMinutesForEvents() {
+    const { reminderMinutes } = service.settings;
+    const registry = accounts;
+    const owners = registry
+        ? registry.summaries().map(({ id }) => extrasOwner(registry.calendar(id)))
+        : [extrasOwner()];
+    if (!owners.some((owner) => extras.preferences(owner).smart)) return reminderMinutes;
+    return (event: CalendarEvent) => {
+        const preferences = extras.preferences(eventOwner(event));
+        return preferences.smart
+            ? reminderLead(event, preferences, reminderMinutes)
+            : reminderMinutes;
+    };
 }
 
 // System-wide key combinations (see hotkeys.ts); their handlers are the functions declared below.
@@ -391,16 +476,17 @@ function refreshOpenableLinks() {
 
 function visibleEvents(events: CalendarEvent[]): CalendarEvent[] {
     if (service.settings.privacyMode) return events.map((e) => privateEvent(e, uiLang()));
-    return extras ? extras.decorate(extrasOwner(), events) : events;
+    return decorateEvents(events);
 }
 function snapshotState(): SnapshotState {
     refreshOpenableLinks();
     const calendar = calendarFor();
-    const sync = accounts?.sync ?? service.sync;
+    const { sync, accountId } = accounts?.syncState ?? { sync: service.sync };
     return {
         accounts: accounts?.summaries(service.settings.privacyMode),
         primaryAccountId: accounts?.primaryId,
         selectedAccountId: accounts?.primaryId,
+        syncAccountId: accountId,
         sync: service.settings.privacyMode
             ? {
                   phase: sync.phase,
@@ -437,10 +523,13 @@ function snapshotFor<T extends SnapshotState>(message: T, sender?: Electron.WebC
     return {
         ...message,
         selectedAccountId: selected.id,
+        syncAccountId: selected.id,
         settings: calendar.settings,
         sync: calendar.sync,
         accountRecovery: calendar.accountRecovery,
         participantGroups: calendar.participantGroupState(),
+        extraPreferences: extras?.preferences(extrasOwner(calendar)),
+        extrasStorage: extras?.storageStatus(extrasOwner(calendar)),
     };
 }
 
@@ -515,13 +604,9 @@ function openPalette() {
     showPopup();
     if (!popup || service.settings.privacyMode) return;
     const win = popup;
-    const revision = service.accountRevision;
+    const revision = calendarRevision();
     afterRendererReady(win.webContents, () => {
-        if (
-            !win.isDestroyed() &&
-            service.accountRevision === revision &&
-            !service.settings.privacyMode
-        )
+        if (!win.isDestroyed() && calendarRevision() === revision && !service.settings.privacyMode)
             win.webContents.send(IPC.paletteRequested);
     });
 }
@@ -749,33 +834,42 @@ function openWelcome() {
 // ---------- Reminder ----------
 
 function showReminder(due: CalendarEvent[], acknowledge: (events: CalendarEvent[]) => void) {
-    const preferences = extraPrefs();
-    const events = due.filter((e) => profileAllows(e, preferences));
+    const events = due.filter((e) => profileAllows(e, extras.preferences(eventOwner(e))));
     const suppressed = due.filter((e) => !events.includes(e));
     if (suppressed.length) {
         recordReminders(suppressed, 'suppressed');
         acknowledge(suppressed);
     }
     if (!events.length) return;
-    const revision = service.accountRevision;
-    const displayed = (shown: CalendarEvent[]) => {
-        if (service.accountRevision !== revision) return;
-        recordReminders(shown, 'shown', true);
-        acknowledge(shown);
-    };
-    const fallback = () => {
-        if (service.accountRevision === revision) reminderWindow.show(events, displayed);
-    };
+    const revision = calendarRevision();
+    presentReminder(events, (shown) => {
+        const current =
+            revision === calendarRevision()
+                ? shown
+                : shown.filter((event) => calendarEvents().some(({ id }) => id === event.id));
+        if (!current.length) return;
+        recordReminders(current, 'shown', true);
+        acknowledge(current);
+    });
+}
+
+let activeReminderToast:
+    { events: CalendarEvent[]; displayed: (shown: CalendarEvent[]) => void } | undefined;
+
+function presentReminder(events: CalendarEvent[], displayed: (shown: CalendarEvent[]) => void) {
+    const fallback = () => reminderWindow.show(events, displayed);
     if (reminderAsToast(service.settings.reminderStyle)) {
         // The link the button is labelled with, kept as it was when the toast was written. A sticky
         // notification can wait a long time, and the organizer can change the meeting meanwhile: the
         // button must never open a link the person was not shown. If it changed, the window opens instead.
         const advertised = joinUrlForActions(events[0]);
+        activeReminderToast = { events, displayed };
         const shown = showToast(
             reminderToast(visibleEvents(events), new Date(), uiLang()),
             {
                 onAction: (id, minutes) => {
-                    if (service.accountRevision !== revision) return;
+                    if (activeReminderToast?.events !== events) return;
+                    activeReminderToast = undefined;
                     switch (id) {
                         case 'join': {
                             const current = calendarEvents().find((e) => e.id === events[0].id);
@@ -796,18 +890,38 @@ function showReminder(due: CalendarEvent[], acknowledge: (events: CalendarEvent[
                     }
                 },
                 onClick: () => {
-                    if (service.accountRevision === revision)
-                        openMeeting(events.length === 1 ? events[0].id : undefined);
+                    if (activeReminderToast?.events !== events) return;
+                    activeReminderToast = undefined;
+                    openMeeting(events.length === 1 ? events[0].id : undefined);
                 },
-                // Windows refused the notification: the person must not miss the meeting because of it.
-                onFailed: fallback,
-                onShown: () => displayed(events),
+                onFailed: () => {
+                    if (activeReminderToast?.events !== events) return;
+                    activeReminderToast = undefined;
+                    fallback();
+                },
+                onShown: () => {
+                    if (activeReminderToast?.events === events) displayed(events);
+                },
             },
             { sticky: true, group: 'reminder' },
         );
         if (shown) return;
+        activeReminderToast = undefined;
     }
     fallback();
+}
+
+function dropAccountNotifications(id: string) {
+    closeAccountToasts(id);
+    const keep = (event: CalendarEvent) => event.accountId !== id;
+    reminderWindow.filter(keep);
+    const active = activeReminderToast;
+    if (!active || active.events.every(keep)) return;
+    activeReminderToast = undefined;
+    if (!hasReminderToast()) return;
+    closeReminderToast();
+    const remaining = active.events.filter(keep);
+    if (remaining.length) presentReminder(remaining, active.displayed);
 }
 
 /** Brings the widget forward, on one meeting when it is known. */
@@ -869,18 +983,23 @@ async function acceptFromToast(eventId: string) {
 }
 
 function notifyChanges(detected: EventChange[]) {
-    const visible = extras.decorate(
-        extrasOwner(),
-        detected.map((c) => c.event),
-    );
+    if (!detected.length) return;
+    const owner = eventOwner(detected[0].event);
+    const preferences = extras.preferences(owner);
+    const visible = decorateEvents(detected.map((c) => c.event));
     const allowed = (i: number) =>
         service.settings.notifyChanges &&
         toastsSupported() &&
-        profileAllows(visible[i], extraPrefs());
+        profileAllows(visible[i], preferences);
     extras.record(
-        extrasOwner(),
+        owner,
         detected.map((c, i) => ({
-            key: [c.kind, c.event.id, c.event.start, c.event.end].join('|'),
+            key: [
+                c.kind,
+                accounts?.sourceId(c.event.id) ?? c.event.id,
+                c.event.start,
+                c.event.end,
+            ].join('|'),
             title: service.settings.privacyMode ? '' : c.event.title.slice(0, 500),
             at: new Date().toISOString(),
             kind: c.kind,
@@ -923,8 +1042,7 @@ function notifyChanges(detected: EventChange[]) {
                     if (id === 'accept' && eventId) void acceptFromToast(eventId);
                 },
             },
-            // A change is news, not an alarm: it can go quietly to the notification centre after a while.
-            {},
+            { accountId: fresh.find((change) => change.event.id === eventId)?.event.accountId },
         );
     }
 }
@@ -1270,12 +1388,16 @@ function registerIpc() {
             throw new Error('Подключение отменено');
         accountSettings(e);
         const id = registry.add(raw);
+        refreshMini();
         windowAccounts.set(e.sender, { id });
         e.sender.send(IPC.snapshot, snapshot(e.sender));
         return id;
     });
     handle(IPC.renameAccount, (e, id, label, color) => accountSettings(e).rename(id, label, color));
-    handle(IPC.setPrimaryAccount, (e, id) => accountSettings(e).setPrimary(id));
+    handle(IPC.setPrimaryAccount, (e, id) => {
+        accountSettings(e).setPrimary(id);
+        refreshMini();
+    });
     handle(IPC.removeAccount, async (e, id) => {
         const registry = accountSettings(e);
         const profile = registry.profile(id);
@@ -1332,14 +1454,21 @@ function registerIpc() {
     );
     registerMeetingData({
         service,
+        calendarFor,
+        eventTarget: accounts ? eventTarget : undefined,
         extras,
         handle,
         groupWrite,
         broadcast,
         refreshMini,
-        dismissReminders: () => {
-            dismissToastGroup('reminder');
-            reminderWindow.close();
+        dismissReminders: (sender) => {
+            const id = windowAccounts.get(sender)?.id ?? accounts?.primaryId;
+            if (id) dropAccountNotifications(id);
+            else {
+                activeReminderToast = undefined;
+                dismissToastGroup('reminder');
+                reminderWindow.close();
+            }
         },
     });
     handle(IPC.recoverAccountData, (e, owner) => {
@@ -1461,10 +1590,10 @@ function registerIpc() {
         const win = BrowserWindow.fromWebContents(e.sender);
         if (win && (win === popup || win === calendarWin)) openMeetingMenu(win, eventId);
     });
-    handle(IPC.saveSettings, async (e, update) => {
+    handle(IPC.saveSettings, async (e, update, source) => {
         if (accounts) accountSettings(e);
-        const { calendar, check } = calendarContext(e.sender);
-        const next = accounts ? null : calendar.serverChangeOf(update);
+        const { calendar, check } = calendarContext(e.sender, source);
+        const next = calendar.serverChangeOf(update);
         if (
             next &&
             !(await confirmServerChange(next, BrowserWindow.fromWebContents(e.sender) ?? undefined))
@@ -1480,9 +1609,9 @@ function registerIpc() {
             return allowed;
         });
     });
-    handle(IPC.testConnection, async (e, update) => {
+    handle(IPC.testConnection, async (e, update, source) => {
         if (accounts) accountSettings(e);
-        const { calendar, check, checkSelection } = calendarContext(e.sender);
+        const { calendar, check, checkSelection } = calendarContext(e.sender, source);
         const next = accounts ? null : calendar.serverChangeOf(update);
         if (
             next &&
@@ -1497,7 +1626,13 @@ function registerIpc() {
         const result = await calendar.testConnection(
             update as SettingsUpdate,
             (progress) => {
-                if (!e.sender.isDestroyed()) e.sender.send(IPC.connectionProgress, progress);
+                if (e.sender.isDestroyed()) return;
+                try {
+                    check();
+                } catch {
+                    return;
+                }
+                e.sender.send(IPC.connectionProgress, progress);
             },
             async () => {
                 const allowed = await confirmAuthenticationRetry(
@@ -1510,14 +1645,20 @@ function registerIpc() {
         checkSelection();
         return result;
     });
-    handle(IPC.trustCertificate, async (e, fp) => {
+    handle(IPC.trustCertificate, async (e, fp, accountId) => {
         if (!isFingerprint(fp)) throw new Error('Недопустимый отпечаток');
-        const { calendar, check } = calendarContext(e.sender);
-        const approved = await confirmCertificateTrust(calendar, fp, (options) =>
+        const registry = accounts;
+        const target =
+            registry && accountId !== undefined
+                ? registry.calendar(registry.profile(accountId).id)
+                : undefined;
+        const context = target ? undefined : calendarContext(e.sender);
+        const source = target ?? context!.calendar;
+        const approved = await confirmCertificateTrust(source, fp, (options) =>
             askNative(options, BrowserWindow.fromWebContents(e.sender) ?? undefined),
         );
-        check();
-        if (approved) await calendar.trustCertificate(approved);
+        context?.check();
+        if (approved) await source.trustCertificate(approved);
     });
     handle(IPC.forgetCertificate, (e) => calendarFor(e.sender).forgetCertificate());
     handle(IPC.clearCache, (e) => calendarFor(e.sender).clearCache());
@@ -1859,7 +2000,7 @@ app.on('will-quit', () => {
     hotkeys.stop();
     updateNotifications?.stop();
     reminders?.stop();
-    service?.stop();
+    (accounts ?? service)?.stop();
     rmSync(instanceFile(), { force: true });
 });
 
@@ -1921,10 +2062,18 @@ void app.whenReady().then(async () => {
                 !calendarEvents().some((event) => event.id === pendingCalendarSelection?.eventId))
         )
             pendingCalendarSelection = null;
-        reminderWindow.close();
-        closeAllToasts();
+        if (id) dropAccountNotifications(id);
+        else {
+            reminderWindow.close();
+            activeReminderToast = undefined;
+            closeAllToasts();
+        }
         for (const win of [popup, calendarWin, createWin, availabilityWin, statsWin]) {
-            if (win && !win.isDestroyed() && (!id || windowAccounts.get(win.webContents)?.id === id))
+            if (
+                win &&
+                !win.isDestroyed() &&
+                (!id || windowAccounts.get(win.webContents)?.id === id)
+            )
                 win.close();
         }
         openableLinks.clear();
@@ -1932,12 +2081,18 @@ void app.whenReady().then(async () => {
         if (!id) reminders?.reset();
         refreshMini();
     };
-    lifecycle.on('accountChanged', forgetOpenMeetings);
-    accounts?.on('removed', forgetOpenMeetings);
+    lifecycle.on('accountChanged', accounts ? forgetOpenMeetings : () => forgetOpenMeetings());
+    accounts?.on('removed', (id: string, owner: string) => {
+        extras.forget(owner);
+        forgetOpenMeetings(id);
+    });
     readTaskbarTheme();
     nativeTheme.on('updated', readTaskbarTheme);
     lifecycle.on('settings', (prev: AppSettings, next: AppSettings) => {
-        if (!prev.privacyMode && next.privacyMode) closeAllToasts();
+        if (!prev.privacyMode && next.privacyMode) {
+            activeReminderToast = undefined;
+            closeAllToasts();
+        }
         nativeTheme.themeSource = next.theme;
         if (prev.popupSize !== next.popupSize && popup) {
             const { width, height } = popupSize(next.popupSize);
@@ -1958,27 +2113,17 @@ void app.whenReady().then(async () => {
         accounts,
     );
 
-    reminders = new ReminderScheduler(
-        decoratedEvents,
-        () => {
-            const preferences = extraPrefs();
-            const { reminderMinutes } = service.settings;
-            return preferences.smart
-                ? (e) => reminderLead(e, preferences, reminderMinutes)
-                : reminderMinutes;
-        },
-        showReminder,
-        {
-            missed: (events) => recordReminders(events, 'missed'),
-            recorded: () => extras.reminderKeys(extrasOwner()),
-            persistence: DEMO
-                ? undefined
-                : {
-                      load: () => loadReminderState(extrasOwner()),
-                      save: (state) => saveReminderState(extrasOwner(), state),
-                  },
-        },
-    );
+    reminders = new ReminderScheduler(decoratedEvents, reminderMinutesForEvents, showReminder, {
+        missed: (events) => recordReminders(events, 'missed'),
+        recorded: recordedReminders,
+        previousDecision: previousReminderDecisions(),
+        persistence: DEMO
+            ? undefined
+            : {
+                  load: () => loadReminderState(reminderStorageOwner()),
+                  save: (state) => saveReminderState(reminderStorageOwner(), state),
+              },
+    });
     reminders.start();
 
     applyLoginItem();
