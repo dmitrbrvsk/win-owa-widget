@@ -3275,3 +3275,13 @@ textarea.field {
     background: var(--accent-soft);
     cursor: pointer;
 }
+
+.update-banner {
+    border-color: var(--accent);
+}
+
+.update-banner-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}

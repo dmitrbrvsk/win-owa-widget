@@ -52,6 +52,7 @@ export function mockApi(): OwaApi {
         logPath: String.raw`C:\Users\you\AppData\Roaming\OWA Widget\logs\owa-widget.log`,
         noteIds: [],
         participantGroups: { account: participantGroupAccount(settings.account), groups: [] },
+        updateNotice: { enabled: false },
         // `?hotkey=busy` rehearses a combination another program holds.
         hotkeyProblems: params.get('hotkey') === 'busy' ? ['create'] : [],
     };
@@ -137,9 +138,26 @@ export function mockApi(): OwaApi {
         checkForUpdates: async () => ({
             status: params.get('update') === 'available' ? 'available' : 'current',
             currentVersion: snap.version,
-            latestVersion: params.get('update') === 'available' ? '1.3.0' : snap.version,
+            latestVersion: params.get('update') === 'available' ? '1.7.0' : snap.version,
         }),
         openUpdatePage: async () => {},
+        setUpdateNotifications: async (enabled) => {
+            snap = {
+                ...snap,
+                updateNotice: {
+                    enabled,
+                    availableVersion:
+                        enabled && params.get('update') === 'available' ? '1.7.0' : undefined,
+                },
+            };
+            emit();
+        },
+        deferUpdate: async (version) => {
+            if (snap.updateNotice?.availableVersion === version) {
+                snap = { ...snap, updateNotice: { enabled: snap.updateNotice.enabled } };
+                emit();
+            }
+        },
         onSnapshot: (cb) => {
             listeners.add(cb);
             return () => {

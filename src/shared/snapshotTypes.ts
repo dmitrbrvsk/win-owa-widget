@@ -5,6 +5,7 @@ import {
     type ParticipantGroupState,
     type SyncState,
 } from './types';
+import { type UpdateNoticeState } from './updateNotice';
 
 export interface Snapshot {
     events: CalendarEvent[];
@@ -24,6 +25,7 @@ export interface Snapshot {
     participantGroups: ParticipantGroupState;
     /** Combinations Windows refused (another program holds them), so the settings can say so. */
     hotkeyProblems?: HotkeyAction[];
+    updateNotice?: UpdateNoticeState;
 }
 
 /** Internal IPC update: unchanged calendars stay in the renderer instead of crossing IPC again. */

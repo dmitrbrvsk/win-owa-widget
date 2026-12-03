@@ -5,7 +5,7 @@ import { releaseInfo, RELEASES_API } from '../shared/updates';
 
 import { RequestGate } from './limits';
 
-/** Created only after a deliberate click. This session never carries Exchange cookies or credentials. */
+/** Only explicit manual or opted-in scheduled checks call this transport. No Exchange cookies or credentials. */
 export class UpdateChecker {
     private readonly gate = new RequestGate(1, 6, 60_000);
     private verifiedUrl?: string;

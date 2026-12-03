@@ -67,6 +67,7 @@ import { type McpController } from './mcp/controller';
 import { OwaError } from './owa/errors';
 import { changedFields } from './owa/ewsMeeting';
 import { confirmAccountRecovery } from './accountRecovery';
+import { createAppUpdates } from './appUpdates';
 import { CalendarService } from './calendarService';
 import { confirmCertificateTrust } from './certificateConsent';
 import { HotkeyController, hotkeyJoinUrl } from './hotkeys';
@@ -81,7 +82,7 @@ import { TemplateStorage } from './templateStorage';
 import { closeAllToasts, showToast, toastsSupported } from './toasts';
 import { TrayPulse } from './trayPulse';
 import { drawTrayBitmap, TRAY_ICON_SIZE } from './trayRaster';
-import { UpdateChecker } from './updates';
+import { type UpdateNotifications } from './updateNotifications';
 import {
     createAvailability,
     createCalendarWindow,
@@ -175,6 +176,7 @@ let meetingMenuOpenedAt = 0;
 /** A menu that never reports closing must not keep the popup from ever hiding again. */
 const MENU_GUARD_MS = 120_000;
 let service: CalendarService;
+let updateNotifications: UpdateNotifications;
 let mcp: McpController;
 let reminders: ReminderScheduler;
 // System-wide key combinations (see hotkeys.ts); their handlers are the functions declared below.
@@ -308,6 +310,7 @@ function snapshotState(): SnapshotState {
             ? { account: 'private', groups: [] }
             : service.participantGroupState(),
         hotkeyProblems: hotkeys.problems,
+        updateNotice: updateNotifications?.state(),
     };
 }
 
@@ -1077,7 +1080,14 @@ async function confirmCancellation(before: MeetingBefore, count: number): Promis
 }
 
 function registerIpc() {
-    const updates = new UpdateChecker();
+    const updates = createAppUpdates({
+        demo: service.demo,
+        currentVersion: app.getVersion(),
+        language: uiLang,
+        changed: broadcast,
+        openFailed: showPopup,
+    });
+    updateNotifications = updates.notifications;
     const groupWrites = new SlidingWindow(30, 60_000);
     const groupWrite = () => {
         if (!groupWrites.allows(Date.now())) throw new Error('Слишком часто: подождите секунду');
@@ -1131,8 +1141,32 @@ function registerIpc() {
             service.lastDiagnostics,
         ),
     );
-    handle(IPC.checkForUpdates, () => updates.check(app.getVersion()));
-    handle(IPC.openUpdatePage, () => updates.open());
+    handle(IPC.checkForUpdates, () => updateNotifications.check());
+    handle(IPC.openUpdatePage, (_e, version) => updates.open(version));
+    handle(IPC.setUpdateNotifications, async (_e, enabled) => {
+        if (typeof enabled !== 'boolean') throw new Error('Invalid update preference');
+        if (enabled && !updateNotifications.state().enabled) {
+            const t = dict(uiLang());
+            if (
+                (await askNative(
+                    {
+                        type: 'question',
+                        title: 'OWA Widget',
+                        message: t.updatesAuto,
+                        detail: t.updatesAutoHint,
+                        buttons: [t.cancel, t.updatesEnable],
+                        defaultId: 0,
+                        cancelId: 0,
+                        noLink: true,
+                    },
+                    settingsWin,
+                )) !== 1
+            )
+                return;
+        }
+        updateNotifications.setEnabled(enabled);
+    });
+    handle(IPC.deferUpdate, (_e, version, skip) => updateNotifications.defer(version, skip));
     // Everything about creating a meeting goes through this one gate (see meetingGate.ts for the order).
     // The gate runs one meeting at a time: the account is noted before the dialog opens and checked
     // after it, so switching accounts meanwhile sends nothing from the other one.
@@ -1469,6 +1503,7 @@ app.on('window-all-closed', () => {
 app.on('will-quit', () => {
     trayPulse.stop();
     hotkeys.stop();
+    updateNotifications?.stop();
     rmSync(instanceFile(), { force: true });
 });
 
@@ -1547,6 +1582,7 @@ void app.whenReady().then(async () => {
         hotkeys.apply(next.hotkeys);
     });
     service.start();
+    updateNotifications.start();
     hotkeys.apply(service.settings.hotkeys);
     mcp = await createAppMcp(
         service,
@@ -1566,6 +1602,7 @@ void app.whenReady().then(async () => {
     powerMonitor.on('resume', () =>
         setTimeout(() => {
             void service.syncNow('auto');
+            void updateNotifications.tick();
         }, 5000),
     );
     powerMonitor.on('unlock-screen', () => {

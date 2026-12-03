@@ -31,6 +31,7 @@ import { meetingMenuProps } from './meetingMenu';
 import { SearchBox, SearchResults } from './MeetingSearch';
 import { DailyBriefing, FocusTime } from './Productivity';
 import { Timeline } from './Timeline';
+import { UpdateNoticeBanner } from './UpdateCheck';
 
 export function Popup({ snap }: { snap: Snapshot }) {
     const now = useNow(15_000);
@@ -322,6 +323,9 @@ export function Popup({ snap }: { snap: Snapshot }) {
             )}
 
             <div className='popup-body'>
+                {snap.updateNotice?.availableVersion && (
+                    <UpdateNoticeBanner notice={snap.updateNotice} t={t} onError={toast} />
+                )}
                 {searching ? (
                     <SearchResults
                         query={query}

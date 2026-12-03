@@ -93,7 +93,7 @@ Click the lock at the bottom of the widget. Titles, names, addresses and notes a
 <details>
 <summary><strong>Connection checks, updates and support reports</strong></summary>
 
-Connection diagnostics show four stages: server → certificate → sign-in → calendar. Preview and copy a safe support report from Settings. Update checks contact GitHub only when you click the button; downloading and installing an update remain manual.
+Connection diagnostics show four stages: server → certificate → sign-in → calendar. Preview and copy a safe support report from Settings. Check for updates manually or opt in to new-version notifications in Settings. Scheduled checks run at most daily; downloading and installing an update remain manual.
 
 <p align="center">
   <img src="docs/media/settings-connection-light.png" width="390" alt="Connection settings and four diagnostic stages, marked Not checked in demo mode">
@@ -142,7 +142,7 @@ Updates are manual: download a newer release and run its installer over the exis
 | Local cache and notes | Encrypted on disk; notes are not sent to Exchange |
 | Meeting search | Runs locally over already loaded events |
 | Participant groups | Encrypted locally, separately for each account |
-| Update checks | An explicit button requests the latest version from GitHub without calendar data or credentials; installation is manual |
+| Update checks | Manual or opted-in daily requests to GitHub without calendar data or credentials; installation is manual |
 | Telemetry | None |
 
 Changing the server, trusting an internal certificate and writing meetings require native confirmations. See the [security model and limitations](SECURITY.en.md).

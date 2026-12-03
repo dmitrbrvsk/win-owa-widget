@@ -53,7 +53,8 @@ it('minifies shipped Node bundles and emits only local external source maps', ()
         expect(map.sources.length).toBeGreaterThan(0);
         expect(map.sourcesContent.length).toBe(map.sources.length);
     }
-    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(370_000);
+    // The opt-in update scheduler and native notification handling add a small main-process module.
+    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(375_000);
     expect(Buffer.byteLength(read('preload/index.js'))).toBeLessThan(10_000);
     expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(530_000);
 });

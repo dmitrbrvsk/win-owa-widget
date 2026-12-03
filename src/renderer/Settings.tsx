@@ -531,7 +531,7 @@ export function Settings({ snap }: { snap: Snapshot }) {
                 t={t}
             />
 
-            <UpdateCheck version={snap.version} t={t} />
+            <UpdateCheck version={snap.version} t={t} notice={snap.updateNotice} />
             <h2>{t.diagnostics}</h2>
             <div className='card'>
                 <div className='setting-row'>

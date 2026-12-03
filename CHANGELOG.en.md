@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Meeting templates with title, duration, attendees, location and description. Up to 30 per account, encrypted local storage, unavailable in privacy mode.
 - Daily briefing in the widget and full calendar: counts, busy time, overlaps, unanswered invitations and the next gap.
 - Command palette: Ctrl+Alt+P globally or Ctrl+K in the calendar. Find meetings and run quick actions without bypassing existing confirmations.
+- New stable release notifications: explicit opt-in, at-most-daily checks, Windows notifications and an in-widget card with Update, Later and Skip version. Opens the official GitHub release; installation remains manual.
 
 ## [1.6.0] — 2026-10-25
 

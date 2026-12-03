@@ -34,7 +34,7 @@ const live = new Map<Notification, string | undefined>();
 
 export const toastsSupported = () => Notification.isSupported();
 
-function dismiss(group: string) {
+export function dismissToastGroup(group: string) {
     for (const [n, g] of live) {
         if (g !== group) continue;
         live.delete(n);
@@ -53,7 +53,7 @@ export function showToast(
     opts: ToastOptions = {},
 ): boolean {
     if (!Notification.isSupported()) return false;
-    if (opts.group) dismiss(opts.group);
+    if (opts.group) dismissToastGroup(opts.group);
     const layout = layoutToast(def);
     let n: Notification;
     try {

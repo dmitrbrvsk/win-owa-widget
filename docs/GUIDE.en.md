@@ -163,7 +163,7 @@ Not necessarily. Leave both fields empty to use your Windows account (Kerberos /
 <details>
 <summary><b>Where does my data go? Is there telemetry?</b></summary>
 
-With MCP disabled, calendar data and credentials go only to the Exchange server in Settings. Version 1.5.0 adds opt-in [read-only MCP](MCP.en.md): a connected client may forward permitted meeting data to its provider; credentials remain excluded. The manual “Check for updates” button separately asks GitHub for a release version, without calendar data or authentication. There are no update requests until you click it, no telemetry and no automatic installation. Interface pages cannot make network connections. People suggestions, attendee availability, meetings for statistics, newly created meetings and invitation responses also go only to that server. Meeting search is local. See [Security](#security) and [SECURITY.en.md](../SECURITY.en.md).
+With MCP disabled, calendar data and credentials go only to the Exchange server in Settings. Version 1.5.0 adds opt-in [read-only MCP](MCP.en.md): a connected client may forward permitted meeting data to its provider; credentials remain excluded. Update checks separately ask GitHub for a release version, without calendar data or authentication. There are no scheduled checks unless explicitly enabled, and no telemetry and no automatic installation. Interface pages cannot make network connections. People suggestions, attendee availability, meetings for statistics, newly created meetings and invitation responses also go only to that server. Meeting search is local. See [Security](#security) and [SECURITY.en.md](../SECURITY.en.md).
 </details>
 
 <details>
@@ -342,7 +342,7 @@ Use the [bug report form](https://github.com/dmitrbrvsk/win-owa-widget/issues/ne
 
 **Support report.** Under “Diagnostics”, select “Copy support report”. Expand “Report contents” below to inspect it. The app version, OS, synchronization state and technical codes help locate the problem; server address, credentials and meeting contents are excluded. The report is never sent automatically. It is a separate safe report, not a copy of the full log.
 
-**Update check.** Select “Check for updates” in Settings. Only then does the app contact GitHub and compare the latest stable release version with the installed one. If a newer version exists, open its page, download the appropriate installer and install manually. There are no scheduled checks or background downloads; Exchange credentials and calendar data are not sent to GitHub.
+**Update check.** Select “Check for updates” in Settings. The app compares the latest stable release version with the installed one. To receive notifications, enable “Notify about new versions” and confirm consent: it checks at startup if the last attempt was at least 24 hours ago, then at most daily. A Windows notification and widget card offer Update (open the GitHub release) or Later (remind in 24 hours); the card can also skip a version. Download the installer and install manually. There are no background downloads; Exchange credentials and calendar data are not sent to GitHub.
 
 ## Local MCP (since 1.5.0)
 

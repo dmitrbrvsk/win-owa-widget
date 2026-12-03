@@ -4,6 +4,7 @@ import { type HotkeyApi, type Hotkeys } from './hotkeys';
 import { type McpApi } from './mcp';
 import { type TemplateApi } from './meetingTemplates';
 import { type Snapshot, type SnapshotMessage } from './snapshotTypes';
+import { type UpdateNoticeApi } from './updateNotice';
 
 export { type Snapshot } from './snapshotTypes';
 
@@ -353,14 +354,15 @@ export interface CalendarSelection {
     eventId?: string;
 }
 
-export interface OwaApi extends McpApi, AccountRecoveryApi, HotkeyApi, FrequentApi, TemplateApi {
+export interface OwaApi
+    extends McpApi, AccountRecoveryApi, HotkeyApi, FrequentApi, TemplateApi, UpdateNoticeApi {
     setPrivacyMode(enabled: boolean): Promise<void>;
     saveParticipantGroup(account: string, input: ParticipantGroupInput): Promise<ParticipantGroup>;
     deleteParticipantGroup(account: string, id: string): Promise<void>;
     onConnectionProgress(cb: (progress: ConnectionDiagnostics) => void): () => void;
     getSupportReport(): Promise<SupportReport>;
     checkForUpdates(): Promise<UpdateCheckResult>;
-    openUpdatePage(): Promise<void>;
+    openUpdatePage(version?: string): Promise<void>;
 
     getSnapshot(): Promise<Snapshot>;
     onSnapshot(cb: (s: Snapshot | SnapshotMessage) => void): () => void;
@@ -446,6 +448,8 @@ export const IPC = {
     getSupportReport: 'owa:getSupportReport',
     checkForUpdates: 'owa:checkForUpdates',
     openUpdatePage: 'owa:openUpdatePage',
+    setUpdateNotifications: 'owa:setUpdateNotifications',
+    deferUpdate: 'owa:deferUpdate',
 
     recoverAccountData: 'owa:recoverAccountData',
     getSnapshot: 'owa:getSnapshot',
