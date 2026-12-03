@@ -33,7 +33,7 @@ OWA Widget lives in the Windows notification area. Check what is next, reply to 
 
 ## Try the new calendar
 
-The browser demo showcases version 1.7.0. See the [changelog](CHANGELOG.en.md) for the complete list. All meetings and participants are fictional. [Open the interactive demo](https://dmitrbrvsk.github.io/win-owa-widget/#new-calendar)
+The browser demo showcases version 1.7.0. See the [changelog](CHANGELOG.en.md) for the complete list. All meetings and participants are fictional. [Open the interactive demo](https://dmitrbrvsk.github.io/win-owa-widget/#features)
 
 | Scenario | What you can try |
 | --- | --- |

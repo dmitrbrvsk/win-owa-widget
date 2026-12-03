@@ -267,6 +267,7 @@
     .feature-grid {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 20px;
     }
+    .demo-scenarios { margin-bottom: 28px; }
     .feature-card { padding: 17px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); }
     .feature-card h3 { margin-bottom: 8px; font-size: 16px; line-height: 1.3; }
     .feature-card p, .feature-card a, .feature-card dl { font-size: 14px; }
@@ -403,7 +404,6 @@ SOFTWARE.
     <div class="wrap header-inner">
       <a class="brand" href="#top"><img src="data:image/png;base64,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" width="33" height="33" alt=""><span><span class="brand-os">Win</span> OWA Widget</span></a>
       <nav class="nav" aria-label="Разделы страницы">
-        <a href="#new-calendar">Что нового</a>
         <a href="#features">Возможности</a>
         <a href="#install">Установка</a>
         <a href="#faq">Вопросы</a>
@@ -459,10 +459,10 @@ SOFTWARE.
 
     </section>
 
-    <section class="wrap section" id="new-calendar" aria-labelledby="new-calendar-title">
-      <h2 id="new-calendar-title">Новый календарь в демо</h2>
-      <p class="section-intro">Выберите сценарий, чтобы открыть нужный экран. Изменения применяются к вымышленным встречам, приглашения не отправляются.</p>
-      <div class="feature-grid">
+    <section class="wrap section" id="features" aria-labelledby="feature-title">
+      <h2 id="feature-title">Виджет в работе</h2>
+      <p class="section-intro">Откройте сценарий в интерактивном демо или выберите скриншот в галерее. Все встречи и участники вымышлены.</p>
+      <div class="feature-grid demo-scenarios">
         <article class="feature-card">
           <h3>Рабочий день</h3>
           <p>Компактная утренняя сводка, неделя и месяц. Подберите свободное окно Focus Time или откройте палитру через Ctrl+K.</p>
@@ -501,11 +501,6 @@ SOFTWARE.
           <a class="action action-secondary" href="#demo" data-demo="stats">Открыть аналитику</a>
         </article>
       </div>
-    </section>
-
-    <section class="wrap section" id="features" aria-labelledby="feature-title">
-      <h2 id="feature-title">Виджет в работе</h2>
-      <p class="section-intro">Выберите сценарий, чтобы посмотреть, как он работает. На скриншотах настоящий интерфейс с вымышленными встречами.</p>
       <div class="gallery">
         <div class="gallery-picker" role="group" aria-label="Выбрать экран приложения">
           <button class="scenario" type="button" data-shot="calendar" aria-controls="shot-panel" aria-pressed="true"><b>Календарь и карточка встречи</b><small>Выбор даты, расписание и детали встречи.</small><span class="scenario-arrow" aria-hidden="true">›</span></button>
@@ -519,7 +514,7 @@ SOFTWARE.
         </div>
         <figure class="shot-view" id="shot-panel">
           <div class="shot-stage">
-            <img class="shot" id="shot-image" loading="lazy" decoding="async" src="./media/calendar-light.png" alt="Большое окно календаря с расписанием и карточкой встречи" loading="lazy" decoding="async">
+            <img class="shot" id="shot-image" src="./media/calendar-light.png" alt="Большое окно календаря с расписанием и карточкой встречи" loading="lazy" decoding="async">
           </div>
           <figcaption class="shot-caption">
             <div aria-live="polite" aria-atomic="true">
@@ -804,6 +799,12 @@ SOFTWARE.
         showShot();
       });
     });
+    function redirectLegacyAnchor() {
+      if (location.hash === '#new-calendar') location.replace('#features');
+    }
+
+    window.addEventListener('hashchange', redirectLegacyAnchor);
+    redirectLegacyAnchor();
     setTheme(document.documentElement.dataset.theme);
     frame.src = './demo/';
 

@@ -39,7 +39,7 @@ Details about features, connection and diagnostics. New interface demos are in t
 
 Under **Settings → Reminders and mini widget**, set the lead time for ordinary, important and recurring meetings. Choose the Work, Vacation, Presentation or Quiet profile, show the movable always-on-top timer or open notification history. Quiet shows only important meetings. The global reminder switch applies across profiles.
 
-[Open the interactive demo](https://dmitrbrvsk.github.io/win-owa-widget/#new-calendar)
+[Open the interactive demo](https://dmitrbrvsk.github.io/win-owa-widget/#features)
 
 ### Calls
 
