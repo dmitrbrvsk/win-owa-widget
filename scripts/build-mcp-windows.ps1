@@ -1,6 +1,7 @@
 # Build native x64 and ARM64 standalone adapters from matching official Node archives.
 # Node SEA requires the exact same runtime version as the blob generator.
 $ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 # Use the built-in cryptography API even when the file hash cmdlet is unavailable.
 function Get-ArchiveSha256([string]$path) {
@@ -15,11 +16,12 @@ function Get-ArchiveSha256([string]$path) {
     }
 }
 
-$version = (& node -p 'process.version').Trim()
-if ($LASTEXITCODE -ne 0 -or $version -notmatch '^v24\.[0-9]+\.[0-9]+$') {
-    throw 'Use the pinned Node 24 runtime to build the adapter.'
-}
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$pinnedNode = [System.IO.File]::ReadAllText((Join-Path $root '.nvmrc')).Trim()
+$version = (& node -p 'process.version').Trim()
+if ($LASTEXITCODE -ne 0 -or $version -ne "v$pinnedNode") {
+    throw "Use the pinned Node.js $pinnedNode runtime to build standalone MCP."
+}
 $work = Join-Path ([System.IO.Path]::GetTempPath()) ("owa-sea-" + [guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
@@ -35,7 +37,7 @@ try {
         if ((Get-ArchiveSha256 $archive) -ne $match.Groups[1].Value) {
             throw "Checksum mismatch: $name"
         }
-        Expand-Archive -Path $archive -DestinationPath $work
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($archive, $work)
         $nodeDir = Join-Path $work "node-$version-win-$arch"
         $target = Join-Path $nodeDir 'node.exe'
         # The upstream signature covers the unmodified Node binary, not our application.

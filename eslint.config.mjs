@@ -87,6 +87,8 @@ export default defineConfig(eslintConfig, [
             // A void statement explicitly marks fire-and-forget work; type-aware promise checks remain enabled.
             'no-void': ['error', { allowAsStatement: true }],
             'no-plusplus': ['error', { allowForLoopAfterthoughts: true }],
+            // The existing TypeScript and build scripts use braceless guard clauses.
+            curly: 'off',
         },
     },
     {

@@ -23,8 +23,6 @@
     --meet: #00897b;
     --ktalk: #e8590c;
     --generic: #6b6b6b;
-    color-scheme: light;
-
     --av-free: #dcf2e0;
     --av-tent: #f1b21a;
     --av-tent-bg: #fff3d1;
@@ -34,6 +32,8 @@
     --av-nodata: #dedede;
     --av-nodata-dot: #7d7d7d;
     --av-gap: #fff;
+
+    color-scheme: light;
 }
 
 :root[data-theme='dark'] {
@@ -60,8 +60,6 @@
     --meet: #4db6ac;
     --ktalk: #ff8a50;
     --generic: #a0a0a0;
-    color-scheme: dark;
-
     --av-free: rgba(108, 203, 95, 0.2);
     --av-tent: #e3b341;
     --av-tent-bg: #4a3d12;
@@ -71,6 +69,8 @@
     --av-nodata: #353535;
     --av-nodata-dot: #a0a0a0;
     --av-gap: #2b2b2b;
+
+    color-scheme: dark;
 }
 
 * {

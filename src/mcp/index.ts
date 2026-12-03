@@ -13,7 +13,7 @@ const reportError = () => {
 
 function start(): void {
     const [major, minor] = process.versions.node.split('.').map(Number);
-    if (major !== 24 || minor < 22 || process.versions.node.includes('-'))
+    if (major !== 26 || minor < 14 || process.versions.node.includes('-'))
         throw new Error('Unsupported Node runtime');
     const args = process.argv.slice(2);
     if (args.length !== 2 || args[0] !== '--connection-file' || !path.isAbsolute(args[1]))

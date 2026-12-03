@@ -36,7 +36,7 @@
         "@types/react": "^19.1.0",
         "@types/react-dom": "^19.1.0",
         "@vitejs/plugin-react": "^5.0.0",
-        "arui-presets-lint": "11.2.1",
+        "arui-presets-lint": "11.8.1",
         "cross-env": "^7.0.3",
         "electron": "^44.9.3",
         "electron-builder": "^26.0.0",
@@ -51,12 +51,29 @@
     },
     "packageManager": "yarn@4.18.1+sha512.b2e1e7524f654f2749d32b4ebcb4622473cb5bcbc485df2007e12a154e50162a4d795526768bc5f5b8f81717bfd79deb2472813d86fb5ae2eb551fa9c872b08f",
     "engines": {
-        "node": ">=24.22.0 <25"
+        "node": ">=26.14.0 <27"
     },
     "prettier": "arui-presets-lint/prettier",
     "stylelint": {
         "extends": "arui-presets-lint/stylelint",
         "overrides": [
+            {
+                "files": [
+                    "src/renderer/styles.css"
+                ],
+                "rules": {
+                    "order/properties-order": [
+                        [
+                            "position",
+                            "z-index",
+                            "top",
+                            "right",
+                            "bottom",
+                            "left"
+                        ]
+                    ]
+                }
+            },
             {
                 "files": [
                     "src/renderer/**/*.css"

@@ -371,7 +371,7 @@ Exchange не отдал вам его календарь: нет разреше
 
 ## Для разработчиков
 
-Нужны Node.js 24.22.0 LTS и Yarn 4.18.1. При использовании nvm команды ниже выбирают закрепленный Node.js; на Windows без nvm установите эту версию Node.js отдельно. Corepack поставляется с Node.js 24 и выбирает Yarn из поля `packageManager`.
+Нужны Node.js 26.14.0 LTS и Yarn 4.18.1. При использовании nvm команды ниже выбирают закрепленный Node.js; на Windows без nvm установите эту версию Node.js отдельно. Corepack устанавливается отдельно и выбирает Yarn из поля `packageManager`.
 
 Зависимости фиксирует `yarn.lock`, CI устанавливает их через `yarn install --immutable`. Используется обычный `node_modules`. Автоматические скрипты сторонних пакетов отключены настройкой `enableScripts: false`; загрузка бинарника Electron запускается отдельно командой `yarn setup:electron`. Готовое приложение использует встроенный Node.js из Electron — устанавливать Node.js пользователю виджета не требуется.
 
@@ -380,6 +380,7 @@ Exchange не отдал вам его календарь: нет разреше
 ```bash
 nvm install
 nvm use
+npm install --global --ignore-scripts corepack@0.36.0
 corepack enable
 yarn install --immutable
 yarn setup:electron  # загрузить Electron с проверкой контрольных сумм

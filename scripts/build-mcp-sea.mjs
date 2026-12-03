@@ -2,7 +2,7 @@
 // The provided target must be the *same exact Node version* as the builder (checked by the
 // Windows packaging script against the official archive's checksum).
 import { execFileSync } from 'node:child_process';
-import { chmod, copyFile, mkdir, mkdtemp, open, rm, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -31,8 +31,9 @@ if (!target || !destination || process.argv.length > 5)
     throw new Error('Usage: node scripts/build-mcp-sea.mjs <node executable> <output> [bundle]');
 if (path.resolve(target) === path.resolve(destination))
     throw new Error('Never modify the original Node executable');
-const [major, minor] = process.versions.node.split('.').map(Number);
-if (major !== 24 || minor < 22) throw new Error('Node 24.22+ is required');
+const pinnedNode = (await readFile(new URL('../.nvmrc', import.meta.url), 'utf8')).trim();
+if (process.versions.node !== pinnedNode)
+    throw new Error(`Use the pinned Node.js ${pinnedNode} runtime to build standalone MCP`);
 const macTarget = await isMachO(target);
 if (macTarget && process.platform !== 'darwin')
     throw new Error('A macOS SEA target must be signed on macOS');

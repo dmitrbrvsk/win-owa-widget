@@ -182,7 +182,7 @@ His Exchange calendar widget for macOS inspired this Windows counterpart. The Wi
 
 ## For developers
 
-Use **Node.js 24.22.0 LTS** and **Yarn 4.18.1** through Corepack. Versions are pinned in `.nvmrc`, `.node-version` and `package.json`; CI uses the same Node.js version.
+Use **Node.js 26.14.0 LTS** and **Yarn 4.18.1** through Corepack. Versions are pinned in `.nvmrc`, `.node-version` and `package.json`; CI uses the same Node.js version.
 
 The app uses Electron, React and TypeScript. The main process handles Exchange, storage, the tray and windows. The renderer communicates through preload/IPC; shared calendar logic is separate from Electron.
 
@@ -191,6 +191,7 @@ git clone https://github.com/dmitrbrvsk/win-owa-widget.git
 cd win-owa-widget
 nvm install
 nvm use
+npm install --global --ignore-scripts corepack@0.36.0
 corepack enable
 yarn install --immutable
 yarn setup:electron

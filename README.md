@@ -185,13 +185,14 @@ OWA Widget живет в области уведомлений и дает бы�
 
 ## Для разработчиков
 
-Для разработки: Node.js **24.22.0 LTS** и Yarn **4.18.1** через Corepack. Версии закреплены в `.nvmrc`, `.node-version` и `package.json`; CI использует тот же Node.js.
+Для разработки: Node.js **26.14.0 LTS** и Yarn **4.18.1** через Corepack. Версии закреплены в `.nvmrc`, `.node-version` и `package.json`; CI использует тот же Node.js.
 
 Electron + React + TypeScript. Главный процесс отвечает за Exchange, хранение данных, трей и окна; интерфейс получает данные через preload/IPC. Общая логика календаря отделена от Electron.
 
 ```bash
 nvm install
 nvm use
+npm install --global --ignore-scripts corepack@0.36.0
 corepack enable
 yarn install --immutable
 yarn setup:electron

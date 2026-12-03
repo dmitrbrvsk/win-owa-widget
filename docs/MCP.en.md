@@ -9,7 +9,7 @@ OWA Widget can expose a small read-only view of its currently loaded calendar to
 ## Install and connect
 
 1. Install or unpack OWA Widget using the [Windows instructions](../README.en.md). Sign in and check that the calendar has synced.
-2. Installed and portable Windows builds include a native x64 or ARM64 standalone MCP executable. No separate Node.js installation is needed. Electron's `RunAsNode` fuse remains disabled. Source development still requires Node 24.22+ within 24.x.
+2. Installed and portable Windows builds include a native x64 or ARM64 standalone MCP executable. No separate Node.js installation is needed. Electron's `RunAsNode` fuse remains disabled. Source development requires Node.js 26.14+ within 26.x.
 3. In the widget's settings, enable MCP access and accept the native permission prompt. Title access is a separate permission; leave it disabled unless your client needs meeting titles. Do not enable access in demo mode for real calendar work.
 4. Copy the MCP configuration shown by the widget into your client. It contains the absolute executable path, `--connection-file` and its absolute path, not the secret key.
 5. Restart or reconnect the MCP client and call `get_status`. Check `lastSync`, `syncPhase`, `demo` and the coverage warning before interpreting calendar results.
