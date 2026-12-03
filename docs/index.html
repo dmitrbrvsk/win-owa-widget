@@ -285,8 +285,8 @@
       font-size: 16px; font-weight: 660; cursor: pointer; list-style: none;
     }
     .questions summary::-webkit-details-marker { display: none; }
-    .questions summary::after { content: "+"; color: var(--accent); font-size: 22px; line-height: 1; }
-    .questions details[open] summary::after { content: "−"; }
+    .questions summary::after { content: "+" / ""; flex: none; color: var(--accent); font-size: 22px; line-height: 1; }
+    .questions details[open] summary::after { content: "−" / ""; }
     .questions details p { padding: 0 28px 16px 2px; color: var(--muted); font-size: 15px; }
     .closing { padding-block: 0 54px; }
     .closing-inner {
@@ -510,12 +510,48 @@ SOFTWARE.
 
     <section class="wrap section faq" id="faq" aria-labelledby="faq-title">
       <div class="faq-grid">
-        <div><h2 id="faq-title">Частые вопросы</h2><p class="section-intro">Совместимость, подключение и данные календаря.</p></div>
+        <div><h2 id="faq-title">Частые вопросы</h2><p class="section-intro">Демо, установка, подключение и данные календаря.</p></div>
         <div class="questions">
-          <details open><summary>Какой Exchange подходит?</summary><p>Нужен корпоративный Exchange с Outlook Web App. Поддерживаются встроенный вход Windows (Kerberos / NTLM) и форма OWA. Exchange Online, Microsoft 365, OAuth и отдельные SSO-порталы не поддерживаются.</p></details>
-          <details><summary>Нужен ли VPN?</summary><p>Если сервер OWA доступен только из корпоративной сети, подключите VPN перед входом. Поиск занятости и создание встреч также требуют доступа к EWS.</p></details>
-          <details><summary>Что происходит с данными календаря?</summary><p>Приложение обращается к указанному серверу Exchange по HTTPS. Пароль, локальный кеш и заметки хранятся зашифрованными. <a class="text-link" href="https://github.com/dmitrbrvsk/win-owa-widget/blob/master/SECURITY.md">Подробнее о безопасности</a>.</p></details>
-          <details><summary>Как скрыть данные при демонстрации экрана?</summary><p>Включите режим приватности кнопкой с замком. Виджет скроет названия встреч, имена, адреса и заметки и оставит время и занятость. Этот режим можно попробовать прямо в демо.</p></details>
+          <details open>
+            <summary>Какой Exchange подходит?</summary>
+            <p>Нужен корпоративный Exchange с Outlook Web App. Поддерживаются встроенный вход Windows (Kerberos / NTLM) и форма OWA. Exchange Online, Microsoft 365, OAuth и отдельные SSO-порталы не поддерживаются.</p>
+          </details>
+          <details>
+            <summary>Можно попробовать виджет без установки и аккаунта?</summary>
+            <p>Да, выберите сценарий в разделе <a class="text-link" href="#features">«Возможности»</a>. Браузерное демо использует вымышленные встречи и работает без подключения к Exchange.</p>
+          </details>
+          <details>
+            <summary>Какую сборку Windows скачать?</summary>
+            <p>Для Windows 10 и 11 выберите <a class="text-link" href="https://github.com/dmitrbrvsk/win-owa-widget/releases/latest">установщик x64 или ARM64</a> под свой компьютер. Он устанавливается в профиль Windows без прав администратора. Для запуска без установки есть portable-архив x64.</p>
+          </details>
+          <details>
+            <summary>Какой адрес указать и как войти?</summary>
+            <p>Укажите адрес OWA из строки браузера, например <code>mail.company.ru</code>. Для входа под учетной записью Windows оставьте логин и пароль пустыми. Если сервер использует форму OWA, введите данные, с которыми входите в нее.</p>
+          </details>
+          <details>
+            <summary>Нужен ли VPN?</summary>
+            <p>Если сервер OWA доступен только из корпоративной сети, подключите VPN перед входом.</p>
+          </details>
+          <details>
+            <summary>Почему встречи видны, а подбор времени недоступен?</summary>
+            <p>Для подбора свободного времени и создания встреч нужен доступ к Exchange Web Services (EWS), даже если календарь уже загружается через OWA. Уточните у администратора Exchange, доступен ли EWS с вашего рабочего места. <a class="text-link" href="https://github.com/dmitrbrvsk/win-owa-widget/blob/master/docs/GUIDE.md#поиск-свободного-времени">Как работает подбор времени</a>.</p>
+          </details>
+          <details>
+            <summary>Что делать, если календарь не загружается?</summary>
+            <p>Убедитесь, что OWA открывается в браузере. В настройках виджета нажмите «Проверить подключение». Результат покажет, на каком этапе возникла проблема. <a class="text-link" href="https://github.com/dmitrbrvsk/win-owa-widget/blob/master/docs/GUIDE.md#если-что-то-не-работает">Что делать при типичных ошибках</a>.</p>
+          </details>
+          <details>
+            <summary>Что происходит с данными календаря?</summary>
+            <p>Приложение обращается к указанному серверу Exchange по HTTPS. Пароль, локальный кеш и заметки хранятся зашифрованными. <a class="text-link" href="https://github.com/dmitrbrvsk/win-owa-widget/blob/master/SECURITY.md">Подробнее о безопасности</a>.</p>
+          </details>
+          <details>
+            <summary>Увидят ли коллеги мои чек-листы и цветовые категории?</summary>
+            <p>Чек-листы, локальные категории, избранное и отметки важных встреч сохраняются в виджете для вашего аккаунта. Изменения видны только на этом компьютере.</p>
+          </details>
+          <details>
+            <summary>Как скрыть данные при демонстрации экрана?</summary>
+            <p>Включите режим приватности кнопкой с замком. Виджет скроет названия встреч, имена, адреса и заметки и оставит время и занятость. Этот режим можно попробовать прямо в демо.</p>
+          </details>
         </div>
       </div>
     </section>
