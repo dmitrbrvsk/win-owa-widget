@@ -9,6 +9,8 @@ import {
     type ExtraHistory,
     type ExtraPreferences,
     type MeetingExtras,
+    mergeExtraPreferences,
+    mergeMeetingExtras,
     parseHistory,
     parseMeetingExtras,
     parsePreferences,
@@ -103,18 +105,18 @@ export class MeetingExtrasStore {
     get(owner: string, id: string) {
         return this.load(owner).meetings.find(([key]) => key === id)?.[1] ?? EMPTY_MEETING;
     }
-    update(owner: string, id: string, raw: unknown) {
+    update(owner: string, id: string, raw: unknown, base: unknown) {
         const data = this.load(owner);
+        const saved = mergeMeetingExtras(this.get(owner, id), base, raw);
         this.save(owner, {
             ...data,
-            meetings: [
-                ...data.meetings.filter(([key]) => key !== id),
-                [id, parseMeetingExtras(raw)],
-            ],
+            meetings: [...data.meetings.filter(([key]) => key !== id), [id, saved]],
         });
+        return saved;
     }
     setPreferences(owner: string, raw: unknown) {
-        this.save(owner, { ...this.load(owner), preferences: parsePreferences(raw) });
+        const data = this.load(owner);
+        this.save(owner, { ...data, preferences: mergeExtraPreferences(data.preferences, raw) });
     }
     decorate(owner: string, events: CalendarEvent[]) {
         try {

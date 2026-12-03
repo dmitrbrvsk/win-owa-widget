@@ -4,7 +4,7 @@ import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { MeetingExtrasStore } from '../src/main/meetingExtrasStore';
-import { occurrenceSoap, verifiedOccurrence } from '../src/main/owa/occurrence';
+import { calendarItemSoap, verifiedCalendarItem } from '../src/main/owa/occurrence';
 import { dueReminders, ReminderScheduler } from '../src/main/reminders';
 import {
     decorateMeeting,
@@ -18,9 +18,7 @@ import {
     reminderLead,
 } from '../src/shared/meetingExtras';
 import { privateEvent } from '../src/shared/privacy';
-import { type CalendarEvent, type Snapshot } from '../src/shared/types';
-
-import { ipcHarness } from './ipcSecurityHarness';
+import { type CalendarEvent } from '../src/shared/types';
 
 const storage = vi.hoisted(() => ({ dir: '', available: true }));
 vi.mock('electron', () => ({
@@ -69,7 +67,7 @@ const data = {
 
 it('persists encrypted account-bound categories, favorites and checklists, preserving unrestorable data', () => {
     const store = new MeetingExtrasStore(false);
-    store.update('a', '1', data);
+    store.update('a', '1', data, EMPTY_MEETING);
     store.setPreferences('a', { ...DEFAULT_PREFERENCES, profile: 'quiet' });
     expect(new MeetingExtrasStore(false).get('a', '1')).toEqual(data);
     expect(new MeetingExtrasStore(false).preferences('a').profile).toBe('quiet');
@@ -78,7 +76,7 @@ it('persists encrypted account-bound categories, favorites and checklists, prese
     const path = nodePath.join(storage.dir, file);
     expect(readFileSync(path, 'utf8')).not.toContain('Private task');
     writeFileSync(path, 'corrupt');
-    expect(() => new MeetingExtrasStore(false).update('a', '1', data)).toThrow();
+    expect(() => new MeetingExtrasStore(false).update('a', '1', data, EMPTY_MEETING)).toThrow();
     expect(readFileSync(path, 'utf8')).toBe('corrupt');
 });
 
@@ -181,31 +179,39 @@ it('advanced filters combine category, organizer and local date range', () => {
 });
 const answer = (kind: string, id = 'instance') =>
     `<s:Envelope><s:Body><m:GetItemResponse><m:ResponseMessages><m:GetItemResponseMessage ResponseClass="Success"><m:ResponseCode>NoError</m:ResponseCode><m:Items><t:CalendarItem><t:ItemId Id="${id}" ChangeKey="fresh"/><t:CalendarItemType>${kind}</t:CalendarItemType></t:CalendarItem></m:Items></m:GetItemResponseMessage></m:ResponseMessages></m:GetItemResponse></s:Body></s:Envelope>`;
-it('verifies only a matching occurrence or exception and refuses the series master', () => {
-    expect(occurrenceSoap('a&b')).toContain('Id="a&amp;b"');
-    expect(verifiedOccurrence(answer('Occurrence'), 'instance')).toBe('fresh');
-    expect(verifiedOccurrence(answer('Exception'), 'instance')).toBe('fresh');
-    expect(() => verifiedOccurrence(answer('RecurringMaster'), 'instance')).toThrow();
-    expect(() => verifiedOccurrence(answer('Occurrence', 'other'), 'instance')).toThrow();
-    expect(() => verifiedOccurrence(answer('Occurrence').slice(0, -20), 'instance')).toThrow();
-});
-it('IPC isolates local metadata and history from other accounts and private mode', async () => {
-    const h = ipcHarness(true);
-    await h.service.syncNow();
-    const snapshot = await h.call<Snapshot>('getSnapshot');
-    const { account } = snapshot.participantGroups;
-    const { id } = snapshot.events[0];
-    await h.call('saveMeetingExtras', account, id, data);
-    expect(await h.call('getMeetingExtras', account, id)).toEqual(data);
-    expect((await h.call<Snapshot>('getSnapshot')).events.find((e) => e.id === id)?.favorite).toBe(
-        true,
-    );
-    await expect(h.call('getMeetingExtras', 'wrong', id)).rejects.toThrow();
-    await expect(h.call('saveMeetingExtras', account, 'unknown', data)).rejects.toThrow();
-    await h.call('setPrivacyMode', true);
-    await expect(h.call('getMeetingExtras', account, id)).rejects.toThrow();
-    await expect(h.call('getExtraHistory', account)).rejects.toThrow();
-    expect(
-        (await h.call<Snapshot>('getSnapshot')).events.find((e) => e.id === id),
-    ).not.toHaveProperty('favorite');
+it('verifies individual items and refuses a master, unknown type or mismatched response', () => {
+    expect(calendarItemSoap('a&b')).toContain('Id="a&amp;b"');
+    expect(verifiedCalendarItem(answer('Occurrence'), 'instance')).toEqual({
+        changeKey: 'fresh',
+        occurrence: true,
+    });
+    expect(verifiedCalendarItem(answer('Exception'), 'instance')).toEqual({
+        changeKey: 'fresh',
+        occurrence: true,
+    });
+    expect(verifiedCalendarItem(answer('Single'), 'instance')).toEqual({
+        changeKey: 'fresh',
+        occurrence: false,
+    });
+    expect(() => verifiedCalendarItem(answer(''), 'instance')).toThrow();
+    expect(() =>
+        verifiedCalendarItem(
+            answer('Single').replace(
+                '</t:CalendarItemType>',
+                '</t:CalendarItemType><t:CalendarItemType>Occurrence</t:CalendarItemType>',
+            ),
+            'instance',
+        ),
+    ).toThrow();
+    expect(() =>
+        verifiedCalendarItem(
+            answer('Occurrence')
+                .replace('<m:Items>', '<m:Items><m:Extra>')
+                .replace('</m:Items>', '</m:Extra></m:Items>'),
+            'instance',
+        ),
+    ).toThrow();
+    expect(() => verifiedCalendarItem(answer('RecurringMaster'), 'instance')).toThrow();
+    expect(() => verifiedCalendarItem(answer('Occurrence', 'other'), 'instance')).toThrow();
+    expect(() => verifiedCalendarItem(answer('Occurrence').slice(0, -20), 'instance')).toThrow();
 });

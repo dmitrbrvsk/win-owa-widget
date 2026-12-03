@@ -166,13 +166,17 @@ describe('opt-in update notifications', () => {
 
 it('requires native consent before enabling automatic checks through IPC', async () => {
     const h = ipcHarness(true);
-    await h.call('setUpdateNotifications', true);
+    await expect(h.call('setUpdateNotifications', true)).rejects.toThrow(/окне настроек/);
+    expect(h.confirm).not.toHaveBeenCalled();
+    await h.call('openSettings');
+    const [settings] = h.windows;
+    await h.callFrom(settings, 'setUpdateNotifications', true);
     expect(h.confirm).toHaveBeenCalledOnce();
     expect(h.snapshotUpdate().updateNotice?.enabled).toBe(false);
     h.confirm.mockResolvedValue({ response: 1 });
-    await h.call('setUpdateNotifications', true);
+    await h.callFrom(settings, 'setUpdateNotifications', true);
     expect(h.snapshotUpdate().updateNotice?.enabled).toBe(true);
-    await h.call('setUpdateNotifications', false);
+    await h.callFrom(settings, 'setUpdateNotifications', false);
     expect(h.snapshotUpdate().updateNotice?.enabled).toBe(false);
     expect(h.requests()).toBe(0);
 });

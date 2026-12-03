@@ -315,6 +315,7 @@ function EventDetail({ account, event, events, t, lang, onClose, onExpand, onJoi
                 </div>
 
                 <MeetingExtrasPanel
+                    key={JSON.stringify([account, event.id])}
                     account={account}
                     event={event}
                     lang={lang}

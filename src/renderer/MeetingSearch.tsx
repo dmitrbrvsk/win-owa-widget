@@ -92,6 +92,42 @@ export function SearchBox({
     );
 }
 
+export function CalendarSearch({
+    advancedOpen,
+    setAdvancedOpen,
+    lang,
+    ...box
+}: BoxProps & {
+    advancedOpen: boolean;
+    setAdvancedOpen: (open: boolean) => void;
+    lang: Lang;
+}) {
+    const label = lang === 'ru' ? 'Расширенный поиск' : 'Advanced search';
+    return (
+        <div
+            className='calendar-search'
+            onKeyDownCapture={(event) => {
+                if (event.key !== 'Escape' || (!box.query && !advancedOpen)) return;
+                event.stopPropagation();
+                if (box.query) box.onClose();
+                else setAdvancedOpen(false);
+            }}
+        >
+            <SearchBox {...box} />
+            <button
+                type='button'
+                className='icon-btn calendar-search-toggle'
+                title={label}
+                aria-label={label}
+                aria-expanded={advancedOpen}
+                onClick={() => setAdvancedOpen(!advancedOpen)}
+            >
+                <Icon name='filter' />
+            </button>
+        </div>
+    );
+}
+
 const capFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** "Сегодня", "Завтра", "Вчера", otherwise "Пт, 9 окт". */

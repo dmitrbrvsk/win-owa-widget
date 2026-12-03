@@ -7,9 +7,10 @@ import {
     decorateMeeting,
     DEFAULT_PREFERENCES,
     EMPTY_MEETING,
+    type ExtraPreferences,
     type MeetingExtras,
-    parseMeetingExtras,
-    parsePreferences,
+    mergeExtraPreferences,
+    mergeMeetingExtras,
 } from '../shared/meetingExtras';
 import { deleteTemplate, type MeetingTemplate, saveTemplate } from '../shared/meetingTemplates';
 import { participantGroupAccount, ParticipantGroupBook } from '../shared/participantGroups';
@@ -109,32 +110,33 @@ export function mockApi(): OwaApi {
     const emit = () => {
         for (const l of listeners) l(view());
     };
+    const setExtraPreferences = (patch: Partial<ExtraPreferences>) => {
+        const extraPreferences = mergeExtraPreferences(
+            snap.extraPreferences ?? DEFAULT_PREFERENCES,
+            patch,
+        );
+        snap = { ...snap, extraPreferences };
+        emit();
+    };
     window.addEventListener('hashchange', emit);
     return {
         getMeetingExtras: async (a, id) => extras.get(templateAccount(a) + id) ?? EMPTY_MEETING,
-        saveMeetingExtras: async (a, id, m) => {
-            extras.set(templateAccount(a) + id, parseMeetingExtras(m));
+        saveMeetingExtras: async (a, id, m, base) => {
+            const key = templateAccount(a) + id;
+            const saved = mergeMeetingExtras(extras.get(key) ?? EMPTY_MEETING, base, m);
+            extras.set(key, saved);
             emit();
+            return saved;
         },
         saveExtraPreferences: async (a, p) => {
             templateAccount(a);
-            snap = { ...snap, extraPreferences: parsePreferences(p) };
-            emit();
+            setExtraPreferences(p);
         },
         getExtraHistory: async (a) => {
             templateAccount(a);
             return [];
         },
-        hideMini: async () => {
-            snap = {
-                ...snap,
-                extraPreferences: {
-                    ...(snap.extraPreferences ?? DEFAULT_PREFERENCES),
-                    mini: false,
-                },
-            };
-            emit();
-        },
+        hideMini: async () => setExtraPreferences({ mini: false }),
         ...mockMcpApi(),
         ...mockShortcutsApi(() => snap.events),
         getMeetingTemplates: async (account) => templates.get(templateAccount(account)) ?? [],
@@ -207,6 +209,10 @@ export function mockApi(): OwaApi {
             snap = { ...snap, sync: { phase: 'ok', lastSuccess: new Date().toISOString() } };
             emit();
         },
+        getAttendeesForSearch: async (id) =>
+            snap.settings.privacyMode
+                ? []
+                : demo.demoDetails(snap.events.find((e) => e.id === id)!).attendees,
         getDetails: async (id) => demo.demoDetails(snap.events.find((e) => e.id === id)!),
         respond: async (id, action) => {
             snap = {

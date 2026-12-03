@@ -1,6 +1,8 @@
 import { isEmail } from './email';
 import { fold } from './search';
+import { clean } from './text';
 import { type CalendarEvent, type CreateMeetingPrefill, type EventDetails } from './types';
+import { MAX_MEETING_BODY } from './validate';
 
 export const COLORS = {
     blue: '#3979cc',
@@ -59,6 +61,10 @@ export function parsePreferences(raw: unknown): ExtraPreferences {
         mini: bool(p.mini),
     };
 }
+export function mergeExtraPreferences(current: ExtraPreferences, patch: unknown): ExtraPreferences {
+    return parsePreferences({ ...current, ...object(patch) });
+}
+
 export function parseMeetingExtras(raw: unknown): MeetingExtras {
     const m = object(raw);
     if (!Array.isArray(m.tasks) || m.tasks.length > 30) throw new Error('Invalid checklist');
@@ -78,6 +84,32 @@ export function parseMeetingExtras(raw: unknown): MeetingExtras {
         tasks,
     };
 }
+/** Apply only this editor's changes. Reject conflicting edits to the same field. */
+export function mergeMeetingExtras(
+    current: MeetingExtras,
+    base: unknown,
+    draft: unknown,
+): MeetingExtras {
+    const original = parseMeetingExtras(base);
+    const next = parseMeetingExtras(draft);
+    const field = <K extends keyof MeetingExtras>(key: K): MeetingExtras[K] => {
+        const before = JSON.stringify(original[key]);
+        const after = JSON.stringify(next[key]);
+        if (before === after) return current[key];
+        const stored = JSON.stringify(current[key]);
+        if (stored !== before && stored !== after)
+            throw new Error('Локальные данные встречи изменились. Откройте карточку заново.');
+        return next[key];
+    };
+    return {
+        favorite: field('favorite'),
+        important: field('important'),
+        category: field('category'),
+        color: field('color'),
+        tasks: field('tasks'),
+    };
+}
+
 export const DEFAULT_PREFERENCES: ExtraPreferences = {
     smart: false,
     normal: 5,
@@ -114,8 +146,13 @@ export function parseHistory(raw: unknown): ExtraHistory {
 }
 export interface ExtrasApi {
     getMeetingExtras(account: string, id: string): Promise<MeetingExtras>;
-    saveMeetingExtras(account: string, id: string, value: MeetingExtras): Promise<void>;
-    saveExtraPreferences(account: string, value: ExtraPreferences): Promise<void>;
+    saveMeetingExtras(
+        account: string,
+        id: string,
+        value: MeetingExtras,
+        base: MeetingExtras,
+    ): Promise<MeetingExtras>;
+    saveExtraPreferences(account: string, value: Partial<ExtraPreferences>): Promise<void>;
     getExtraHistory(account: string): Promise<ExtraHistory[]>;
     hideMini(): Promise<void>;
 }
@@ -156,10 +193,19 @@ export function duplicateDraft(
         ),
     ];
     const attendees = addresses('required');
+    const sourceBody = details.bodyText?.replaceAll(/\r\n?/g, '\n');
+    const body = sourceBody === undefined ? undefined : clean(sourceBody, sourceBody.length).trim();
+    const bodyTruncated = body !== undefined && body.length > MAX_MEETING_BODY;
+    // A pasted emoji can straddle the form's UTF-16 limit.
+    const limit =
+        (body?.codePointAt(MAX_MEETING_BODY - 1) ?? 0) > 65_535
+            ? MAX_MEETING_BODY - 1
+            : MAX_MEETING_BODY;
     return {
         title: e.title,
         location: e.location,
-        body: details.bodyText,
+        body: bodyTruncated ? body.slice(0, limit) : body,
+        bodyTruncated,
         start: new Date(start).toISOString(),
         end: new Date(start + length).toISOString(),
         attendees,

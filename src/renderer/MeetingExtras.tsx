@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 
 import { isEffectivelyCancelled } from '../shared/events';
 import { type Lang } from '../shared/i18n';
-import { COLORS, duplicateDraft, EMPTY_MEETING, type MeetingExtras } from '../shared/meetingExtras';
+import { COLORS, duplicateDraft, type MeetingExtras } from '../shared/meetingExtras';
 import { type CalendarEvent, type EventDetails } from '../shared/types';
 
 import { api } from './api';
@@ -33,14 +33,17 @@ export function MeetingExtrasPanel({
     toast: (message: string) => void;
 }) {
     const colorId = useId();
-    const [data, setData] = useState<MeetingExtras | null>(null);
+    const [editor, setEditor] = useState<{ base: MeetingExtras; draft: MeetingExtras } | null>(
+        null,
+    );
+    const data = editor?.draft;
     const [task, setTask] = useState('');
     const [busy, setBusy] = useState(false);
     useEffect(() => {
         let alive = true;
         api.getMeetingExtras(account, event.id)
             .then((m) => {
-                if (alive) setData(m);
+                if (alive) setEditor({ base: m, draft: m });
             })
             .catch((e) => {
                 if (alive) toast(ipcMessage(e));
@@ -50,12 +53,13 @@ export function MeetingExtrasPanel({
         };
     }, [account, event.id, toast]);
     const patch = (p: Partial<MeetingExtras>) =>
-        setData((m) => ({ ...(m ?? EMPTY_MEETING), ...p }));
+        setEditor((m) => m && { ...m, draft: { ...m.draft, ...p } });
     const save = async () => {
-        if (!data) return;
+        if (!editor) return;
         setBusy(true);
         try {
-            await api.saveMeetingExtras(account, event.id, data);
+            const saved = await api.saveMeetingExtras(account, event.id, editor.draft, editor.base);
+            setEditor({ base: saved, draft: saved });
             toast(tr(lang, 'Сохранено локально', 'Saved locally'));
         } catch (e) {
             toast(ipcMessage(e));
@@ -92,7 +96,7 @@ export function MeetingExtrasPanel({
                             'Favorites, category and checklist',
                         )}
                     </summary>
-                    <div className='meeting-extras-form'>
+                    <fieldset className='meeting-extras-form' disabled={busy}>
                         <div className='extra-options'>
                             <label className='extra-check'>
                                 <input
@@ -226,7 +230,7 @@ export function MeetingExtrasPanel({
                         >
                             {tr(lang, 'Сохранить локально', 'Save locally')}
                         </button>
-                    </div>
+                    </fieldset>
                 </details>
             )}
         </div>

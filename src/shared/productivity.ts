@@ -1,11 +1,10 @@
-import { LOCAL_DAYS_AHEAD, LOCAL_DAYS_BACK, weekStart } from './availability';
+import { localCalendarRange, weekStart } from './availability';
 import {
     addDays,
     eventsOnDay,
     isEffectivelyCancelled,
     pendingInvitations,
     relevantTimed,
-    startOfDay,
 } from './events';
 import { busySpans, freeWindows, type Span, workdaySpan } from './freeTime';
 import { type Workday } from './timeline';
@@ -40,8 +39,8 @@ export function moveCalendar(day: Date, mode: CalendarMode, direction: number): 
 /** The synchronized calendar is bounded; a blank date outside it is not evidence of availability. */
 export function dateIsLoaded(day: Date, sync: SyncState, demo: boolean): boolean {
     if (!demo && !sync.lastSuccess) return false;
-    const synced = startOfDay(new Date(sync.lastSuccess ?? Date.now()));
-    return day >= addDays(synced, -LOCAL_DAYS_BACK) && day < addDays(synced, LOCAL_DAYS_AHEAD + 1);
+    const { start, end } = localCalendarRange(new Date(sync.lastSuccess ?? Date.now()));
+    return day >= start && day < end;
 }
 
 export function dayBriefing(events: CalendarEvent[], day: Date, workday: Workday, now: Date) {

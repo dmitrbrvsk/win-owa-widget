@@ -21,7 +21,7 @@ import { Detail } from './Detail';
 import { DayFree, useFreeTime } from './FreeTime';
 import { ipcMessage, useI18n, useNow } from './hooks';
 import { Icon } from './icons';
-import { SearchBox, SearchResults } from './MeetingSearch';
+import { CalendarSearch, SearchResults } from './MeetingSearch';
 import { CalendarOverview, DailyBriefing, FocusTime } from './Productivity';
 import { Timeline } from './Timeline';
 
@@ -33,6 +33,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
     const [day, setDay] = useState(() => startOfDay(new Date()));
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [query, setQuery] = useState('');
+    const [advancedOpen, setAdvancedOpen] = useState(false);
     const [activeHit, setActiveHit] = useState(0);
     const [message, setMessage] = useState('');
     const input = useRef<HTMLInputElement>(null);
@@ -49,6 +50,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
             setDay(view.day);
             setMode('day');
             setSelectedId(view.eventId);
+            setAdvancedOpen(false);
             setQuery('');
         };
         const off = api.onCalendarSelection(apply);
@@ -96,17 +98,20 @@ export function Calendar({ snap }: { snap: Snapshot }) {
     const selected = dayEvents.find((event) => event.id === selectedId);
     const results = useMemo(() => searchEvents(snap.events, query, now), [snap.events, query, now]);
     const activeIndex = Math.max(0, Math.min(activeHit, results.length - 1));
-    const searching = !!query.trim();
+    const searchingText = !!query.trim();
+    const searching = searchingText || advancedOpen;
 
     const chooseDay = (next: Date) => {
         setDay(next);
         setSelectedId(null);
         setQuery('');
+        setAdvancedOpen(false);
     };
     const open = (event: CalendarEvent) => {
         setMode('day');
         setDay(startOfDay(new Date(event.start)));
         setSelectedId(event.id);
+        setAdvancedOpen(false);
         setQuery('');
     };
     const join = (event: CalendarEvent) => {
@@ -124,33 +129,26 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                         <span className='hint'>OWA Widget{snap.demo ? ` · ${t.demo}` : ''}</span>
                     </div>
                 </div>
-                <div
-                    className='calendar-search'
-                    onKeyDownCapture={(event) => {
-                        if (event.key === 'Escape' && query) {
-                            event.stopPropagation();
-                            setQuery('');
-                        }
+                <CalendarSearch
+                    query={query}
+                    onQuery={(value) => {
+                        setQuery(value);
+                        setActiveHit(0);
                     }}
-                >
-                    <SearchBox
-                        query={query}
-                        onQuery={(value) => {
-                            setQuery(value);
-                            setActiveHit(0);
-                        }}
-                        onClose={() => setQuery('')}
-                        onStep={(delta) =>
-                            results.length &&
-                            setActiveHit((activeIndex + delta + results.length) % results.length)
-                        }
-                        onEnter={() => results[activeIndex] && open(results[activeIndex])}
-                        activeIndex={activeIndex}
-                        hasResults={searching && results.length > 0}
-                        inputRef={input}
-                        t={t}
-                    />
-                </div>
+                    onClose={() => setQuery('')}
+                    onStep={(delta) =>
+                        results.length &&
+                        setActiveHit((activeIndex + delta + results.length) % results.length)
+                    }
+                    onEnter={() => results[activeIndex] && open(results[activeIndex])}
+                    activeIndex={activeIndex}
+                    hasResults={results.length > 0}
+                    inputRef={input}
+                    t={t}
+                    advancedOpen={advancedOpen}
+                    setAdvancedOpen={setAdvancedOpen}
+                    lang={lang}
+                />
                 <div className='calendar-actions'>
                     <button
                         type='button'
@@ -244,6 +242,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                             aria-pressed={mode === value}
                             onClick={() => {
                                 setMode(value);
+                                setAdvancedOpen(false);
                                 setQuery('');
                                 setSelectedId(null);
                             }}
@@ -304,17 +303,25 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                     >
                         {searching ? (
                             <React.Fragment>
-                                <AdvancedSearch events={snap.events} lang={lang} onOpen={open} />
-                                <SearchResults
-                                    query={query}
-                                    results={results}
-                                    activeIndex={activeIndex}
-                                    now={now}
-                                    t={t}
+                                <AdvancedSearch
+                                    events={snap.events}
                                     lang={lang}
                                     onOpen={open}
-                                    onJoin={join}
+                                    expanded={advancedOpen}
+                                    onExpandedChange={setAdvancedOpen}
                                 />
+                                {searchingText && (
+                                    <SearchResults
+                                        query={query}
+                                        results={results}
+                                        activeIndex={activeIndex}
+                                        now={now}
+                                        t={t}
+                                        lang={lang}
+                                        onOpen={open}
+                                        onJoin={join}
+                                    />
+                                )}
                             </React.Fragment>
                         ) : dateIsLoaded(day, snap.sync, snap.demo) || dayEvents.length > 0 ? (
                             <React.Fragment>

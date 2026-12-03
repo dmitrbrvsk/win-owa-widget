@@ -490,6 +490,7 @@ export function parseCreatePrefill(raw: unknown): CreateMeetingPrefill {
     if (raw.location !== undefined)
         out.location = lineField(raw.location, MAX_MEETING_LOCATION, 'Место', false);
     if (raw.body !== undefined) out.body = bodyField(raw.body);
+    if (raw.bodyTruncated === true) out.bodyTruncated = true;
     if (raw.editId !== undefined) out.editId = parseId(raw.editId);
     if (raw.editRecurring !== undefined) out.editRecurring = raw.editRecurring === true;
     for (const [key, what] of [

@@ -1902,6 +1902,11 @@ select.field {
     padding: 6px 0;
 }
 
+#cm-body-limit {
+    grid-column: 2;
+    margin: 0;
+}
+
 .form-row.tight {
     padding-top: 0;
     margin-top: -4px;
@@ -2753,16 +2758,25 @@ textarea.field {
 }
 
 .calendar-search {
+    display: flex;
+    align-items: center;
+    gap: 4px;
     flex: 1;
     max-width: 440px;
     min-width: 180px;
 }
 
 .calendar-search .searchbox {
+    margin-right: 0;
     background: var(--surface);
     border-radius: 6px;
     padding-left: 10px;
     border: 1px solid var(--line);
+}
+
+.calendar-search-toggle[aria-expanded='true'] {
+    color: var(--accent);
+    background: var(--surface);
 }
 
 .calendar-actions {
@@ -3536,9 +3550,12 @@ textarea.field {
 
 .advanced-search-form,
 .meeting-extras-form {
+    margin: 6px 0 0;
+    min-width: 0;
+    padding: 0;
+    border: 0;
     display: grid;
     gap: 10px;
-    margin-top: 6px;
 }
 
 .advanced-search .extra-fields {

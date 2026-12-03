@@ -48,6 +48,37 @@ export function ipcHarness(demo: boolean) {
         rmSync: () => {},
         statSync: () => ({ size: 0, isFile: () => true }),
     };
+    const windows: TestWindow[] = [];
+    // eslint-disable-next-line unicorn/prefer-event-target -- Electron's BrowserWindow uses EventEmitter.
+    class TestWindow extends EventEmitter {
+        route = '';
+        webContents = { on: () => {} };
+        private destroyed = false;
+        constructor() {
+            super();
+            windows.push(this);
+        }
+        async loadURL(route: string) {
+            this.route = route;
+        }
+        setMenu() {
+            if (this.destroyed) throw new Error('Window already destroyed');
+        }
+        isDestroyed() {
+            return this.destroyed;
+        }
+        close() {
+            if (this.destroyed) throw new Error('Window already destroyed');
+            this.destroyed = true;
+            this.emit('closed');
+        }
+        static getAllWindows() {
+            return [];
+        }
+        static fromWebContents(sender: { window?: TestWindow }) {
+            return sender.window;
+        }
+    }
     const electron = {
         app: {
             isPackaged: true,
@@ -67,7 +98,9 @@ export function ipcHarness(demo: boolean) {
         protocol: { registerSchemesAsPrivileged: () => {}, handle: () => {} },
         shell: { openExternal: opened },
         dialog: { showMessageBox: confirm },
-        BrowserWindow: { getAllWindows: () => [], fromWebContents: () => {} },
+        BrowserWindow: TestWindow,
+        nativeTheme: { shouldUseDarkColors: false },
+        screen: { getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1200 } }) },
         Notification: { isSupported: () => false },
         session: {
             fromPartition: () => ({
@@ -153,11 +186,22 @@ export function ipcHarness(demo: boolean) {
         senderFrame: frame,
         sender: { mainFrame: frame, isDestroyed: () => false, send: () => {} },
     };
-    const call = async <T = unknown>(key: string, ...args: unknown[]): Promise<T> =>
-        (await handlers.get(`owa:${key}`)!(event, ...args)) as T;
+    const callFrom = async <T = unknown>(
+        window: TestWindow | undefined,
+        key: string,
+        ...args: unknown[]
+    ): Promise<T> =>
+        (await handlers.get(`owa:${key}`)!(
+            { ...event, sender: { ...event.sender, window } },
+            ...args,
+        )) as T;
+    const call = <T = unknown>(key: string, ...args: unknown[]) =>
+        callFrom<T>(undefined, key, ...args);
     return {
         service,
+        windows,
         call,
+        callFrom,
         opened,
         confirm,
         requests: () => requests,

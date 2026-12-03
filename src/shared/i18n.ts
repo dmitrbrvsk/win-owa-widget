@@ -313,6 +313,8 @@ const ru = {
     fieldLocation: 'Место',
     locationPlaceholder: 'Переговорная или ссылка на звонок',
     fieldBody: 'Описание',
+    duplicateBodyTruncated: (limit: number) =>
+        `Описание скопировано частично. Лимит — ${limit.toLocaleString('ru-RU')} символов.`,
     bodyPlaceholder: 'О чём встреча, повестка',
     // ---------- Repeating, changing and calling off a meeting ----------
     fieldRepeat: 'Повторять',
@@ -795,6 +797,8 @@ const en: Dict = {
     fieldLocation: 'Location',
     locationPlaceholder: 'Room or call link',
     fieldBody: 'Description',
+    duplicateBodyTruncated: (limit: number) =>
+        `Only part of the description was copied. The limit is ${limit.toLocaleString('en-US')} characters.`,
     bodyPlaceholder: 'What the meeting is about, agenda',
     // ---------- Repeating, changing and calling off a meeting ----------
     fieldRepeat: 'Repeat',

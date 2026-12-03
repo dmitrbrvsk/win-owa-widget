@@ -10,6 +10,7 @@ const P: Record<string, React.ReactNode> = {
             <path d='M8 10V7a4 4 0 0 1 8 0v3M12 14v3' />
         </React.Fragment>
     ),
+    filter: <path d='M4 6h16M7 12h10m-7 6h4' />,
     search: (
         <React.Fragment>
             <circle cx='11' cy='11' r='6.5' />

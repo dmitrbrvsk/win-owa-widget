@@ -286,10 +286,13 @@ export interface CreateMeetingPrefill {
     title?: string;
     location?: string;
     body?: string;
+    bodyTruncated?: boolean;
     /** Set when the form is editing a meeting that already exists; the window then saves instead of creating. */
     editId?: string;
     /** Whether that meeting is part of a series, so the form can explain that only this occurrence changes. */
     editRecurring?: boolean;
+    /** Version verified by the main process when it opened an occurrence for editing. */
+    editChangeKey?: string;
 }
 
 // ---------- Free time search ----------
@@ -383,6 +386,7 @@ export interface OwaApi
     onSnapshot(cb: (s: Snapshot | SnapshotMessage) => void): () => void;
     syncNow(): Promise<void>;
     getDetails(eventId: string): Promise<EventDetails>;
+    getAttendeesForSearch(eventId: string): Promise<EventAttendee[]>;
     respond(eventId: string, action: RsvpAction): Promise<void>;
     /**
      * Answers an invitation with a comment and/or another time. The organizer is mailed, so the main
@@ -444,7 +448,7 @@ export interface OwaApi
     /** Opens the "Create meeting" window filled with an existing meeting, to change it. */
     openEditMeeting(eventId: string): Promise<void>;
     /** Saves a change to a meeting that exists; the main process asks the person first. */
-    editMeeting(input: EditMeetingInput): Promise<CreateMeetingResult>;
+    editMeeting(input: EditMeetingInput, expectedChangeKey?: string): Promise<CreateMeetingResult>;
     /** Calls a meeting off and tells everyone invited; the main process asks the person first. */
     cancelMeeting(eventId: string): Promise<CreateMeetingResult>;
     /** Opens the short tour (from the settings; it opens by itself only on the first run). */
@@ -476,6 +480,7 @@ export const IPC = {
     snapshot: 'owa:snapshot',
     syncNow: 'owa:syncNow',
     getDetails: 'owa:getDetails',
+    getAttendeesForSearch: 'owa:getAttendeesForSearch',
     respond: 'owa:respond',
     replyToMeeting: 'owa:replyToMeeting',
     openUrl: 'owa:openUrl',

@@ -1,7 +1,12 @@
 import { useState } from 'react';
 
 import { type Lang } from '../shared/i18n';
-import { DEFAULT_PREFERENCES, type ExtraHistory, PROFILES } from '../shared/meetingExtras';
+import {
+    DEFAULT_PREFERENCES,
+    type ExtraHistory,
+    type ExtraPreferences,
+    PROFILES,
+} from '../shared/meetingExtras';
 import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
@@ -11,15 +16,18 @@ const tr = (lang: Lang, ru: string, en: string) => (lang === 'ru' ? ru : en);
 
 export function ExtraSettings({ snap }: { snap: Snapshot }) {
     const { lang } = useI18n(snap);
-    const [prefs, setPrefs] = useState(snap.extraPreferences ?? DEFAULT_PREFERENCES);
+    const [changes, setChanges] = useState<Partial<ExtraPreferences>>({});
+    const prefs = { ...(snap.extraPreferences ?? DEFAULT_PREFERENCES), ...changes };
     const [history, setHistory] = useState<ExtraHistory[] | null>(null);
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
     const { account } = snap.participantGroups;
     const save = async () => {
+        if (!Object.keys(changes).length) return;
         setBusy(true);
         try {
-            await api.saveExtraPreferences(account, prefs);
+            await api.saveExtraPreferences(account, changes);
+            setChanges({});
             setMessage(tr(lang, 'Сохранено', 'Saved'));
         } catch (e) {
             setMessage(ipcMessage(e));
@@ -39,9 +47,13 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
             <label>
                 {tr(lang, 'Профиль уведомлений', 'Notification profile')}
                 <select
+                    disabled={busy}
                     value={prefs.profile}
                     onChange={(e) =>
-                        setPrefs((p) => ({ ...p, profile: e.target.value as typeof p.profile }))
+                        setChanges((p) => ({
+                            ...p,
+                            profile: e.target.value as ExtraPreferences['profile'],
+                        }))
                     }
                 >
                     {PROFILES.map((p) => (
@@ -54,8 +66,9 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
             <label>
                 <input
                     type='checkbox'
+                    disabled={busy}
                     checked={prefs.smart}
-                    onChange={(e) => setPrefs((p) => ({ ...p, smart: e.target.checked }))}
+                    onChange={(e) => setChanges((p) => ({ ...p, smart: e.target.checked }))}
                 />{' '}
                 {tr(lang, 'Умные напоминания', 'Smart reminders')}
             </label>
@@ -71,9 +84,10 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                             type='number'
                             min={-1}
                             max={60}
+                            disabled={busy}
                             value={prefs[key]}
                             onChange={(e) =>
-                                setPrefs((p) => ({ ...p, [key]: Number(e.target.value) }))
+                                setChanges((p) => ({ ...p, [key]: Number(e.target.value) }))
                             }
                         />
                     </label>
@@ -88,15 +102,16 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
             <label>
                 <input
                     type='checkbox'
+                    disabled={busy}
                     checked={prefs.mini}
-                    onChange={(e) => setPrefs((p) => ({ ...p, mini: e.target.checked }))}
+                    onChange={(e) => setChanges((p) => ({ ...p, mini: e.target.checked }))}
                 />{' '}
                 {tr(lang, 'Мини-виджет поверх окон', 'Always-on-top mini widget')}
             </label>
             <button
                 className='btn'
                 type='button'
-                disabled={busy}
+                disabled={busy || !Object.keys(changes).length}
                 onClick={() => {
                     void save();
                 }}

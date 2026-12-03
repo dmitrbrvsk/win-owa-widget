@@ -23,9 +23,19 @@ export const MAX_SUBJECT = 120;
 export const DURATIONS = [15, 30, 45, 60, 75, 90, 120, 180] as const;
 export type MeetingDuration = (typeof DURATIONS)[number];
 
-/** The cached calendar covers this much around today (see syncRange in calendarService): beyond it "me" is unknown, not free. */
-export const LOCAL_DAYS_BACK = 7;
-export const LOCAL_DAYS_AHEAD = 30;
+const LOCAL_DAYS_BACK = 7;
+const LOCAL_DAYS_AHEAD = 30;
+
+/** Calendar dates at the start and exclusive end of the window requested from Exchange. */
+export function localCalendarRange(day: Date) {
+    const year = day.getFullYear();
+    const month = day.getMonth();
+    const date = day.getDate();
+    return {
+        start: new Date(year, month, date - LOCAL_DAYS_BACK),
+        end: new Date(year, month, date + LOCAL_DAYS_AHEAD + 1),
+    };
+}
 
 /** Lunch is avoided, slightly: the hour in which most people eat. */
 export const LUNCH = { startMin: 12 * 60, endMin: 13 * 60 };
@@ -377,17 +387,9 @@ export function availabilityFromEvents(
     email: string,
 ): PersonAvailability {
     const n = slotCount(windowStart, windowEnd);
-    const day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const coverFrom = new Date(
-        day0.getFullYear(),
-        day0.getMonth(),
-        day0.getDate() - LOCAL_DAYS_BACK,
-    ).getTime();
-    const coverTo = new Date(
-        day0.getFullYear(),
-        day0.getMonth(),
-        day0.getDate() + LOCAL_DAYS_AHEAD + 1,
-    ).getTime();
+    const { start, end } = localCalendarRange(now);
+    const coverFrom = start.getTime();
+    const coverTo = end.getTime();
     const rankOf = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
         const s = windowStart + i * SLOT_MS;

@@ -21,10 +21,14 @@ export function AdvancedSearch({
     events,
     lang,
     onOpen,
+    expanded,
+    onExpandedChange,
 }: {
     events: CalendarEvent[];
     lang: Lang;
     onOpen: (event: CalendarEvent) => void;
+    expanded?: boolean;
+    onExpandedChange?: (expanded: boolean) => void;
 }) {
     const [filters, setFilters] = useState<SearchFilters>({
         organizer: '',
@@ -65,9 +69,9 @@ export function AdvancedSearch({
                 try {
                     if (!alive.current) return;
                     // eslint-disable-next-line no-await-in-loop -- Bound concurrent requests to Exchange to one.
-                    const d = await api.getDetails(e.id);
+                    const attendees = await api.getAttendeesForSearch(e.id);
                     if (
-                        d.attendees.some((a) =>
+                        attendees.some((a) =>
                             fold([a.name, a.email].join(' ')).includes(
                                 fold(filters.attendee.trim()),
                             ),
@@ -94,7 +98,11 @@ export function AdvancedSearch({
         }
     };
     return (
-        <details className='extra-panel advanced-search'>
+        <details
+            className='extra-panel advanced-search'
+            open={expanded}
+            onToggle={(e) => onExpandedChange?.(e.currentTarget.open)}
+        >
             <summary>{tr(lang, 'Расширенный поиск', 'Advanced search')}</summary>
             <form
                 className='advanced-search-form'
