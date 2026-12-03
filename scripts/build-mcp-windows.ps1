@@ -1,6 +1,8 @@
 # Build native x64 and ARM64 standalone adapters from matching official Node archives.
 # Node SEA requires the exact same runtime version as the blob generator.
+#Requires -Version 7.0
 $ErrorActionPreference = 'Stop'
+Import-Module Microsoft.PowerShell.Security
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 # Use the built-in cryptography API even when the file hash cmdlet is unavailable.

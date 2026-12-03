@@ -392,7 +392,7 @@ yarn dev:demo        # fictional meetings; no Exchange required
 yarn dev             # with a real account
 yarn lint            # ESLint, Stylelint and formatting
 yarn test            # OWA parsing, meeting logic, notifications and safeguards
-yarn dist            # installer and portable .zip in release/ (on Windows)
+yarn dist            # installer and portable .zip in release/ (on Windows with PowerShell 7)
 ```
 
 Manual test cases: [TEST-CASES.en.md](TEST-CASES.en.md) — 147 checks across all screens, with preconditions, steps and expected results.

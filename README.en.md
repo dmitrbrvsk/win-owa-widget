@@ -202,6 +202,6 @@ yarn test
 yarn build
 ```
 
-If you do not use nvm, install the Node.js version pinned in `.nvmrc` before running Corepack. The demo uses fictional meetings and needs no Exchange account. `yarn dev` uses a real account. Run `yarn dist` on Windows to build installers and the portable archive.
+If you do not use nvm, install the Node.js version pinned in `.nvmrc` before running Corepack. The demo uses fictional meetings and needs no Exchange account. `yarn dev` uses a real account. Run `yarn dist` on Windows with PowerShell 7 to build installers and the portable archive.
 
 See the [developer guide](docs/GUIDE.en.md#for-developers), [release instructions](docs/releases/README.en.md) and [linting guide](docs/LINTING.en.md) before contributing.

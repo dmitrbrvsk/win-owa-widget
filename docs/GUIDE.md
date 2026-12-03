@@ -388,7 +388,7 @@ yarn dev:demo        # вымышленные встречи, Exchange не ну
 yarn dev             # с настоящим аккаунтом
 yarn lint            # ESLint, Stylelint и форматирование
 yarn test            # тесты разбора OWA, логики встреч, уведомлений и защит
-yarn dist            # установщик и portable .zip в release/ (на Windows)
+yarn dist            # установщик и portable .zip в release/ (на Windows с PowerShell 7)
 ```
 
 Тест-кейсы для ручного тестирования: [TEST-CASES.md](TEST-CASES.md) — 147 проверок по всем экранам, с предусловиями, шагами и ожидаемым результатом.
