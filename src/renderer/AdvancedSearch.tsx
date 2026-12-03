@@ -6,8 +6,16 @@ import { fold } from '../shared/search';
 import { type CalendarEvent } from '../shared/types';
 
 import { api } from './api';
+import { Icon } from './icons';
 
 const tr = (lang: Lang, ru: string, en: string) => (lang === 'ru' ? ru : en);
+const fields = [
+    ['organizer', 'Организатор', 'Organizer'],
+    ['category', 'Категория', 'Category'],
+    ['attendee', 'Участник', 'Attendee'],
+    ['from', 'С даты', 'From'],
+    ['to', 'По дату', 'To'],
+] as const;
 
 export function AdvancedSearch({
     events,
@@ -86,42 +94,57 @@ export function AdvancedSearch({
         }
     };
     return (
-        <details className='extra-panel'>
+        <details className='extra-panel advanced-search'>
             <summary>{tr(lang, 'Расширенный поиск', 'Advanced search')}</summary>
-            {(['organizer', 'category', 'attendee', 'from', 'to'] as const).map((key, i) => (
-                <label key={key}>
-                    {tr(
-                        lang,
-                        ['Организатор', 'Категория', 'Участник', 'С даты', 'По дату'][i],
-                        ['Organizer', 'Category', 'Attendee', 'From', 'To'][i],
-                    )}
-                    <input
-                        disabled={busy}
-                        type={i >= 3 ? 'date' : 'text'}
-                        maxLength={100}
-                        value={filters[key]}
-                        onChange={(e) => setFilters((f) => ({ ...f, [key]: e.target.value }))}
-                    />
-                </label>
-            ))}
-            <button
-                type='button'
-                className='btn'
-                disabled={busy}
-                onClick={() => {
-                    void search();
+            <form
+                className='advanced-search-form'
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!busy) void search();
                 }}
             >
-                {busy ? tr(lang, 'Проверка…', 'Checking…') : tr(lang, 'Найти', 'Search')}
-            </button>
-            <p className='hint'>
-                {tr(
-                    lang,
-                    'По загруженному календарю. Для участников проверяются до 30 встреч за запрос.',
-                    'Loaded calendar only. Attendee search checks up to 30 meetings per request.',
-                )}
-            </p>
-            {message && <p role='status'>{message}</p>}
+                <div className='extra-fields'>
+                    {fields.map(([key, ru, en]) => {
+                        const date = key === 'from' || key === 'to';
+                        return (
+                            <label
+                                key={key}
+                                className={date ? 'extra-field extra-date' : 'extra-field'}
+                            >
+                                {tr(lang, ru, en)}
+                                <input
+                                    className='field'
+                                    disabled={busy}
+                                    type={date ? 'date' : 'text'}
+                                    maxLength={100}
+                                    value={filters[key]}
+                                    onChange={(e) =>
+                                        setFilters((f) => ({ ...f, [key]: e.target.value }))
+                                    }
+                                />
+                            </label>
+                        );
+                    })}
+                </div>
+                <div className='advanced-search-actions'>
+                    <button type='submit' className='btn primary' disabled={busy}>
+                        <Icon name='search' />
+                        {busy ? tr(lang, 'Проверка…', 'Checking…') : tr(lang, 'Найти', 'Search')}
+                    </button>
+                    <p className='hint'>
+                        {tr(
+                            lang,
+                            'По загруженному календарю. Для участников проверяются до 30 встреч за запрос.',
+                            'Loaded calendar only. Attendee search checks up to 30 meetings per request.',
+                        )}
+                    </p>
+                </div>
+            </form>
+            {message && (
+                <p className='hint advanced-search-status' role='status'>
+                    {message}
+                </p>
+            )}
             {results && (
                 <div className='extra-history'>
                     {results.length

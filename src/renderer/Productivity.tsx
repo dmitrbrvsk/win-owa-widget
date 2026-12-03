@@ -137,13 +137,16 @@ export function DailyBriefing({ snap, now }: { snap: Snapshot; now: Date }) {
     const summary = dayBriefing(snap.events, day, workdayOf(snap), now);
     return (
         <details
-            className='productivity-card'
+            className='productivity-card briefing-card'
             open={expanded}
             onToggle={(e) => setExpanded(e.currentTarget.open)}
         >
             <summary>
-                {ru ? 'Сводка дня' : 'Daily briefing'} · {summary.count} ·{' '}
-                {duration(summary.busyMinutes, t)}
+                {ru ? 'Сводка дня' : 'Daily briefing'}
+                <span className='briefing-summary-totals'>
+                    {' · '}
+                    {summary.count} · {duration(summary.busyMinutes, t)}
+                </span>
             </summary>
             <div className='briefing-metrics'>
                 <span>
@@ -159,32 +162,35 @@ export function DailyBriefing({ snap, now }: { snap: Snapshot; now: Date }) {
                     <strong>{duration(summary.freeMinutes, t)}</strong>
                 </span>
             </div>
-            {summary.first && (
-                <div className='hint'>
-                    {ru ? 'Первая встреча' : 'First meeting'}: {hm(summary.first.start, lang)}
-                </div>
-            )}
-            {summary.overlaps > 0 && (
-                <div className='msg'>
-                    {ru ? 'Пересечения' : 'Overlaps'}: {summary.overlaps}
-                </div>
-            )}
-            {summary.pending > 0 && (
-                <div>
-                    {ru ? 'Приглашения без ответа' : 'Unanswered invitations'}: {summary.pending}
-                </div>
-            )}
-            {summary.nextFree && (
-                <div>
-                    {ru ? 'Следующее окно' : 'Next gap'}:{' '}
-                    {range(iso(summary.nextFree.start), iso(summary.nextFree.end), lang)}
-                </div>
-            )}
-            {snap.sync.phase !== 'ok' && (
-                <div className='hint'>
-                    {ru ? 'По последним загруженным данным' : 'Based on last loaded data'}
-                </div>
-            )}
+            <div className='briefing-details'>
+                {summary.first && (
+                    <div className='hint'>
+                        {ru ? 'Первая встреча' : 'First meeting'}: {hm(summary.first.start, lang)}
+                    </div>
+                )}
+                {summary.overlaps > 0 && (
+                    <div className='msg'>
+                        {ru ? 'Пересечения' : 'Overlaps'}: {summary.overlaps}
+                    </div>
+                )}
+                {summary.pending > 0 && (
+                    <div>
+                        {ru ? 'Приглашения без ответа' : 'Unanswered invitations'}:{' '}
+                        {summary.pending}
+                    </div>
+                )}
+                {summary.nextFree && (
+                    <div>
+                        {ru ? 'Следующее окно' : 'Next gap'}:{' '}
+                        {range(iso(summary.nextFree.start), iso(summary.nextFree.end), lang)}
+                    </div>
+                )}
+                {snap.sync.phase !== 'ok' && (
+                    <div className='hint'>
+                        {ru ? 'По последним загруженным данным' : 'Based on last loaded data'}
+                    </div>
+                )}
+            </div>
         </details>
     );
 }
