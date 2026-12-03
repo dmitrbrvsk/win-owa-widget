@@ -13,19 +13,24 @@ export const reminderKey = (e: CalendarEvent) => `${e.id}|${e.start}`;
 export function dueReminders(
     events: CalendarEvent[],
     now: Date,
-    leadMinutes: number,
+    leadMinutes: number | ((e: CalendarEvent) => number),
     shown: Set<string>,
 ): CalendarEvent[] {
-    if (leadMinutes < 0) return [];
-    const lead = leadMinutes * 60_000;
+    if (typeof leadMinutes === 'number' && leadMinutes < 0) return [];
     const due = relevantTimed(events)
         .filter((e) => !shown.has(reminderKey(e)))
         .filter((e) => {
             const start = startOf(e).getTime();
-            return now.getTime() >= start - lead && now.getTime() < start + LATE_GRACE_MS;
+            const minutes = typeof leadMinutes === 'number' ? leadMinutes : leadMinutes(e);
+            const lead = minutes * 60_000;
+            return (
+                minutes >= 0 &&
+                now.getTime() >= start - lead &&
+                now.getTime() < start + LATE_GRACE_MS
+            );
         })
         .toSorted((a, b) => a.start.localeCompare(b.start));
-    if (!due.length) return [];
+    if (!due.length || typeof leadMinutes === 'function') return due;
     const first = startOf(due[0]).getTime();
     // Fold in meetings that start soon after the first one, even if their own time has not come.
     const cluster = relevantTimed(events).filter((e) => {
@@ -47,8 +52,10 @@ export class ReminderScheduler {
 
     constructor(
         private getEvents: () => CalendarEvent[],
-        private getLead: () => number,
+        private getLead: () => number | ((e: CalendarEvent) => number),
         private show: (events: CalendarEvent[]) => void,
+        private missed?: (events: CalendarEvent[]) => void,
+        private wasRecorded?: (event: CalendarEvent) => boolean,
     ) {}
 
     start() {
@@ -72,7 +79,23 @@ export class ReminderScheduler {
                 this.shown.delete(key);
             }
         }
-        const due = dueReminders(this.getEvents(), now, this.getLead(), this.shown).filter(
+        const events = this.getEvents();
+        const lead = this.getLead();
+        const missed = relevantTimed(events).filter((e) => {
+            const age = now.getTime() - startOf(e).getTime();
+            return (
+                age >= LATE_GRACE_MS &&
+                age < 86_400_000 &&
+                !this.shown.has(reminderKey(e)) &&
+                !this.wasRecorded?.(e) &&
+                (typeof lead === 'number' ? lead : lead(e)) >= 0
+            );
+        });
+        if (this.missed && missed.length) {
+            for (const e of missed) this.shown.add(reminderKey(e));
+            this.missed(missed);
+        }
+        const due = dueReminders(events, now, lead, this.shown).filter(
             (e) => !this.snoozedUntil.has(reminderKey(e)),
         );
         if (!due.length) return;

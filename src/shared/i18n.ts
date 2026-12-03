@@ -63,13 +63,21 @@ const ru = {
     supportPreview: 'Содержимое отчета',
     updatesTitle: 'Обновления',
     updatesHint:
-        'Только по нажатию кнопки приложение обратится к GitHub за номером последнего релиза. Календарь и учетные данные не передаются. Установка новой версии — вручную.',
+        'Проверка обращается к GitHub за номером последнего релиза. Календарь и учетные данные не передаются. Установка новой версии — вручную.',
     updatesCheck: 'Проверить обновления',
     updatesChecking: 'Проверяем GitHub…',
     updatesCurrent: (v: string) => `У вас актуальная версия ${v}`,
     updatesAvailable: (v: string) => `Доступна версия ${v}`,
     updatesDownload: 'Открыть релиз на GitHub',
     updatesVersion: (v: string) => `Установлена версия ${v}`,
+    updatesAuto: 'Уведомлять о новых версиях',
+    updatesAutoHint:
+        'Разрешить проверку стабильных релизов на GitHub при запуске и не чаще раза в 24 часа. Данные календаря и учетные данные не передаются. Можно отключить в любой момент.',
+    updatesEnable: 'Разрешить',
+    updatesNoticeBody: 'Откройте страницу GitHub, чтобы скачать и установить новую версию.',
+    updatesInstall: 'Обновить',
+    updatesLater: 'Позже',
+    updatesSkip: 'Пропустить версию',
 
     appName: 'OWA Widget',
     refresh: 'Обновить',
@@ -305,6 +313,8 @@ const ru = {
     fieldLocation: 'Место',
     locationPlaceholder: 'Переговорная или ссылка на звонок',
     fieldBody: 'Описание',
+    duplicateBodyTruncated: (limit: number) =>
+        `Описание скопировано частично. Лимит — ${limit.toLocaleString('ru-RU')} символов.`,
     bodyPlaceholder: 'О чём встреча, повестка',
     // ---------- Repeating, changing and calling off a meeting ----------
     fieldRepeat: 'Повторять',
@@ -324,7 +334,7 @@ const ru = {
     editTitle: 'Изменить встречу',
     editSave: 'Сохранить изменения',
     editSend: 'Сохранить и уведомить участников',
-    editSeriesHint: 'Это встреча из серии: изменения коснутся всей серии.',
+    editSeriesHint: 'Изменится только этот повтор встречи. Остальная серия не изменится.',
     editNothingChanged: 'Во встрече ничего не изменилось',
     editDone: 'Изменения сохранены',
     editDoneInvited: (n: number) => `Изменения сохранены, уведомлены: ${n}`,
@@ -551,13 +561,21 @@ const en: Dict = {
     supportPreview: 'Report contents',
     updatesTitle: 'Updates',
     updatesHint:
-        'Only when you click, the app will ask GitHub for the latest release version. Calendar data and credentials are never sent. Install the new version manually.',
+        'The check asks GitHub for the latest release version. Calendar data and credentials are never sent. Install the new version manually.',
     updatesCheck: 'Check for updates',
     updatesChecking: 'Checking GitHub…',
     updatesCurrent: (v: string) => `Your version ${v} is up to date`,
     updatesAvailable: (v: string) => `Version ${v} is available`,
     updatesDownload: 'Open release on GitHub',
     updatesVersion: (v: string) => `Installed version: ${v}`,
+    updatesAuto: 'Notify about new versions',
+    updatesAutoHint:
+        'Allow stable release checks on GitHub at startup and no more than once every 24 hours. No calendar data or credentials are sent. Disable at any time.',
+    updatesEnable: 'Allow',
+    updatesNoticeBody: 'Open the GitHub release to download and install the new version.',
+    updatesInstall: 'Update',
+    updatesLater: 'Later',
+    updatesSkip: 'Skip version',
 
     refresh: 'Refresh',
     settings: 'Settings',
@@ -779,6 +797,8 @@ const en: Dict = {
     fieldLocation: 'Location',
     locationPlaceholder: 'Room or call link',
     fieldBody: 'Description',
+    duplicateBodyTruncated: (limit: number) =>
+        `Only part of the description was copied. The limit is ${limit.toLocaleString('en-US')} characters.`,
     bodyPlaceholder: 'What the meeting is about, agenda',
     // ---------- Repeating, changing and calling off a meeting ----------
     fieldRepeat: 'Repeat',
@@ -798,7 +818,7 @@ const en: Dict = {
     editTitle: 'Change the meeting',
     editSave: 'Save changes',
     editSend: 'Save and tell the attendees',
-    editSeriesHint: 'This meeting is part of a series: the change applies to the whole series.',
+    editSeriesHint: 'Only this occurrence will change. The rest of the series is unchanged.',
     editNothingChanged: 'Nothing in the meeting has changed',
     editDone: 'The changes are saved',
     editDoneInvited: (n) => `Saved, ${n} told`,

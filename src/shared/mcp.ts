@@ -6,6 +6,7 @@ export interface McpUiState {
     access: McpAccess;
     running: boolean;
     configuration: string;
+    runtime?: 'standalone' | 'node';
     error?: 'unavailable';
     demo?: boolean;
 }

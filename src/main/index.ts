@@ -23,6 +23,7 @@ import { supportReport } from '../shared/diagnostics';
 import { displayTitle, joinCandidates, joinUrlForActions } from '../shared/events';
 import { dict, type Lang } from '../shared/i18n';
 import { meetingCancelText, meetingChangeText, meetingConfirmText } from '../shared/meetingConfirm';
+import { type ExtraHistory, profileAllows, reminderLead } from '../shared/meetingExtras';
 import { meetingMenuItems } from '../shared/meetingMenu';
 import { linksInText, safeUrl, urlHost } from '../shared/meetingUrl';
 import { privateEvent } from '../shared/privacy';
@@ -67,24 +68,29 @@ import { type McpController } from './mcp/controller';
 import { OwaError } from './owa/errors';
 import { changedFields } from './owa/ewsMeeting';
 import { confirmAccountRecovery } from './accountRecovery';
-import { CalendarService } from './calendarService';
+import { createAppUpdates } from './appUpdates';
+import { CalendarService, STALE_MEETING_MESSAGE } from './calendarService';
 import { confirmCertificateTrust } from './certificateConsent';
+import { exportStats } from './exportStats';
 import { HotkeyController, hotkeyJoinUrl } from './hotkeys';
 import { describeError, log, logPath } from './log';
+import { registerMeetingData } from './meetingDataIpc';
+import { MeetingExtrasStore } from './meetingExtrasStore';
 import { MeetingGate, SlidingWindow } from './meetingGate';
-import { ReminderScheduler } from './reminders';
+import { reminderKey, ReminderScheduler } from './reminders';
 import { installRendererProtocol, registerRendererScheme } from './rendererProtocol';
 import { afterRendererReady } from './rendererReady';
 import { hardenSession, hardenWebContents, isTrustedSender } from './security';
 import { isFirstRun } from './store';
-import { closeAllToasts, showToast, toastsSupported } from './toasts';
+import { closeAllToasts, dismissToastGroup, showToast, toastsSupported } from './toasts';
 import { TrayPulse } from './trayPulse';
 import { drawTrayBitmap, TRAY_ICON_SIZE } from './trayRaster';
-import { UpdateChecker } from './updates';
+import { type UpdateNotifications } from './updateNotifications';
 import {
     createAvailability,
     createCalendarWindow,
     createMeetingWindow,
+    createMini,
     createPopup,
     createReminder,
     createSettings,
@@ -174,8 +180,51 @@ let meetingMenuOpenedAt = 0;
 /** A menu that never reports closing must not keep the popup from ever hiding again. */
 const MENU_GUARD_MS = 120_000;
 let service: CalendarService;
+let updateNotifications: UpdateNotifications;
 let mcp: McpController;
 let reminders: ReminderScheduler;
+let extras: MeetingExtrasStore;
+let mini: { win: BrowserWindow; owner: string } | undefined;
+let quitting = false;
+const extrasOwner = () => service.participantGroupState().account;
+const extraPrefs = () => extras.preferences(extrasOwner());
+const decoratedEvents = () => extras.decorate(extrasOwner(), service.events);
+function refreshMini() {
+    const owner = extrasOwner();
+    const enabled = extras.preferences(owner).mini;
+    if (mini && (!enabled || mini.owner !== owner || mini.win.isDestroyed())) {
+        const { win } = mini;
+        mini = undefined;
+        if (!win.isDestroyed()) win.close();
+    }
+    if (!enabled || mini) return;
+    const win = createMini(service.settings.theme);
+    mini = { win, owner };
+    win.once('closed', () => {
+        if (mini?.win !== win) return;
+        mini = undefined;
+        if (quitting || owner !== extrasOwner()) return;
+        try {
+            extras.setPreferences(owner, { mini: false });
+            broadcast();
+        } catch (e) {
+            log.warn(`mini: could not save closed state: ${describeError(e)}`);
+        }
+    });
+}
+function recordReminders(events: CalendarEvent[], status: ExtraHistory['status']) {
+    extras.record(
+        extrasOwner(),
+        events.map((e) => ({
+            key: `reminder|${reminderKey(e)}`,
+            title: service.settings.privacyMode ? '' : e.title.slice(0, 500),
+            at: new Date().toISOString(),
+            kind: 'reminder',
+            status,
+        })),
+    );
+}
+
 // System-wide key combinations (see hotkeys.ts); their handlers are the functions declared below.
 const hotkeys = new HotkeyController(
     {
@@ -186,6 +235,7 @@ const hotkeys = new HotkeyController(
         },
         open: () => (popup?.isVisible() ? hidePopup() : showPopup()),
         create: () => openCreateMeeting(),
+        palette: () => openPalette(),
     },
     () => broadcast(),
 );
@@ -282,7 +332,8 @@ function refreshOpenableLinks() {
 }
 
 function visibleEvents(events: CalendarEvent[]): CalendarEvent[] {
-    return service.settings.privacyMode ? events.map((e) => privateEvent(e, uiLang())) : events;
+    if (service.settings.privacyMode) return events.map((e) => privateEvent(e, uiLang()));
+    return extras ? extras.decorate(extrasOwner(), events) : events;
 }
 function snapshotState(): SnapshotState {
     refreshOpenableLinks();
@@ -306,6 +357,8 @@ function snapshotState(): SnapshotState {
             ? { account: 'private', groups: [] }
             : service.participantGroupState(),
         hotkeyProblems: hotkeys.problems,
+        extraPreferences: extras?.preferences(extrasOwner()),
+        updateNotice: updateNotifications?.state(),
     };
 }
 
@@ -314,7 +367,9 @@ function snapshotSource() {
     return {
         state: snapshotState(),
         events: service.events,
-        scope: snapshotScope(service.accountRevision, service.settings, uiLang()),
+        scope: `${snapshotScope(service.accountRevision, service.settings, uiLang())}:${
+            extras?.revision ?? 0
+        }`,
         project: () => visibleEvents(service.events),
     };
 }
@@ -372,6 +427,21 @@ function schedulePopupRelease() {
             return;
         popup.close();
     }, POPUP_IDLE_MS);
+}
+
+function openPalette() {
+    showPopup();
+    if (!popup || service.settings.privacyMode) return;
+    const win = popup;
+    const revision = service.accountRevision;
+    afterRendererReady(win.webContents, () => {
+        if (
+            !win.isDestroyed() &&
+            service.accountRevision === revision &&
+            !service.settings.privacyMode
+        )
+            win.webContents.send(IPC.paletteRequested);
+    });
 }
 
 function hidePopup() {
@@ -609,7 +679,14 @@ function showReminderWindow(events: CalendarEvent[]) {
     }
 }
 
-function showReminder(events: CalendarEvent[]) {
+function showReminder(due: CalendarEvent[]) {
+    const events = due.filter((e) => profileAllows(e, extraPrefs()));
+    recordReminders(
+        due.filter((e) => !events.includes(e)),
+        'suppressed',
+    );
+    recordReminders(events, 'shown');
+    if (!events.length) return;
     if (reminderAsToast()) {
         // The link the button is labelled with, kept as it was when the toast was written. A sticky
         // notification can wait a long time, and the organizer can change the meeting meanwhile: the
@@ -711,8 +788,27 @@ async function acceptFromToast(eventId: string) {
     }
 }
 
-function notifyChanges(changes: EventChange[]) {
-    if (!service.settings.notifyChanges || !toastsSupported()) return;
+function notifyChanges(detected: EventChange[]) {
+    const visible = extras.decorate(
+        extrasOwner(),
+        detected.map((c) => c.event),
+    );
+    const allowed = (i: number) =>
+        service.settings.notifyChanges &&
+        toastsSupported() &&
+        profileAllows(visible[i], extraPrefs());
+    extras.record(
+        extrasOwner(),
+        detected.map((c, i) => ({
+            key: [c.kind, c.event.id, c.event.start, c.event.end].join('|'),
+            title: service.settings.privacyMode ? '' : c.event.title.slice(0, 500),
+            at: new Date().toISOString(),
+            kind: c.kind,
+            status: allowed(i) ? 'detected' : 'suppressed',
+        })),
+    );
+    const changes = detected.filter((_c, i) => allowed(i));
+    if (!changes.length) return;
     if (toldChanges.size > 1000) toldChanges.clear();
     // A change is told once per run, even if the server flips a meeting back and forth.
     const fresh = changes.filter((c) => {
@@ -761,6 +857,7 @@ function updateTrayMenu() {
     tray.setContextMenu(
         Menu.buildFromTemplate([
             { label: 'Открыть', click: showPopup, ...hotkeys.hint('open') },
+            { label: dict(uiLang()).hotkeyPalette, click: openPalette, ...hotkeys.hint('palette') },
             { label: `${dict(uiLang()).calendarTitle}…`, click: () => openCalendar() },
             // A link to an unfamiliar site shows where it goes, as the buttons in the windows do.
             // The title is a stranger's text: one line, so it cannot run into the item's shortcut column or below it.
@@ -1001,7 +1098,11 @@ async function confirmChange(
                 type: 'question',
                 title: 'OWA Widget',
                 message: text.message,
-                detail: text.detail,
+                detail: before.occurrence
+                    ? (uiLang() === 'ru'
+                          ? 'Изменится только этот повтор.\n\n'
+                          : 'Only this occurrence will change.\n\n') + text.detail
+                    : text.detail,
                 buttons: text.buttons,
                 defaultId: 0,
                 cancelId: 0,
@@ -1059,12 +1160,32 @@ async function confirmCancellation(before: MeetingBefore, count: number): Promis
 }
 
 function registerIpc() {
-    const updates = new UpdateChecker();
+    const updates = createAppUpdates({
+        demo: service.demo,
+        currentVersion: app.getVersion(),
+        language: uiLang,
+        changed: broadcast,
+        openFailed: showPopup,
+    });
+    updateNotifications = updates.notifications;
     const groupWrites = new SlidingWindow(30, 60_000);
     const groupWrite = () => {
         if (!groupWrites.allows(Date.now())) throw new Error('Слишком часто: подождите секунду');
         groupWrites.take(Date.now());
     };
+    extras = new MeetingExtrasStore(service.demo);
+    registerMeetingData({
+        service,
+        extras,
+        handle,
+        groupWrite,
+        broadcast,
+        refreshMini,
+        dismissReminders: () => {
+            dismissToastGroup('reminder');
+            reminderWin?.close();
+        },
+    });
     handle(IPC.recoverAccountData, (_e, owner) =>
         confirmAccountRecovery(service, owner, askNative, uiLang()),
     );
@@ -1089,8 +1210,38 @@ function registerIpc() {
             service.lastDiagnostics,
         ),
     );
-    handle(IPC.checkForUpdates, () => updates.check(app.getVersion()));
-    handle(IPC.openUpdatePage, () => updates.open());
+    handle(IPC.checkForUpdates, () => updateNotifications.check());
+    handle(IPC.openUpdatePage, (_e, version) => updates.open(version));
+    const updatePrompts = new SlidingWindow(3, 60_000);
+    handle(IPC.setUpdateNotifications, async (e, enabled) => {
+        if (!settingsWin || BrowserWindow.fromWebContents(e.sender) !== settingsWin)
+            throw new Error('Настройка доступна в окне настроек');
+        if (typeof enabled !== 'boolean') throw new Error('Invalid update preference');
+        if (enabled && !updateNotifications.state().enabled) {
+            const now = Date.now();
+            if (!updatePrompts.allows(now)) throw new Error('Повторите запрос позже');
+            updatePrompts.take(now);
+            const t = dict(uiLang());
+            if (
+                (await askNative(
+                    {
+                        type: 'question',
+                        title: 'OWA Widget',
+                        message: t.updatesAuto,
+                        detail: t.updatesAutoHint,
+                        buttons: [t.cancel, t.updatesEnable],
+                        defaultId: 0,
+                        cancelId: 0,
+                        noLink: true,
+                    },
+                    settingsWin,
+                )) !== 1
+            )
+                return;
+        }
+        updateNotifications.setEnabled(enabled);
+    });
+    handle(IPC.deferUpdate, (_e, version, skip) => updateNotifications.defer(version, skip));
     // Everything about creating a meeting goes through this one gate (see meetingGate.ts for the order).
     // The gate runs one meeting at a time: the account is noted before the dialog opens and checked
     // after it, so switching accounts meanwhile sends nothing from the other one.
@@ -1128,6 +1279,14 @@ function registerIpc() {
         // only those, may be opened afterwards.
         if (details?.bodyText) for (const u of linksInText(details.bodyText)) allowLink(u);
         return details;
+    });
+    handle(IPC.getAttendeesForSearch, async (_e, id) => {
+        if (service.settings.privacyMode) return [];
+        const revision = service.accountRevision;
+        const attendees = await service.attendeesForSearch(parseId(id));
+        if (revision !== service.accountRevision)
+            throw new Error('Аккаунт изменился. Повторите поиск.');
+        return service.settings.privacyMode ? [] : attendees;
     });
     handle(IPC.respond, (_e, id, action) => service.respond(parseId(id), parseRsvpAction(action)));
     handle(IPC.openUrl, async (_e, url) => {
@@ -1227,12 +1386,22 @@ function registerIpc() {
     handle(IPC.openWelcome, () => openWelcome());
     // The window's own "closed" handler remembers the tour and opens the settings when they are needed.
     handle(IPC.finishWelcome, () => welcomeWin?.close());
-    handle(IPC.openCreateMeeting, (_e, prefill) =>
+    service.on('settings', (_prev: AppSettings, next: AppSettings) => {
+        if (next.privacyMode) pendingPrefill = null;
+    });
+    handle(IPC.openCreateMeeting, (_e, prefill) => {
+        if (service.settings.privacyMode) return;
         openCreateMeeting(
             prefill === undefined || prefill === null ? undefined : parseCreatePrefill(prefill),
-        ),
+        );
+    });
+    handle(IPC.getCreatePrefill, (e) =>
+        !service.settings.privacyMode &&
+        createWin &&
+        BrowserWindow.fromWebContents(e.sender) === createWin
+            ? pendingPrefill
+            : null,
     );
-    handle(IPC.getCreatePrefill, () => pendingPrefill);
     handle(IPC.resolvePeople, async (_e, query) => {
         const q = parsePeopleQuery(query);
         if (!q || !peopleLookups.allows(Date.now())) return [];
@@ -1266,11 +1435,13 @@ function registerIpc() {
         }
     });
     handle(IPC.openEditMeeting, async (_e, id) => {
-        const before = await service.meetingBefore(parseId(id));
-        const event = service.events.find((x) => x.id === before.id);
+        if (service.settings.privacyMode) return;
+        const before = await service.meetingBefore(parseId(id), true);
+        if (service.settings.privacyMode) return;
         openCreateMeeting({
             editId: before.id,
-            editRecurring: event?.isRecurring === true,
+            editRecurring: before.occurrence === true,
+            editChangeKey: before.occurrence ? before.changeKey : undefined,
             title: before.title,
             start: before.start,
             end: before.end,
@@ -1280,13 +1451,20 @@ function registerIpc() {
             optional: before.optionalAttendees,
         });
     });
-    handle(IPC.editMeeting, async (_e, input) => {
+    handle(IPC.editMeeting, async (_e, input, expectedChangeKey) => {
         try {
             // Everything a change needs is worked out inside the gate: what the meeting is now, what differs,
             // and who would be told — so a window cannot describe a change that was never made.
             const result = await meetingGate.run(async () => {
                 const after = parseEditMeeting(input, new Date());
-                const before = await service.meetingBefore(after.id);
+                const before = await service.meetingBefore(after.id, true);
+                if (
+                    (before.occurrence || expectedChangeKey !== undefined) &&
+                    (!before.occurrence ||
+                        typeof expectedChangeKey !== 'string' ||
+                        expectedChangeKey !== before.changeKey)
+                )
+                    throw new Error(STALE_MEETING_MESSAGE);
                 const fields = changedFields(before, after);
                 if (!fields.length) throw new Error('Во встрече ничего не изменилось');
                 // Everyone who is invited now, plus anyone being removed: the server tells them all.
@@ -1378,12 +1556,35 @@ function registerIpc() {
     });
     handle(IPC.getCalendarSelection, () => pendingCalendarSelection);
     // Validated here, whatever the page sent: at most 20 plain addresses, a window of at most 14 days.
-    handle(IPC.getAvailability, (_e, request) =>
-        service.availability(parseAvailabilityRequest(request)),
-    );
+    handle(IPC.getAvailability, async (_e, request) => {
+        if (service.settings.privacyMode)
+            throw new Error('Availability unavailable in privacy mode');
+        const revision = service.accountRevision;
+        const result = await service.availability(parseAvailabilityRequest(request));
+        if (service.settings.privacyMode || revision !== service.accountRevision)
+            throw new Error('Account or privacy mode changed');
+        return result;
+    });
     handle(IPC.openStats, () => openStats());
     // Validated here, whatever the page sent: a period of at most 60 days, not far from today.
-    handle(IPC.getStatsEvents, (_e, request) => service.statsEvents(parseStatsRequest(request)));
+    handle(IPC.getStatsEvents, async (_e, request) => {
+        if (service.settings.privacyMode) throw new Error('Statistics unavailable in privacy mode');
+        const revision = service.accountRevision;
+        const events = await service.statsEvents(parseStatsRequest(request));
+        if (service.settings.privacyMode || revision !== service.accountRevision)
+            throw new Error('Account or privacy mode changed');
+        return events;
+    });
+    handle(IPC.exportMeetingStats, (e, days) => {
+        if (!statsWin || BrowserWindow.fromWebContents(e.sender) !== statsWin)
+            throw new Error('Open the statistics window to export');
+        const revision = service.accountRevision;
+        return exportStats(
+            days,
+            statsWin,
+            () => !service.settings.privacyMode && service.accountRevision === revision,
+        );
+    });
     handle(IPC.closeWindow, (e) => {
         const win = BrowserWindow.fromWebContents(e.sender);
         if (win === popup) hidePopup();
@@ -1424,9 +1625,13 @@ app.on('second-instance', (_e, _argv, _cwd, data) => {
 app.on('window-all-closed', () => {
     /* keep running in the tray */
 });
+app.on('before-quit', () => {
+    quitting = true;
+});
 app.on('will-quit', () => {
     trayPulse.stop();
     hotkeys.stop();
+    updateNotifications?.stop();
     rmSync(instanceFile(), { force: true });
 });
 
@@ -1490,6 +1695,7 @@ void app.whenReady().then(async () => {
         openableLinks.clear();
         linkedEvents = undefined;
         reminders?.reset();
+        refreshMini();
     });
     readTaskbarTheme();
     nativeTheme.on('updated', readTaskbarTheme);
@@ -1505,6 +1711,8 @@ void app.whenReady().then(async () => {
         hotkeys.apply(next.hotkeys);
     });
     service.start();
+    refreshMini();
+    updateNotifications.start();
     hotkeys.apply(service.settings.hotkeys);
     mcp = await createAppMcp(
         service,
@@ -1513,9 +1721,22 @@ void app.whenReady().then(async () => {
     );
 
     reminders = new ReminderScheduler(
-        () => service.events,
-        () => service.settings.reminderMinutes,
+        decoratedEvents,
+        () =>
+            extraPrefs().smart
+                ? (e) => reminderLead(e, extraPrefs(), service.settings.reminderMinutes)
+                : service.settings.reminderMinutes,
         showReminder,
+        (events) => recordReminders(events, 'missed'),
+        (e) => {
+            try {
+                return extras
+                    .history(extrasOwner())
+                    .some((h) => h.key === `reminder|${reminderKey(e)}`);
+            } catch {
+                return false;
+            }
+        },
     );
     reminders.start();
 
@@ -1524,6 +1745,7 @@ void app.whenReady().then(async () => {
     powerMonitor.on('resume', () =>
         setTimeout(() => {
             void service.syncNow('auto');
+            void updateNotifications.tick();
         }, 5000),
     );
     powerMonitor.on('unlock-screen', () => {

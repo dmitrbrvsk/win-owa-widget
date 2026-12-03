@@ -9,6 +9,7 @@ import { type McpCalendarView, McpCatalog } from './catalog';
 interface ControllerOptions {
     directory: string;
     cliPath: string;
+    standalone?: boolean;
     view(): McpCalendarView;
     confirm(access: McpAccess): Promise<boolean>;
 }
@@ -50,14 +51,15 @@ export class McpController {
         return {
             access: { ...this.access },
             running,
+            runtime: this.options.standalone ? 'standalone' : 'node',
             configuration: running
                 ? JSON.stringify(
                       {
                           mcpServers: {
                               'owa-widget': {
-                                  command: 'node',
+                                  command: this.options.standalone ? this.options.cliPath : 'node',
                                   args: [
-                                      this.options.cliPath,
+                                      ...(this.options.standalone ? [] : [this.options.cliPath]),
                                       '--connection-file',
                                       this.store.connectionFile,
                                   ],

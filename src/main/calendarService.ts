@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 
+import { localCalendarRange } from '../shared/availability';
 import { diffEvents } from '../shared/changes';
 import { DIAGNOSTIC_STAGES, diagnosticCode, initialDiagnostics } from '../shared/diagnostics';
 import { dedupeEmails, isEmail, normalizeEmail } from '../shared/email';
@@ -20,6 +21,7 @@ import {
     type CreateMeetingInput,
     type DiagnosticStage,
     type EditMeetingInput,
+    type EventAttendee,
     type EventDetails,
     type MeetingBefore,
     type ParticipantGroupState,
@@ -36,6 +38,7 @@ import { OwaClient } from './owa/client';
 import { type MeetingField } from './owa/ewsMeeting';
 import { OwaError } from './owa/http';
 import { AccountData } from './accountData';
+import { AttendeeSearch } from './attendeeSearch';
 import { type CertificateApproval } from './certificateConsent';
 import { demoAvailability, demoDetails, demoEvents, demoPeople, demoStatsEvents } from './demo';
 import { RequestGate } from './limits';
@@ -53,14 +56,8 @@ import {
     saveSettings,
 } from './store';
 
-const DAYS_BACK = 7;
-const DAYS_AHEAD = 30;
-
-function syncRange(now = new Date()) {
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - DAYS_BACK);
-    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + DAYS_AHEAD + 1);
-    return { start, end };
-}
+export const STALE_MEETING_MESSAGE =
+    'Встреча изменилась. Обновите календарь и откройте встречу заново';
 
 function describe(e: unknown): Pick<SyncState, 'error' | 'errorKind' | 'untrustedCert'> {
     if (e instanceof OwaError) {
@@ -128,6 +125,7 @@ export class CalendarService extends EventEmitter {
      * a flood of requests against the signed-in account.
      */
     private readonly requestGate = new RequestGate(3, 120, 10 * 60_000);
+    private readonly attendeeSearch = new AttendeeSearch();
 
     constructor(demo: boolean) {
         super();
@@ -158,6 +156,7 @@ export class CalendarService extends EventEmitter {
 
     private rebuildClient() {
         this.generation += 1;
+        this.attendeeSearch.clear();
         this.inFlight = undefined;
         this.untrusted = undefined;
         this.client?.dispose();
@@ -289,7 +288,7 @@ export class CalendarService extends EventEmitter {
         const { generation } = this;
         this.setSync({ ...this.sync, phase: 'syncing' });
         try {
-            const { start, end } = syncRange();
+            const { start, end } = localCalendarRange(new Date());
             const events = await this.request((client) => client.fetchCalendarView(start, end));
             this.assertGeneration(generation);
             const before = this.events;
@@ -318,6 +317,14 @@ export class CalendarService extends EventEmitter {
         const e = this.find(id);
         if (this.demo) return this.demoCreatedDetails.get(e.id) ?? demoDetails(e);
         return this.request((client) => client.fetchDetails(e.id, e.changeKey), this.requestGate);
+    }
+
+    async attendeesForSearch(id: string): Promise<EventAttendee[]> {
+        if (this.demo) return (await this.details(id)).attendees;
+        const event = this.find(id);
+        return this.attendeeSearch.load(event, (gate) =>
+            this.request((client) => client.fetchDetails(id, event.changeKey), gate),
+        );
     }
 
     /**
@@ -499,14 +506,26 @@ export class CalendarService extends EventEmitter {
      * holds, the server for the description and the attendee lists. This is the "before" of a change —
      * it is never taken from the window, so a window cannot claim a change that was not made.
      */
-    async meetingBefore(id: string): Promise<MeetingBefore> {
+    async meetingBefore(id: string, verifyEdit = false): Promise<MeetingBefore> {
+        const { generation } = this;
         const e = this.find(id);
         if (!e.isOrganizer)
             throw new Error('Менять и отменять можно только встречи, которые вы организуете');
         if (isEffectivelyCancelled(e)) throw new Error('Эта встреча уже отменена');
-        const details = this.demo
-            ? (this.demoCreatedDetails.get(e.id) ?? demoDetails(e))
-            : await this.details(e.id);
+        const details = await this.details(id);
+        this.assertGeneration(generation);
+        let occurrence = verifyEdit && e.isRecurring === true;
+        if (verifyEdit && !this.demo) {
+            const item = await this.request(
+                (client) => client.verifyCalendarItem(e.id),
+                this.requestGate,
+            );
+            // Attaching a fresh key to stale occurrence fields would defeat NeverOverwrite.
+            if (item.occurrence ? item.changeKey !== e.changeKey : occurrence)
+                throw new Error(STALE_MEETING_MESSAGE);
+            occurrence = item.occurrence;
+        }
+        this.assertGeneration(generation);
         const of = (kind: 'required' | 'optional') =>
             details.attendees
                 .filter((a) => a.kind === kind && isEmail(a.email ?? ''))
@@ -514,6 +533,7 @@ export class CalendarService extends EventEmitter {
         return {
             id: e.id,
             changeKey: e.changeKey,
+            occurrence,
             title: e.title,
             start: e.start,
             end: e.end,

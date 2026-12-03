@@ -10,7 +10,13 @@ import { type CalendarEvent, type MeetingPlatform } from './types';
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
 
-export const STATS_PERIODS = ['thisWeek', 'lastWeek', 'last4Weeks'] as const;
+export const STATS_PERIODS = [
+    'thisWeek',
+    'lastWeek',
+    'last4Weeks',
+    'thisMonth',
+    'lastMonth',
+] as const;
 export type StatsPeriodKind = (typeof STATS_PERIODS)[number];
 
 /** One request covers the whole period, so the period is kept to what a single calendar view may carry. */
@@ -34,6 +40,14 @@ const shiftDays = (d: Date, days: number) =>
  * "Last 4 weeks" is this week and the three before it.
  */
 export function statsPeriod(kind: StatsPeriodKind, now: Date): StatsPeriod {
+    if (kind === 'thisMonth' || kind === 'lastMonth') {
+        const offset = kind === 'lastMonth' ? -1 : 0;
+        return {
+            kind,
+            start: new Date(now.getFullYear(), now.getMonth() + offset, 1).getTime(),
+            end: new Date(now.getFullYear(), now.getMonth() + offset + 1, 1).getTime(),
+        };
+    }
     const monday = weekStart(now);
     const nextMonday = shiftDays(monday, 7);
     if (kind === 'lastWeek')

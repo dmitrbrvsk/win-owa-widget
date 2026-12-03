@@ -11,6 +11,12 @@ function subscribe<T>(channel: string, cb: (payload: T) => void) {
 }
 
 const api: OwaApi = {
+    getMeetingTemplates: (account) => ipcRenderer.invoke(IPC.getMeetingTemplates, account),
+    saveMeetingTemplate: (account, input) =>
+        ipcRenderer.invoke(IPC.saveMeetingTemplate, account, input),
+    deleteMeetingTemplate: (account, id) =>
+        ipcRenderer.invoke(IPC.deleteMeetingTemplate, account, id),
+    onPaletteRequested: (cb) => subscribe(IPC.paletteRequested, () => cb()),
     recoverAccountData: (account) => ipcRenderer.invoke(IPC.recoverAccountData, account),
     getMcpState: () => ipcRenderer.invoke(IPC.getMcpState),
     setMcpAccess: (access) => ipcRenderer.invoke(IPC.setMcpAccess, access),
@@ -22,11 +28,14 @@ const api: OwaApi = {
     onConnectionProgress: (cb) => subscribe(IPC.connectionProgress, cb),
     getSupportReport: () => ipcRenderer.invoke(IPC.getSupportReport),
     checkForUpdates: () => ipcRenderer.invoke(IPC.checkForUpdates),
-    openUpdatePage: () => ipcRenderer.invoke(IPC.openUpdatePage),
+    openUpdatePage: (version) => ipcRenderer.invoke(IPC.openUpdatePage, version),
+    setUpdateNotifications: (enabled) => ipcRenderer.invoke(IPC.setUpdateNotifications, enabled),
+    deferUpdate: (version, skip) => ipcRenderer.invoke(IPC.deferUpdate, version, skip),
     getSnapshot: () => ipcRenderer.invoke(IPC.getSnapshot),
     onSnapshot: (cb) => subscribe(IPC.snapshot, cb),
     syncNow: () => ipcRenderer.invoke(IPC.syncNow),
     getDetails: (id) => ipcRenderer.invoke(IPC.getDetails, id),
+    getAttendeesForSearch: (id) => ipcRenderer.invoke(IPC.getAttendeesForSearch, id),
     respond: (id, action) => ipcRenderer.invoke(IPC.respond, id, action),
     replyToMeeting: (input) => ipcRenderer.invoke(IPC.replyToMeeting, input),
     openUrl: (url) => ipcRenderer.invoke(IPC.openUrl, url),
@@ -49,6 +58,7 @@ const api: OwaApi = {
     getAvailability: (r) => ipcRenderer.invoke(IPC.getAvailability, r),
     openStats: () => ipcRenderer.invoke(IPC.openStats),
     getStatsEvents: (r) => ipcRenderer.invoke(IPC.getStatsEvents, r),
+    exportMeetingStats: (days) => ipcRenderer.invoke(IPC.exportMeetingStats, days),
     closeWindow: () => ipcRenderer.invoke(IPC.closeWindow),
     quit: () => ipcRenderer.invoke(IPC.quit),
     onReminder: (cb) => subscribe(IPC.reminder, cb),
@@ -62,8 +72,15 @@ const api: OwaApi = {
     openCreateMeeting: (prefill) => ipcRenderer.invoke(IPC.openCreateMeeting, prefill),
     getCreatePrefill: () => ipcRenderer.invoke(IPC.getCreatePrefill),
     onCreatePrefill: (cb) => subscribe(IPC.createPrefill, cb),
+    getMeetingExtras: (a, id) => ipcRenderer.invoke(IPC.getMeetingExtras, a, id),
+    saveMeetingExtras: (a, id, m, base) =>
+        ipcRenderer.invoke(IPC.saveMeetingExtras, a, id, m, base),
+    saveExtraPreferences: (a, p) => ipcRenderer.invoke(IPC.saveExtraPreferences, a, p),
+    getExtraHistory: (a) => ipcRenderer.invoke(IPC.getExtraHistory, a),
+    hideMini: () => ipcRenderer.invoke(IPC.hideMini),
     openEditMeeting: (id) => ipcRenderer.invoke(IPC.openEditMeeting, id),
-    editMeeting: (input) => ipcRenderer.invoke(IPC.editMeeting, input),
+    editMeeting: (input, expectedChangeKey) =>
+        ipcRenderer.invoke(IPC.editMeeting, input, expectedChangeKey),
     cancelMeeting: (id) => ipcRenderer.invoke(IPC.cancelMeeting, id),
     openWelcome: () => ipcRenderer.invoke(IPC.openWelcome),
     finishWelcome: (openSettings) => ipcRenderer.invoke(IPC.finishWelcome, openSettings),

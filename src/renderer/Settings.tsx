@@ -12,6 +12,7 @@ import {
 import { AccountRecovery } from './AccountRecovery';
 import { api } from './api';
 import { ConnectionDiagnostics } from './ConnectionDiagnostics';
+import { ExtraSettings } from './ExtraSettings';
 import { ipcMessage, useI18n } from './hooks';
 import { McpPanel } from './McpPanel';
 import { ForgetFrequentRow, FreeTimeRow, HotkeySettings } from './ShortcutSettings';
@@ -531,7 +532,8 @@ export function Settings({ snap }: { snap: Snapshot }) {
                 t={t}
             />
 
-            <UpdateCheck version={snap.version} t={t} />
+            <ExtraSettings key={snap.participantGroups.account} snap={snap} />
+            <UpdateCheck version={snap.version} t={t} notice={snap.updateNotice} />
             <h2>{t.diagnostics}</h2>
             <div className='card'>
                 <div className='setting-row'>

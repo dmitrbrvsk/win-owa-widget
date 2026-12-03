@@ -20,21 +20,27 @@ import { urlHost } from '../shared/meetingUrl';
 import { searchEvents } from '../shared/search';
 import { type CalendarEvent, type Snapshot } from '../shared/types';
 
+import { AdvancedSearch } from './AdvancedSearch';
 import { AllDayMeetings } from './AllDayMeetings';
 import { api } from './api';
+import { CommandPalette } from './CommandPalette';
 import { Detail } from './Detail';
 import { DayFree, useFreeTime } from './FreeTime';
 import { eventColor, ipcMessage, joinHost, useI18n, useNow } from './hooks';
 import { Icon } from './icons';
+import { Favorites } from './MeetingExtras';
 import { meetingMenuProps } from './meetingMenu';
 import { SearchBox, SearchResults } from './MeetingSearch';
+import { DailyBriefing, FocusTime } from './Productivity';
 import { Timeline } from './Timeline';
+import { UpdateNoticeBanner } from './UpdateCheck';
 
 export function Popup({ snap }: { snap: Snapshot }) {
     const now = useNow(15_000);
     const { t, lang } = useI18n(snap);
     const today = startOfDay(now);
     const [day, setDay] = useState(today);
+    const [palette, setPalette] = useState(false);
     const [open, setOpen] = useState<CalendarEvent | null>(null);
     const [invitesOpen, setInvitesOpen] = useState(false);
     const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -67,6 +73,16 @@ export function Popup({ snap }: { snap: Snapshot }) {
         [closeSearch],
     );
 
+    useEffect(
+        () =>
+            api.onPaletteRequested(() => {
+                setOpen(null);
+                closeSearch();
+                setPalette(true);
+            }),
+        [closeSearch],
+    );
+
     // Shows one meeting: its day, and its card on top.
     const showEvent = useCallback((e: CalendarEvent) => {
         setDay(startOfDay(new Date(e.start)));
@@ -88,6 +104,12 @@ export function Popup({ snap }: { snap: Snapshot }) {
     // While a card is open the keys belong to the card.
     useEffect(() => {
         const onKey = (ev: KeyboardEvent) => {
+            if (palette) return;
+            if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.code === 'KeyK') {
+                ev.preventDefault();
+                setPalette(true);
+                return;
+            }
             if (open) return;
             if (ev.key === 'Escape' && searching) {
                 ev.preventDefault();
@@ -112,7 +134,7 @@ export function Popup({ snap }: { snap: Snapshot }) {
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [open, searching, closeSearch]);
+    }, [open, searching, closeSearch, palette]);
 
     // A card covers the field, so it must not keep the keyboard; back from the card the cursor is in the field again.
     useEffect(() => {
@@ -183,6 +205,15 @@ export function Popup({ snap }: { snap: Snapshot }) {
                     <React.Fragment>
                         <h1>{t.appName}</h1>
                         {snap.demo && <span className='demo-chip'>{t.demo}</span>}
+                        <button
+                            type='button'
+                            className='icon-btn'
+                            title={t.hotkeyPalette}
+                            aria-label={t.hotkeyPalette}
+                            onClick={() => setPalette(true)}
+                        >
+                            <Icon name='command' size={16} />
+                        </button>
                         <button
                             type='button'
                             className='icon-btn'
@@ -294,17 +325,23 @@ export function Popup({ snap }: { snap: Snapshot }) {
             )}
 
             <div className='popup-body'>
+                {snap.updateNotice?.availableVersion && (
+                    <UpdateNoticeBanner notice={snap.updateNotice} t={t} onError={toast} />
+                )}
                 {searching ? (
-                    <SearchResults
-                        query={query}
-                        results={results}
-                        activeIndex={activeIndex}
-                        now={now}
-                        t={t}
-                        lang={lang}
-                        onOpen={showEvent}
-                        onJoin={join}
-                    />
+                    <React.Fragment>
+                        <AdvancedSearch events={snap.events} lang={lang} onOpen={showEvent} />
+                        <SearchResults
+                            query={query}
+                            results={results}
+                            activeIndex={activeIndex}
+                            now={now}
+                            t={t}
+                            lang={lang}
+                            onOpen={showEvent}
+                            onJoin={join}
+                        />
+                    </React.Fragment>
                 ) : (
                     <React.Fragment>
                         {invites.length > 0 && (
@@ -341,6 +378,8 @@ export function Popup({ snap }: { snap: Snapshot }) {
                             </div>
                         )}
 
+                        <Favorites events={snap.events} now={now} lang={lang} onOpen={showEvent} />
+                        {isToday && <DailyBriefing snap={snap} now={now} />}
                         {bannerEvent && isToday && (
                             <Banner
                                 event={bannerEvent}
@@ -365,6 +404,7 @@ export function Popup({ snap }: { snap: Snapshot }) {
                             t={t}
                             lang={lang}
                         />
+                        <FocusTime snap={snap} day={day} now={now} onError={toast} />
                         <Timeline
                             events={dayEvents}
                             day={day}
@@ -480,8 +520,18 @@ export function Popup({ snap }: { snap: Snapshot }) {
                 </div>
             </div>
 
+            {palette && (
+                <CommandPalette
+                    snap={snap}
+                    now={now}
+                    onClose={() => setPalette(false)}
+                    onError={toast}
+                    onEvent={showEvent}
+                />
+            )}
             {open && (
                 <Detail
+                    account={snap.participantGroups.account}
                     onExpand={() => {
                         void api
                             .openCalendar({ day: calendarDateValue(day), eventId: open.id })

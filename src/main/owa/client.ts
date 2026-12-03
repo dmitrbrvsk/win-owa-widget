@@ -52,6 +52,7 @@ import {
     sendRequest,
 } from './http';
 import { parseOwaJson } from './json';
+import { calendarItemSoap, GET_ITEM_ACTION, verifiedCalendarItem } from './occurrence';
 import {
     defaultCalendarFolder,
     extractCanaryFromHtml,
@@ -614,6 +615,12 @@ export class OwaClient {
             throw new OwaError('server', createFailureText(outcome), undefined, outcome.code);
         }
         log.info('createMeeting: created');
+    }
+
+    /** Accept only individual calendar items, including exceptions to a series. */
+    async verifyCalendarItem(id: string) {
+        const res = await this.ews(calendarItemSoap(id), GET_ITEM_ACTION, 'GetItem', 30_000);
+        return verifiedCalendarItem(res.text(), id);
     }
 
     /**

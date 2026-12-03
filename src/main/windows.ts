@@ -255,3 +255,26 @@ export function fitReminder(win: BrowserWindow, height: number) {
     const h = Math.min(Math.max(120, Math.ceil(height)), 480);
     win.setBounds({ x, y: wa.y + wa.height - h - 16, width: w, height: h });
 }
+
+export function createMini(theme: ThemePref): BrowserWindow {
+    const area = screen.getPrimaryDisplay().workArea;
+    const win = new BrowserWindow({
+        width: 300,
+        height: 104,
+        x: area.x + Math.max(0, area.width - 320),
+        y: area.y + 20,
+        show: false,
+        frame: false,
+        resizable: false,
+        alwaysOnTop: true,
+        skipTaskbar: true,
+        minimizable: false,
+        maximizable: false,
+        fullscreenable: false,
+        backgroundColor: backgroundColor(theme),
+        webPreferences: { ...webPreferences(), backgroundThrottling: false },
+    });
+    win.once('ready-to-show', () => win.showInactive());
+    load(win, 'mini');
+    return win;
+}

@@ -2,6 +2,7 @@
 import * as React from 'react';
 
 const P: Record<string, React.ReactNode> = {
+    command: <path d='m5 6 6 6-6 6M13 18h6' />,
     expand: <path d='M9 3H3v6M15 3h6v6M3 15v6h6M21 15v6h-6' />,
     lock: (
         <React.Fragment>
@@ -9,6 +10,7 @@ const P: Record<string, React.ReactNode> = {
             <path d='M8 10V7a4 4 0 0 1 8 0v3M12 14v3' />
         </React.Fragment>
     ),
+    filter: <path d='M4 6h16M7 12h10m-7 6h4' />,
     search: (
         <React.Fragment>
             <circle cx='11' cy='11' r='6.5' />

@@ -77,25 +77,31 @@ Open it with the “+” button in the tray window, “Create meeting…” in t
 
 Open it using the calendar button in the tray window or “Find free time…” in the tray menu.
 
-- Specify up to 20 attendees (addresses or names from the address book) and a duration (30 / 45 / 60 / 90 minutes). The grid shows availability in 30-minute slots during working hours (hours and weekdays come from Settings). Use the arrows to change weeks; “Weekends” includes Saturday and Sunday.
+- Specify up to 20 attendees (addresses or names from the address book) and a duration (15–240 minutes). The grid shows availability in 30-minute slots during working hours (hours and weekdays come from Settings). Use the arrows to change weeks; “Weekends” includes Saturday and Sunday.
 - Colors: “Free”, “Tentative”, “Busy”, “Out of office”, “No data” (you cannot access the person's calendar or the server did not respond). Other people's meeting titles are shown only where Exchange allows you to see them.
-- “Best options” lists up to five intervals of the requested duration when nobody is busy or out of office. Tentative availability does not block an interval but lowers its score and is marked; a person with no data also does not block it, but the option is marked less reliable (no options are offered when nobody has data). Earlier times and times closer to the start of an hour rank higher; lunch and weekends rank lower. Past times are not suggested, and at most two options per day are shown. The selected option is highlighted in the grid; “Create a meeting at this time” opens the meeting form with the time and attendees filled in.
+- “Best options” lists up to five non-overlapping intervals of the requested duration without confirmed conflicts for required attendees. They are ranked by availability confidence, optional attendance and preferences. Past times are not suggested. The selected interval is highlighted and passed to the meeting draft.
 - Your availability comes from the server using your mailbox address. If the server did not provide that address, the calendar already loaded by the widget is used, with a note beneath the grid.
 - The request goes only to the configured Exchange server (`GetUserAvailability`); the window requests at most 20 addresses and 14 days at a time. Responses are parsed with size and time limits.
 - **Not tested against a real Exchange server:** the request follows the EWS documentation and has been checked against a fake server and in unit tests.
+
+**Smart scheduling.** Split attendees into required and optional; your own mailbox is always required. Optional attendees do not block a time but their availability affects the score. Choose a duration (15–240 minutes) and, if needed, a buffer before and after, preferred hours and constraints. Preferred hours are a soft preference; excluding lunch (12:00–13:00) and protecting local Focus Time are additional filters. Strict mode excludes unknown required availability rather than assuming it is free. The 0–100 score reflects required-availability confidence, optional attendees, preferences and proximity; it is not a probability of attendance. Option explanations include buffer conflicts.
+
+Buffers are checked at Exchange's 30-minute resolution; even a short buffer can touch an adjacent slot, so the check is conservative. Local Focus Time protects cached entries named Focus Time, even if Exchange reports free time. Turning that setting off never overrides actual Exchange busy status. Search preferences are not sent to the server: the request remains a list of addresses and dates. Applying a saved group treats its attendees as required. Creating a meeting fills the draft with the selected time and both roles; invitations are sent only after the normal confirmation.
 
 ### Meeting statistics
 
 Open it using the chart button in the tray window or “Meeting statistics…” in the tray menu.
 
-- **Period:** “This week”, “Last week”, “Last 4 weeks” (weeks start on Monday; the dates are shown alongside).
+- **Period:** “This week”, “Last week”, “Last 4 weeks”, “This month”, “Last month” (weeks start on Monday; the dates are shown alongside).
 - **Key figures at the top:** total meeting time, share of working hours (from Settings), meeting count, average duration, busiest day, number of back-to-back meetings (starting when another ends), and working time left free. Overlapping meetings count once in busy time, so the share never exceeds 100%.
 - **Daily chart:** meeting hours for each day, rendered in ordinary HTML without external libraries. A meeting crossing midnight is split between the two days; a meeting extending beyond the period counts only for its portion within it.
 - **“Most often with”:** by hours and meeting count. This uses the meeting organizer: the widget does not request attendee lists (that would require a separate request for every meeting), so one-to-one meetings are not attributed by attendee. The window explains this. Meetings you organize appear on a separate line because they have no other organizer.
 - **Breakdown by platform** (Teams, Zoom, Webex, Google Meet, KTalk, other link, no link) and **your response** (accepted, tentative, organizer, unanswered).
 - **Excluded:** cancelled meetings (including those with a “Cancelled:” prefix) and meetings you declined. All-day entries count as days, not hours; otherwise a week on call would look like 168 hours of meetings.
-- **Data source.** The widget keeps only the previous 7 days and next 30 days in memory, so meetings for the selected period are requested separately using one `GetCalendarView`, the same request used for normal synchronization. The period is validated before the request: at most 60 days, no more than two years from today; one request at a time, at most 20 per 10 minutes. Nothing else is sent to the server, and data is not sent anywhere else. The response is not cached and does not replace the synchronized list: it lives only in this window.
-- All calculations are in `src/shared/stats.ts`, independent of Electron and React, and covered by tests (`test/stats.test.ts`).
+- **Data source.** The widget keeps only the previous 7 days and next 30 days in memory, so meetings for the selected period and the previous period are requested sequentially using `GetCalendarView`, the same request used for normal synchronization. The period is validated before the request: at most 60 days, no more than two years from today; one request at a time, at most 20 per 10 minutes. Nothing else is sent to the server, and data is not sent anywhere else. The response is not cached and does not replace the synchronized list: it lives only in this window.
+- **Meeting Insights:** compare with the previous full period, average hourly occupancy heatmap, recurring and one-off meetings, uninterrupted gaps of 60 minutes or more, transitions with breaks under ten minutes, and time outside work hours. Days with all-day events are excluded from focus estimates. Figures represent scheduled calendar time, including future meetings, not actual attendance.
+- **CSV export:** saves only daily numeric aggregates locally, without names, subjects, addresses or links. Choose a file in the native save dialog. Analytics and export are unavailable in privacy mode.
+- All calculations are in `src/shared/stats.ts` and `src/shared/meetingInsights.ts`, independent of Electron and React, and covered by tests.
 
 ### Notifications
 
@@ -163,7 +169,7 @@ Not necessarily. Leave both fields empty to use your Windows account (Kerberos /
 <details>
 <summary><b>Where does my data go? Is there telemetry?</b></summary>
 
-With MCP disabled, calendar data and credentials go only to the Exchange server in Settings. Version 1.5.0 adds opt-in [read-only MCP](MCP.en.md): a connected client may forward permitted meeting data to its provider; credentials remain excluded. The manual “Check for updates” button separately asks GitHub for a release version, without calendar data or authentication. There are no update requests until you click it, no telemetry and no automatic installation. Interface pages cannot make network connections. People suggestions, attendee availability, meetings for statistics, newly created meetings and invitation responses also go only to that server. Meeting search is local. See [Security](#security) and [SECURITY.en.md](../SECURITY.en.md).
+With MCP disabled, calendar data and credentials go only to the Exchange server in Settings. Version 1.5.0 adds opt-in [read-only MCP](MCP.en.md): a connected client may forward permitted meeting data to its provider; credentials remain excluded. Update checks separately ask GitHub for a release version, without calendar data or authentication. There are no scheduled checks unless explicitly enabled, and no telemetry and no automatic installation. Interface pages cannot make network connections. People suggestions, attendee availability, meetings for statistics, newly created meetings and invitation responses also go only to that server. Meeting search is local. See [Security](#security) and [SECURITY.en.md](../SECURITY.en.md).
 </details>
 
 <details>
@@ -271,7 +277,7 @@ Check your calendar and Sent Items in OWA first. If the connection dropped while
 <details>
 <summary><b>Why does a person show “No data” in the grid?</b></summary>
 
-Exchange did not provide their calendar: you lack free/busy permissions, the address was not found, or the server did not respond. That person does not block “Best options”, but an option is marked less reliable. Other people's meeting titles appear only where Exchange allows them.
+Exchange did not provide their calendar: you lack free/busy permissions, the address was not found, or the server did not respond. That person lowers the reliability of “Best options”. Strict mode excludes an interval if a required attendee has unknown availability. Other people's meeting titles appear only where Exchange allows them.
 </details>
 
 ### Notes
@@ -342,11 +348,11 @@ Use the [bug report form](https://github.com/dmitrbrvsk/win-owa-widget/issues/ne
 
 **Support report.** Under “Diagnostics”, select “Copy support report”. Expand “Report contents” below to inspect it. The app version, OS, synchronization state and technical codes help locate the problem; server address, credentials and meeting contents are excluded. The report is never sent automatically. It is a separate safe report, not a copy of the full log.
 
-**Update check.** Select “Check for updates” in Settings. Only then does the app contact GitHub and compare the latest stable release version with the installed one. If a newer version exists, open its page, download the appropriate installer and install manually. There are no scheduled checks or background downloads; Exchange credentials and calendar data are not sent to GitHub.
+**Update check.** Select “Check for updates” in Settings. The app compares the latest stable release version with the installed one. To receive notifications, enable “Notify about new versions” and confirm consent: it checks at startup if the last attempt was at least 24 hours ago, then at most daily. A Windows notification and widget card offer Update (open the GitHub release) or Later (remind in 24 hours); the card can also skip a version. Download the installer and install manually. There are no background downloads; Exchange credentials and calendar data are not sent to GitHub.
 
 ## Local MCP (since 1.5.0)
 
-Version 1.5.0 provides optional read-only MCP access for local clients. It needs native consent and a separate Node.js 24.22+ runtime within 24.x. Titles require additional permission, and privacy mode hides them. Clients see only loaded meetings, not a complete availability result. Follow company policy before connecting an AI client. See the [MCP setup guide](MCP.en.md).
+Version 1.5.0 provides optional read-only MCP access for local clients. It needs native consent. Windows builds include the standalone adapter; no separately installed Node.js is required. Titles require additional permission, and privacy mode hides them. Clients see only loaded meetings, not a complete availability result. Follow company policy before connecting an AI client. See the [MCP setup guide](MCP.en.md).
 
 ## Security
 
@@ -369,7 +375,7 @@ The app uses Electron, which embeds Chromium. When idle, two processes run (the 
 
 ## For developers
 
-Requires Node.js 24.22.0 LTS and Yarn 4.18.1. With nvm, the commands below select the pinned Node.js version; on Windows without nvm, install this Node.js version separately. Corepack ships with Node.js 24 and selects Yarn using `packageManager`.
+Requires Node.js 26.14.0 LTS and Yarn 4.18.1. With nvm, the commands below select the pinned Node.js version; on Windows without nvm, install this Node.js version separately. Install Corepack separately. It selects Yarn using `packageManager`.
 
 Dependencies are locked in `yarn.lock`; CI installs them with `yarn install --immutable`. The project uses ordinary `node_modules`. Automatic third-party package scripts are disabled with `enableScripts: false`; the Electron binary is downloaded separately with `yarn setup:electron`. The finished app uses Electron's embedded Node.js — widget users do not need to install Node.js.
 
@@ -378,6 +384,7 @@ Dependencies are locked in `yarn.lock`; CI installs them with `yarn install --im
 ```bash
 nvm install
 nvm use
+npm install --global --ignore-scripts corepack@0.36.0
 corepack enable
 yarn install --immutable
 yarn setup:electron  # download Electron and verify checksums
@@ -385,7 +392,7 @@ yarn dev:demo        # fictional meetings; no Exchange required
 yarn dev             # with a real account
 yarn lint            # ESLint, Stylelint and formatting
 yarn test            # OWA parsing, meeting logic, notifications and safeguards
-yarn dist            # installer and portable .zip in release/ (on Windows)
+yarn dist            # installer and portable .zip in release/ (on Windows with PowerShell 7)
 ```
 
 Manual test cases: [TEST-CASES.en.md](TEST-CASES.en.md) — 147 checks across all screens, with preconditions, steps and expected results.

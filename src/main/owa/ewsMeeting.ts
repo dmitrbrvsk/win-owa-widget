@@ -134,6 +134,7 @@ export function createMeetingSoap(m: CreateMeetingInput, timeZoneId?: string): s
         m.body ? `<t:Body BodyType="Text">${xmlText(m.body)}</t:Body>` : '',
         `<t:Start>${soapInstant(m.start)}</t:Start>`,
         `<t:End>${soapInstant(m.end)}</t:End>`,
+        '<t:LegacyFreeBusyStatus>Busy</t:LegacyFreeBusyStatus>',
         m.location ? `<t:Location>${xmlText(m.location)}</t:Location>` : '',
         attendees('RequiredAttendees', m.requiredAttendees),
         attendees('OptionalAttendees', m.optionalAttendees),
@@ -430,7 +431,7 @@ export function updateMeetingSoap(
     <t:RequestServerVersion Version="Exchange2013_SP1"/>${zone}
   </soap:Header>
   <soap:Body>
-    <m:UpdateItem MessageDisposition="SaveOnly" ConflictResolution="AutoResolve" SendMeetingInvitationsOrCancellations="${withPeople ? 'SendToAllAndSaveCopy' : 'SendToNone'}">
+    <m:UpdateItem MessageDisposition="SaveOnly" ConflictResolution="${before.occurrence ? 'NeverOverwrite' : 'AutoResolve'}" SendMeetingInvitationsOrCancellations="${withPeople ? 'SendToAllAndSaveCopy' : 'SendToNone'}">
       <m:ItemChanges>
         <t:ItemChange>
           <t:ItemId Id="${xmlText(before.id)}"${ck}/>

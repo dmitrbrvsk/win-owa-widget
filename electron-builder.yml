@@ -11,12 +11,16 @@ files:
   - LICENSE
   - THIRD_PARTY_NOTICES.txt
   - "!dist/mcp/**/*"
+  - "!dist/mcp-standalone/**/*"
   - "!dist/browser-demo/**/*"
   - "!**/*.map"
 extraResources:
   - from: dist/mcp
     to: mcp
     filter: ["*.cjs", "THIRD_PARTY_NOTICES.txt"]
+  - from: dist/mcp-standalone/${arch}
+    to: mcp
+    filter: ["owa-widget-mcp.exe", "NODE-LICENSE.txt"]
 # Switch off what an attacker could use to turn the app into a general-purpose Node runtime.
 electronFuses:
   runAsNode: false

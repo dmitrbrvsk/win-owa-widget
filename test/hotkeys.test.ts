@@ -107,13 +107,18 @@ describe('key combinations', () => {
         expect(sanitizeHotkeys(undefined, DEFAULT_HOTKEYS)).toEqual(DEFAULT_HOTKEYS);
         expect(
             sanitizeHotkeys({ join: 'Ctrl+Shift+K', open: '', create: 'junk' }, DEFAULT_HOTKEYS),
-        ).toEqual({ join: 'Ctrl+Shift+K', open: '', create: DEFAULT_HOTKEYS.create });
+        ).toEqual({
+            join: 'Ctrl+Shift+K',
+            open: '',
+            create: DEFAULT_HOTKEYS.create,
+            palette: DEFAULT_HOTKEYS.palette,
+        });
         expect(
             sanitizeHotkeys(
                 { join: 'Ctrl+Alt+K', open: 'Alt+Ctrl+K', create: 'Ctrl+Alt+K' },
                 DEFAULT_HOTKEYS,
             ),
-        ).toEqual({ join: 'Ctrl+Alt+K', open: '', create: '' });
+        ).toEqual({ join: 'Ctrl+Alt+K', open: '', create: '', palette: DEFAULT_HOTKEYS.palette });
         // A settings file from an older version has none: the defaults apply, the rest is untouched.
         const s = sanitizeSettings({ notifyChanges: false }, DEFAULT_SETTINGS);
         expect(s.hotkeys).toEqual(DEFAULT_HOTKEYS);

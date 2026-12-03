@@ -1,0 +1,63 @@
+export const insightLabels = {
+    ru: {
+        csvSaved: 'CSV сохранен',
+        exportCsv: 'Экспорт CSV',
+        planned:
+            'По расписанию календаря, а не по фактическому присутствию. Текущий период включает запланированные встречи.',
+        comparison: 'Сравнение с предыдущим периодом',
+        busy: 'Занято на работе',
+        previous: 'Было',
+        pp: 'п.п.',
+        meetings: 'Встречи',
+        minutes: 'мин',
+        compareFailed: 'Сравнение недоступно',
+        compareLoading: 'Загрузка предыдущего периода…',
+        heatmap: 'Тепловая карта загруженности',
+        heatmapHint:
+            'Средняя доля часа, занятая встречами в каждый день недели. Пересечения учитываются один раз.',
+        recurringTitle: 'Регулярные и разовые встречи',
+        recurring: 'Регулярные',
+        oneOff: 'Разовые',
+        recurringHint:
+            'Доли от суммарной длительности встреч; пересекающиеся встречи учитываются отдельно.',
+        focusTitle: 'Время для работы и перерывы',
+        gaps: 'Окна от 60 минут',
+        longestGap: 'Самое длинное окно',
+        noGap: 'Дни без окна от 60 мин',
+        shortBreak: 'Переходы без перерыва (до 10 мин)',
+        outside: 'Вне рабочего времени',
+        excluded: 'Дни исключены из Focus Time',
+        focusHint:
+            'Будни по рабочим часам из настроек. Дни с событиями на весь день исключены из оценки окон: их занятость неизвестна.',
+    },
+    en: {
+        csvSaved: 'CSV saved',
+        exportCsv: 'Export CSV',
+        planned:
+            'Based on scheduled calendar time, not actual attendance. The current period includes future meetings.',
+        comparison: 'Compared with previous period',
+        busy: 'Busy at work',
+        previous: 'Previous',
+        pp: 'pp',
+        meetings: 'Meetings',
+        minutes: 'min',
+        compareFailed: 'Comparison unavailable',
+        compareLoading: 'Loading previous period…',
+        heatmap: 'Occupancy heatmap',
+        heatmapHint:
+            'Average occupied share of each weekday/hour. Overlapping meetings count once.',
+        recurringTitle: 'Recurring and one-off meetings',
+        recurring: 'Recurring',
+        oneOff: 'One-off',
+        recurringHint: 'Shares of summed meeting durations; overlapping meetings count separately.',
+        focusTitle: 'Focus time and breaks',
+        gaps: 'Gaps of 60+ minutes',
+        longestGap: 'Longest focus gap',
+        noGap: 'Days without a 60m gap',
+        shortBreak: 'Transitions with <10m break',
+        outside: 'Outside working hours',
+        excluded: 'Days excluded from focus time',
+        focusHint:
+            'Weekdays and configured work hours. Days with all-day events are excluded from focus estimates because their availability is unknown.',
+    },
+};

@@ -93,7 +93,7 @@ Click the lock at the bottom of the widget. Titles, names, addresses and notes a
 <details>
 <summary><strong>Connection checks, updates and support reports</strong></summary>
 
-Connection diagnostics show four stages: server → certificate → sign-in → calendar. Preview and copy a safe support report from Settings. Update checks contact GitHub only when you click the button; downloading and installing an update remain manual.
+Connection diagnostics show four stages: server → certificate → sign-in → calendar. Preview and copy a safe support report from Settings. Check for updates manually or opt in to new-version notifications in Settings. Scheduled checks run at most daily; downloading and installing an update remain manual.
 
 <p align="center">
   <img src="docs/media/settings-connection-light.png" width="390" alt="Connection settings and four diagnostic stages, marked Not checked in demo mode">
@@ -133,6 +133,10 @@ See how much time meetings take over a week or month, which days are busiest and
 
 Updates are manual: download a newer release and run its installer over the existing copy. Portable mode uses an app reminder window by default because Windows notifications are not guaranteed without an installed shortcut. See the [installation and update FAQ](docs/GUIDE.en.md#installation-and-updates).
 
+### WinGet
+
+The release pipeline generates WinGet manifests for native x64 and ARM64 installers. Public installation and upgrades via `winget install --id DmitrBrvsk.OWAWidget --exact` and `winget upgrade --id DmitrBrvsk.OWAWidget --exact` become available after the package is accepted into the Microsoft community catalog. [Manifest preparation and submission](docs/WINGET.en.md).
+
 ## Your calendar stays on your server
 
 | Data | How the app handles it |
@@ -142,7 +146,7 @@ Updates are manual: download a newer release and run its installer over the exis
 | Local cache and notes | Encrypted on disk; notes are not sent to Exchange |
 | Meeting search | Runs locally over already loaded events |
 | Participant groups | Encrypted locally, separately for each account |
-| Update checks | An explicit button requests the latest version from GitHub without calendar data or credentials; installation is manual |
+| Update checks | Manual or opted-in daily requests to GitHub without calendar data or credentials; installation is manual |
 | Telemetry | None |
 
 Changing the server, trusting an internal certificate and writing meetings require native confirmations. See the [security model and limitations](SECURITY.en.md).
@@ -153,7 +157,7 @@ Privacy mode is available from the lock button, Settings and the tray menu. Conn
 
 Version 1.5.0 adds a basic integration with local MCP clients. Access is off by default and requires native consent; meeting titles need a separate permission. Privacy mode also hides titles from MCP.
 
-A client reads only already loaded meetings and cannot change the calendar. A connected AI client may send this data to its provider: follow your company policy. The adapter needs a separate Node.js 24.22+ runtime within 24.x. [Connection setup and limits](docs/MCP.en.md).
+A client reads only already loaded meetings and cannot change the calendar. A connected AI client may send this data to its provider: follow your company policy. Windows builds include a standalone MCP adapter; no separate Node.js installation is needed. [Connection setup and limits](docs/MCP.en.md).
 
 ## Documentation and support
 
@@ -178,7 +182,7 @@ His Exchange calendar widget for macOS inspired this Windows counterpart. The Wi
 
 ## For developers
 
-Use **Node.js 24.22.0 LTS** and **Yarn 4.18.1** through Corepack. Versions are pinned in `.nvmrc`, `.node-version` and `package.json`; CI uses the same Node.js version.
+Use **Node.js 26.14.0 LTS** and **Yarn 4.18.1** through Corepack. Versions are pinned in `.nvmrc`, `.node-version` and `package.json`; CI uses the same Node.js version.
 
 The app uses Electron, React and TypeScript. The main process handles Exchange, storage, the tray and windows. The renderer communicates through preload/IPC; shared calendar logic is separate from Electron.
 
@@ -187,6 +191,7 @@ git clone https://github.com/dmitrbrvsk/win-owa-widget.git
 cd win-owa-widget
 nvm install
 nvm use
+npm install --global --ignore-scripts corepack@0.36.0
 corepack enable
 yarn install --immutable
 yarn setup:electron
@@ -197,6 +202,6 @@ yarn test
 yarn build
 ```
 
-If you do not use nvm, install the Node.js version pinned in `.nvmrc` before running Corepack. The demo uses fictional meetings and needs no Exchange account. `yarn dev` uses a real account. Run `yarn dist` on Windows to build installers and the portable archive.
+If you do not use nvm, install the Node.js version pinned in `.nvmrc` before running Corepack. The demo uses fictional meetings and needs no Exchange account. `yarn dev` uses a real account. Run `yarn dist` on Windows with PowerShell 7 to build installers and the portable archive.
 
 See the [developer guide](docs/GUIDE.en.md#for-developers), [release instructions](docs/releases/README.en.md) and [linting guide](docs/LINTING.en.md) before contributing.

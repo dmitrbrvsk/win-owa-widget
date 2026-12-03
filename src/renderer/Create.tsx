@@ -31,6 +31,7 @@ import { api } from './api';
 import { PeopleChips, PlaceChips, useFrequent } from './FrequentChips';
 import { ipcMessage, useI18n } from './hooks';
 import { Icon } from './icons';
+import { MeetingTemplates } from './MeetingTemplates';
 import { PeopleField } from './PeopleField';
 
 // Exchange keeps a subject and a location to 255 characters; the form stops there.
@@ -47,6 +48,7 @@ interface Form {
     draftOptional: string;
     location: string;
     body: string;
+    bodyTruncated?: boolean;
     repeat: RecurrenceKind;
     /** How the series ends; only read when `repeat` is not "none". */
     endKind: 'count' | 'until';
@@ -55,6 +57,7 @@ interface Form {
     /** Set when the form is changing a meeting that exists, instead of creating one. */
     editId?: string;
     editRecurring?: boolean;
+    editChangeKey?: string;
 }
 
 function emptyForm(now = new Date()): Form {
@@ -84,8 +87,10 @@ function formFromPrefill(p: CreateMeetingPrefill, now = new Date()): Form {
         optional: dedupeEmails(p.optional ?? []),
         location: p.location ?? '',
         body: p.body ?? '',
+        bodyTruncated: p.bodyTruncated,
         editId: p.editId,
         editRecurring: p.editRecurring,
+        editChangeKey: p.editChangeKey,
     };
 }
 
@@ -246,7 +251,7 @@ export function Create({ snap }: { snap: Snapshot }) {
         setPhase('sending');
         try {
             const res = form.editId
-                ? await api.editMeeting({ ...built.input, id: form.editId })
+                ? await api.editMeeting({ ...built.input, id: form.editId }, form.editChangeKey)
                 : await api.createMeeting(built.input);
             if (res.status === 'cancelled') {
                 setPhase('edit');
@@ -265,7 +270,7 @@ export function Create({ snap }: { snap: Snapshot }) {
         } finally {
             sending.current = false;
         }
-    }, [build, form.editId, phase, t, titleMissing]);
+    }, [build, form.editChangeKey, form.editId, phase, t, titleMissing]);
 
     // Esc closes (a suggestion list that is open takes the first Esc); Ctrl+Enter sends.
     useEffect(() => {
@@ -328,6 +333,51 @@ export function Create({ snap }: { snap: Snapshot }) {
             >
                 <fieldset disabled={locked} className='create-fields'>
                     <h1>{form.editId ? t.editTitle : t.createMeeting}</h1>
+                    {!form.editId && (
+                        <MeetingTemplates
+                            key={snap.participantGroups.account}
+                            snap={snap}
+                            getDraft={(name) => {
+                                const built = build();
+                                if (!built.input || !minutes) {
+                                    setError(built.error ?? t.timeInvalid);
+                                    if (built.problems) setProblems(built.problems);
+                                    return null;
+                                }
+                                const {
+                                    title,
+                                    requiredAttendees,
+                                    optionalAttendees,
+                                    location,
+                                    body,
+                                } = built.input;
+                                return {
+                                    name,
+                                    title,
+                                    duration: minutes,
+                                    requiredAttendees,
+                                    optionalAttendees,
+                                    location,
+                                    body,
+                                };
+                            }}
+                            onApply={(template) => {
+                                patch({
+                                    title: template.title,
+                                    required: template.requiredAttendees,
+                                    optional: template.optionalAttendees,
+                                    draftRequired: '',
+                                    draftOptional: '',
+                                    location: template.location,
+                                    body: template.body,
+                                    slot: withDuration(form.slot, template.duration),
+                                    repeat: 'none',
+                                });
+                                setError(null);
+                                setProblems({});
+                            }}
+                        />
+                    )}
 
                     <div className='form-row'>
                         <label htmlFor='cm-title'>{t.fieldTitle}</label>
@@ -563,10 +613,16 @@ export function Create({ snap }: { snap: Snapshot }) {
                             className='field wide body'
                             rows={6}
                             value={form.body}
+                            aria-describedby={form.bodyTruncated ? 'cm-body-limit' : undefined}
                             maxLength={MAX_MEETING_BODY}
                             placeholder={t.bodyPlaceholder}
                             onChange={(e) => patch({ body: e.target.value })}
                         />
+                        {form.bodyTruncated && (
+                            <p className='hint' id='cm-body-limit' role='status'>
+                                {t.duplicateBodyTruncated(MAX_MEETING_BODY)}
+                            </p>
+                        )}
                     </div>
                 </fieldset>
             </form>

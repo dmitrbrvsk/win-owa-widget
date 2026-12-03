@@ -112,7 +112,13 @@ function HotkeyField({
 }
 
 const actionLabel = (a: HotkeyAction, t: Dict) =>
-    a === 'join' ? t.hotkeyJoin : a === 'open' ? t.hotkeyOpen : t.hotkeyCreate;
+    a === 'join'
+        ? t.hotkeyJoin
+        : a === 'open'
+          ? t.hotkeyOpen
+          : a === 'create'
+            ? t.hotkeyCreate
+            : t.hotkeyPalette;
 
 export function HotkeySettings({
     value,

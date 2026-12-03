@@ -2,7 +2,11 @@ import { type AccountRecoveryApi } from './accountOwner';
 import { type FrequentApi } from './frequent';
 import { type HotkeyApi, type Hotkeys } from './hotkeys';
 import { type McpApi } from './mcp';
+import { type COLORS, type ExtrasApi } from './meetingExtras';
+import { type TemplateApi } from './meetingTemplates';
 import { type Snapshot, type SnapshotMessage } from './snapshotTypes';
+import { type StatsExportApi } from './statsCsv';
+import { type UpdateNoticeApi } from './updateNotice';
 
 export { type Snapshot } from './snapshotTypes';
 
@@ -35,6 +39,10 @@ export interface CalendarEvent {
     responseType: ResponseType;
     categories: string[];
     isRecurring: boolean;
+    favorite?: boolean;
+    important?: boolean;
+    localCategory?: string;
+    localColor?: keyof typeof COLORS;
 }
 
 /** Another time for a meeting, as the person would like it: two instants with a zone. */
@@ -243,6 +251,7 @@ export interface EditMeetingInput extends CreateMeetingInput {
 
 /** What the main process found the meeting to be before the change: the diff is computed there, not in the window. */
 export interface MeetingBefore {
+    occurrence?: boolean;
     id: string;
     changeKey?: string;
     title: string;
@@ -277,10 +286,13 @@ export interface CreateMeetingPrefill {
     title?: string;
     location?: string;
     body?: string;
+    bodyTruncated?: boolean;
     /** Set when the form is editing a meeting that already exists; the window then saves instead of creating. */
     editId?: string;
-    /** Whether that meeting is part of a series, so the form can say the whole series is changed. */
+    /** Whether that meeting is part of a series, so the form can explain that only this occurrence changes. */
     editRecurring?: boolean;
+    /** Version verified by the main process when it opened an occurrence for editing. */
+    editChangeKey?: string;
 }
 
 // ---------- Free time search ----------
@@ -352,19 +364,29 @@ export interface CalendarSelection {
     eventId?: string;
 }
 
-export interface OwaApi extends McpApi, AccountRecoveryApi, HotkeyApi, FrequentApi {
+export interface OwaApi
+    extends
+        ExtrasApi,
+        McpApi,
+        AccountRecoveryApi,
+        HotkeyApi,
+        FrequentApi,
+        TemplateApi,
+        UpdateNoticeApi,
+        StatsExportApi {
     setPrivacyMode(enabled: boolean): Promise<void>;
     saveParticipantGroup(account: string, input: ParticipantGroupInput): Promise<ParticipantGroup>;
     deleteParticipantGroup(account: string, id: string): Promise<void>;
     onConnectionProgress(cb: (progress: ConnectionDiagnostics) => void): () => void;
     getSupportReport(): Promise<SupportReport>;
     checkForUpdates(): Promise<UpdateCheckResult>;
-    openUpdatePage(): Promise<void>;
+    openUpdatePage(version?: string): Promise<void>;
 
     getSnapshot(): Promise<Snapshot>;
     onSnapshot(cb: (s: Snapshot | SnapshotMessage) => void): () => void;
     syncNow(): Promise<void>;
     getDetails(eventId: string): Promise<EventDetails>;
+    getAttendeesForSearch(eventId: string): Promise<EventAttendee[]>;
     respond(eventId: string, action: RsvpAction): Promise<void>;
     /**
      * Answers an invitation with a comment and/or another time. The organizer is mailed, so the main
@@ -408,6 +430,7 @@ export interface OwaApi extends McpApi, AccountRecoveryApi, HotkeyApi, FrequentA
     onReminder(cb: (p: ReminderPayload) => void): () => void;
     getReminder(): Promise<ReminderPayload | null>;
     snoozeReminder(minutes: number): Promise<void>;
+    onPaletteRequested(cb: () => void): () => void;
     onPopupShown(cb: () => void): () => void;
     /** The main process asks the popup to show a meeting (a notification was clicked). */
     onOpenEvent(cb: (eventId: string) => void): () => void;
@@ -425,7 +448,7 @@ export interface OwaApi extends McpApi, AccountRecoveryApi, HotkeyApi, FrequentA
     /** Opens the "Create meeting" window filled with an existing meeting, to change it. */
     openEditMeeting(eventId: string): Promise<void>;
     /** Saves a change to a meeting that exists; the main process asks the person first. */
-    editMeeting(input: EditMeetingInput): Promise<CreateMeetingResult>;
+    editMeeting(input: EditMeetingInput, expectedChangeKey?: string): Promise<CreateMeetingResult>;
     /** Calls a meeting off and tells everyone invited; the main process asks the person first. */
     cancelMeeting(eventId: string): Promise<CreateMeetingResult>;
     /** Opens the short tour (from the settings; it opens by itself only on the first run). */
@@ -435,6 +458,11 @@ export interface OwaApi extends McpApi, AccountRecoveryApi, HotkeyApi, FrequentA
 }
 
 export const IPC = {
+    getMeetingExtras: 'owa:getMeetingExtras',
+    saveMeetingExtras: 'owa:saveMeetingExtras',
+    saveExtraPreferences: 'owa:saveExtraPreferences',
+    getExtraHistory: 'owa:getExtraHistory',
+    hideMini: 'owa:hideMini',
     getMcpState: 'owa:getMcpState',
     setMcpAccess: 'owa:setMcpAccess',
     setPrivacyMode: 'owa:setPrivacyMode',
@@ -444,12 +472,15 @@ export const IPC = {
     getSupportReport: 'owa:getSupportReport',
     checkForUpdates: 'owa:checkForUpdates',
     openUpdatePage: 'owa:openUpdatePage',
+    setUpdateNotifications: 'owa:setUpdateNotifications',
+    deferUpdate: 'owa:deferUpdate',
 
     recoverAccountData: 'owa:recoverAccountData',
     getSnapshot: 'owa:getSnapshot',
     snapshot: 'owa:snapshot',
     syncNow: 'owa:syncNow',
     getDetails: 'owa:getDetails',
+    getAttendeesForSearch: 'owa:getAttendeesForSearch',
     respond: 'owa:respond',
     replyToMeeting: 'owa:replyToMeeting',
     openUrl: 'owa:openUrl',
@@ -472,12 +503,17 @@ export const IPC = {
     getAvailability: 'owa:getAvailability',
     openStats: 'owa:openStats',
     getStatsEvents: 'owa:getStatsEvents',
+    exportMeetingStats: 'owa:exportMeetingStats',
     closeWindow: 'owa:closeWindow',
     quit: 'owa:quit',
     reminder: 'owa:reminder',
     getReminder: 'owa:getReminder',
     snoozeReminder: 'owa:snoozeReminder',
     popupShown: 'owa:popupShown',
+    paletteRequested: 'owa:paletteRequested',
+    getMeetingTemplates: 'owa:getMeetingTemplates',
+    saveMeetingTemplate: 'owa:saveMeetingTemplate',
+    deleteMeetingTemplate: 'owa:deleteMeetingTemplate',
     openEvent: 'owa:openEvent',
     resizePopup: 'owa:resizePopup',
     openCreateMeeting: 'owa:openCreateMeeting',
