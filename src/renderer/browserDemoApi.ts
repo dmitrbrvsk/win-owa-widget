@@ -6,6 +6,7 @@ import { DEFAULT_HOTKEYS } from '../shared/hotkeys';
 import { deleteTemplate, type MeetingTemplate, saveTemplate } from '../shared/meetingTemplates';
 import { participantGroupAccount, ParticipantGroupBook } from '../shared/participantGroups';
 import { privateEvent } from '../shared/privacy';
+import { statsCsv } from '../shared/statsCsv';
 import {
     type AppSettings,
     type CalendarSelection,
@@ -289,7 +290,23 @@ export function mockApi(): OwaApi {
         openStats: async () => {
             void (location.hash = '#/stats');
         },
-        getStatsEvents: async (r) => demo.demoStatsEvents(r),
+        getStatsEvents: async (r) => {
+            if (snap.settings.privacyMode)
+                throw new Error('Statistics unavailable in privacy mode');
+            return demo.demoStatsEvents(r);
+        },
+        exportMeetingStats: async (days) => {
+            if (snap.settings.privacyMode) return false;
+            const url = URL.createObjectURL(
+                new Blob([statsCsv(days)], { type: 'text/csv;charset=utf-8' }),
+            );
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'owa-meeting-insights.csv';
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            return true;
+        },
         closeWindow: async () => {},
         quit: async () => {},
         onReminder: () => () => {},

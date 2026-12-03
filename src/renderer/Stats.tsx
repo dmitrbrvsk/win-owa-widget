@@ -2,7 +2,7 @@ import * as React from 'react';
 // Meeting statistics: how much time the meetings of a period take and with whom it is spent. The
 // window asks the main process for the meetings of the period (one calendar view) and leaves every
 // number to src/shared/stats.ts, so what is here is layout only.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { duration } from '../shared/format';
 import { type Dict, type Lang } from '../shared/i18n';
@@ -14,12 +14,13 @@ import {
     statsPeriod,
     type StatsPeriodKind,
 } from '../shared/stats';
-import { type CalendarEvent, type Snapshot, type StatsRequest } from '../shared/types';
+import { type Snapshot } from '../shared/types';
 
 import { Alert } from './Alert';
-import { api } from './api';
-import { ipcMessage, useI18n, useNow } from './hooks';
+import { useI18n, useNow } from './hooks';
 import { Icon } from './icons';
+import { MeetingInsights } from './MeetingInsights';
+import { useStatsData } from './useStatsData';
 
 const locale = (lang: Lang) => (lang === 'en' ? 'en-GB' : 'ru-RU');
 const capital = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -48,8 +49,14 @@ function periodLabel(start: number, end: number, lang: Lang): string {
         : `${from.getDate()} ${month(from)} – ${to.getDate()} ${month(to)} ${to.getFullYear()}`;
 }
 
-const periodName = (p: StatsPeriodKind, t: Dict) =>
-    p === 'lastWeek' ? t.statsLastWeek : p === 'last4Weeks' ? t.statsLast4Weeks : t.statsThisWeek;
+const periodName = (p: StatsPeriodKind, t: Dict, lang: Lang) =>
+    ({
+        thisWeek: t.statsThisWeek,
+        lastWeek: t.statsLastWeek,
+        last4Weeks: t.statsLast4Weeks,
+        thisMonth: lang === 'ru' ? 'Этот месяц' : 'This month',
+        lastMonth: lang === 'ru' ? 'Прошлый месяц' : 'Last month',
+    })[p];
 
 function Metric({
     label,
@@ -163,54 +170,9 @@ export function Stats({ snap }: { snap: Snapshot }) {
     );
 
     const [kind, setKind] = useState<StatsPeriodKind>('thisWeek');
-    const [events, setEvents] = useState<CalendarEvent[] | null>(null);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
     const period = useMemo(() => statsPeriod(kind, new Date(todayMs)), [kind, todayMs]);
-    const request = useMemo<StatsRequest>(
-        () => ({
-            start: new Date(period.start).toISOString(),
-            end: new Date(period.end).toISOString(),
-        }),
-        [period],
-    );
-
-    // One request at a time (the main process allows no more); a newer period waits and replaces
-    // older ones in the queue, so clicking through the periods cannot pile requests on the server.
-    const running = useRef(false);
-    const queued = useRef<StatsRequest | null>(null);
-    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- This stable callback drains its ref-backed queue recursively; React Compiler is not used.
-    const run = useCallback(async (req: StatsRequest) => {
-        if (running.current) {
-            queued.current = req;
-            return;
-        }
-        running.current = true;
-        setLoading(true);
-        try {
-            const list = await api.getStatsEvents(req);
-            if (!queued.current) {
-                setEvents(list);
-                setError(null);
-            }
-        } catch (e) {
-            setError(ipcMessage(e));
-        } finally {
-            running.current = false;
-            const next = queued.current;
-            queued.current = null;
-            if (next) void run(next);
-            else setLoading(false);
-        }
-    }, []);
-
-    useEffect(() => {
-        const id = setTimeout(() => {
-            void run(request);
-        }, 150);
-        return () => clearTimeout(id);
-    }, [request, run]);
+    const data = useStatsData(period);
+    const { events, loading, error } = data;
 
     const stats: MeetingStats = useMemo(
         () =>
@@ -267,7 +229,7 @@ export function Stats({ snap }: { snap: Snapshot }) {
                         action={{
                             label: t.retry,
                             onClick: () => {
-                                void run(request);
+                                data.reload();
                             },
                         }}
                     >
@@ -287,7 +249,7 @@ export function Stats({ snap }: { snap: Snapshot }) {
                             className={`btn${kind === p ? ' on' : ''}`}
                             onClick={() => setKind(p)}
                         >
-                            {periodName(p, t)}
+                            {periodName(p, t, lang)}
                         </button>
                     ))}
                 </div>
@@ -302,7 +264,7 @@ export function Stats({ snap }: { snap: Snapshot }) {
                     type='button'
                     className='icon-btn'
                     onClick={() => {
-                        void run(request);
+                        data.reload();
                     }}
                     aria-label={t.statsReload}
                     title={t.statsReload}
@@ -312,89 +274,124 @@ export function Stats({ snap }: { snap: Snapshot }) {
             </div>
 
             <div className={`st-scroll scroll${loading ? ' busy' : ''}`}>
-                <section className='st-metrics' aria-label={t.statsTitle}>
-                    <Metric
-                        label={t.statsTotal}
-                        value={hoursText(stats.hours, t)}
-                        hint={t.statsTotalHint(hoursText(stats.busyHours, t))}
-                    />
-                    <Metric
-                        label={t.statsShare}
-                        value={t.statsPercent(Math.round(stats.shareOfWork * 100))}
-                        hint={t.statsShareHint(hoursText(stats.workHours, t))}
-                    />
-                    <Metric label={t.statsCount} value={String(stats.meetings)} />
-                    <Metric
-                        label={t.statsAvg}
-                        value={
-                            stats.meetings ? hoursText(stats.avgMinutes / 60, t) : t.statsNothing
-                        }
-                    />
-                    <Metric
-                        label={t.statsLongest}
-                        value={
-                            stats.longestDay ? hoursText(stats.longestDay.hours, t) : t.statsNothing
-                        }
-                        hint={stats.longestDay ? dayLabel(stats.longestDay.date, lang) : undefined}
-                    />
-                    <Metric
-                        label={t.statsBackToBack}
-                        value={String(stats.backToBack)}
-                        hint={t.statsBackToBackHint}
-                    />
-                    <Metric label={t.statsFree} value={hoursText(stats.freeWorkHours, t)} />
-                    <Metric
-                        label={t.statsAllDay}
-                        value={stats.allDayDays ? t.statsDaysN(stats.allDayDays) : t.statsNothing}
-                        hint={t.statsAllDayHint(stats.allDayMeetings)}
-                    />
-                </section>
-
-                {nothing ? (
-                    <section className='st-card st-empty'>
-                        <div>{t.statsEmpty}</div>
-                        <div className='hint sec'>{t.statsEmptyHint}</div>
-                    </section>
-                ) : (
+                {events ? (
                     <React.Fragment>
-                        <section className='st-card'>
-                            <h2>{t.statsPerDay}</h2>
-                            <DayChart days={stats.days} t={t} lang={lang} today={todayMs} />
+                        <section className='st-metrics' aria-label={t.statsTitle}>
+                            <Metric
+                                label={t.statsTotal}
+                                value={hoursText(stats.hours, t)}
+                                hint={t.statsTotalHint(hoursText(stats.busyHours, t))}
+                            />
+                            <Metric
+                                label={t.statsShare}
+                                value={t.statsPercent(Math.round(stats.shareOfWork * 100))}
+                                hint={t.statsShareHint(hoursText(stats.workHours, t))}
+                            />
+                            <Metric label={t.statsCount} value={String(stats.meetings)} />
+                            <Metric
+                                label={t.statsAvg}
+                                value={
+                                    stats.meetings
+                                        ? hoursText(stats.avgMinutes / 60, t)
+                                        : t.statsNothing
+                                }
+                            />
+                            <Metric
+                                label={t.statsLongest}
+                                value={
+                                    stats.longestDay
+                                        ? hoursText(stats.longestDay.hours, t)
+                                        : t.statsNothing
+                                }
+                                hint={
+                                    stats.longestDay
+                                        ? dayLabel(stats.longestDay.date, lang)
+                                        : undefined
+                                }
+                            />
+                            <Metric
+                                label={t.statsBackToBack}
+                                value={String(stats.backToBack)}
+                                hint={t.statsBackToBackHint}
+                            />
+                            <Metric label={t.statsFree} value={hoursText(stats.freeWorkHours, t)} />
+                            <Metric
+                                label={t.statsAllDay}
+                                value={
+                                    stats.allDayDays
+                                        ? t.statsDaysN(stats.allDayDays)
+                                        : t.statsNothing
+                                }
+                                hint={t.statsAllDayHint(stats.allDayMeetings)}
+                            />
                         </section>
 
-                        <div className='st-cols'>
-                            <section className='st-card'>
-                                <h2>{t.statsWho}</h2>
-                                {people.length ? (
-                                    <Breakdown rows={people} t={t} />
-                                ) : (
-                                    <div className='hint sec'>{t.statsWhoEmpty}</div>
-                                )}
-                                {stats.ownMeetings > 0 && (
-                                    <div className='st-own'>
-                                        <span className='grow'>{t.statsOwn}</span>
-                                        <span className='tnum'>{hoursText(stats.ownHours, t)}</span>
-                                        <span className='tnum ter'>{stats.ownMeetings}</span>
-                                    </div>
-                                )}
-                                <div className='st-note ter'>{t.statsWhoHint}</div>
+                        <MeetingInsights
+                            snap={snap}
+                            events={events}
+                            stats={stats}
+                            previous={data.previous}
+                            previousEvents={data.previousEvents}
+                            comparisonError={data.comparisonError}
+                        />
+
+                        {nothing ? (
+                            <section className='st-card st-empty'>
+                                <div>{t.statsEmpty}</div>
+                                <div className='hint sec'>{t.statsEmptyHint}</div>
                             </section>
+                        ) : (
+                            <React.Fragment>
+                                <section className='st-card'>
+                                    <h2>{t.statsPerDay}</h2>
+                                    <DayChart days={stats.days} t={t} lang={lang} today={todayMs} />
+                                </section>
 
-                            <div className='st-col'>
-                                <section className='st-card'>
-                                    <h2>{t.statsWhere}</h2>
-                                    <Breakdown rows={platforms} t={t} />
-                                </section>
-                                <section className='st-card'>
-                                    <h2>{t.statsAnswer}</h2>
-                                    <Breakdown rows={answers} t={t} />
-                                </section>
-                            </div>
-                        </div>
+                                <div className='st-cols'>
+                                    <section className='st-card'>
+                                        <h2>{t.statsWho}</h2>
+                                        {people.length ? (
+                                            <Breakdown rows={people} t={t} />
+                                        ) : (
+                                            <div className='hint sec'>{t.statsWhoEmpty}</div>
+                                        )}
+                                        {stats.ownMeetings > 0 && (
+                                            <div className='st-own'>
+                                                <span className='grow'>{t.statsOwn}</span>
+                                                <span className='tnum'>
+                                                    {hoursText(stats.ownHours, t)}
+                                                </span>
+                                                <span className='tnum ter'>
+                                                    {stats.ownMeetings}
+                                                </span>
+                                            </div>
+                                        )}
+                                        <div className='st-note ter'>{t.statsWhoHint}</div>
+                                    </section>
+
+                                    <div className='st-col'>
+                                        <section className='st-card'>
+                                            <h2>{t.statsWhere}</h2>
+                                            <Breakdown rows={platforms} t={t} />
+                                        </section>
+                                        <section className='st-card'>
+                                            <h2>{t.statsAnswer}</h2>
+                                            <Breakdown rows={answers} t={t} />
+                                        </section>
+                                    </div>
+                                </div>
+                            </React.Fragment>
+                        )}
+
+                        <div className='st-note ter'>{t.statsCancelledNote}</div>
                     </React.Fragment>
+                ) : (
+                    <section className='st-card'>
+                        <p className='hint' role='status'>
+                            {error ? t.statsFailed : t.statsLoading}
+                        </p>
+                    </section>
                 )}
-
-                <div className='st-note ter'>{t.statsCancelledNote}</div>
             </div>
         </div>
     );

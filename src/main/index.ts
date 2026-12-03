@@ -70,6 +70,7 @@ import { confirmAccountRecovery } from './accountRecovery';
 import { createAppUpdates } from './appUpdates';
 import { CalendarService } from './calendarService';
 import { confirmCertificateTrust } from './certificateConsent';
+import { exportStats } from './exportStats';
 import { HotkeyController, hotkeyJoinUrl } from './hotkeys';
 import { describeError, log, logPath } from './log';
 import { MeetingGate, SlidingWindow } from './meetingGate';
@@ -1459,7 +1460,24 @@ function registerIpc() {
     );
     handle(IPC.openStats, () => openStats());
     // Validated here, whatever the page sent: a period of at most 60 days, not far from today.
-    handle(IPC.getStatsEvents, (_e, request) => service.statsEvents(parseStatsRequest(request)));
+    handle(IPC.getStatsEvents, async (_e, request) => {
+        if (service.settings.privacyMode) throw new Error('Statistics unavailable in privacy mode');
+        const revision = service.accountRevision;
+        const events = await service.statsEvents(parseStatsRequest(request));
+        if (service.settings.privacyMode || revision !== service.accountRevision)
+            throw new Error('Account or privacy mode changed');
+        return events;
+    });
+    handle(IPC.exportMeetingStats, (e, days) => {
+        if (!statsWin || BrowserWindow.fromWebContents(e.sender) !== statsWin)
+            throw new Error('Open the statistics window to export');
+        const revision = service.accountRevision;
+        return exportStats(
+            days,
+            statsWin,
+            () => !service.settings.privacyMode && service.accountRevision === revision,
+        );
+    });
     handle(IPC.closeWindow, (e) => {
         const win = BrowserWindow.fromWebContents(e.sender);
         if (win === popup) hidePopup();

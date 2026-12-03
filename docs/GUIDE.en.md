@@ -88,14 +88,16 @@ Open it using the calendar button in the tray window or “Find free time…” 
 
 Open it using the chart button in the tray window or “Meeting statistics…” in the tray menu.
 
-- **Period:** “This week”, “Last week”, “Last 4 weeks” (weeks start on Monday; the dates are shown alongside).
+- **Period:** “This week”, “Last week”, “Last 4 weeks”, “This month”, “Last month” (weeks start on Monday; the dates are shown alongside).
 - **Key figures at the top:** total meeting time, share of working hours (from Settings), meeting count, average duration, busiest day, number of back-to-back meetings (starting when another ends), and working time left free. Overlapping meetings count once in busy time, so the share never exceeds 100%.
 - **Daily chart:** meeting hours for each day, rendered in ordinary HTML without external libraries. A meeting crossing midnight is split between the two days; a meeting extending beyond the period counts only for its portion within it.
 - **“Most often with”:** by hours and meeting count. This uses the meeting organizer: the widget does not request attendee lists (that would require a separate request for every meeting), so one-to-one meetings are not attributed by attendee. The window explains this. Meetings you organize appear on a separate line because they have no other organizer.
 - **Breakdown by platform** (Teams, Zoom, Webex, Google Meet, KTalk, other link, no link) and **your response** (accepted, tentative, organizer, unanswered).
 - **Excluded:** cancelled meetings (including those with a “Cancelled:” prefix) and meetings you declined. All-day entries count as days, not hours; otherwise a week on call would look like 168 hours of meetings.
-- **Data source.** The widget keeps only the previous 7 days and next 30 days in memory, so meetings for the selected period are requested separately using one `GetCalendarView`, the same request used for normal synchronization. The period is validated before the request: at most 60 days, no more than two years from today; one request at a time, at most 20 per 10 minutes. Nothing else is sent to the server, and data is not sent anywhere else. The response is not cached and does not replace the synchronized list: it lives only in this window.
-- All calculations are in `src/shared/stats.ts`, independent of Electron and React, and covered by tests (`test/stats.test.ts`).
+- **Data source.** The widget keeps only the previous 7 days and next 30 days in memory, so meetings for the selected period and the previous period are requested sequentially using `GetCalendarView`, the same request used for normal synchronization. The period is validated before the request: at most 60 days, no more than two years from today; one request at a time, at most 20 per 10 minutes. Nothing else is sent to the server, and data is not sent anywhere else. The response is not cached and does not replace the synchronized list: it lives only in this window.
+- **Meeting Insights:** compare with the previous full period, average hourly occupancy heatmap, recurring and one-off meetings, uninterrupted gaps of 60 minutes or more, transitions with breaks under ten minutes, and time outside work hours. Days with all-day events are excluded from focus estimates. Figures represent scheduled calendar time, including future meetings, not actual attendance.
+- **CSV export:** saves only daily numeric aggregates locally, without names, subjects, addresses or links. Choose a file in the native save dialog. Analytics and export are unavailable in privacy mode.
+- All calculations are in `src/shared/stats.ts` and `src/shared/meetingInsights.ts`, independent of Electron and React, and covered by tests.
 
 ### Notifications
 

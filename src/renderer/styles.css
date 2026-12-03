@@ -2172,6 +2172,7 @@ textarea.field {
 
 .st-seg {
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
 }
 
@@ -3284,4 +3285,82 @@ textarea.field {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
+}
+
+.insights {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.insights-heading {
+    align-items: center;
+}
+
+.insights-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.insights-metrics.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.insights-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+
+.insights-metric strong {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.insights-split {
+    height: 10px;
+    background: var(--fg3);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.insights-split > div {
+    height: 100%;
+    background: var(--accent);
+}
+
+.heatmap-scroll {
+    overflow-x: auto;
+    margin-top: 12px;
+}
+
+.heatmap {
+    min-width: 570px;
+    display: grid;
+    gap: 4px;
+}
+
+.heatmap-row {
+    display: grid;
+    grid-template-columns: 32px repeat(24, minmax(16px, 1fr));
+    gap: 3px;
+    align-items: center;
+    text-align: center;
+}
+
+.heatmap-cell {
+    height: 20px;
+    border-radius: 3px;
+}
+
+.insights-recommendations {
+    padding-inline-start: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }

@@ -4,6 +4,7 @@ import { type HotkeyApi, type Hotkeys } from './hotkeys';
 import { type McpApi } from './mcp';
 import { type TemplateApi } from './meetingTemplates';
 import { type Snapshot, type SnapshotMessage } from './snapshotTypes';
+import { type StatsExportApi } from './statsCsv';
 import { type UpdateNoticeApi } from './updateNotice';
 
 export { type Snapshot } from './snapshotTypes';
@@ -355,7 +356,14 @@ export interface CalendarSelection {
 }
 
 export interface OwaApi
-    extends McpApi, AccountRecoveryApi, HotkeyApi, FrequentApi, TemplateApi, UpdateNoticeApi {
+    extends
+        McpApi,
+        AccountRecoveryApi,
+        HotkeyApi,
+        FrequentApi,
+        TemplateApi,
+        UpdateNoticeApi,
+        StatsExportApi {
     setPrivacyMode(enabled: boolean): Promise<void>;
     saveParticipantGroup(account: string, input: ParticipantGroupInput): Promise<ParticipantGroup>;
     deleteParticipantGroup(account: string, id: string): Promise<void>;
@@ -478,6 +486,7 @@ export const IPC = {
     getAvailability: 'owa:getAvailability',
     openStats: 'owa:openStats',
     getStatsEvents: 'owa:getStatsEvents',
+    exportMeetingStats: 'owa:exportMeetingStats',
     closeWindow: 'owa:closeWindow',
     quit: 'owa:quit',
     reminder: 'owa:reminder',

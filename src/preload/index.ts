@@ -57,6 +57,7 @@ const api: OwaApi = {
     getAvailability: (r) => ipcRenderer.invoke(IPC.getAvailability, r),
     openStats: () => ipcRenderer.invoke(IPC.openStats),
     getStatsEvents: (r) => ipcRenderer.invoke(IPC.getStatsEvents, r),
+    exportMeetingStats: (days) => ipcRenderer.invoke(IPC.exportMeetingStats, days),
     closeWindow: () => ipcRenderer.invoke(IPC.closeWindow),
     quit: () => ipcRenderer.invoke(IPC.quit),
     onReminder: (cb) => subscribe(IPC.reminder, cb),
