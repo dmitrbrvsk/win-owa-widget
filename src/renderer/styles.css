@@ -3039,3 +3039,239 @@ textarea.field {
     color: var(--fg);
     background: var(--hover);
 }
+
+/* Productivity features */
+.productivity-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 6px 12px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+}
+
+.productivity-card summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.productivity-card[open] > :not(summary) {
+    margin-top: 8px;
+}
+
+.briefing-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.briefing-metrics span {
+    display: flex;
+    flex-direction: column;
+    color: var(--fg2);
+    font-size: 11px;
+}
+
+.briefing-metrics strong {
+    color: var(--fg);
+    font-size: 18px;
+}
+
+.focus-card select {
+    min-width: 76px;
+}
+
+.calendar-modes {
+    display: flex;
+    gap: 2px;
+}
+
+.calendar-modes button[aria-pressed='true'] {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.overview {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(84px, 1fr));
+    gap: 6px;
+}
+
+.overview-day {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+    gap: 5px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+}
+
+.overview-day.today {
+    border-color: var(--accent);
+}
+
+.overview-day.outside {
+    opacity: 0.65;
+}
+
+.overview-date {
+    font-weight: 600;
+    text-align: left;
+    color: var(--fg);
+    cursor: pointer;
+}
+
+.overview-meter {
+    height: 5px;
+    background: var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.overview-meter i {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+}
+
+.overview-event {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    text-align: left;
+    padding: 4px 6px;
+    border-inline-start: 3px solid var(--accent);
+    border-radius: 4px;
+    background: var(--line);
+    cursor: pointer;
+}
+
+.overview-month {
+    grid-auto-rows: minmax(100px, auto);
+}
+
+.template-card {
+    margin: 0 0 12px;
+}
+
+.command-palette {
+    margin: auto;
+    width: min(92%, 540px);
+    max-height: 85%;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    background: var(--surface);
+    color: var(--fg);
+}
+
+.command-palette::backdrop {
+    background: rgb(0 0 0 / 40%);
+}
+
+.palette-results {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 10px 0;
+    max-height: 250px;
+    overflow: auto;
+}
+
+.palette-option {
+    text-align: left;
+    padding: 8px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.palette-option.active {
+    background: var(--line);
+    color: var(--accent);
+}
+
+.week-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.week-grid {
+    display: grid;
+    grid-template-columns: 46px repeat(7, minmax(90px, 1fr));
+    align-items: stretch;
+}
+
+.week-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    min-width: 0;
+    padding: 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.week-head.today {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.week-track,
+.week-axis {
+    position: relative;
+    min-width: 0;
+    border-inline-end: 1px solid var(--line);
+    background: var(--surface);
+}
+
+.week-track.unloaded {
+    background: var(--bg);
+}
+
+.week-axis span {
+    position: absolute;
+    right: 6px;
+    font-size: 10px;
+    color: var(--fg2);
+}
+
+.week-hour,
+.week-now {
+    position: absolute;
+    inset-inline: 0;
+    border-top: 1px solid var(--line);
+    pointer-events: none;
+}
+
+.week-now {
+    border-color: var(--danger);
+    z-index: 1;
+}
+
+.week-event {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow: hidden;
+    padding: 3px;
+    text-align: left;
+    border: 1px solid var(--line);
+    border-inline-start: 3px solid var(--accent);
+    border-radius: 4px;
+    background: var(--accent-soft);
+    cursor: pointer;
+}

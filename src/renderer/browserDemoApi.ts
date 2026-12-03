@@ -3,12 +3,14 @@ import { version as appVersion } from '../../package.json';
 import * as demo from '../main/demo';
 import { initialDiagnostics, supportReport } from '../shared/diagnostics';
 import { DEFAULT_HOTKEYS } from '../shared/hotkeys';
+import { deleteTemplate, type MeetingTemplate, saveTemplate } from '../shared/meetingTemplates';
 import { participantGroupAccount, ParticipantGroupBook } from '../shared/participantGroups';
 import { privateEvent } from '../shared/privacy';
 import {
     type AppSettings,
     type CalendarSelection,
     type ConnectionDiagnostics,
+    type CreateMeetingPrefill,
     type OwaApi,
     type Snapshot,
 } from '../shared/types';
@@ -56,6 +58,14 @@ export function mockApi(): OwaApi {
     let calendarSelection: CalendarSelection | null = null;
     const calendarListeners = new Set<(value: CalendarSelection) => void>();
     const groups = new ParticipantGroupBook();
+    const templates = new Map<string, MeetingTemplate[]>();
+    const templateAccount = (account: string) => {
+        if (snap.settings.privacyMode || account !== participantGroupAccount(snap.settings.account))
+            throw new Error('Account changed or privacy mode is enabled');
+        return account;
+    };
+    let prefill: CreateMeetingPrefill | null = null;
+    const prefillListeners = new Set<(value: CreateMeetingPrefill) => void>();
     let diagnostic: ConnectionDiagnostics | undefined;
     const progress = new Set<(d: ConnectionDiagnostics) => void>();
     const view = (): Snapshot => ({
@@ -87,6 +97,20 @@ export function mockApi(): OwaApi {
     return {
         ...mockMcpApi(),
         ...mockShortcutsApi(() => snap.events),
+        getMeetingTemplates: async (account) => templates.get(templateAccount(account)) ?? [],
+        saveMeetingTemplate: async (account, input) => {
+            const key = templateAccount(account);
+            const next = saveTemplate(templates.get(key) ?? [], input, () => crypto.randomUUID());
+            templates.set(key, next);
+            return next;
+        },
+        deleteMeetingTemplate: async (account, id) => {
+            const key = templateAccount(account);
+            const next = deleteTemplate(templates.get(key) ?? [], id);
+            templates.set(key, next);
+            return next;
+        },
+        onPaletteRequested: () => () => {},
         recoverAccountData: async () => {},
         getSnapshot: async () => view(),
         setPrivacyMode: async (enabled) => {
@@ -260,9 +284,14 @@ export function mockApi(): OwaApi {
         onPopupShown: () => () => {},
         onOpenEvent: () => () => {},
         resizePopup: () => {},
-        openCreateMeeting: async () => {},
+        openCreateMeeting: async (input) => {
+            prefill = input ?? null;
+            for (const cb of prefillListeners) cb(prefill ?? {});
+            location.hash = '#/create';
+        },
         // `?prefill=1` opens the form as if the availability grid had picked a slot; `?error=create` and `?cancel=1` rehearse the other outcomes.
         getCreatePrefill: async () => {
+            if (prefill) return prefill;
             if (!params.get('prefill')) return null;
             const start = new Date();
             start.setDate(start.getDate() + 1);
@@ -274,7 +303,12 @@ export function mockApi(): OwaApi {
                 title: 'Синк по релизу',
             };
         },
-        onCreatePrefill: () => () => {},
+        onCreatePrefill: (cb) => {
+            prefillListeners.add(cb);
+            return () => {
+                prefillListeners.delete(cb);
+            };
+        },
         resolvePeople: async (q) => {
             await new Promise<void>((r) => {
                 setTimeout(r, 150);

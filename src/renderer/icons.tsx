@@ -2,6 +2,7 @@
 import * as React from 'react';
 
 const P: Record<string, React.ReactNode> = {
+    command: <path d='m5 6 6 6-6 6M13 18h6' />,
     expand: <path d='M9 3H3v6M15 3h6v6M3 15v6h6M21 15v6h-6' />,
     lock: (
         <React.Fragment>

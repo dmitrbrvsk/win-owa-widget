@@ -4,8 +4,8 @@
 import { isEngaged, joinCandidates, joinUrlForActions } from './events';
 import { type CalendarEvent } from './types';
 
-export type HotkeyAction = 'join' | 'open' | 'create';
-export const HOTKEY_ACTIONS: readonly HotkeyAction[] = ['join', 'open', 'create'];
+export type HotkeyAction = 'join' | 'open' | 'create' | 'palette';
+export const HOTKEY_ACTIONS: readonly HotkeyAction[] = ['join', 'open', 'create', 'palette'];
 export type Hotkeys = Record<HotkeyAction, string>;
 
 export interface HotkeyApi {
@@ -24,6 +24,7 @@ export const DEFAULT_HOTKEYS: Hotkeys = {
     join: 'Ctrl+Alt+J',
     open: 'Ctrl+Alt+W',
     create: 'Ctrl+Alt+N',
+    palette: 'Ctrl+Alt+P',
 };
 
 const MODIFIERS = ['Ctrl', 'Alt', 'Shift'] as const;

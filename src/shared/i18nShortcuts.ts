@@ -9,6 +9,7 @@ export const ruShortcuts = {
         'Встреча, которую вы приняли или ведете, со ссылкой Teams, Zoom, Webex, Meet или KTalk — если она идет или начнется в ближайшие 10 минут. В остальных случаях откроется виджет: выберите звонок в нём.',
     hotkeyOpen: 'Открыть или скрыть виджет',
     hotkeyCreate: 'Новая встреча',
+    hotkeyPalette: 'Палитра команд',
     hotkeyOff: 'Выключено',
     hotkeyRecording: 'Нажмите сочетание…',
     hotkeyInvalid:
@@ -48,6 +49,7 @@ export const enShortcuts: typeof ruShortcuts = {
         'A meeting you accepted or run, with a Teams, Zoom, Webex, Meet or KTalk link — when it is on or starts within 10 minutes. Otherwise the widget opens so you can choose the call there.',
     hotkeyOpen: 'Show or hide the widget',
     hotkeyCreate: 'New meeting',
+    hotkeyPalette: 'Command palette',
     hotkeyOff: 'Off',
     hotkeyRecording: 'Press a combination…',
     hotkeyInvalid:

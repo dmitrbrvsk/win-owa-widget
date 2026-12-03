@@ -23,7 +23,7 @@ vi.mock('../src/main/log', () => ({
     describeError: () => '',
 }));
 
-const handlers = { join: vi.fn(), open: vi.fn(), create: vi.fn() };
+const handlers = { join: vi.fn(), open: vi.fn(), create: vi.fn(), palette: vi.fn() };
 let changes = 0;
 let c: HotkeyController;
 beforeEach(() => {
@@ -41,11 +41,14 @@ it('registers exactly the combinations from the settings and runs the matching a
     expect([...keys.registered.keys()].toSorted()).toEqual([
         'Ctrl+Alt+J',
         'Ctrl+Alt+N',
+        'Ctrl+Alt+P',
         'Ctrl+Alt+W',
     ]);
     keys.registered.get('Ctrl+Alt+N')?.();
     expect(handlers.create).toHaveBeenCalledTimes(1);
     expect(handlers.join).not.toHaveBeenCalled();
+    keys.registered.get('Ctrl+Alt+P')?.();
+    expect(handlers.palette).toHaveBeenCalledOnce();
     c.apply({ ...DEFAULT_HOTKEYS, open: '' });
     expect(keys.registered.has('Ctrl+Alt+W')).toBe(false);
 });
@@ -60,7 +63,7 @@ it('a combination another program holds is reported, and the report survives a p
     expect(keys.registered.size).toBe(0);
     expect(c.problems).toEqual(['open']);
     c.pause(false);
-    expect(keys.registered.size).toBe(2);
+    expect(keys.registered.size).toBe(3);
     expect(changes).toBe(1);
 });
 

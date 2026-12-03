@@ -134,6 +134,7 @@ export function createMeetingSoap(m: CreateMeetingInput, timeZoneId?: string): s
         m.body ? `<t:Body BodyType="Text">${xmlText(m.body)}</t:Body>` : '',
         `<t:Start>${soapInstant(m.start)}</t:Start>`,
         `<t:End>${soapInstant(m.end)}</t:End>`,
+        '<t:LegacyFreeBusyStatus>Busy</t:LegacyFreeBusyStatus>',
         m.location ? `<t:Location>${xmlText(m.location)}</t:Location>` : '',
         attendees('RequiredAttendees', m.requiredAttendees),
         attendees('OptionalAttendees', m.optionalAttendees),

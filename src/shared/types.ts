@@ -2,6 +2,7 @@ import { type AccountRecoveryApi } from './accountOwner';
 import { type FrequentApi } from './frequent';
 import { type HotkeyApi, type Hotkeys } from './hotkeys';
 import { type McpApi } from './mcp';
+import { type TemplateApi } from './meetingTemplates';
 import { type Snapshot, type SnapshotMessage } from './snapshotTypes';
 
 export { type Snapshot } from './snapshotTypes';
@@ -352,7 +353,7 @@ export interface CalendarSelection {
     eventId?: string;
 }
 
-export interface OwaApi extends McpApi, AccountRecoveryApi, HotkeyApi, FrequentApi {
+export interface OwaApi extends McpApi, AccountRecoveryApi, HotkeyApi, FrequentApi, TemplateApi {
     setPrivacyMode(enabled: boolean): Promise<void>;
     saveParticipantGroup(account: string, input: ParticipantGroupInput): Promise<ParticipantGroup>;
     deleteParticipantGroup(account: string, id: string): Promise<void>;
@@ -408,6 +409,7 @@ export interface OwaApi extends McpApi, AccountRecoveryApi, HotkeyApi, FrequentA
     onReminder(cb: (p: ReminderPayload) => void): () => void;
     getReminder(): Promise<ReminderPayload | null>;
     snoozeReminder(minutes: number): Promise<void>;
+    onPaletteRequested(cb: () => void): () => void;
     onPopupShown(cb: () => void): () => void;
     /** The main process asks the popup to show a meeting (a notification was clicked). */
     onOpenEvent(cb: (eventId: string) => void): () => void;
@@ -478,6 +480,10 @@ export const IPC = {
     getReminder: 'owa:getReminder',
     snoozeReminder: 'owa:snoozeReminder',
     popupShown: 'owa:popupShown',
+    paletteRequested: 'owa:paletteRequested',
+    getMeetingTemplates: 'owa:getMeetingTemplates',
+    saveMeetingTemplate: 'owa:saveMeetingTemplate',
+    deleteMeetingTemplate: 'owa:deleteMeetingTemplate',
     openEvent: 'owa:openEvent',
     resizePopup: 'owa:resizePopup',
     openCreateMeeting: 'owa:openCreateMeeting',

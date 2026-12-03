@@ -31,6 +31,7 @@ import { api } from './api';
 import { PeopleChips, PlaceChips, useFrequent } from './FrequentChips';
 import { ipcMessage, useI18n } from './hooks';
 import { Icon } from './icons';
+import { MeetingTemplates } from './MeetingTemplates';
 import { PeopleField } from './PeopleField';
 
 // Exchange keeps a subject and a location to 255 characters; the form stops there.
@@ -328,6 +329,51 @@ export function Create({ snap }: { snap: Snapshot }) {
             >
                 <fieldset disabled={locked} className='create-fields'>
                     <h1>{form.editId ? t.editTitle : t.createMeeting}</h1>
+                    {!form.editId && (
+                        <MeetingTemplates
+                            key={snap.participantGroups.account}
+                            snap={snap}
+                            getDraft={(name) => {
+                                const built = build();
+                                if (!built.input || !minutes) {
+                                    setError(built.error ?? t.timeInvalid);
+                                    if (built.problems) setProblems(built.problems);
+                                    return null;
+                                }
+                                const {
+                                    title,
+                                    requiredAttendees,
+                                    optionalAttendees,
+                                    location,
+                                    body,
+                                } = built.input;
+                                return {
+                                    name,
+                                    title,
+                                    duration: minutes,
+                                    requiredAttendees,
+                                    optionalAttendees,
+                                    location,
+                                    body,
+                                };
+                            }}
+                            onApply={(template) => {
+                                patch({
+                                    title: template.title,
+                                    required: template.requiredAttendees,
+                                    optional: template.optionalAttendees,
+                                    draftRequired: '',
+                                    draftOptional: '',
+                                    location: template.location,
+                                    body: template.body,
+                                    slot: withDuration(form.slot, template.duration),
+                                    repeat: 'none',
+                                });
+                                setError(null);
+                                setProblems({});
+                            }}
+                        />
+                    )}
 
                     <div className='form-row'>
                         <label htmlFor='cm-title'>{t.fieldTitle}</label>

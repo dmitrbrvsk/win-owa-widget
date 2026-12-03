@@ -77,6 +77,7 @@ import { installRendererProtocol, registerRendererScheme } from './rendererProto
 import { afterRendererReady } from './rendererReady';
 import { hardenSession, hardenWebContents, isTrustedSender } from './security';
 import { isFirstRun } from './store';
+import { TemplateStorage } from './templateStorage';
 import { closeAllToasts, showToast, toastsSupported } from './toasts';
 import { TrayPulse } from './trayPulse';
 import { drawTrayBitmap, TRAY_ICON_SIZE } from './trayRaster';
@@ -186,6 +187,7 @@ const hotkeys = new HotkeyController(
         },
         open: () => (popup?.isVisible() ? hidePopup() : showPopup()),
         create: () => openCreateMeeting(),
+        palette: () => openPalette(),
     },
     () => broadcast(),
 );
@@ -372,6 +374,21 @@ function schedulePopupRelease() {
             return;
         popup.close();
     }, POPUP_IDLE_MS);
+}
+
+function openPalette() {
+    showPopup();
+    if (!popup || service.settings.privacyMode) return;
+    const win = popup;
+    const revision = service.accountRevision;
+    afterRendererReady(win.webContents, () => {
+        if (
+            !win.isDestroyed() &&
+            service.accountRevision === revision &&
+            !service.settings.privacyMode
+        )
+            win.webContents.send(IPC.paletteRequested);
+    });
 }
 
 function hidePopup() {
@@ -761,6 +778,7 @@ function updateTrayMenu() {
     tray.setContextMenu(
         Menu.buildFromTemplate([
             { label: 'Открыть', click: showPopup, ...hotkeys.hint('open') },
+            { label: dict(uiLang()).hotkeyPalette, click: openPalette, ...hotkeys.hint('palette') },
             { label: `${dict(uiLang()).calendarTitle}…`, click: () => openCalendar() },
             // A link to an unfamiliar site shows where it goes, as the buttons in the windows do.
             // The title is a stranger's text: one line, so it cannot run into the item's shortcut column or below it.
@@ -1065,6 +1083,30 @@ function registerIpc() {
         if (!groupWrites.allows(Date.now())) throw new Error('Слишком часто: подождите секунду');
         groupWrites.take(Date.now());
     };
+    const templates = new TemplateStorage(service.demo);
+    const templateReads = new SlidingWindow(60, 60_000);
+    const templateAccount = (account: unknown) => {
+        const current = service.participantGroupState().account;
+        if (service.settings.privacyMode || account !== current)
+            throw new Error('Account changed or privacy mode is enabled');
+        return current;
+    };
+    handle(IPC.getMeetingTemplates, (_e, account) => {
+        const owner = templateAccount(account);
+        if (!templateReads.allows(Date.now())) throw new Error('Too many template requests');
+        templateReads.take(Date.now());
+        return templates.list(owner);
+    });
+    handle(IPC.saveMeetingTemplate, (_e, account, input) => {
+        groupWrite();
+        service.local.assertWritable();
+        return templates.save(templateAccount(account), input);
+    });
+    handle(IPC.deleteMeetingTemplate, (_e, account, id) => {
+        groupWrite();
+        service.local.assertWritable();
+        return templates.remove(templateAccount(account), id);
+    });
     handle(IPC.recoverAccountData, (_e, owner) =>
         confirmAccountRecovery(service, owner, askNative, uiLang()),
     );

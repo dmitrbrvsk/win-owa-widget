@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Week calendar with a shared time axis and overlapping events, and a monthly workload overview. Dates outside the loaded range are marked unknown.
+- Focus Time: find a 30/60/90/120-minute gap and reserve a busy personal appointment through the usual Exchange confirmation.
+- Meeting templates with title, duration, attendees, location and description. Up to 30 per account, encrypted local storage, unavailable in privacy mode.
+- Daily briefing in the widget and full calendar: counts, busy time, overlaps, unanswered invitations and the next gap.
+- Command palette: Ctrl+Alt+P globally or Ctrl+K in the calendar. Find meetings and run quick actions without bypassing existing confirmations.
+
 ## [1.6.0] — 2026-10-25
 
 ### New features

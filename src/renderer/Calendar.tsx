@@ -2,29 +2,33 @@ import * as React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { calendarDateValue, calendarView, dateOfCalendarDay } from '../shared/calendar';
-import {
-    addDays,
-    displayTitle,
-    eventsOnDay,
-    joinUrlForActions,
-    startOfDay,
-} from '../shared/events';
+import { displayTitle, eventsOnDay, joinUrlForActions, startOfDay } from '../shared/events';
 import { dayTitle } from '../shared/format';
+import {
+    type CalendarMode,
+    dateIsLoaded,
+    moveCalendar,
+    overviewDays,
+} from '../shared/productivity';
 import { searchEvents } from '../shared/search';
 import { type CalendarEvent, type CalendarSelection, type Snapshot } from '../shared/types';
 
 import { AllDayMeetings } from './AllDayMeetings';
 import { api } from './api';
+import { CommandPalette } from './CommandPalette';
 import { Detail } from './Detail';
 import { DayFree, useFreeTime } from './FreeTime';
 import { ipcMessage, useI18n, useNow } from './hooks';
 import { Icon } from './icons';
 import { SearchBox, SearchResults } from './MeetingSearch';
+import { CalendarOverview, DailyBriefing, FocusTime } from './Productivity';
 import { Timeline } from './Timeline';
 
 export function Calendar({ snap }: { snap: Snapshot }) {
     const { t, lang } = useI18n(snap);
     const now = useNow(15_000);
+    const [mode, setMode] = useState<CalendarMode>('day');
+    const [palette, setPalette] = useState(false);
     const [day, setDay] = useState(() => startOfDay(new Date()));
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [query, setQuery] = useState('');
@@ -42,6 +46,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
             if (!alive) return;
             const view = calendarView(selection, liveEvents.current, new Date());
             setDay(view.day);
+            setMode('day');
             setSelectedId(view.eventId);
             setQuery('');
         };
@@ -58,6 +63,11 @@ export function Calendar({ snap }: { snap: Snapshot }) {
 
     useEffect(() => {
         const find = (event: KeyboardEvent) => {
+            if (palette) return;
+            if ((event.ctrlKey || event.metaKey) && !event.altKey && event.code === 'KeyK') {
+                event.preventDefault();
+                setPalette(true);
+            }
             if ((event.ctrlKey || event.metaKey) && event.code === 'KeyF') {
                 event.preventDefault();
                 input.current?.focus();
@@ -66,7 +76,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
         };
         window.addEventListener('keydown', find);
         return () => window.removeEventListener('keydown', find);
-    }, []);
+    }, [palette]);
 
     useEffect(() => {
         if (!message) return;
@@ -93,6 +103,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
         setQuery('');
     };
     const open = (event: CalendarEvent) => {
+        setMode('day');
         setDay(startOfDay(new Date(event.start)));
         setSelectedId(event.id);
         setQuery('');
@@ -140,6 +151,15 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                     />
                 </div>
                 <div className='calendar-actions'>
+                    <button
+                        type='button'
+                        className='icon-btn'
+                        title={t.hotkeyPalette}
+                        aria-label={t.hotkeyPalette}
+                        onClick={() => setPalette(true)}
+                    >
+                        <Icon name='command' />
+                    </button>
                     <button
                         type='button'
                         className='btn primary'
@@ -191,7 +211,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                     className='icon-btn'
                     title={t.prevDay}
                     aria-label={t.prevDay}
-                    onClick={() => chooseDay(addDays(day, -1))}
+                    onClick={() => chooseDay(moveCalendar(day, mode, -1))}
                 >
                     <Icon name='chevL' />
                 </button>
@@ -200,11 +220,39 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                     className='icon-btn'
                     title={t.nextDay}
                     aria-label={t.nextDay}
-                    onClick={() => chooseDay(addDays(day, 1))}
+                    onClick={() => chooseDay(moveCalendar(day, mode, 1))}
                 >
                     <Icon name='chevR' />
                 </button>
-                <h2>{dayTitle(day, startOfDay(now), t, lang)}</h2>
+                <h2>
+                    {mode === 'day'
+                        ? dayTitle(day, startOfDay(now), t, lang)
+                        : mode === 'month'
+                          ? day.toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB', {
+                                month: 'long',
+                                year: 'numeric',
+                            })
+                          : `${overviewDays(day, 'week')[0].toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB')} – ${overviewDays(day, 'week')[6].toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB')}`}
+                </h2>
+                <div className='calendar-modes' role='group' aria-label={t.calendarTitle}>
+                    {(['day', 'week', 'month'] as const).map((value) => (
+                        <button
+                            key={value}
+                            type='button'
+                            className='btn compact'
+                            aria-pressed={mode === value}
+                            onClick={() => {
+                                setMode(value);
+                                setQuery('');
+                                setSelectedId(null);
+                            }}
+                        >
+                            {lang === 'ru'
+                                ? { day: 'День', week: 'Неделя', month: 'Месяц' }[value]
+                                : { day: 'Day', week: 'Week', month: 'Month' }[value]}
+                        </button>
+                    ))}
+                </div>
                 <input
                     className='field calendar-date'
                     type='date'
@@ -225,81 +273,111 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                     {t.today}
                 </button>
                 <span className='grow' />
-                <span className='hint calendar-count'>{t.calendarDayCount(dayEvents.length)}</span>
+                {mode === 'day' && (
+                    <span className='hint calendar-count'>
+                        {dateIsLoaded(day, snap.sync, snap.demo)
+                            ? t.calendarDayCount(dayEvents.length)
+                            : lang === 'ru'
+                              ? 'Нет данных'
+                              : 'Not loaded'}
+                    </span>
+                )}
             </div>
-            <div className='calendar-columns'>
-                <section
-                    className='calendar-schedule'
-                    aria-label={searching ? t.searchResults : t.calendarTitle}
-                >
-                    {searching ? (
-                        <SearchResults
-                            query={query}
-                            results={results}
-                            activeIndex={activeIndex}
-                            now={now}
-                            t={t}
-                            lang={lang}
-                            onOpen={open}
-                            onJoin={join}
-                        />
-                    ) : (
-                        <React.Fragment>
-                            <AllDayMeetings
-                                key={day.toDateString()}
-                                events={allDay}
-                                t={t}
-                                onOpen={open}
-                                selectedId={selectedId}
-                            />
-                            <DayFree
-                                {...freeTime}
-                                isToday={today}
-                                workdayOver={now.getHours() >= workday.endHour}
-                                t={t}
-                                lang={lang}
-                            />
-                            <Timeline
-                                events={dayEvents}
-                                day={day}
+            {!searching && mode !== 'day' ? (
+                <CalendarOverview
+                    snap={snap}
+                    day={day}
+                    mode={mode}
+                    now={now}
+                    onEvent={open}
+                    onDay={(date) => {
+                        chooseDay(date);
+                        setMode('day');
+                    }}
+                />
+            ) : (
+                <div className='calendar-columns'>
+                    <section
+                        className='calendar-schedule'
+                        aria-label={searching ? t.searchResults : t.calendarTitle}
+                    >
+                        {searching ? (
+                            <SearchResults
+                                query={query}
+                                results={results}
+                                activeIndex={activeIndex}
                                 now={now}
-                                workday={workday}
-                                free={freeTime.free}
                                 t={t}
                                 lang={lang}
                                 onOpen={open}
                                 onJoin={join}
-                                noteIds={snap.noteIds}
-                                emptyText={t.calendarEmptyDay}
-                                selectedId={selectedId}
                             />
-                        </React.Fragment>
-                    )}
-                </section>
-                <aside
-                    className='calendar-inspector'
-                    aria-label={selected ? displayTitle(selected) : t.calendarChooseMeeting}
-                >
-                    {selected ? (
-                        <Detail
-                            key={selected.id}
-                            event={selected}
-                            events={snap.events}
-                            t={t}
-                            lang={lang}
-                            onClose={() => setSelectedId(null)}
-                            onJoin={join}
-                            toast={setMessage}
-                        />
-                    ) : (
-                        <div className='calendar-placeholder'>
-                            <Icon name='calendar' size={40} />
-                            <h2>{t.calendarChooseMeeting}</h2>
-                            <p>{t.calendarChooseHint}</p>
-                        </div>
-                    )}
-                </aside>
-            </div>
+                        ) : dateIsLoaded(day, snap.sync, snap.demo) || dayEvents.length > 0 ? (
+                            <React.Fragment>
+                                {today && <DailyBriefing snap={snap} now={now} />}
+                                <FocusTime snap={snap} day={day} now={now} onError={setMessage} />
+                                <AllDayMeetings
+                                    key={day.toDateString()}
+                                    events={allDay}
+                                    t={t}
+                                    onOpen={open}
+                                    selectedId={selectedId}
+                                />
+                                <DayFree
+                                    {...freeTime}
+                                    isToday={today}
+                                    workdayOver={now.getHours() >= workday.endHour}
+                                    t={t}
+                                    lang={lang}
+                                />
+                                <Timeline
+                                    events={dayEvents}
+                                    day={day}
+                                    now={now}
+                                    workday={workday}
+                                    free={freeTime.free}
+                                    t={t}
+                                    lang={lang}
+                                    onOpen={open}
+                                    onJoin={join}
+                                    noteIds={snap.noteIds}
+                                    emptyText={t.calendarEmptyDay}
+                                    selectedId={selectedId}
+                                />
+                            </React.Fragment>
+                        ) : (
+                            <div className='calendar-placeholder'>
+                                {lang === 'ru'
+                                    ? 'Календарь на эту дату не загружен'
+                                    : 'Calendar data for this date is not loaded'}
+                            </div>
+                        )}
+                    </section>
+                    <aside
+                        className='calendar-inspector'
+                        aria-label={selected ? displayTitle(selected) : t.calendarChooseMeeting}
+                    >
+                        {selected ? (
+                            <Detail
+                                key={selected.id}
+                                event={selected}
+                                events={snap.events}
+                                t={t}
+                                lang={lang}
+                                onClose={() => setSelectedId(null)}
+                                onJoin={join}
+                                toast={setMessage}
+                            />
+                        ) : (
+                            <div className='calendar-placeholder'>
+                                <Icon name='calendar' size={40} />
+                                <h2>{t.calendarChooseMeeting}</h2>
+                                <p>{t.calendarChooseHint}</p>
+                            </div>
+                        )}
+                    </aside>
+                </div>
+            )}
             <footer className='calendar-footer'>
                 <span className='hint'>{t.calendarLoadedHint}</span>
                 <span className='grow' />
@@ -327,6 +405,15 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                 </button>
                 <span className='ter'>v{snap.version}</span>
             </footer>
+            {palette && (
+                <CommandPalette
+                    snap={snap}
+                    now={now}
+                    onClose={() => setPalette(false)}
+                    onError={setMessage}
+                    onEvent={open}
+                />
+            )}
             {message && (
                 <div className='toast' role='status'>
                     {message}
