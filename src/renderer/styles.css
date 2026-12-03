@@ -3213,8 +3213,8 @@ textarea.field {
 
 .week-head {
     position: sticky;
-    top: 0;
     z-index: 2;
+    top: 0;
     min-width: 0;
     padding: 8px;
     background: var(--surface);
