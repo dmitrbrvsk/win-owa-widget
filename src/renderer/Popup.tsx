@@ -20,6 +20,7 @@ import { urlHost } from '../shared/meetingUrl';
 import { searchEvents } from '../shared/search';
 import { type CalendarEvent, type Snapshot } from '../shared/types';
 
+import { AdvancedSearch } from './AdvancedSearch';
 import { AllDayMeetings } from './AllDayMeetings';
 import { api } from './api';
 import { CommandPalette } from './CommandPalette';
@@ -27,6 +28,7 @@ import { Detail } from './Detail';
 import { DayFree, useFreeTime } from './FreeTime';
 import { eventColor, ipcMessage, joinHost, useI18n, useNow } from './hooks';
 import { Icon } from './icons';
+import { Favorites } from './MeetingExtras';
 import { meetingMenuProps } from './meetingMenu';
 import { SearchBox, SearchResults } from './MeetingSearch';
 import { DailyBriefing, FocusTime } from './Productivity';
@@ -327,16 +329,19 @@ export function Popup({ snap }: { snap: Snapshot }) {
                     <UpdateNoticeBanner notice={snap.updateNotice} t={t} onError={toast} />
                 )}
                 {searching ? (
-                    <SearchResults
-                        query={query}
-                        results={results}
-                        activeIndex={activeIndex}
-                        now={now}
-                        t={t}
-                        lang={lang}
-                        onOpen={showEvent}
-                        onJoin={join}
-                    />
+                    <React.Fragment>
+                        <AdvancedSearch events={snap.events} lang={lang} onOpen={showEvent} />
+                        <SearchResults
+                            query={query}
+                            results={results}
+                            activeIndex={activeIndex}
+                            now={now}
+                            t={t}
+                            lang={lang}
+                            onOpen={showEvent}
+                            onJoin={join}
+                        />
+                    </React.Fragment>
                 ) : (
                     <React.Fragment>
                         {invites.length > 0 && (
@@ -373,6 +378,7 @@ export function Popup({ snap }: { snap: Snapshot }) {
                             </div>
                         )}
 
+                        <Favorites events={snap.events} now={now} lang={lang} onOpen={showEvent} />
                         {isToday && <DailyBriefing snap={snap} now={now} />}
                         {bannerEvent && isToday && (
                             <Banner
@@ -525,6 +531,7 @@ export function Popup({ snap }: { snap: Snapshot }) {
             )}
             {open && (
                 <Detail
+                    account={snap.participantGroups.account}
                     onExpand={() => {
                         void api
                             .openCalendar({ day: calendarDateValue(day), eventId: open.id })

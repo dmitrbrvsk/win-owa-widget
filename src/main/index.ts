@@ -23,6 +23,7 @@ import { supportReport } from '../shared/diagnostics';
 import { displayTitle, joinCandidates, joinUrlForActions } from '../shared/events';
 import { dict, type Lang } from '../shared/i18n';
 import { meetingCancelText, meetingChangeText, meetingConfirmText } from '../shared/meetingConfirm';
+import { type ExtraHistory, profileAllows, reminderLead } from '../shared/meetingExtras';
 import { meetingMenuItems } from '../shared/meetingMenu';
 import { linksInText, safeUrl, urlHost } from '../shared/meetingUrl';
 import { privateEvent } from '../shared/privacy';
@@ -73,8 +74,9 @@ import { confirmCertificateTrust } from './certificateConsent';
 import { exportStats } from './exportStats';
 import { HotkeyController, hotkeyJoinUrl } from './hotkeys';
 import { describeError, log, logPath } from './log';
+import { MeetingExtrasStore } from './meetingExtrasStore';
 import { MeetingGate, SlidingWindow } from './meetingGate';
-import { ReminderScheduler } from './reminders';
+import { reminderKey, ReminderScheduler } from './reminders';
 import { installRendererProtocol, registerRendererScheme } from './rendererProtocol';
 import { afterRendererReady } from './rendererReady';
 import { hardenSession, hardenWebContents, isTrustedSender } from './security';
@@ -88,6 +90,7 @@ import {
     createAvailability,
     createCalendarWindow,
     createMeetingWindow,
+    createMini,
     createPopup,
     createReminder,
     createSettings,
@@ -180,6 +183,30 @@ let service: CalendarService;
 let updateNotifications: UpdateNotifications;
 let mcp: McpController;
 let reminders: ReminderScheduler;
+let extras: MeetingExtrasStore;
+let mini: BrowserWindow | undefined;
+const extrasOwner = () => service.participantGroupState().account;
+const extraPrefs = () => extras.preferences(extrasOwner());
+const decoratedEvents = () => extras.decorate(extrasOwner(), service.events);
+function refreshMini() {
+    if (!extraPrefs().mini) {
+        mini?.close();
+        mini = undefined;
+    } else if (!mini || mini.isDestroyed()) mini = createMini(service.settings.theme);
+}
+function recordReminders(events: CalendarEvent[], status: ExtraHistory['status']) {
+    extras.record(
+        extrasOwner(),
+        events.map((e) => ({
+            key: `reminder|${reminderKey(e)}`,
+            title: service.settings.privacyMode ? '' : e.title.slice(0, 500),
+            at: new Date().toISOString(),
+            kind: 'reminder',
+            status,
+        })),
+    );
+}
+
 // System-wide key combinations (see hotkeys.ts); their handlers are the functions declared below.
 const hotkeys = new HotkeyController(
     {
@@ -287,7 +314,8 @@ function refreshOpenableLinks() {
 }
 
 function visibleEvents(events: CalendarEvent[]): CalendarEvent[] {
-    return service.settings.privacyMode ? events.map((e) => privateEvent(e, uiLang())) : events;
+    if (service.settings.privacyMode) return events.map((e) => privateEvent(e, uiLang()));
+    return extras ? extras.decorate(extrasOwner(), events) : events;
 }
 function snapshotState(): SnapshotState {
     refreshOpenableLinks();
@@ -311,6 +339,7 @@ function snapshotState(): SnapshotState {
             ? { account: 'private', groups: [] }
             : service.participantGroupState(),
         hotkeyProblems: hotkeys.problems,
+        extraPreferences: extras?.preferences(extrasOwner()),
         updateNotice: updateNotifications?.state(),
     };
 }
@@ -320,7 +349,9 @@ function snapshotSource() {
     return {
         state: snapshotState(),
         events: service.events,
-        scope: snapshotScope(service.accountRevision, service.settings, uiLang()),
+        scope: `${snapshotScope(service.accountRevision, service.settings, uiLang())}:${
+            extras?.revision ?? 0
+        }`,
         project: () => visibleEvents(service.events),
     };
 }
@@ -630,7 +661,14 @@ function showReminderWindow(events: CalendarEvent[]) {
     }
 }
 
-function showReminder(events: CalendarEvent[]) {
+function showReminder(due: CalendarEvent[]) {
+    const events = due.filter((e) => profileAllows(e, extraPrefs()));
+    recordReminders(
+        due.filter((e) => !events.includes(e)),
+        'suppressed',
+    );
+    recordReminders(events, 'shown');
+    if (!events.length) return;
     if (reminderAsToast()) {
         // The link the button is labelled with, kept as it was when the toast was written. A sticky
         // notification can wait a long time, and the organizer can change the meeting meanwhile: the
@@ -732,8 +770,27 @@ async function acceptFromToast(eventId: string) {
     }
 }
 
-function notifyChanges(changes: EventChange[]) {
-    if (!service.settings.notifyChanges || !toastsSupported()) return;
+function notifyChanges(detected: EventChange[]) {
+    const visible = extras.decorate(
+        extrasOwner(),
+        detected.map((c) => c.event),
+    );
+    const allowed = (i: number) =>
+        service.settings.notifyChanges &&
+        toastsSupported() &&
+        profileAllows(visible[i], extraPrefs());
+    extras.record(
+        extrasOwner(),
+        detected.map((c, i) => ({
+            key: [c.kind, c.event.id, c.event.start, c.event.end].join('|'),
+            title: service.settings.privacyMode ? '' : c.event.title.slice(0, 500),
+            at: new Date().toISOString(),
+            kind: c.kind,
+            status: allowed(i) ? 'detected' : 'suppressed',
+        })),
+    );
+    const changes = detected.filter((_c, i) => allowed(i));
+    if (!changes.length) return;
     if (toldChanges.size > 1000) toldChanges.clear();
     // A change is told once per run, even if the server flips a meeting back and forth.
     const fresh = changes.filter((c) => {
@@ -1023,7 +1080,11 @@ async function confirmChange(
                 type: 'question',
                 title: 'OWA Widget',
                 message: text.message,
-                detail: text.detail,
+                detail: before.occurrence
+                    ? (uiLang() === 'ru'
+                          ? 'Изменится только этот повтор.\n\n'
+                          : 'Only this occurrence will change.\n\n') + text.detail
+                    : text.detail,
                 buttons: text.buttons,
                 defaultId: 0,
                 cancelId: 0,
@@ -1094,6 +1155,7 @@ function registerIpc() {
         if (!groupWrites.allows(Date.now())) throw new Error('Слишком часто: подождите секунду');
         groupWrites.take(Date.now());
     };
+    extras = new MeetingExtrasStore(service.demo);
     const templates = new TemplateStorage(service.demo);
     const templateReads = new SlidingWindow(60, 60_000);
     const templateAccount = (account: unknown) => {
@@ -1102,6 +1164,45 @@ function registerIpc() {
             throw new Error('Account changed or privacy mode is enabled');
         return current;
     };
+    const extraEvent = (id: unknown) => {
+        const key = parseId(id);
+        if (!service.events.some((e) => e.id === key)) throw new Error('Meeting not loaded');
+        return key;
+    };
+    const extraRead = () => {
+        if (!templateReads.allows(Date.now())) throw new Error('Too many local data requests');
+        templateReads.take(Date.now());
+    };
+    handle(IPC.getMeetingExtras, (_e, account, id) => {
+        extraRead();
+        return extras.get(templateAccount(account), extraEvent(id));
+    });
+    handle(IPC.saveMeetingExtras, (_e, account, id, raw) => {
+        groupWrite();
+        service.local.assertWritable();
+        extras.update(templateAccount(account), extraEvent(id), raw);
+        broadcast();
+    });
+    handle(IPC.saveExtraPreferences, (_e, account, raw) => {
+        groupWrite();
+        service.local.assertWritable();
+        extras.setPreferences(templateAccount(account), raw);
+        closeAllToasts();
+        reminderWin?.close();
+        refreshMini();
+        broadcast();
+    });
+    handle(IPC.getExtraHistory, (_e, account) => {
+        extraRead();
+        return extras.history(templateAccount(account));
+    });
+    handle(IPC.hideMini, () => {
+        groupWrite();
+        service.local.assertWritable();
+        extras.setPreferences(extrasOwner(), { ...extraPrefs(), mini: false });
+        refreshMini();
+        broadcast();
+    });
     handle(IPC.getMeetingTemplates, (_e, account) => {
         const owner = templateAccount(account);
         if (!templateReads.allows(Date.now())) throw new Error('Too many template requests');
@@ -1343,11 +1444,10 @@ function registerIpc() {
         }
     });
     handle(IPC.openEditMeeting, async (_e, id) => {
-        const before = await service.meetingBefore(parseId(id));
-        const event = service.events.find((x) => x.id === before.id);
+        const before = await service.meetingBefore(parseId(id), true);
         openCreateMeeting({
             editId: before.id,
-            editRecurring: event?.isRecurring === true,
+            editRecurring: before.occurrence === true,
             title: before.title,
             start: before.start,
             end: before.end,
@@ -1363,7 +1463,7 @@ function registerIpc() {
             // and who would be told — so a window cannot describe a change that was never made.
             const result = await meetingGate.run(async () => {
                 const after = parseEditMeeting(input, new Date());
-                const before = await service.meetingBefore(after.id);
+                const before = await service.meetingBefore(after.id, true);
                 const fields = changedFields(before, after);
                 if (!fields.length) throw new Error('Во встрече ничего не изменилось');
                 // Everyone who is invited now, plus anyone being removed: the server tells them all.
@@ -1591,6 +1691,7 @@ void app.whenReady().then(async () => {
         openableLinks.clear();
         linkedEvents = undefined;
         reminders?.reset();
+        refreshMini();
     });
     readTaskbarTheme();
     nativeTheme.on('updated', readTaskbarTheme);
@@ -1606,6 +1707,7 @@ void app.whenReady().then(async () => {
         hotkeys.apply(next.hotkeys);
     });
     service.start();
+    refreshMini();
     updateNotifications.start();
     hotkeys.apply(service.settings.hotkeys);
     mcp = await createAppMcp(
@@ -1615,9 +1717,22 @@ void app.whenReady().then(async () => {
     );
 
     reminders = new ReminderScheduler(
-        () => service.events,
-        () => service.settings.reminderMinutes,
+        decoratedEvents,
+        () =>
+            extraPrefs().smart
+                ? (e) => reminderLead(e, extraPrefs(), service.settings.reminderMinutes)
+                : service.settings.reminderMinutes,
         showReminder,
+        (events) => recordReminders(events, 'missed'),
+        (e) => {
+            try {
+                return extras
+                    .history(extrasOwner())
+                    .some((h) => h.key === `reminder|${reminderKey(e)}`);
+            } catch {
+                return false;
+            }
+        },
     );
     reminders.start();
 

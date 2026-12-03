@@ -2,6 +2,7 @@ import { type AccountRecoveryApi } from './accountOwner';
 import { type FrequentApi } from './frequent';
 import { type HotkeyApi, type Hotkeys } from './hotkeys';
 import { type McpApi } from './mcp';
+import { type COLORS, type ExtrasApi } from './meetingExtras';
 import { type TemplateApi } from './meetingTemplates';
 import { type Snapshot, type SnapshotMessage } from './snapshotTypes';
 import { type StatsExportApi } from './statsCsv';
@@ -38,6 +39,10 @@ export interface CalendarEvent {
     responseType: ResponseType;
     categories: string[];
     isRecurring: boolean;
+    favorite?: boolean;
+    important?: boolean;
+    localCategory?: string;
+    localColor?: keyof typeof COLORS;
 }
 
 /** Another time for a meeting, as the person would like it: two instants with a zone. */
@@ -246,6 +251,7 @@ export interface EditMeetingInput extends CreateMeetingInput {
 
 /** What the main process found the meeting to be before the change: the diff is computed there, not in the window. */
 export interface MeetingBefore {
+    occurrence?: boolean;
     id: string;
     changeKey?: string;
     title: string;
@@ -282,7 +288,7 @@ export interface CreateMeetingPrefill {
     body?: string;
     /** Set when the form is editing a meeting that already exists; the window then saves instead of creating. */
     editId?: string;
-    /** Whether that meeting is part of a series, so the form can say the whole series is changed. */
+    /** Whether that meeting is part of a series, so the form can explain that only this occurrence changes. */
     editRecurring?: boolean;
 }
 
@@ -357,6 +363,7 @@ export interface CalendarSelection {
 
 export interface OwaApi
     extends
+        ExtrasApi,
         McpApi,
         AccountRecoveryApi,
         HotkeyApi,
@@ -447,6 +454,11 @@ export interface OwaApi
 }
 
 export const IPC = {
+    getMeetingExtras: 'owa:getMeetingExtras',
+    saveMeetingExtras: 'owa:saveMeetingExtras',
+    saveExtraPreferences: 'owa:saveExtraPreferences',
+    getExtraHistory: 'owa:getExtraHistory',
+    hideMini: 'owa:hideMini',
     getMcpState: 'owa:getMcpState',
     setMcpAccess: 'owa:setMcpAccess',
     setPrivacyMode: 'owa:setPrivacyMode',

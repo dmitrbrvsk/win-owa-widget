@@ -13,6 +13,7 @@ import {
 import { searchEvents } from '../shared/search';
 import { type CalendarEvent, type CalendarSelection, type Snapshot } from '../shared/types';
 
+import { AdvancedSearch } from './AdvancedSearch';
 import { AllDayMeetings } from './AllDayMeetings';
 import { api } from './api';
 import { CommandPalette } from './CommandPalette';
@@ -302,16 +303,19 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                         aria-label={searching ? t.searchResults : t.calendarTitle}
                     >
                         {searching ? (
-                            <SearchResults
-                                query={query}
-                                results={results}
-                                activeIndex={activeIndex}
-                                now={now}
-                                t={t}
-                                lang={lang}
-                                onOpen={open}
-                                onJoin={join}
-                            />
+                            <React.Fragment>
+                                <AdvancedSearch events={snap.events} lang={lang} onOpen={open} />
+                                <SearchResults
+                                    query={query}
+                                    results={results}
+                                    activeIndex={activeIndex}
+                                    now={now}
+                                    t={t}
+                                    lang={lang}
+                                    onOpen={open}
+                                    onJoin={join}
+                                />
+                            </React.Fragment>
                         ) : dateIsLoaded(day, snap.sync, snap.demo) || dayEvents.length > 0 ? (
                             <React.Fragment>
                                 {today && <DailyBriefing snap={snap} now={now} />}
@@ -359,6 +363,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                     >
                         {selected ? (
                             <Detail
+                                account={snap.participantGroups.account}
                                 key={selected.id}
                                 event={selected}
                                 events={snap.events}

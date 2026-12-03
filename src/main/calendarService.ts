@@ -499,7 +499,7 @@ export class CalendarService extends EventEmitter {
      * holds, the server for the description and the attendee lists. This is the "before" of a change —
      * it is never taken from the window, so a window cannot claim a change that was not made.
      */
-    async meetingBefore(id: string): Promise<MeetingBefore> {
+    async meetingBefore(id: string, verifySingle = false): Promise<MeetingBefore> {
         const e = this.find(id);
         if (!e.isOrganizer)
             throw new Error('Менять и отменять можно только встречи, которые вы организуете');
@@ -507,13 +507,18 @@ export class CalendarService extends EventEmitter {
         const details = this.demo
             ? (this.demoCreatedDetails.get(e.id) ?? demoDetails(e))
             : await this.details(e.id);
+        const changeKey =
+            verifySingle && e.isRecurring && !this.demo
+                ? await this.request((client) => client.verifyOccurrence(e.id), this.requestGate)
+                : e.changeKey;
         const of = (kind: 'required' | 'optional') =>
             details.attendees
                 .filter((a) => a.kind === kind && isEmail(a.email ?? ''))
                 .map((a) => normalizeEmail(a.email!));
         return {
             id: e.id,
-            changeKey: e.changeKey,
+            changeKey,
+            occurrence: verifySingle && e.isRecurring,
             title: e.title,
             start: e.start,
             end: e.end,

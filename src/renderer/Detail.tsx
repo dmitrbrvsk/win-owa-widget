@@ -18,6 +18,7 @@ import { api } from './api';
 import { ConflictNote } from './ConflictNote';
 import { eventColor, ipcMessage, joinHost } from './hooks';
 import { Icon } from './icons';
+import { MeetingExtrasPanel } from './MeetingExtras';
 import { meetingMenuProps } from './meetingMenu';
 import { MeetingNote } from './MeetingNote';
 import { type ReplyMode, ReplyPanel } from './ReplyPanel';
@@ -92,6 +93,7 @@ function keyedAttendees(attendees: EventAttendee[]) {
 }
 
 interface Props {
+    account: string;
     event: CalendarEvent;
     /** The whole calendar: the card says when this meeting overlaps another. */
     events: CalendarEvent[];
@@ -108,7 +110,7 @@ export function Detail(props: Props) {
 }
 
 // Each event owns its disclosure, reply and loading state; changing events remounts the card.
-function EventDetail({ event, events, t, lang, onClose, onExpand, onJoin, toast }: Props) {
+function EventDetail({ account, event, events, t, lang, onClose, onExpand, onJoin, toast }: Props) {
     const [details, setDetails] = useState<EventDetails | null>(null);
     const [failed, setFailed] = useState(false);
     const [showAll, setShowAll] = useState(false);
@@ -312,6 +314,13 @@ function EventDetail({ event, events, t, lang, onClose, onExpand, onJoin, toast 
                     </button>
                 </div>
 
+                <MeetingExtrasPanel
+                    account={account}
+                    event={event}
+                    lang={lang}
+                    details={details}
+                    toast={toast}
+                />
                 <ConflictNote event={event} events={events} t={t} lang={lang} toast={toast} />
 
                 {/* Only the organizer can change or call a meeting off, and only one that is still standing;
@@ -323,11 +332,17 @@ function EventDetail({ event, events, t, lang, onClose, onExpand, onJoin, toast 
                             className='btn'
                             disabled={busy}
                             onClick={() => {
-                                void api.openEditMeeting(event.id);
+                                void api
+                                    .openEditMeeting(event.id)
+                                    .catch((e) => toast(ipcMessage(e)));
                             }}
                         >
                             <Icon name='pencil' size={15} />
-                            {t.editMeeting}
+                            {event.isRecurring
+                                ? lang === 'ru'
+                                    ? 'Изменить этот повтор'
+                                    : 'Edit this occurrence'
+                                : t.editMeeting}
                         </button>
                         <button
                             type='button'

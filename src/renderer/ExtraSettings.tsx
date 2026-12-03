@@ -1,0 +1,154 @@
+import { useState } from 'react';
+
+import { type Lang } from '../shared/i18n';
+import { DEFAULT_PREFERENCES, type ExtraHistory, PROFILES } from '../shared/meetingExtras';
+import { type Snapshot } from '../shared/types';
+
+import { api } from './api';
+import { ipcMessage, useI18n } from './hooks';
+
+const tr = (lang: Lang, ru: string, en: string) => (lang === 'ru' ? ru : en);
+
+export function ExtraSettings({ snap }: { snap: Snapshot }) {
+    const { lang } = useI18n(snap);
+    const [prefs, setPrefs] = useState(snap.extraPreferences ?? DEFAULT_PREFERENCES);
+    const [history, setHistory] = useState<ExtraHistory[] | null>(null);
+    const [message, setMessage] = useState('');
+    const [busy, setBusy] = useState(false);
+    const { account } = snap.participantGroups;
+    const save = async () => {
+        setBusy(true);
+        try {
+            await api.saveExtraPreferences(account, prefs);
+            setMessage(tr(lang, 'Сохранено', 'Saved'));
+        } catch (e) {
+            setMessage(ipcMessage(e));
+        } finally {
+            setBusy(false);
+        }
+    };
+    const profiles = {
+        work: tr(lang, 'Рабочий', 'Work'),
+        vacation: tr(lang, 'Отпуск', 'Vacation'),
+        presentation: tr(lang, 'Презентация', 'Presentation'),
+        quiet: tr(lang, 'Тихий (только важные)', 'Quiet (important only)'),
+    };
+    return (
+        <div className='extra-panel'>
+            <h3>{tr(lang, 'Напоминания и мини-виджет', 'Reminders and mini widget')}</h3>
+            <label>
+                {tr(lang, 'Профиль уведомлений', 'Notification profile')}
+                <select
+                    value={prefs.profile}
+                    onChange={(e) =>
+                        setPrefs((p) => ({ ...p, profile: e.target.value as typeof p.profile }))
+                    }
+                >
+                    {PROFILES.map((p) => (
+                        <option key={p} value={p}>
+                            {profiles[p]}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <label>
+                <input
+                    type='checkbox'
+                    checked={prefs.smart}
+                    onChange={(e) => setPrefs((p) => ({ ...p, smart: e.target.checked }))}
+                />{' '}
+                {tr(lang, 'Умные напоминания', 'Smart reminders')}
+            </label>
+            {prefs.smart &&
+                (['normal', 'important', 'recurring'] as const).map((key, i) => (
+                    <label key={key}>
+                        {tr(
+                            lang,
+                            ['Обычные', 'Важные', 'Повторяющиеся'][i],
+                            ['Normal', 'Important', 'Recurring'][i],
+                        )}
+                        <input
+                            type='number'
+                            min={-1}
+                            max={60}
+                            value={prefs[key]}
+                            onChange={(e) =>
+                                setPrefs((p) => ({ ...p, [key]: Number(e.target.value) }))
+                            }
+                        />
+                    </label>
+                ))}
+            <p className='hint'>
+                {tr(
+                    lang,
+                    'Минуты до встречи; −1 отключает правило. Важные имеют приоритет. Глобальное отключение напоминаний действует всегда.',
+                    'Minutes before meeting; −1 disables rule. Important takes precedence. Global reminder disable always applies.',
+                )}
+            </p>
+            <label>
+                <input
+                    type='checkbox'
+                    checked={prefs.mini}
+                    onChange={(e) => setPrefs((p) => ({ ...p, mini: e.target.checked }))}
+                />{' '}
+                {tr(lang, 'Мини-виджет поверх окон', 'Always-on-top mini widget')}
+            </label>
+            <button
+                className='btn'
+                type='button'
+                disabled={busy}
+                onClick={() => {
+                    void save();
+                }}
+            >
+                {tr(lang, 'Применить', 'Apply')}
+            </button>
+            <button
+                type='button'
+                className='btn'
+                onClick={() => {
+                    void api
+                        .getExtraHistory(account)
+                        .then(setHistory)
+                        .catch((e) => setMessage(ipcMessage(e)));
+                }}
+            >
+                {tr(lang, 'История уведомлений', 'Notification history')}
+            </button>
+            {message && <p role='status'>{message}</p>}
+            {history && (
+                <div className='extra-history'>
+                    {history.length
+                        ? history.map((h) => (
+                              <div key={h.key}>
+                                  {new Date(h.at).toLocaleString(lang)} ·{' '}
+                                  {tr(
+                                      lang,
+                                      {
+                                          reminder: 'Напоминание',
+                                          invited: 'Приглашение',
+                                          moved: 'Перенос',
+                                          cancelled: 'Отмена',
+                                      }[h.kind],
+                                      h.kind,
+                                  )}{' '}
+                                  ·{' '}
+                                  {tr(
+                                      lang,
+                                      {
+                                          shown: 'Передано на показ',
+                                          suppressed: 'Не показано',
+                                          missed: 'Пропущено',
+                                          detected: 'Обнаружено',
+                                      }[h.status],
+                                      h.status,
+                                  )}{' '}
+                                  · {h.title}
+                              </div>
+                          ))
+                        : tr(lang, 'История пуста', 'No history')}
+                </div>
+            )}
+        </div>
+    );
+}

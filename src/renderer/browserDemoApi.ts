@@ -3,6 +3,14 @@ import { version as appVersion } from '../../package.json';
 import * as demo from '../main/demo';
 import { initialDiagnostics, supportReport } from '../shared/diagnostics';
 import { DEFAULT_HOTKEYS } from '../shared/hotkeys';
+import {
+    decorateMeeting,
+    DEFAULT_PREFERENCES,
+    EMPTY_MEETING,
+    type MeetingExtras,
+    parseMeetingExtras,
+    parsePreferences,
+} from '../shared/meetingExtras';
 import { deleteTemplate, type MeetingTemplate, saveTemplate } from '../shared/meetingTemplates';
 import { participantGroupAccount, ParticipantGroupBook } from '../shared/participantGroups';
 import { privateEvent } from '../shared/privacy';
@@ -66,6 +74,7 @@ export function mockApi(): OwaApi {
             throw new Error('Account changed or privacy mode is enabled');
         return account;
     };
+    const extras = new Map<string, MeetingExtras>();
     let prefill: CreateMeetingPrefill | null = null;
     const prefillListeners = new Set<(value: CreateMeetingPrefill) => void>();
     let diagnostic: ConnectionDiagnostics | undefined;
@@ -74,7 +83,12 @@ export function mockApi(): OwaApi {
         ...snap,
         events: snap.settings.privacyMode
             ? snap.events.map((e) => privateEvent(e, snap.settings.language === 'en' ? 'en' : 'ru'))
-            : snap.events,
+            : snap.events.map((e) =>
+                  decorateMeeting(
+                      e,
+                      extras.get(participantGroupAccount(snap.settings.account) + e.id),
+                  ),
+              ),
         noteIds: snap.settings.privacyMode ? [] : snap.noteIds,
         participantGroups: {
             account: participantGroupAccount(snap.settings.account),
@@ -97,6 +111,30 @@ export function mockApi(): OwaApi {
     };
     window.addEventListener('hashchange', emit);
     return {
+        getMeetingExtras: async (a, id) => extras.get(templateAccount(a) + id) ?? EMPTY_MEETING,
+        saveMeetingExtras: async (a, id, m) => {
+            extras.set(templateAccount(a) + id, parseMeetingExtras(m));
+            emit();
+        },
+        saveExtraPreferences: async (a, p) => {
+            templateAccount(a);
+            snap = { ...snap, extraPreferences: parsePreferences(p) };
+            emit();
+        },
+        getExtraHistory: async (a) => {
+            templateAccount(a);
+            return [];
+        },
+        hideMini: async () => {
+            snap = {
+                ...snap,
+                extraPreferences: {
+                    ...(snap.extraPreferences ?? DEFAULT_PREFERENCES),
+                    mini: false,
+                },
+            };
+            emit();
+        },
         ...mockMcpApi(),
         ...mockShortcutsApi(() => snap.events),
         getMeetingTemplates: async (account) => templates.get(templateAccount(account)) ?? [],

@@ -8,6 +8,7 @@ import { useSnapshot, useTheme } from './hooks';
 
 import './styles.css';
 
+const MiniWidget = lazy(() => import('./MiniWidget').then((m) => ({ default: m.MiniWidget })));
 const Popup = lazy(() => import('./Popup').then((m) => ({ default: m.Popup })));
 const Calendar = lazy(() => import('./Calendar').then((m) => ({ default: m.Calendar })));
 const Settings = lazy(() => import('./Settings').then((m) => ({ default: m.Settings })));
@@ -81,10 +82,10 @@ function ConnectedApp() {
     useTheme(snap);
     if (error) return <Trouble title='Нет связи с приложением' text={error} />;
     if (!snap) return <Loading />;
-    const route = snap.settings.privacyMode
-        ? 'private'
-        : location.hash.replace(/^#\/?/, '').split('?', 1)[0];
+    const requested = location.hash.replace(/^#\/?/, '').split('?', 1)[0];
+    const route = snap.settings.privacyMode && requested !== 'mini' ? 'private' : requested;
     const routes = {
+        mini: MiniWidget,
         calendar: Calendar,
         settings: Settings,
         welcome: Welcome,

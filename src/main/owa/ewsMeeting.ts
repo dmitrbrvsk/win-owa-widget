@@ -431,7 +431,7 @@ export function updateMeetingSoap(
     <t:RequestServerVersion Version="Exchange2013_SP1"/>${zone}
   </soap:Header>
   <soap:Body>
-    <m:UpdateItem MessageDisposition="SaveOnly" ConflictResolution="AutoResolve" SendMeetingInvitationsOrCancellations="${withPeople ? 'SendToAllAndSaveCopy' : 'SendToNone'}">
+    <m:UpdateItem MessageDisposition="SaveOnly" ConflictResolution="${before.occurrence ? 'NeverOverwrite' : 'AutoResolve'}" SendMeetingInvitationsOrCancellations="${withPeople ? 'SendToAllAndSaveCopy' : 'SendToNone'}">
       <m:ItemChanges>
         <t:ItemChange>
           <t:ItemId Id="${xmlText(before.id)}"${ck}/>

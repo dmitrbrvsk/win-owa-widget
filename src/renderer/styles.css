@@ -3441,3 +3441,82 @@ textarea.field {
     font-weight: 600;
     color: var(--accent);
 }
+
+.extra-panel {
+    padding: 8px;
+    margin-bottom: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+.extra-panel label {
+    display: block;
+    margin: 6px 0;
+    overflow-wrap: anywhere;
+}
+
+.extra-panel label > input:not([type='checkbox']),
+.extra-panel label > select {
+    display: block;
+    width: 100%;
+}
+
+.extra-panel summary {
+    cursor: pointer;
+    padding: 6px 0;
+}
+
+.extra-favorite {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.extra-history {
+    max-height: 240px;
+    overflow: auto;
+    overflow-wrap: anywhere;
+}
+
+.mini-widget {
+    padding: 8px 12px;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.mini-drag {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    -webkit-app-region: drag;
+}
+
+.mini-drag button,
+.mini-open {
+    -webkit-app-region: no-drag;
+}
+
+.mini-open {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    align-items: flex-start;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+.mini-open strong {
+    font-size: 24px;
+    font-variant-numeric: tabular-nums;
+}
+
+.mini-open span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

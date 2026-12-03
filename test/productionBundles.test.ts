@@ -53,8 +53,8 @@ it('minifies shipped Node bundles and emits only local external source maps', ()
         expect(map.sources.length).toBeGreaterThan(0);
         expect(map.sourcesContent.length).toBe(map.sources.length);
     }
-    // The opt-in update scheduler and native notification handling add a small main-process module.
-    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(375_000);
+    // Local meeting storage, smart reminder rules and occurrence verification add to the main process.
+    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(390_000);
     expect(Buffer.byteLength(read('preload/index.js'))).toBeLessThan(10_000);
     expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(530_000);
 });
@@ -106,6 +106,7 @@ it('loads each screen through a flat JavaScript route chunk and keeps entry code
         'Availability',
         'Stats',
         'PrivateCalendar',
+        'MiniWidget',
     ])
         expect(dynamicChunks.some((chunk) => chunk.facadeModuleId?.endsWith(`/${name}.tsx`))).toBe(
             true,
