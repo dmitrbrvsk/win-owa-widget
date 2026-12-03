@@ -53,7 +53,6 @@
       --stage-base: #eeeffb;
       --selected: #efebff;
       --selected-line: #9383d4;
-      --shot-shadow: #43476d30;
       --widget-fill: #f9f9fb;
       --body-font: "Aptos", "Segoe UI", system-ui, sans-serif;
       --display-font: "Aptos Display", "Segoe UI", system-ui, sans-serif;
@@ -93,7 +92,6 @@
       --stage-base: #1a1e39;
       --selected: #252245;
       --selected-line: #8780c4;
-      --shot-shadow: #0e112963;
       --widget-fill: #202020;
     }
     *, *::before, *::after { box-sizing: border-box; }
@@ -234,52 +232,40 @@
     .section { padding-block: 78px; scroll-margin-top: 16px; }
     .section h2, .closing h2 { font-size: clamp(34px, 4.2vw, 60px); font-weight: 750; letter-spacing: -.062em; line-height: 1.035; }
     .section-intro { margin: 13px 0 28px; max-width: 640px; color: var(--muted); font-size: 17px; }
-    .gallery { display: grid; grid-template-columns: minmax(250px, .83fr) minmax(0, 1.55fr); gap: 22px; align-items: stretch; }
-    .gallery-picker { display: flex; flex-direction: column; gap: 8px; }
-    .scenario {
-      flex: 1; display: grid; grid-template-columns: 1fr auto; align-content: center; column-gap: 12px; row-gap: 4px;
-      width: 100%; text-align: left; padding: 12px 17px;
-      border: 1px solid var(--line); border-radius: 11px; background: var(--panel);
+    .features.section { padding-block: 46px 54px; }
+    .features .section-intro { margin: 10px 0 23px; }
+    .feature-scenarios { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+    .feature-scenario + .feature-scenario { border-top: 1px solid var(--line); }
+    .feature-scenario:first-child { border-radius: 11px 11px 0 0; }
+    .feature-scenario:last-child { border-radius: 0 0 11px 11px; }
+    .feature-scenario summary {
+      display: grid; grid-template-columns: minmax(200px, .78fr) minmax(0, 1.3fr) 20px;
+      align-items: center; gap: 14px; min-height: 62px; padding: 11px 25px;
+      border-radius: inherit; cursor: pointer; list-style: none;
     }
-    .scenario:hover { background: var(--hover); }
-    .scenario[aria-pressed="true"] { border-color: var(--selected-line); background: var(--selected); }
-    .scenario b { font-size: 15px; font-weight: 720; }
-    .scenario small { grid-column: 1; color: var(--muted); font-size: 13px; }
-    .scenario-arrow { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--accent); }
-    .shot-view {
-      min-width: 0; display: grid; grid-template-rows: auto 1fr;
-      overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: var(--panel);
+    .feature-scenario summary::-webkit-details-marker { display: none; }
+    .feature-scenario summary::after {
+      content: "+" / ""; justify-self: end; color: var(--accent); font-size: 20px; line-height: 1;
     }
-    .shot-stage {
-      width: 100%; display: grid; place-items: center; height: clamp(300px, 42vw, 540px);
-      padding: clamp(12px, 2.6vw, 34px); border: 0; background:
-        radial-gradient(ellipse at 50% 25%, var(--stage-glow), transparent 75%), var(--stage-base);
+    .feature-scenario[open] summary::after { content: "−" / ""; }
+    .feature-scenario summary:focus-visible { outline-offset: -4px; }
+    .feature-scenario summary:hover, .feature-scenario[open] { background: var(--soft-panel); }
+    .feature-name { font-size: 17px; font-weight: 680; }
+    .feature-description { color: var(--muted); font-size: 14px; }
+    .feature-actions {
+      display: flex; flex-wrap: wrap; gap: 8px; padding: 0 25px 17px 22px;
+      border-inline-start: 3px solid var(--accent);
     }
-    .shot {
-      max-width: 100%; max-height: 100%; min-height: 0; width: auto; height: auto; object-fit: contain;
-      border: 1px solid var(--strong-line); border-radius: 8px; box-shadow: 0 12px 36px var(--shot-shadow);
+    .feature-actions .action {
+      min-height: 40px; padding: 7px 13px; border-radius: 7px; background: var(--panel);
+      color: var(--accent); font-weight: 650;
     }
-    .shot-caption {
-      min-height: 111px; padding: 14px 16px 16px; color: var(--muted); font-size: 14px;
+    .feature-actions .action:hover { background: var(--hover); }
+    .feature-links {
+      display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 20px; color: var(--muted); font-size: 14px;
     }
-    .shot-caption strong { display: block; color: var(--ink); font-size: 15px; }
-    .shot-caption p { margin-top: 4px; max-width: 66ch; }
-    .feature-grid {
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 20px;
-    }
-    .demo-scenarios { margin-bottom: 28px; }
-    .feature-card { padding: 17px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); }
-    .feature-card h3 { margin-bottom: 8px; font-size: 16px; line-height: 1.3; }
-    .feature-card p, .feature-card a, .feature-card dl { font-size: 14px; }
-    .feature-card p, .feature-card dl { color: var(--muted); }
-    .feature-card a { display: inline-block; margin-top: 8px; }
-    .hotkeys { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 9px; margin: 0 0 8px; }
-    .hotkeys dd { margin: 0; }
-    .hotkeys kbd {
-      display: inline-block; padding: 4px 5px; border: 1px solid var(--strong-line); border-radius: 5px;
-      background: var(--soft-panel); color: var(--ink); font: 11px/1.2 var(--mono); white-space: nowrap;
-    }
-    .feature-requirements { margin-top: 16px; color: var(--muted); font-size: 13px; }
+    .feature-links a { text-decoration: underline; text-underline-offset: 3px; }
+    .feature-links a:hover { color: var(--accent); }
     .install { background: var(--soft-panel); border-block: 1px solid var(--line); }
     .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; list-style: none; padding: 0; margin: 32px 0 0; counter-reset: step; }
     .steps li { display: grid; align-content: start; gap: 8px; padding: 17px 0 0; border-top: 1px solid var(--strong-line); }
@@ -324,8 +310,6 @@
       .desktop-label { top: 9px; left: 12px; }
       .widget { bottom: 54px; right: 12px; }
       .section { padding-block: 62px; }
-      .gallery { gap: 14px; }
-      .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 740px) {
       :root { --header-height: 62px; }
@@ -341,13 +325,13 @@
       .actions { margin-top: 20px; }
       .widget { right: max(12px, calc((100% - 400px) / 2)); }
       .section { padding-block: 49px; }
-      .gallery, .faq-grid { grid-template-columns: 1fr; gap: 12px; }
-      .gallery-picker { display: grid; grid-template-columns: 1fr 1fr; }
-      .scenario { padding: 10px; font-size: 14px; }
-      .scenario b { font-size: 13px; }
-      .scenario small { display: none; }
-      .shot-stage { height: clamp(246px, 63vw, 420px); }
-      .shot-caption { min-height: 0; }
+      .faq-grid { grid-template-columns: 1fr; gap: 12px; }
+      .feature-scenario summary {
+        grid-template-columns: minmax(0, 1fr) 20px; gap: 3px 12px; padding: 12px 16px;
+      }
+      .feature-scenario summary::after { grid-column: 2; grid-row: 1 / span 2; }
+      .feature-description { grid-column: 1; }
+      .feature-actions { padding-inline: 13px 16px; }
       .steps { grid-template-columns: 1fr; gap: 15px; margin-top: 25px; }
       .steps li { grid-template-columns: 28px 1fr; gap: 6px; padding-top: 13px; }
       .steps h3 { margin: 0; }
@@ -365,10 +349,6 @@
       .task-apps { margin-right: 83px; gap: 13px; }
       .desktop-label { font-size: 8.5px; padding: 4px 6px; }
       .desktop-back { right: 8px; }
-      .gallery-picker { gap: 6px; }
-      .scenario { column-gap: 4px; }
-      .shot-caption { padding-inline: 10px; }
-      .feature-grid { grid-template-columns: 1fr; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
@@ -459,97 +439,57 @@ SOFTWARE.
 
     </section>
 
-    <section class="wrap section" id="features" aria-labelledby="feature-title">
-      <h2 id="feature-title">Виджет в работе</h2>
-      <p class="section-intro">Откройте сценарий в интерактивном демо или выберите скриншот в галерее. Все встречи и участники вымышлены.</p>
-      <div class="feature-grid demo-scenarios">
-        <article class="feature-card">
-          <h3>Рабочий день</h3>
-          <p>Компактная утренняя сводка, неделя и месяц. Подберите свободное окно Focus Time или откройте палитру через Ctrl+K.</p>
-          <a class="action action-secondary" href="#demo" data-demo="workday">Открыть календарь</a>
-        </article>
-        <article class="feature-card">
-          <h3>Карточка встречи</h3>
-          <p>Цветная категория, избранное и чек-лист. Разверните настройки встречи или создайте ее копию.</p>
-          <a class="action action-secondary" href="#demo" data-demo="meeting">Открыть дизайн-ревью</a>
-        </article>
-        <article class="feature-card">
-          <h3>Повторы и шаблоны</h3>
-          <p>Измените стендап через кнопку «Изменить этот повтор» или примените сохраненный шаблон в новой форме.</p>
-          <a class="action action-secondary" href="#demo" data-demo="recurrence">Открыть повтор</a>
-          <a class="action action-secondary" href="#demo" data-demo="template">Открыть шаблоны</a>
-        </article>
-        <article class="feature-card">
-          <h3>Расширенный поиск</h3>
-          <p>Откройте фильтры рядом со строкой поиска. Попробуйте поиск по организатору, участнику, категории или датам.</p>
-          <a class="action action-secondary" href="#demo" data-demo="workday">Перейти в календарь</a>
-        </article>
-        <article class="feature-card">
-          <h3>Умный подбор времени</h3>
-          <p>Добавьте обязательных и необязательных участников. Проверьте, как буферы и обед влияют на варианты.</p>
-          <a class="action action-secondary" href="#demo" data-demo="availability">Подобрать время</a>
-        </article>
-        <article class="feature-card">
-          <h3>Напоминания</h3>
-          <p>Профили, правила и история в настройках. Мини-виджет показывает обратный отсчет, а в Windows его можно перемещать поверх окон.</p>
-          <a class="action action-secondary" href="#demo" data-demo="mini">Посмотреть таймер</a>
-          <a class="action action-secondary" href="#demo" data-demo="reminders">Открыть настройки</a>
-        </article>
-        <article class="feature-card">
-          <h3>Аналитика встреч</h3>
-          <p>Сравните загрузку, посмотрите тепловую карту и выгрузите дневные агрегаты в CSV.</p>
-          <a class="action action-secondary" href="#demo" data-demo="stats">Открыть аналитику</a>
-        </article>
-      </div>
-      <div class="gallery">
-        <div class="gallery-picker" role="group" aria-label="Выбрать экран приложения">
-          <button class="scenario" type="button" data-shot="calendar" aria-controls="shot-panel" aria-pressed="true"><b>Календарь и карточка встречи</b><small>Выбор даты, расписание и детали встречи.</small><span class="scenario-arrow" aria-hidden="true">›</span></button>
-          <button class="scenario" type="button" data-shot="search" aria-controls="shot-panel" aria-pressed="false"><b>Поиск по встречам</b><small>По теме, организатору, месту и описанию.</small><span class="scenario-arrow" aria-hidden="true">›</span></button>
-          <button class="scenario" type="button" data-shot="free-time" aria-controls="shot-panel" aria-pressed="false"><b>Свободные окна в своем дне</b><small>Найдите паузу между встречами.</small><span class="scenario-arrow" aria-hidden="true">›</span></button>
-          <button class="scenario" type="button" data-shot="reminder" aria-controls="shot-panel" aria-pressed="false"><b>Звонки и напоминания</b><small>Отсчет в трее и подключение из уведомления.</small><span class="scenario-arrow" aria-hidden="true">›</span></button>
-          <button class="scenario" type="button" data-shot="invitation" aria-controls="shot-panel" aria-pressed="false"><b>Приглашения и заметки</b><small>Ответы, конфликты и личные записи.</small><span class="scenario-arrow" aria-hidden="true">›</span></button>
-          <button class="scenario" type="button" data-shot="availability" aria-controls="shot-panel" aria-pressed="false"><b>Поиск общего времени</b><small>Занятость коллег и сохраненные группы.</small><span class="scenario-arrow" aria-hidden="true">›</span></button>
-          <button class="scenario" type="button" data-shot="create" aria-controls="shot-panel" aria-pressed="false"><b>Создание и перенос встреч</b><small>Повторы и быстрый выбор участников.</small><span class="scenario-arrow" aria-hidden="true">›</span></button>
-          <button class="scenario" type="button" data-shot="stats" aria-controls="shot-panel" aria-pressed="false"><b>Статистика встреч</b><small>Время на звонки и загрузка по дням.</small><span class="scenario-arrow" aria-hidden="true">›</span></button>
-        </div>
-        <figure class="shot-view" id="shot-panel">
-          <div class="shot-stage">
-            <img class="shot" id="shot-image" src="./media/calendar-light.png" alt="Большое окно календаря с расписанием и карточкой встречи" loading="lazy" decoding="async">
+    <section class="wrap section features" id="features" aria-labelledby="feature-title">
+      <h2 id="feature-title">Возможности</h2>
+      <p class="section-intro">Выберите, что хотите попробовать в демо.</p>
+      <div class="feature-scenarios">
+        <details class="feature-scenario" name="feature-scenarios" open>
+          <summary>
+            <span class="feature-name">Календарь и поиск</span>
+            <span class="feature-description">Сводка, неделя и месяц, Focus Time и фильтры</span>
+          </summary>
+          <div class="feature-actions">
+            <a class="action action-secondary" href="#demo" data-demo="workday">Открыть календарь</a>
           </div>
-          <figcaption class="shot-caption">
-            <div aria-live="polite" aria-atomic="true">
-              <strong id="shot-caption">Расписание и карточка встречи</strong>
-              <p id="shot-description">Листайте дни, выбирайте дату в большом окне или вернитесь к «Сегодня». События на весь день идут отдельной полосой, пересечения стоят рядом, а красная линия отмечает текущее время. В карточке видны участники и их ответы, описание и ссылки. Скопировать тему, время и ссылку можно из карточки или меню встречи.</p>
-            </div>
-          </figcaption>
-        </figure>
+        </details>
+        <details class="feature-scenario" name="feature-scenarios">
+          <summary>
+            <span class="feature-name">Встречи</span>
+            <span class="feature-description">Карточка, чек-лист, повторы и шаблоны</span>
+          </summary>
+          <div class="feature-actions">
+            <a class="action action-secondary" href="#demo" data-demo="meeting">Открыть карточку</a>
+            <a class="action action-secondary" href="#demo" data-demo="recurrence">Изменить повтор</a>
+            <a class="action action-secondary" href="#demo" data-demo="template">Открыть шаблоны</a>
+          </div>
+        </details>
+        <details class="feature-scenario" name="feature-scenarios">
+          <summary>
+            <span class="feature-name">Подбор времени</span>
+            <span class="feature-description">Обязательные участники, буферы и обед</span>
+          </summary>
+          <div class="feature-actions">
+            <a class="action action-secondary" href="#demo" data-demo="availability">Подобрать время</a>
+          </div>
+        </details>
+        <details class="feature-scenario" name="feature-scenarios">
+          <summary>
+            <span class="feature-name">Напоминания и аналитика</span>
+            <span class="feature-description">Таймер, история, загрузка и CSV</span>
+          </summary>
+          <div class="feature-actions">
+            <a class="action action-secondary" href="#demo" data-demo="mini">Посмотреть таймер</a>
+            <a class="action action-secondary" href="#demo" data-demo="reminders">Открыть настройки</a>
+            <a class="action action-secondary" href="#demo" data-demo="stats">Открыть аналитику</a>
+          </div>
+        </details>
       </div>
-      <div class="feature-grid">
-        <article class="feature-card">
-          <h3>Горячие клавиши</h3>
-          <dl class="hotkeys">
-            <dt><kbd>Ctrl+Alt+J</kbd></dt><dd>Перейти к звонку</dd>
-            <dt><kbd>Ctrl+Alt+W</kbd></dt><dd>Открыть виджет</dd>
-            <dt><kbd>Ctrl+Alt+N</kbd></dt><dd>Создать встречу</dd>
-          </dl>
-          <p>Сочетания работают из любой программы. Их можно поменять или отключить.</p>
-        </article>
-        <article class="feature-card">
-          <h3>Приватность при показе экрана</h3>
-          <p>Кнопка с замком скрывает названия встреч, имена, адреса и заметки в окнах виджета. Время и занятость остаются видимыми.</p>
-          <a class="text-link" id="try-privacy" href="#demo">Попробовать в демо</a>
-        </article>
-        <article class="feature-card">
-          <h3>Настройки и диагностика</h3>
-          <p>Настройте тему, язык, размер окна, рабочие часы и автозапуск. В приложении можно проверить подключение, скопировать отчет для поддержки и вручную проверить обновления.</p>
-        </article>
-        <article class="feature-card">
-          <h3>Локальный MCP</h3>
-          <p>Дайте MCP-клиенту доступ к загруженным встречам только для чтения. Доступ включается в настройках, а названия встреч разрешаются отдельно.</p>
-          <a class="text-link" href="https://github.com/dmitrbrvsk/win-owa-widget/blob/master/docs/MCP.md">Как подключить MCP</a>
-        </article>
-      </div>
-      <p class="feature-requirements">Для поиска занятости, создания и изменения встреч нужен доступ к Exchange Web Services (EWS). <a class="text-link" href="https://github.com/dmitrbrvsk/win-owa-widget/blob/master/docs/GUIDE.md#возможности">Подробности и ограничения в руководстве</a>.</p>
+      <nav class="feature-links" aria-label="Дополнительные возможности">
+        <a href="https://github.com/dmitrbrvsk/win-owa-widget/blob/master/docs/GUIDE.md#звонки">Горячие клавиши</a>
+        <a href="#demo" id="try-privacy">Приватность</a>
+        <a href="https://github.com/dmitrbrvsk/win-owa-widget/blob/master/docs/GUIDE.md#группы-приватность-и-диагностика">Настройки</a>
+        <a href="https://github.com/dmitrbrvsk/win-owa-widget/blob/master/docs/MCP.md">Локальный MCP</a>
+      </nav>
     </section>
 
     <section class="install section" id="install" aria-labelledby="install-title">
@@ -691,63 +631,6 @@ SOFTWARE.
       });
     });
 
-    const shots = {
-      calendar: {
-        images: { dark: './media/pages-calendar-dark.jpg' },
-        caption: 'Расписание и карточка встречи',
-        alt: 'Большое окно календаря с расписанием и карточкой встречи'
-      },
-      search: {
-        images: { light: './screenshots/search-light.png', dark: './screenshots/search-dark.png' },
-        caption: 'Результаты поиска по встречам',
-        alt: 'Поле поиска и список найденных встреч в виджете у трея',
-        description: 'Нажмите Ctrl+F или /, чтобы найти уже загруженные встречи по названию, организатору, месту, категории и началу описания. Из результатов можно открыть карточку или подключиться к звонку.'
-      },
-      'free-time': {
-        images: { light: './screenshots/free-time-light.png', dark: './screenshots/free-time-dark.png' },
-        caption: 'Подсказки о занятости на таймлайне',
-        alt: 'Таймлайн с подсвеченными свободными окнами и временем ближайшего перерыва',
-        description: 'Виджет выделяет свободные промежутки от 30 минут в рабочих часах и предупреждает, когда встречи идут подряд три часа и дольше. Нажмите на свободное окно, чтобы подставить время в новую встречу.'
-      },
-      reminder: {
-        images: { light: './screenshots/reminder-light.png', dark: './screenshots/reminder-dark.png' },
-        caption: 'Напоминание перед звонком',
-        alt: 'Напоминание с кнопками подключения и переноса на пять минут',
-        description: 'Иконка отсчитывает минуты до начала и конца встречи и отмечает приглашения без ответа. Из уведомления Windows или окна напоминания можно перейти к звонку или отложить напоминание. Виджет сообщает о новых приглашениях, переносах и отменах.'
-      },
-      invitation: {
-        images: { light: './media/invitation-light.png', dark: './media/pages-invitation-dark.jpg' },
-        caption: 'Варианты ответа и конфликт в расписании',
-        alt: 'Карточка приглашения с предупреждением о пересечении и кнопками ответа',
-        description: 'Примите или отклоните приглашение, ответьте «Под вопросом» или предложите новое время ответным письмом. Виджет покажет конфликт, а личная заметка останется зашифрованной на вашем компьютере.'
-      },
-      availability: {
-        images: { light: './media/availability-light.png', dark: './screenshots/availability-dark.png' },
-        caption: 'Занятость команды и варианты времени',
-        alt: 'Окно поиска времени с сеткой занятости участников и списком свободных интервалов',
-        description: 'Добавьте коллег из адресной книги Exchange или выберите сохраненную группу. Укажите длительность, сравните варианты и перенесите время и участников в форму новой встречи.'
-      },
-      create: {
-        images: { light: './screenshots/frequent-light.png', dark: './media/pages-create-dark.jpg' },
-        caption: 'Форма встречи с частыми участниками и местами',
-        alt: 'Форма создания встречи с выбором повторения и подсказками частых участников и переговорных',
-        description: 'Создавайте разовые и повторяющиеся встречи с коллегами или забронируйте время для себя. Свои встречи можно переносить и отменять. Частые участники и переговорные добавляются в один клик. Рассылка приглашений требует подтверждения в окне Windows.'
-      },
-      stats: {
-        images: { light: './media/stats-light.png', dark: './screenshots/stats-dark.png' },
-        caption: 'Загрузка встречами по дням',
-        alt: 'Статистика встреч по дням, организаторам, платформам и ответам',
-        description: 'Сравните текущую и прошлую недели или посмотрите последние четыре. Виджет показывает часы по дням, долю рабочего времени во встречах и разбивку по организаторам, платформам и ответам.'
-      }
-    };
-    const shotButtons = document.querySelectorAll('[data-shot]');
-    const shotImage = document.querySelector('#shot-image');
-    const shotCaption = document.querySelector('#shot-caption');
-    const shotDescription = document.querySelector('#shot-description');
-    shots.calendar.images.light = shotImage.getAttribute('src');
-    shots.calendar.description = shotDescription.textContent;
-    let selectedShot = shots.calendar;
-
     function sendTheme() {
       if (ready) frame.contentWindow.postMessage({
         channel: 'owa-widget-landing',
@@ -762,7 +645,6 @@ SOFTWARE.
       themeToggle.setAttribute('aria-pressed', String(dark));
       themeToggle.title = dark ? 'Включить светлую тему' : 'Включить темную тему';
       themeColor.content = dark ? '#0d1020' : '#f8f9fe';
-      showShot();
     }
 
     function rememberTheme(theme) {
@@ -777,27 +659,11 @@ SOFTWARE.
       }
     }
 
-    function showShot() {
-      shotImage.alt = selectedShot.alt;
-      shotCaption.textContent = selectedShot.caption;
-      shotDescription.textContent = selectedShot.description;
-      const src = selectedShot.images[document.documentElement.dataset.theme];
-      if (shotImage.getAttribute('src') !== src) shotImage.src = src;
-    }
-
     themeToggle.addEventListener('click', () => {
       const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
       setTheme(theme);
       sendTheme();
       rememberTheme(theme);
-    });
-    shotButtons.forEach(button => {
-      button.addEventListener('click', () => {
-        if (button.getAttribute('aria-pressed') === 'true') return;
-        shotButtons.forEach(candidate => candidate.setAttribute('aria-pressed', String(candidate === button)));
-        selectedShot = shots[button.dataset.shot];
-        showShot();
-      });
     });
     function redirectLegacyAnchor() {
       if (location.hash === '#new-calendar') location.replace('#features');
