@@ -29,6 +29,18 @@ Details about features, connection and diagnostics. New interface demos are in t
 - **Meeting details.** Attendees and their responses, the full description with links, copying the link or “title + time + link”. The same actions are available by right-clicking a meeting on the timeline.
 - **Meeting search.** Press Ctrl+F or `/` in the window; Esc closes it. Searches the title, organizer, location, categories and the beginning of the description; every search word must match. The Russian letters U+0435 and U+0451 are treated as equivalent. Only meetings already loaded are searched; the query is neither sent to the server nor written to the log.
 
+### Working with your calendar
+
+1. Open the full calendar from the widget's expand button or the tray menu. Use **Day**, **Week** and **Month** to change the view. Dates outside the loaded range are marked unknown.
+2. On today's schedule, expand the daily briefing to see meetings, busy time, overlaps, unanswered invitations and the next free slot. Choose 30, 60, 90 or 120 minutes in **Focus Time** and select **Book** to open a personal appointment draft.
+3. Use the filter button next to the search field to filter by organizer, category, attendee and dates. The search field can be empty. Attendee filtering looks up details for up to 30 candidate meetings per search and reports failed lookups.
+4. In a meeting card, expand **Favorites, category and checklist**. Pin an upcoming meeting, mark it important, choose a category color or add action items, then select **Save locally**. **Duplicate meeting** opens a new draft with the title, location, description and attendee roles. Sending from the desktop app requires confirmation.
+5. In the new meeting form, save the filled fields as a template or apply a saved template. Use Ctrl+K in the calendar to open the command palette and jump to a meeting or another screen.
+
+Under **Settings → Reminders and mini widget**, set the lead time for ordinary, important and recurring meetings. Choose the Work, Vacation, Presentation or Quiet profile, show the movable always-on-top timer or open notification history. Quiet shows only important meetings. The global reminder switch applies across profiles.
+
+[Open the interactive demo](https://dmitrbrvsk.github.io/win-owa-widget/#new-calendar)
+
 ### Calls
 
 - **Call links.** Teams, Zoom, Webex, Google Meet and KTalk links are detected in the online-meeting field, location and description. If a link points to an unfamiliar site, its actual address appears beside “Join” everywhere: in the window, timeline, search results, notification and tray menu.
@@ -259,7 +271,7 @@ Yes, if you organize it: open its details and use “Change” or “Cancel the 
 <details>
 <summary><b>Can I make a meeting recurring?</b></summary>
 
-When creating it, use “Repeat” → every day, every weekday, every week or every two weeks, ending after a number of occurrences or on a date. An existing series can only be changed as a whole; the app warns you about this.
+When creating it, use “Repeat” → every day, every weekday, every week or every two weeks, ending after a number of occurrences or on a date. To edit one occurrence of a meeting you organize, open its card and select **Edit this occurrence**. The app checks its item type and version in Exchange and updates that occurrence only. If the version changed, refresh the calendar and reopen the card.
 </details>
 
 <details>
@@ -392,6 +404,7 @@ yarn dev:demo        # fictional meetings; no Exchange required
 yarn dev             # with a real account
 yarn lint            # ESLint, Stylelint and formatting
 yarn test            # OWA parsing, meeting logic, notifications and safeguards
+yarn build:pages-demo # rebuild the embedded GitHub Pages demo
 yarn dist            # installer and portable .zip in release/ (on Windows with PowerShell 7)
 ```
 

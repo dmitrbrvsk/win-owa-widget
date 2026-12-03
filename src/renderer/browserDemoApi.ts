@@ -2,13 +2,11 @@
 import { version as appVersion } from '../../package.json';
 import * as demo from '../main/demo';
 import { initialDiagnostics, supportReport } from '../shared/diagnostics';
-import { DEFAULT_HOTKEYS } from '../shared/hotkeys';
 import {
     decorateMeeting,
     DEFAULT_PREFERENCES,
     EMPTY_MEETING,
     type ExtraPreferences,
-    type MeetingExtras,
     mergeExtraPreferences,
     mergeMeetingExtras,
 } from '../shared/meetingExtras';
@@ -17,7 +15,6 @@ import { participantGroupAccount, ParticipantGroupBook } from '../shared/partici
 import { privateEvent } from '../shared/privacy';
 import { statsCsv } from '../shared/statsCsv';
 import {
-    type AppSettings,
     type CalendarSelection,
     type ConnectionDiagnostics,
     type CreateMeetingPrefill,
@@ -25,33 +22,21 @@ import {
     type Snapshot,
 } from '../shared/types';
 
+import {
+    demoEditPrefill,
+    demoExtras,
+    demoHistory,
+    demoMeetingChange,
+    demoSettings,
+    demoTemplate,
+} from './browserDemoFixtures';
 import { mockMcpApi } from './mcpMock';
+import { connectPagesDemo, postPagesDemo } from './pagesDemoBridge';
 import { mockShortcutsApi } from './shortcutsMock';
 
 export function mockApi(): OwaApi {
     const params = new URLSearchParams(location.search);
-    const settings: AppSettings = {
-        account: {
-            serverUrl: 'mail.example.ru',
-            useWindowsAuth: true,
-            username: '',
-            hasPassword: false,
-        },
-        syncIntervalMinutes: 5,
-        reminderMinutes: 1,
-        workdayStartHour: 8,
-        workdayEndHour: 20,
-        notifyChanges: true,
-        reminderStyle: 'auto',
-        launchAtLogin: true,
-        theme: (params.get('theme') as AppSettings['theme']) ?? 'system',
-        language: (params.get('lang') as AppSettings['language']) ?? 'ru',
-        popupSize: 'regular',
-        welcomeDone: true,
-        privacyMode: false,
-        hotkeys: { ...DEFAULT_HOTKEYS },
-        showFreeTime: params.get('free') !== 'off',
-    };
+    const settings = demoSettings(params);
     let snap: Snapshot = {
         events: demo.demoEvents(),
         sync: { phase: 'ok', lastSuccess: new Date().toISOString() },
@@ -69,13 +54,15 @@ export function mockApi(): OwaApi {
     let calendarSelection: CalendarSelection | null = null;
     const calendarListeners = new Set<(value: CalendarSelection) => void>();
     const groups = new ParticipantGroupBook();
-    const templates = new Map<string, MeetingTemplate[]>();
+    const templates = new Map<string, MeetingTemplate[]>([
+        [snap.participantGroups.account, [demoTemplate]],
+    ]);
     const templateAccount = (account: string) => {
         if (snap.settings.privacyMode || account !== participantGroupAccount(snap.settings.account))
             throw new Error('Account changed or privacy mode is enabled');
         return account;
     };
-    const extras = new Map<string, MeetingExtras>();
+    const extras = demoExtras(snap.participantGroups.account, snap.events);
     let prefill: CreateMeetingPrefill | null = null;
     const prefillListeners = new Set<(value: CreateMeetingPrefill) => void>();
     let diagnostic: ConnectionDiagnostics | undefined;
@@ -118,8 +105,13 @@ export function mockApi(): OwaApi {
         snap = { ...snap, extraPreferences };
         emit();
     };
+    const showDraft = (input?: CreateMeetingPrefill) => {
+        prefill = input ?? null;
+        for (const cb of prefillListeners) cb(prefill ?? {});
+        location.hash = '#/create';
+    };
     window.addEventListener('hashchange', emit);
-    return {
+    const api: OwaApi = {
         getMeetingExtras: async (a, id) => extras.get(templateAccount(a) + id) ?? EMPTY_MEETING,
         saveMeetingExtras: async (a, id, m, base) => {
             const key = templateAccount(a) + id;
@@ -134,9 +126,12 @@ export function mockApi(): OwaApi {
         },
         getExtraHistory: async (a) => {
             templateAccount(a);
-            return [];
+            return demoHistory(new Date());
         },
-        hideMini: async () => setExtraPreferences({ mini: false }),
+        hideMini: async () => {
+            setExtraPreferences({ mini: false });
+            location.hash = '#/popup';
+        },
         ...mockMcpApi(),
         ...mockShortcutsApi(() => snap.events),
         getMeetingTemplates: async (account) => templates.get(templateAccount(account)) ?? [],
@@ -301,13 +296,16 @@ export function mockApi(): OwaApi {
         openSettings: async () => {
             void (location.hash = '#/settings');
         },
-        openEditMeeting: async () => {
-            void (location.hash = '#/create');
+        openEditMeeting: async (id) => {
+            const event = snap.events.find((e) => e.id === id && e.isOrganizer);
+            if (event && !snap.settings.privacyMode) showDraft(demoEditPrefill(event));
         },
-        editMeeting: async (input) => ({
-            status: 'updated',
-            invited: input.requiredAttendees.length + input.optionalAttendees.length,
-        }),
+        editMeeting: async (input) => {
+            const { events, result } = demoMeetingChange(snap.events, input);
+            snap = { ...snap, events };
+            emit();
+            return result;
+        },
         cancelMeeting: async () => ({ status: 'cancelledMeeting', invited: 2 }),
         openWelcome: async () => {
             void (location.hash = '#/welcome');
@@ -355,7 +353,7 @@ export function mockApi(): OwaApi {
             setTimeout(() => URL.revokeObjectURL(url), 1000);
             return true;
         },
-        closeWindow: async () => {},
+        closeWindow: async () => postPagesDemo('close'),
         quit: async () => {},
         onReminder: () => () => {},
         getReminder: async () => ({
@@ -367,11 +365,7 @@ export function mockApi(): OwaApi {
         onPopupShown: () => () => {},
         onOpenEvent: () => () => {},
         resizePopup: () => {},
-        openCreateMeeting: async (input) => {
-            prefill = input ?? null;
-            for (const cb of prefillListeners) cb(prefill ?? {});
-            location.hash = '#/create';
-        },
+        openCreateMeeting: async (input) => showDraft(input),
         // `?prefill=1` opens the form as if the availability grid had picked a slot; `?error=create` and `?cancel=1` rehearse the other outcomes.
         getCreatePrefill: async () => {
             if (prefill) return prefill;
@@ -409,4 +403,6 @@ export function mockApi(): OwaApi {
             return { status: 'created', invited };
         },
     };
+    connectPagesDemo(api);
+    return api;
 }

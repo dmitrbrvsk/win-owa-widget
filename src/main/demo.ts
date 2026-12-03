@@ -24,8 +24,8 @@ function at(dayOffset: number, hhmm: string): string {
 let n = 0;
 function ev(
     day: number,
-    s: string,
-    e: string,
+    s: string | Date,
+    e: string | Date,
     title: string,
     extra: Partial<CalendarEvent> = {},
 ): CalendarEvent {
@@ -34,8 +34,8 @@ function ev(
         id: `demo-${n}`,
         changeKey: `ck-${n}`,
         title,
-        start: at(day, s),
-        end: at(day, e),
+        start: typeof s === 'string' ? at(day, s) : s.toISOString(),
+        end: typeof e === 'string' ? at(day, e) : e.toISOString(),
         isAllDay: false,
         platform: 'generic',
         isCancelled: false,
@@ -57,8 +57,6 @@ export function demoEvents(): CalendarEvent[] {
     const soon = new Date(now.getTime() + 12 * 60_000);
     soon.setSeconds(0, 0);
     const soonEnd = new Date(soon.getTime() + 45 * 60_000);
-    const hhmm = (d: Date) =>
-        `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
     return [
         {
@@ -90,7 +88,7 @@ export function demoEvents(): CalendarEvent[] {
             platform: 'zoom',
             responseType: 'tentative',
         }),
-        ev(0, hhmm(soon), hhmm(soonEnd), 'Дизайн-ревью: новый онбординг', {
+        ev(0, soon, soonEnd, 'Дизайн-ревью: новый онбординг', {
             organizer: 'Иван Иванов',
             joinUrl: teams,
             platform: 'teams',
@@ -138,7 +136,8 @@ export function demoEvents(): CalendarEvent[] {
             responseType: 'notResponded',
         }),
         ev(1, '10:00', '10:15', 'Стендап команды', {
-            organizer: 'Мария Соколова',
+            isOrganizer: true,
+            responseType: 'organizer',
             joinUrl: teams,
             platform: 'teams',
             isRecurring: true,

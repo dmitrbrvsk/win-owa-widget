@@ -19,6 +19,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Meeting Insights: week, month and four-week comparisons, hourly occupancy heatmap, recurring and one-off meetings, 60-minute focus gaps, short breaks, outside-work occupancy, recommendations and local aggregate CSV export.
 - Smart scheduling: required and optional attendees, 15–240-minute durations, buffers before and after, preferred hours, lunch, local Focus Time, strict unknown-availability mode, and explained rankings. Roles and the selected interval are passed to the meeting draft.
 
+- Meeting cards can pin upcoming meetings, mark them as important, assign a local category in one of six colors, and track action items. Duplicate a meeting to start a new draft with its details and attendee roles.
+- Advanced search filters loaded meetings by organizer, category, attendee and date range. The full calendar can open the filters with an empty search field.
+- Smart reminders for ordinary, important and recurring meetings, four notification profiles, a movable mini widget and a history of up to 200 entries.
+- Edit one occurrence of a series. Exchange verifies the item type and version before the change.
+- Windows builds package a standalone read-only MCP adapter for x64 and ARM64 and produce WinGet manifests. See the [MCP setup guide](docs/MCP.en.md).
+
+### Changed
+
+- Made the daily briefing more compact above the schedule in the full calendar.
+- Updated development and CI to Node.js 26.14.0 LTS and `arui-presets-lint` 11.8.1. Windows MCP packaging uses PowerShell 7.
+
+### Fixed
+
+- Concurrent meeting cards preserve changes to different fields and reject conflicts in the same field.
+- Attendee search uses a separate request budget and caches results by meeting version so opening a meeting or replying remains available.
+- Long meeting descriptions open in a duplicate draft with a warning when the form limit is reached. Saving reminder settings preserves the mini widget's current state.
+
 ## [1.6.0] — 2026-10-25
 
 ### New features

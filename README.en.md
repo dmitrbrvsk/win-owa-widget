@@ -31,6 +31,20 @@
 
 OWA Widget lives in the Windows notification area. Check what is next, reply to an invitation or find a shared time with colleagues in a compact tray popup. The app reads your calendar, not your email.
 
+## Try the new calendar
+
+The browser demo includes the changes on `master` listed under [Unreleased](CHANGELOG.en.md#unreleased). All meetings and participants are fictional. [Open the interactive demo](https://dmitrbrvsk.github.io/win-owa-widget/#new-calendar)
+
+| Scenario | What you can try |
+| --- | --- |
+| Workday | Read the compact daily briefing, switch between day, week and month, and find a Focus Time slot. |
+| Meetings | Open a meeting, set a category, add checklist items, pin or duplicate the meeting, and edit an individual occurrence. |
+| Search and scheduling | Filter by participant, organizer, category and date. Find a time with required and optional attendees, buffers and lunch constraints. |
+| Reminders | Open the mini widget and notification history, switch profiles and set rules by meeting type. |
+| Analytics | Compare workload, review the heatmap and export daily totals to CSV. |
+
+[How to use the new calendar features](docs/GUIDE.en.md#working-with-your-calendar)
+
 ## Features and demos
 
 The app supports English. The existing screenshots and animations show the Russian interface; choose **Settings → Language → English** to use English labels.

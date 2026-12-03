@@ -14,6 +14,7 @@
         "build:main": "node scripts/build-main.mjs",
         "build:renderer": "vite build",
         "build:browser-demo": "vite build --mode browser-demo",
+        "build:pages-demo": "node scripts/build-pages-demo.mjs",
         "start": "electron .",
         "start:demo": "cross-env OWA_DEMO=1 electron .",
         "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
