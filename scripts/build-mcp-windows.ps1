@@ -1,6 +1,20 @@
 # Build native x64 and ARM64 standalone adapters from matching official Node archives.
 # Node SEA requires the exact same runtime version as the blob generator.
 $ErrorActionPreference = 'Stop'
+
+# Use the built-in cryptography API even when the file hash cmdlet is unavailable.
+function Get-ArchiveSha256([string]$path) {
+    $sha256 = [System.Security.Cryptography.SHA256]::Create()
+    $stream = $null
+    try {
+        $stream = [System.IO.File]::OpenRead($path)
+        return [System.BitConverter]::ToString($sha256.ComputeHash($stream)).Replace('-', '')
+    } finally {
+        if ($null -ne $stream) { $stream.Dispose() }
+        $sha256.Dispose()
+    }
+}
+
 $version = (& node -p 'process.version').Trim()
 if ($LASTEXITCODE -ne 0 -or $version -notmatch '^v24\.[0-9]+\.[0-9]+$') {
     throw 'Use the pinned Node 24 runtime to build the adapter.'
@@ -18,7 +32,7 @@ try {
         $match = [regex]::Match($checksums, "(?m)^([a-fA-F0-9]{64})\s+$escaped\r?$")
         if (-not $match.Success) { throw "No official checksum for $name" }
         Invoke-WebRequest -UseBasicParsing "$base/$name" -OutFile $archive
-        if ((Get-FileHash -Algorithm SHA256 $archive).Hash -ne $match.Groups[1].Value) {
+        if ((Get-ArchiveSha256 $archive) -ne $match.Groups[1].Value) {
             throw "Checksum mismatch: $name"
         }
         Expand-Archive -Path $archive -DestinationPath $work
