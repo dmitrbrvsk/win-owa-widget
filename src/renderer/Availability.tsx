@@ -3,18 +3,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
     type AvailabilityGrid,
-    bestOptions,
-    DURATIONS,
-    MAX_PEOPLE,
-    type MeetingDuration,
     type TimeOption,
     weekStart,
     weekWindow,
 } from '../shared/availability';
-import { dedupeEmails, emailKey } from '../shared/email';
+import { emailKey } from '../shared/email';
 import { hm, localDateText } from '../shared/format';
 import { type Dict, type Lang } from '../shared/i18n';
 import { localPeople } from '../shared/meetingForm';
+import {
+    DEFAULT_SMART_PREFERENCES,
+    smartMeetingPrefill,
+    smartOptions,
+    type SmartPreferences,
+} from '../shared/smartAvailability';
 import { type AvailabilityRequest, type AvailabilityResult, type Snapshot } from '../shared/types';
 
 import { Alert } from './Alert';
@@ -24,6 +26,9 @@ import { ipcMessage, useI18n, useNow } from './hooks';
 import { Icon } from './icons';
 import { ParticipantGroups } from './ParticipantGroups';
 import { PeopleField } from './PeopleField';
+import { SmartAvailabilityControls, SmartDuration, smartLabels } from './SmartAvailabilityControls';
+import { SmartOptionPanel } from './SmartOptionPanel';
+import { useSmartAttendees } from './useSmartAttendees';
 
 /** Width of one 30-minute column and of the name column, in px (also written to the page as CSS variables). */
 const CELL = 14;
@@ -88,9 +93,10 @@ interface GridProps {
     t: Dict;
     lang: Lang;
     today: number;
+    optionalEmails: readonly string[];
 }
 
-function Grid({ grid, selected, now, t, lang, today }: GridProps) {
+function Grid({ grid, selected, now, t, lang, today, optionalEmails }: GridProps) {
     const scroller = useRef<HTMLDivElement>(null);
     const band = useRef<HTMLDivElement>(null);
     const { slots, days, people } = grid;
@@ -105,7 +111,12 @@ function Grid({ grid, selected, now, t, lang, today }: GridProps) {
     const rows = useMemo(
         () =>
             people.map((p) => {
-                const name = p.self ? t.availMe : p.email;
+                const optional =
+                    !p.self &&
+                    optionalEmails.some((email) => emailKey(email) === emailKey(p.email));
+                const name = p.self
+                    ? t.availMe
+                    : p.email + (optional ? (lang === 'ru' ? ' (необ.)' : ' (opt.)') : '');
                 return {
                     name,
                     titles: p.cells.map(
@@ -114,7 +125,7 @@ function Grid({ grid, selected, now, t, lang, today }: GridProps) {
                     ),
                 };
             }),
-        [people, t, slotLabels],
+        [people, t, slotLabels, optionalEmails, lang],
     );
 
     // The slots the picked option covers, as a column range.
@@ -238,8 +249,8 @@ export function Availability({ snap }: { snap: Snapshot }) {
     const now = useNow(60_000);
     const nowMs = now.getTime();
 
-    const [emails, setEmails] = useState<string[]>([]);
-    const [duration, setDuration] = useState<MeetingDuration>(60);
+    const [prefs, setPrefs] = useState<SmartPreferences>(DEFAULT_SMART_PREFERENCES);
+    const [duration, setDuration] = useState(60);
     const [week, setWeek] = useState(() => weekStart(new Date()));
     const [weekends, setWeekends] = useState(false);
     const [response, setResponse] = useState<{ key: string; value: AvailabilityResult } | null>(
@@ -249,25 +260,21 @@ export function Availability({ snap }: { snap: Snapshot }) {
     const [error, setError] = useState<string | null>(null);
     const [pickedStart, setPickedStart] = useState<number | null>(null);
     const [createError, setCreateError] = useState<string | null>(null);
-    /** Typed but not yet a chip; and the names picked from the directory, shown as a chip's tooltip. */
-    const [draft, setDraft] = useState('');
-    const [pickedNames, setPickedNames] = useState<Record<string, string>>({});
     const local = useMemo(() => localPeople(snap.events), [snap.events]);
-    const taken = useMemo(() => new Set(emails.map(emailKey)), [emails]);
-
-    /** Adds addresses to the list; returns a message when there is no room for them. */
-    const addPeople = (list: string[], picked?: Record<string, string>): string | null => {
-        const next = dedupeEmails([...emails, ...list]);
-        if (next.length > MAX_PEOPLE) return t.availTooMany(MAX_PEOPLE);
-        setEmails(next);
-        if (picked) setPickedNames((n) => ({ ...n, ...picked }));
-        return null;
-    };
-
+    const l = smartLabels(lang);
+    const attendees = useSmartAttendees(t, () => {
+        setPickedStart(null);
+        setCreateError(null);
+    });
+    const emailsKey = attendees.emails.map(emailKey).toSorted().join(',');
     const request = useMemo<AvailabilityRequest>(() => {
         const w = weekWindow(week);
-        return { emails, start: w.start.toISOString(), end: w.end.toISOString() };
-    }, [emails, week]);
+        return {
+            emails: emailsKey ? emailsKey.split(',') : [],
+            start: w.start.toISOString(),
+            end: w.end.toISOString(),
+        };
+    }, [emailsKey, week]);
 
     const requestKey = JSON.stringify(request);
     const latest = useRef(requestKey);
@@ -336,11 +343,20 @@ export function Availability({ snap }: { snap: Snapshot }) {
         workdayStartHour: snap.settings.workdayStartHour,
         workdayEndHour: snap.settings.workdayEndHour,
         showWeekends: weekends,
+        fallbackSync: snap.demo ? undefined : (snap.sync.lastSuccess ?? null),
+        requestedEmails: request.emails,
     });
 
     const options = useMemo(
-        () => (result ? bestOptions(grid, duration, new Date(nowMs), 5) : []),
-        [result, grid, duration, nowMs],
+        () =>
+            result
+                ? smartOptions(grid, duration, new Date(nowMs), {
+                      preferences: prefs,
+                      optionalEmails: attendees.lists.optional,
+                      ownEvents: snap.events,
+                  })
+                : [],
+        [result, grid, duration, nowMs, prefs, attendees.lists.optional, snap.events],
     );
     const selected = options.find((o) => o.start === pickedStart) ?? null;
 
@@ -349,27 +365,14 @@ export function Availability({ snap }: { snap: Snapshot }) {
         const shown = list.slice(0, 3).map(label).join(', ');
         return list.length > 3 ? `${shown} ${t.availAndMore(list.length - 3)}` : shown;
     };
-    const why = (o: TimeOption) => {
-        if (o.kind === 'free' && !o.unknown.length) return t.availAllFree;
-        return (
-            [
-                o.tentative.length ? t.availSomeTentative(names(o.tentative)) : '',
-                o.unknown.length ? t.availSomeUnknown(names(o.unknown)) : '',
-            ]
-                .filter(Boolean)
-                .join('; ') || t.availAllFree
-        );
-    };
 
     async function create() {
-        if (!selected) return;
+        if (!selected || loading || attendees.hasDraft) return;
         setCreateError(null);
         try {
-            await api.openCreateMeeting({
-                start: new Date(selected.start).toISOString(),
-                end: new Date(selected.end).toISOString(),
-                attendees: emails,
-            });
+            await api.openCreateMeeting(
+                smartMeetingPrefill(selected, attendees.lists.required, attendees.lists.optional),
+            );
         } catch (e) {
             setCreateError(`${t.availCreateFailed}: ${ipcMessage(e)}`);
         }
@@ -405,51 +408,53 @@ export function Availability({ snap }: { snap: Snapshot }) {
 
             <ParticipantGroups
                 state={snap.participantGroups}
-                emails={emails}
-                hasDraft={!!draft.trim()}
+                emails={attendees.emails}
+                hasDraft={attendees.hasDraft}
                 t={t}
-                onApply={(list) => {
-                    setEmails(list);
-                    setDraft('');
-                    setPickedNames({});
+                onApply={attendees.apply}
+            />
+            <div className='av-bar av-smart-bar'>
+                {(['required', 'optional'] as const).map((role) => (
+                    <div className='av-field av-smart-person-field' key={role}>
+                        <div className='av-label'>{l[role]}</div>
+                        <PeopleField
+                            label={l[role]}
+                            t={t}
+                            values={attendees.lists[role]}
+                            draft={attendees.drafts[role]}
+                            onDraft={(value) => attendees.setDraft(role, value)}
+                            onAdd={(list, picked) => attendees.add(role, list, picked)}
+                            onRemove={(email) => attendees.remove(role, email)}
+                            names={attendees.names}
+                            local={local}
+                            taken={attendees.taken}
+                        />
+                    </div>
+                ))}
+                <SmartDuration
+                    value={duration}
+                    onChange={(value) => {
+                        setDuration(value);
+                        setPickedStart(null);
+                        setCreateError(null);
+                    }}
+                    lang={lang}
+                    t={t}
+                />
+            </div>
+            <div className='hint av-smart-hint'>
+                {l.optionalHint} {l.groupHint}
+            </div>
+            <SmartAvailabilityControls
+                value={prefs}
+                onChange={(value) => {
+                    setPrefs(value);
                     setPickedStart(null);
                     setCreateError(null);
                 }}
+                lang={lang}
+                t={t}
             />
-            <div className='av-bar'>
-                <div className='av-field'>
-                    <div className='av-label'>{t.availAttendees}</div>
-                    <PeopleField
-                        label={t.availAttendees}
-                        t={t}
-                        values={emails}
-                        draft={draft}
-                        onDraft={setDraft}
-                        onAdd={addPeople}
-                        onRemove={(e) => setEmails(emails.filter((x) => x !== e))}
-                        names={pickedNames}
-                        local={local}
-                        taken={taken}
-                    />
-                </div>
-                <div className='av-field'>
-                    <div className='av-label'>{t.availDuration}</div>
-                    <div className='av-seg' role='radiogroup' aria-label={t.availDuration}>
-                        {DURATIONS.map((d) => (
-                            <button
-                                type='button'
-                                key={d}
-                                role='radio'
-                                aria-checked={duration === d}
-                                className={`btn${duration === d ? ' on' : ''}`}
-                                onClick={() => setDuration(d)}
-                            >
-                                {t.availMinutes(d)}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            </div>
 
             <div className='av-nav'>
                 <button
@@ -508,6 +513,7 @@ export function Availability({ snap }: { snap: Snapshot }) {
                         t={t}
                         lang={lang}
                         today={todayMs}
+                        optionalEmails={attendees.lists.optional}
                     />
                     <div className='av-foot'>
                         <Legend t={t} />
@@ -517,57 +523,25 @@ export function Availability({ snap }: { snap: Snapshot }) {
                     </div>
                 </section>
 
-                <aside className='av-side' aria-label={t.availBest}>
-                    <h2>{t.availBest}</h2>
-                    {!emails.length && <div className='hint sec av-hint'>{t.availNoPeople}</div>}
-                    {!result && !error ? (
-                        <div className='av-empty' role='status'>
-                            {t.availLoading}
-                        </div>
-                    ) : options.length === 0 ? (
-                        <div className='av-empty'>
-                            <div>{t.availNoBest}</div>
-                            <div className='hint sec'>{t.availNoBestHint}</div>
-                        </div>
-                    ) : (
-                        <ol className='av-opts'>
-                            {options.map((o) => (
-                                <li key={o.start}>
-                                    <button
-                                        type='button'
-                                        className={`av-opt${selected?.start === o.start ? ' on' : ''}`}
-                                        aria-pressed={selected?.start === o.start}
-                                        onClick={() => setPickedStart(o.start)}
-                                    >
-                                        <span className='when tnum'>{optionText(o, lang)}</span>
-                                        <span
-                                            className={`why ${o.kind === 'free' && !o.unknown.length ? 'ok' : 'warn'}`}
-                                        >
-                                            {why(o)}
-                                        </span>
-                                    </button>
-                                </li>
-                            ))}
-                        </ol>
-                    )}
-                    <div className='av-create'>
-                        {!selected && options.length > 0 && (
-                            <div className='hint sec'>{t.availPickHint}</div>
-                        )}
-                        <button
-                            type='button'
-                            className='btn primary'
-                            disabled={!selected}
-                            onClick={() => {
-                                void create();
-                            }}
-                        >
-                            <Icon name='calendar' size={15} />
-                            {t.availCreate}
-                        </button>
-                        {createError && <Alert title={createError} />}
-                    </div>
-                </aside>
+                <SmartOptionPanel
+                    t={t}
+                    lang={lang}
+                    options={options}
+                    selected={selected}
+                    loaded={!!result}
+                    failed={!!error}
+                    loading={loading}
+                    hasAttendees={attendees.emails.length > 0}
+                    hasDraft={attendees.hasDraft}
+                    createError={createError}
+                    preferred={prefs.preferredTime}
+                    names={names}
+                    formatOption={(o) => optionText(o, lang)}
+                    onPick={setPickedStart}
+                    onCreate={() => {
+                        void create();
+                    }}
+                />
             </div>
         </div>
     );

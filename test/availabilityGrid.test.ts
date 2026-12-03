@@ -230,3 +230,17 @@ describe('availability model and initial scrolling', () => {
         expect(scroller.current.scrollLeft).toBe(initialLeft(london));
     });
 });
+
+it('marks own availability unknown when there was no successful sync and no self result', () => {
+    input = { ...input, fallbackSync: null };
+    const model = render();
+    expect(model.grid.people[0].cells.every((status) => status === 'nodata')).toBe(true);
+});
+
+it('keeps requested addresses with missing rows as unknown, not free', () => {
+    input = { ...input, requestedEmails: ['missing@example.com'] };
+    const model = render();
+    const missing = model.grid.people.find((p) => p.email === 'missing@example.com');
+    expect(missing?.failed).toBe(true);
+    expect(missing?.cells.every((status) => status === 'nodata')).toBe(true);
+});

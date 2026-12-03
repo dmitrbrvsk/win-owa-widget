@@ -1455,9 +1455,15 @@ function registerIpc() {
     });
     handle(IPC.getCalendarSelection, () => pendingCalendarSelection);
     // Validated here, whatever the page sent: at most 20 plain addresses, a window of at most 14 days.
-    handle(IPC.getAvailability, (_e, request) =>
-        service.availability(parseAvailabilityRequest(request)),
-    );
+    handle(IPC.getAvailability, async (_e, request) => {
+        if (service.settings.privacyMode)
+            throw new Error('Availability unavailable in privacy mode');
+        const revision = service.accountRevision;
+        const result = await service.availability(parseAvailabilityRequest(request));
+        if (service.settings.privacyMode || revision !== service.accountRevision)
+            throw new Error('Account or privacy mode changed');
+        return result;
+    });
     handle(IPC.openStats, () => openStats());
     // Validated here, whatever the page sent: a period of at most 60 days, not far from today.
     handle(IPC.getStatsEvents, async (_e, request) => {

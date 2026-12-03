@@ -20,7 +20,7 @@ export const MAX_DIGITS = 20_000;
 export const MAX_RANGE_DAYS = 14;
 export const MAX_EVENTS_PER_PERSON = 500;
 export const MAX_SUBJECT = 120;
-export const DURATIONS = [30, 45, 60, 90] as const;
+export const DURATIONS = [15, 30, 45, 60, 75, 90, 120, 180] as const;
 export type MeetingDuration = (typeof DURATIONS)[number];
 
 /** The cached calendar covers this much around today (see syncRange in calendarService): beyond it "me" is unknown, not free. */
@@ -97,6 +97,8 @@ export interface GridPerson {
     failed: boolean;
     /** One status per slot of the grid. */
     cells: AvailabilityStatus[];
+    /** Full response including non-working hours, needed for conservative buffer checks. */
+    fullDigits: string;
     /** The subject of the meeting that makes the slot busy, when the server told. */
     notes: Array<string | undefined>;
 }
@@ -198,7 +200,14 @@ export function buildGrid(
         const notes = slots.map((s, k) =>
             cells[k] === 'free' || cells[k] === 'nodata' ? undefined : subjects[s.digit],
         );
-        return { email: p.email, self: p.self === true, failed, cells, notes };
+        return {
+            email: p.email,
+            self: p.self === true,
+            failed,
+            cells,
+            notes,
+            fullDigits: failed ? '' : p.digits,
+        };
     });
     return { windowStart, windowEnd, slotMinutes, slots, days, people: grid };
 }
@@ -317,6 +326,15 @@ export function bestOptions(
         dayOf.push(slots[s].day);
     }
 
+    return selectTimeOptions(candidates, dayOf, limit);
+}
+
+/** Keep recommendations non-overlapping and spread them across days. */
+export function selectTimeOptions<T extends TimeOption>(
+    candidates: T[],
+    days: number[],
+    limit: number,
+): T[] {
     const order = candidates
         .map((_, i) => i)
         .toSorted(
@@ -334,9 +352,9 @@ export function bestOptions(
     for (const cap of [MAX_PER_DAY, Infinity]) {
         for (const i of order) {
             if (chosen.length >= limit) break;
-            if (chosen.includes(i) || overlaps(i) || (perDay.get(dayOf[i]) ?? 0) >= cap) continue;
+            if (chosen.includes(i) || overlaps(i) || (perDay.get(days[i]) ?? 0) >= cap) continue;
             chosen.push(i);
-            perDay.set(dayOf[i], (perDay.get(dayOf[i]) ?? 0) + 1);
+            perDay.set(days[i], (perDay.get(days[i]) ?? 0) + 1);
         }
     }
     return chosen.map((i) => candidates[i]);

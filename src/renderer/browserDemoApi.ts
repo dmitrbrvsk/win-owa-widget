@@ -286,7 +286,11 @@ export function mockApi(): OwaApi {
                 calendarListeners.delete(cb);
             };
         },
-        getAvailability: async (r) => demo.demoAvailability(r),
+        getAvailability: async (r) => {
+            if (snap.settings.privacyMode)
+                throw new Error('Availability unavailable in privacy mode');
+            return demo.demoAvailability(r);
+        },
         openStats: async () => {
             void (location.hash = '#/stats');
         },

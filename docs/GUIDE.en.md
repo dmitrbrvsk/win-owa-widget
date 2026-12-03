@@ -77,12 +77,16 @@ Open it with the “+” button in the tray window, “Create meeting…” in t
 
 Open it using the calendar button in the tray window or “Find free time…” in the tray menu.
 
-- Specify up to 20 attendees (addresses or names from the address book) and a duration (30 / 45 / 60 / 90 minutes). The grid shows availability in 30-minute slots during working hours (hours and weekdays come from Settings). Use the arrows to change weeks; “Weekends” includes Saturday and Sunday.
+- Specify up to 20 attendees (addresses or names from the address book) and a duration (15–240 minutes). The grid shows availability in 30-minute slots during working hours (hours and weekdays come from Settings). Use the arrows to change weeks; “Weekends” includes Saturday and Sunday.
 - Colors: “Free”, “Tentative”, “Busy”, “Out of office”, “No data” (you cannot access the person's calendar or the server did not respond). Other people's meeting titles are shown only where Exchange allows you to see them.
-- “Best options” lists up to five intervals of the requested duration when nobody is busy or out of office. Tentative availability does not block an interval but lowers its score and is marked; a person with no data also does not block it, but the option is marked less reliable (no options are offered when nobody has data). Earlier times and times closer to the start of an hour rank higher; lunch and weekends rank lower. Past times are not suggested, and at most two options per day are shown. The selected option is highlighted in the grid; “Create a meeting at this time” opens the meeting form with the time and attendees filled in.
+- “Best options” lists up to five non-overlapping intervals of the requested duration without confirmed conflicts for required attendees. They are ranked by availability confidence, optional attendance and preferences. Past times are not suggested. The selected interval is highlighted and passed to the meeting draft.
 - Your availability comes from the server using your mailbox address. If the server did not provide that address, the calendar already loaded by the widget is used, with a note beneath the grid.
 - The request goes only to the configured Exchange server (`GetUserAvailability`); the window requests at most 20 addresses and 14 days at a time. Responses are parsed with size and time limits.
 - **Not tested against a real Exchange server:** the request follows the EWS documentation and has been checked against a fake server and in unit tests.
+
+**Smart scheduling.** Split attendees into required and optional; your own mailbox is always required. Optional attendees do not block a time but their availability affects the score. Choose a duration (15–240 minutes) and, if needed, a buffer before and after, preferred hours and constraints. Preferred hours are a soft preference; excluding lunch (12:00–13:00) and protecting local Focus Time are additional filters. Strict mode excludes unknown required availability rather than assuming it is free. The 0–100 score reflects required-availability confidence, optional attendees, preferences and proximity; it is not a probability of attendance. Option explanations include buffer conflicts.
+
+Buffers are checked at Exchange's 30-minute resolution; even a short buffer can touch an adjacent slot, so the check is conservative. Local Focus Time protects cached entries named Focus Time, even if Exchange reports free time. Turning that setting off never overrides actual Exchange busy status. Search preferences are not sent to the server: the request remains a list of addresses and dates. Applying a saved group treats its attendees as required. Creating a meeting fills the draft with the selected time and both roles; invitations are sent only after the normal confirmation.
 
 ### Meeting statistics
 
@@ -273,7 +277,7 @@ Check your calendar and Sent Items in OWA first. If the connection dropped while
 <details>
 <summary><b>Why does a person show “No data” in the grid?</b></summary>
 
-Exchange did not provide their calendar: you lack free/busy permissions, the address was not found, or the server did not respond. That person does not block “Best options”, but an option is marked less reliable. Other people's meeting titles appear only where Exchange allows them.
+Exchange did not provide their calendar: you lack free/busy permissions, the address was not found, or the server did not respond. That person lowers the reliability of “Best options”. Strict mode excludes an interval if a required attendee has unknown availability. Other people's meeting titles appear only where Exchange allows them.
 </details>
 
 ### Notes
