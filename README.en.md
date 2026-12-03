@@ -133,6 +133,10 @@ See how much time meetings take over a week or month, which days are busiest and
 
 Updates are manual: download a newer release and run its installer over the existing copy. Portable mode uses an app reminder window by default because Windows notifications are not guaranteed without an installed shortcut. See the [installation and update FAQ](docs/GUIDE.en.md#installation-and-updates).
 
+### WinGet
+
+The release pipeline generates WinGet manifests for native x64 and ARM64 installers. Public installation and upgrades via `winget install --id DmitrBrvsk.OWAWidget --exact` and `winget upgrade --id DmitrBrvsk.OWAWidget --exact` become available after the package is accepted into the Microsoft community catalog. [Manifest preparation and submission](docs/WINGET.en.md).
+
 ## Your calendar stays on your server
 
 | Data | How the app handles it |
@@ -153,7 +157,7 @@ Privacy mode is available from the lock button, Settings and the tray menu. Conn
 
 Version 1.5.0 adds a basic integration with local MCP clients. Access is off by default and requires native consent; meeting titles need a separate permission. Privacy mode also hides titles from MCP.
 
-A client reads only already loaded meetings and cannot change the calendar. A connected AI client may send this data to its provider: follow your company policy. The adapter needs a separate Node.js 24.22+ runtime within 24.x. [Connection setup and limits](docs/MCP.en.md).
+A client reads only already loaded meetings and cannot change the calendar. A connected AI client may send this data to its provider: follow your company policy. Windows builds include a standalone MCP adapter; no separate Node.js installation is needed. [Connection setup and limits](docs/MCP.en.md).
 
 ## Documentation and support
 

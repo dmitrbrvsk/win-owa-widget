@@ -9,12 +9,12 @@ OWA Widget can expose a small read-only view of its currently loaded calendar to
 ## Install and connect
 
 1. Install or unpack OWA Widget using the [Windows instructions](../README.en.md). Sign in and check that the calendar has synced.
-2. Install a separate [Node.js 24 runtime](https://nodejs.org/en/download). This CLI requires Node **24.22.0 or later within 24.x**; Node 22 and 25 are rejected. Use an absolute path to `node.exe` in your client configuration so another installation on `PATH` cannot select a different version. Electron's executable is not a Node CLI: its `RunAsNode` fuse stays disabled.
+2. Installed and portable Windows builds include a native x64 or ARM64 standalone MCP executable. No separate Node.js installation is needed. Electron's `RunAsNode` fuse remains disabled. Source development still requires Node 24.22+ within 24.x.
 3. In the widget's settings, enable MCP access and accept the native permission prompt. Title access is a separate permission; leave it disabled unless your client needs meeting titles. Do not enable access in demo mode for real calendar work.
-4. Copy the MCP configuration shown by the widget into your MCP client's local server settings. Replace the Node executable with its absolute installed path if needed. The configuration passes `--connection-file` followed by an absolute path; it does not contain the secret key.
+4. Copy the MCP configuration shown by the widget into your client. It contains the absolute executable path, `--connection-file` and its absolute path, not the secret key.
 5. Restart or reconnect the MCP client and call `get_status`. Check `lastSync`, `syncPhase`, `demo` and the coverage warning before interpreting calendar results.
 
-The packaged CLI is `resources/mcp/index.cjs` beside the application's `app.asar`. Keep the whole application folder intact, particularly when using the portable ZIP. Do not copy only the CLI script: it expects the connection file created by the running widget. In a source checkout, `yarn build:main` or `yarn dev` also creates `dist/mcp/index.cjs`; follow the [development setup](../README.en.md#for-developers) first.
+The installed executable is `resources/mcp/owa-widget-mcp.exe`. The release also provides an architecture-specific MCP ZIP with the executable and licenses. Unpack it if you want to keep the adapter in a separate folder; use its absolute path instead of the installed one. The running widget and its private connection file are still required. Source builds use `dist/mcp/index.cjs` with Node.js.
 
 The JSON shape below illustrates a client configuration. Use the actual absolute paths supplied by your installation and the widget. JSON requires doubled backslashes in Windows paths. Client configuration locations differ; the widget does not modify other applications' settings.
 
@@ -22,9 +22,8 @@ The JSON shape below illustrates a client configuration. Use the actual absolute
 {
     "mcpServers": {
         "owa-widget": {
-            "command": "C:\\Program Files\\nodejs\\node.exe",
+            "command": "C:\\Users\\Alice\\AppData\\Local\\Programs\\OWA Widget\\resources\\mcp\\owa-widget-mcp.exe",
             "args": [
-                "C:\\Users\\Alice\\AppData\\Local\\Programs\\OWA Widget\\resources\\mcp\\index.cjs",
                 "--connection-file",
                 "C:\\Users\\Alice\\AppData\\Roaming\\OWA Widget\\mcp\\connection.json"
             ]
@@ -32,6 +31,8 @@ The JSON shape below illustrates a client configuration. Use the actual absolute
     }
 }
 ```
+
+**Maintainers:** `yarn dist` on Windows builds the standalone adapters from the pinned Node version and verifies the official distribution checksums. Install the Windows SDK (SignTool) for the build. Previous releases without the executable still use the Node.js CLI.
 
 ## Tools and limits
 
@@ -60,4 +61,4 @@ The CLI writes only MCP protocol messages to stdout. Its diagnostics and bridge 
 
 ## Build notices
 
-The separate CLI bundle includes the official `@modelcontextprotocol/server` SDK, its core package and Zod. Their full license texts are included in `THIRD_PARTY_NOTICES.txt` in the repository and next to the packaged CLI. The widget does not bundle an additional Node runtime.
+The separate CLI bundle includes the official `@modelcontextprotocol/server` SDK, its core package and Zod. Their full license texts are included in `THIRD_PARTY_NOTICES.txt` in the repository and next to the packaged CLI. The standalone executable embeds Node.js; its license is included as `NODE-LICENSE.txt`.

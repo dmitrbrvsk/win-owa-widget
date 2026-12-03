@@ -12,10 +12,16 @@ export async function createAppMcp(
     confirm: (options: Electron.MessageBoxOptions) => Promise<boolean>,
     english: () => boolean,
 ): Promise<McpController> {
+    const standalone = app.isPackaged && process.platform === 'win32';
     const controller = new McpController({
         directory: nodePath.join(app.getPath('userData'), 'mcp'),
+        standalone,
         cliPath: app.isPackaged
-            ? nodePath.join(process.resourcesPath, 'mcp', 'index.cjs')
+            ? nodePath.join(
+                  process.resourcesPath,
+                  'mcp',
+                  standalone ? 'owa-widget-mcp.exe' : 'index.cjs',
+              )
             : nodePath.join(app.getAppPath(), 'dist', 'mcp', 'index.cjs'),
         view: () => ({
             account: participantGroupAccount(service.settings.account),

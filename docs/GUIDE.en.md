@@ -352,7 +352,7 @@ Use the [bug report form](https://github.com/dmitrbrvsk/win-owa-widget/issues/ne
 
 ## Local MCP (since 1.5.0)
 
-Version 1.5.0 provides optional read-only MCP access for local clients. It needs native consent and a separate Node.js 24.22+ runtime within 24.x. Titles require additional permission, and privacy mode hides them. Clients see only loaded meetings, not a complete availability result. Follow company policy before connecting an AI client. See the [MCP setup guide](MCP.en.md).
+Version 1.5.0 provides optional read-only MCP access for local clients. It needs native consent. Windows builds include the standalone adapter; no separately installed Node.js is required. Titles require additional permission, and privacy mode hides them. Clients see only loaded meetings, not a complete availability result. Follow company policy before connecting an AI client. See the [MCP setup guide](MCP.en.md).
 
 ## Security
 

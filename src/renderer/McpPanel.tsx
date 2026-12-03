@@ -18,6 +18,8 @@ const TEXT = {
             'AI-клиент может передать прочитанные данные своему провайдеру. Используйте подключение только в соответствии с политикой вашей компании.',
         prerequisite:
             'Для запуска локального MCP-помощника AI-клиенту нужен Node.js 24.22 или новее в ветке 24.x. Добавьте эту конфигурацию в клиент с поддержкой MCP; OWA Widget должен оставаться запущенным.',
+        standalone:
+            'Node.js устанавливать не нужно: MCP-помощник уже входит в приложение. Добавьте конфигурацию в MCP-клиент; OWA Widget должен оставаться запущенным.',
         loading: 'Проверяем состояние Local MCP…',
         applying: 'Применяем разрешения…',
         running: 'Local MCP работает',
@@ -45,6 +47,8 @@ const TEXT = {
             'The AI client may send the data it reads to its provider. Use this connection only in accordance with your company policy.',
         prerequisite:
             'The AI client needs Node.js 24.22 or later within 24.x to start the local MCP helper. Add this configuration to an MCP-compatible client; OWA Widget must remain running.',
+        standalone:
+            'No separate Node.js installation is needed: the MCP helper is included. Add this configuration to your MCP client; OWA Widget must remain running.',
         loading: 'Checking Local MCP…',
         applying: 'Applying access settings…',
         running: 'Local MCP is running',
@@ -64,6 +68,10 @@ const TEXT = {
 
 type PanelError = 'loadError' | 'updateError' | 'copyError';
 type PanelText = (typeof TEXT)[keyof typeof TEXT];
+
+function runtimeHint(state: McpUiState | null, text: PanelText) {
+    return state?.runtime === 'standalone' ? text.standalone : text.prerequisite;
+}
 
 function panelStatus(state: McpUiState | null, loading: boolean, busy: boolean, text: PanelText) {
     if (loading) return text.loading;
@@ -242,7 +250,7 @@ export function McpPanel({ snap }: { snap: Snapshot }) {
                 )}
                 {configuration && (
                     <div className='support-preview'>
-                        <div className='hint'>{text.prerequisite}</div>
+                        <div className='hint'>{runtimeHint(state, text)}</div>
                         <h3>{text.configuration}</h3>
                         <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                             {configuration}
