@@ -65,6 +65,37 @@ jobs:
       - run: yarn install --immutable
       - run: yarn setup:electron
       - run: yarn dist
+      - name: Smoke test packaged standalone MCP and include standalone downloads
+        shell: pwsh
+        run: |
+          $runtime = (Resolve-Path 'release/win-unpacked/resources/mcp/owa-widget-mcp.exe').Path
+          $armRuntime = (Resolve-Path 'release/win-arm64-unpacked/resources/mcp/owa-widget-mcp.exe').Path
+          node scripts/check-mcp-sea.mjs $runtime $armRuntime
+          if ($LASTEXITCODE -ne 0) { throw 'Standalone MCP smoke test failed' }
+          $version = node -p "require('./package.json').version"
+          foreach ($arch in @('x64', 'arm64')) {
+            $dir = "dist/mcp-standalone/$arch"
+            Copy-Item THIRD_PARTY_NOTICES.txt "$dir/THIRD_PARTY_NOTICES.txt" -Force
+            Copy-Item LICENSE "$dir/LICENSE" -Force
+            Compress-Archive -Path "$dir/*" -DestinationPath "release/OWA-Widget-MCP-$version-$arch.zip" -Force
+          }
+      - name: Prepare WinGet manifests for this release
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          if ($version -notmatch '^\d+\.\d+\.\d+$') {
+            Write-Host 'Skipping WinGet manifests for a prerelease'
+            exit 0
+          }
+          $manifest = node scripts/generate-winget.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'WinGet manifest generation failed' }
+          if (Get-Command winget -ErrorAction SilentlyContinue) {
+            winget validate --manifest "$manifest" --disable-interactivity
+            if ($LASTEXITCODE -ne 0) { throw 'WinGet manifest validation failed' }
+          } else {
+            Write-Warning 'WinGet CLI unavailable on the runner; validate before submitting to winget-pkgs.'
+          }
+          Compress-Archive -Path release/winget/manifests -DestinationPath "release/OWA-Widget-WinGet-$version.zip" -Force
       - name: Verify the packaged Electron fuses
         run: node scripts/check-fuses.mjs "release/win-unpacked/OWA Widget.exe" "release/win-arm64-unpacked/OWA Widget.exe"
       # Opens the popup and all calendar, settings, creation, free-time and statistics windows on a real
