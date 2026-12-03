@@ -29,8 +29,12 @@ jobs:
           node-version-file: .nvmrc
       - name: Check version-specific release notes
         run: node scripts/release-notes.mjs --check
-      - run: npm install --global --ignore-scripts corepack@0.36.0
-      - run: corepack enable
+      - name: Install pinned Corepack
+        shell: bash
+        run: |
+          corepack_dir="$RUNNER_TEMP/owa-corepack"
+          npm install --prefix "$corepack_dir" --no-save --no-package-lock --ignore-scripts corepack@0.36.0
+          printf '%s\n' "$corepack_dir/node_modules/.bin" >> "$GITHUB_PATH"
       - run: yarn install --immutable
       - run: yarn lint
       - run: yarn typecheck
@@ -62,8 +66,12 @@ jobs:
           node-version-file: .nvmrc
       # enableScripts: false keeps dependency install scripts off. Electron's installer is started by
       # hand: it downloads the binary and checks it against the checksums shipped in the package.
-      - run: npm install --global --ignore-scripts corepack@0.36.0
-      - run: corepack enable
+      - name: Install pinned Corepack
+        shell: bash
+        run: |
+          corepack_dir="$RUNNER_TEMP/owa-corepack"
+          npm install --prefix "$corepack_dir" --no-save --no-package-lock --ignore-scripts corepack@0.36.0
+          printf '%s\n' "$corepack_dir/node_modules/.bin" >> "$GITHUB_PATH"
       - run: yarn install --immutable
       - run: yarn setup:electron
       - run: yarn dist
