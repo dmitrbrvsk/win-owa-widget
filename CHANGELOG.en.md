@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.7.0] — 2026-12-04
+
 ### Added
 
 - Week calendar with a shared time axis and overlapping events, and a monthly workload overview. Dates outside the loaded range are marked unknown.
@@ -188,7 +190,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - First-run introduction, light and dark themes, and Russian and English interfaces.
 - RSVP result confirmation and protection against automatic resending when meeting creation has an uncertain outcome.
 
-[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.6.0...master
+[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.7.0...master
+[1.7.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.7.0
 [1.6.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.6.0
 [1.5.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.5.0
 [1.4.4]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.4.4

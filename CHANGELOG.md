@@ -8,6 +8,8 @@
 
 ## [Не выпущено]
 
+## [1.7.0] — 2026-12-04
+
 ### Новые возможности
 
 - Недельный календарь с общей шкалой времени, пересекающимися встречами и месячный обзор загрузки. Даты вне загруженного диапазона отмечаются как неизвестные.
@@ -188,7 +190,8 @@
 - Знакомство при первом запуске, светлая и темная темы, русский и английский интерфейс.
 - Подтверждение результата RSVP и защита от автоматической повторной отправки при неопределенном результате создания встречи.
 
-[Не выпущено]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.6.0...master
+[Не выпущено]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.7.0...master
+[1.7.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.7.0
 [1.6.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.6.0
 [1.5.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.5.0
 [1.4.4]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.4.4
