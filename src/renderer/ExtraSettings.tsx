@@ -85,9 +85,13 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                           )}
                 </p>
             )}
-            <label>
-                {tr(lang, 'Профиль уведомлений', 'Notification profile')}
+            <div className='setting-row'>
+                <label className='label' htmlFor='notification-profile'>
+                    {tr(lang, 'Профиль уведомлений', 'Notification profile')}
+                </label>
                 <select
+                    className='field'
+                    id='notification-profile'
                     disabled={busy}
                     value={prefs.profile}
                     onChange={(e) =>
@@ -103,7 +107,7 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                         </option>
                     ))}
                 </select>
-            </label>
+            </div>
             <label>
                 <input
                     type='checkbox'

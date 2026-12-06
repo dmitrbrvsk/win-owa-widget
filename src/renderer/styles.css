@@ -3506,6 +3506,10 @@ textarea.field {
     border-radius: 8px;
 }
 
+.extra-panel > .setting-row {
+    padding-inline: 5px;
+}
+
 .extra-panel label {
     display: block;
     margin: 6px 0;

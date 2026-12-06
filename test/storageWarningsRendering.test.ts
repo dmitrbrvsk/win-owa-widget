@@ -98,6 +98,15 @@ beforeAll(async () => {
     rendered = JSON.parse(output) as Rendered;
 });
 
+it('uses the shared settings field and an associated label for the notification profile', () => {
+    expect(rendered.storage.healthy).toContain(
+        '<label class="label" for="notification-profile">Notification profile</label><select class="field" id="notification-profile">',
+    );
+    expect(rendered.storage.nearLimitRussian).toContain(
+        '<label class="label" for="notification-profile">Профиль уведомлений</label>',
+    );
+});
+
 it('renders the storage capacity warning in the selected language', () => {
     expect(rendered.storage.healthy).not.toContain('role="status"');
     expect(rendered.storage.nearLimit).toContain(
