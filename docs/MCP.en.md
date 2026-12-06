@@ -9,12 +9,12 @@ OWA Widget can expose a small read-only view of its currently loaded calendar to
 ## Install and connect
 
 1. Install or unpack OWA Widget using the [Windows instructions](../README.en.md). Sign in and check that the calendar has synced.
-2. Installed and portable Windows builds include a native x64 or ARM64 standalone MCP executable. No separate Node.js installation is needed. Electron's `RunAsNode` fuse remains disabled. Source development requires Node.js 26.14+ within 26.x.
+2. Download the separate MCP ZIP for your architecture, x64 or ARM64, from the [releases page](https://github.com/dmitrbrvsk/win-owa-widget/releases). Extract it to the folder shown under Local MCP in widget settings. Create the folder if needed, then select Refresh status. No separate Node.js installation is needed.
 3. In the widget's settings, enable MCP access and accept the native permission prompt. Title access is a separate permission; leave it disabled unless your client needs meeting titles. Do not enable access in demo mode for real calendar work.
 4. Copy the MCP configuration shown by the widget into your client. It contains the absolute executable path, `--connection-file` and its absolute path, not the secret key.
 5. Restart or reconnect the MCP client and call `get_status`. Check `lastSync`, `syncPhase`, `demo` and the coverage warning before interpreting calendar results.
 
-The installed executable is `resources/mcp/owa-widget-mcp.exe`. The release also provides an architecture-specific MCP ZIP with the executable and licenses. Unpack it if you want to keep the adapter in a separate folder; use its absolute path instead of the installed one. The running widget and its private connection file are still required. Source builds use `dist/mcp/index.cjs` with Node.js.
+If your client still points to `resources/mcp/owa-widget-mcp.exe` after an update, install the separate adapter and copy the new configuration from the widget. Source builds use `dist/mcp/index.cjs` with Node.js 26.14+ within 26.x. Electron's `RunAsNode` fuse remains disabled.
 
 The JSON shape below illustrates a client configuration. Use the actual absolute paths supplied by your installation and the widget. JSON requires doubled backslashes in Windows paths. Client configuration locations differ; the widget does not modify other applications' settings.
 
@@ -22,7 +22,7 @@ The JSON shape below illustrates a client configuration. Use the actual absolute
 {
     "mcpServers": {
         "owa-widget": {
-            "command": "C:\\Users\\Alice\\AppData\\Local\\Programs\\OWA Widget\\resources\\mcp\\owa-widget-mcp.exe",
+            "command": "C:\\Users\\Alice\\AppData\\Roaming\\OWA Widget\\mcp\\adapter\\owa-widget-mcp.exe",
             "args": [
                 "--connection-file",
                 "C:\\Users\\Alice\\AppData\\Roaming\\OWA Widget\\mcp\\connection.json"
@@ -57,8 +57,8 @@ The Node CLI uses MCP over stdin/stdout. A separate internal HTTP bridge binds o
 
 This is a **same-user trust boundary**. On Windows, protection depends on the inherited ACL of the user's profile and the application data directory; `0600` does not create an owner-only Windows ACL. On POSIX, the bridge additionally checks owner-only directory/file permissions. Other code running as the same OS user, an administrator, or software able to read the profile can read the key and act as a client. Encryption does not protect against that. Do not place the connection file in a shared, synced or publicly readable directory, and never paste its contents into an issue or chat.
 
-The CLI writes only MCP protocol messages to stdout. Its diagnostics and bridge failures use fixed messages without meeting text, paths or secrets. This does not control what the MCP client itself logs. If access fails, check that the widget is running, permission is enabled, Node is supported and the configuration still points to the installed application. Do not include the connection file when reporting a problem. See the [current security policy](../SECURITY.en.md).
+The CLI writes only MCP protocol messages to stdout. Its diagnostics and bridge failures use fixed messages without meeting text, paths or secrets. This does not control what the MCP client itself logs. If access fails, check that the widget is running, permission is enabled and the configuration points to the extracted adapter. Do not include the connection file when reporting a problem. See the [current security policy](../SECURITY.en.md).
 
 ## Build notices
 
-The separate CLI bundle includes the official `@modelcontextprotocol/server` SDK, its core package and Zod. Their full license texts are included in `THIRD_PARTY_NOTICES.txt` in the repository and next to the packaged CLI. The standalone executable embeds Node.js; its license is included as `NODE-LICENSE.txt`.
+The separate CLI bundle includes the official `@modelcontextprotocol/server` SDK, its core package and Zod. Their full license texts are included in `THIRD_PARTY_NOTICES.txt` in the repository and in the adapter ZIP. The standalone executable embeds Node.js; its license is included as `NODE-LICENSE.txt`.

@@ -171,7 +171,7 @@ Privacy mode is available from the lock button, Settings and the tray menu. Conn
 
 Version 1.5.0 adds a basic integration with local MCP clients. Access is off by default and requires native consent; meeting titles need a separate permission. Privacy mode also hides titles from MCP.
 
-A client reads only already loaded meetings and cannot change the calendar. A connected AI client may send this data to its provider: follow your company policy. Windows builds include a standalone MCP adapter; no separate Node.js installation is needed. [Connection setup and limits](docs/MCP.en.md).
+A client reads only already loaded meetings and cannot change the calendar. A connected AI client may send this data to its provider: follow your company policy. The standalone MCP adapter for Windows is available as a separate download. It does not require a separate Node.js installation. [Connection setup and limits](docs/MCP.en.md).
 
 ## Documentation and support
 

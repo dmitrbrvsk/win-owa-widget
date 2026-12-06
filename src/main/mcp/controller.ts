@@ -1,3 +1,6 @@
+import { statSync } from 'node:fs';
+import nodePath from 'node:path';
+
 import { writePrivateJson } from '../../mcp/privateFiles';
 import { type McpAccess, type McpUiState, parseMcpAccess } from '../../shared/mcp';
 import { RequestGate } from '../limits';
@@ -48,31 +51,52 @@ export class McpController {
     state(): McpUiState {
         if (this.access.enabled && this.binding !== this.currentBinding()) this.revoke();
         const running = !!this.bridge && this.access.enabled;
+        const adapter = this.standaloneAdapter();
         return {
             access: { ...this.access },
             running,
             runtime: this.options.standalone ? 'standalone' : 'node',
-            configuration: running
-                ? JSON.stringify(
-                      {
-                          mcpServers: {
-                              'owa-widget': {
-                                  command: this.options.standalone ? this.options.cliPath : 'node',
-                                  args: [
-                                      ...(this.options.standalone ? [] : [this.options.cliPath]),
-                                      '--connection-file',
-                                      this.store.connectionFile,
-                                  ],
+            ...(adapter ? { adapter } : {}),
+            configuration:
+                running && (adapter?.installed ?? true)
+                    ? JSON.stringify(
+                          {
+                              mcpServers: {
+                                  'owa-widget': {
+                                      command: this.options.standalone
+                                          ? this.options.cliPath
+                                          : 'node',
+                                      args: [
+                                          ...(this.options.standalone
+                                              ? []
+                                              : [this.options.cliPath]),
+                                          '--connection-file',
+                                          this.store.connectionFile,
+                                      ],
+                                  },
                               },
                           },
-                      },
-                      null,
-                      2,
-                  )
-                : '',
+                          null,
+                          2,
+                      )
+                    : '',
             ...(this.failed ? { error: 'unavailable' as const } : {}),
             demo: this.options.view().demo,
         };
+    }
+
+    private standaloneAdapter(): McpUiState['adapter'] {
+        if (!this.options.standalone) return undefined;
+        const { cliPath } = this.options;
+        const directory = nodePath.dirname(cliPath);
+        try {
+            return {
+                directory,
+                installed: statSync(cliPath, { throwIfNoEntry: false })?.isFile() ?? false,
+            };
+        } catch {
+            return { directory, installed: false };
+        }
     }
 
     async setAccess(raw: unknown): Promise<McpUiState> {

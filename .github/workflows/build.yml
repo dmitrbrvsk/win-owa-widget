@@ -75,11 +75,14 @@ jobs:
       - run: yarn install --immutable
       - run: yarn setup:electron
       - run: yarn dist
-      - name: Smoke test packaged standalone MCP and include standalone downloads
+      - name: Verify separate MCP downloads
         shell: pwsh
         run: |
-          $runtime = (Resolve-Path 'release/win-unpacked/resources/mcp/owa-widget-mcp.exe').Path
-          $armRuntime = (Resolve-Path 'release/win-arm64-unpacked/resources/mcp/owa-widget-mcp.exe').Path
+          foreach ($dir in @('release/win-unpacked', 'release/win-arm64-unpacked')) {
+            if (Test-Path "$dir/resources/mcp") { throw 'The widget package includes MCP adapter files' }
+          }
+          $runtime = (Resolve-Path 'dist/mcp-standalone/x64/owa-widget-mcp.exe').Path
+          $armRuntime = (Resolve-Path 'dist/mcp-standalone/arm64/owa-widget-mcp.exe').Path
           node scripts/check-mcp-sea.mjs $runtime $armRuntime
           if ($LASTEXITCODE -ne 0) { throw 'Standalone MCP smoke test failed' }
           $version = node -p "require('./package.json').version"

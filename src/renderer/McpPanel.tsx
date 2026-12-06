@@ -5,6 +5,7 @@ import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
 import { useI18n } from './hooks';
+import { McpAdapterSetup } from './McpAdapterSetup';
 
 const TEXT = {
     ru: {
@@ -19,7 +20,11 @@ const TEXT = {
         prerequisite:
             'Для запуска локального MCP-помощника AI-клиенту нужен Node.js 26.14 или новее в ветке 26.x. Добавьте эту конфигурацию в клиент с поддержкой MCP; OWA Widget должен оставаться запущенным.',
         standalone:
-            'Node.js устанавливать не нужно: MCP-помощник уже входит в приложение. Добавьте конфигурацию в MCP-клиент; OWA Widget должен оставаться запущенным.',
+            'Добавьте конфигурацию в MCP-клиент. OWA Widget должен оставаться запущенным. Node.js устанавливать отдельно не требуется.',
+        adapterMissing: 'MCP-адаптер еще не установлен',
+        adapterFolder: 'Папка MCP-адаптера',
+        adapterInstall:
+            'Скачайте MCP ZIP для вашей архитектуры из релиза OWA Widget. Распакуйте архив в указанную папку (создайте ее, если нужно) и нажмите «Обновить состояние».',
         loading: 'Проверяем состояние Local MCP…',
         applying: 'Применяем разрешения…',
         running: 'Local MCP работает',
@@ -48,7 +53,11 @@ const TEXT = {
         prerequisite:
             'The AI client needs Node.js 26.14 or later within 26.x to start the local MCP helper. Add this configuration to an MCP-compatible client; OWA Widget must remain running.',
         standalone:
-            'No separate Node.js installation is needed: the MCP helper is included. Add this configuration to your MCP client; OWA Widget must remain running.',
+            'Add this configuration to your MCP client. OWA Widget must remain running. A separate Node.js installation is not required.',
+        adapterMissing: 'The MCP adapter is not installed yet',
+        adapterFolder: 'MCP adapter folder',
+        adapterInstall:
+            'Download the MCP ZIP for your architecture from the OWA Widget release. Extract it to this folder (create it if needed) and select Refresh status.',
         loading: 'Checking Local MCP…',
         applying: 'Applying access settings…',
         running: 'Local MCP is running',
@@ -78,6 +87,7 @@ function panelStatus(state: McpUiState | null, loading: boolean, busy: boolean, 
     if (busy) return text.applying;
     if (browserDemo(state)) return text.browserDemo;
     if (!state || state.error === 'unavailable') return text.unavailable;
+    if (state.adapter && !state.adapter.installed) return text.adapterMissing;
     if (state.demo) return `${state.running ? text.running : text.disabled}. ${text.demo}`;
     return state.running ? text.running : text.disabled;
 }
@@ -243,6 +253,11 @@ export function McpPanel({ snap }: { snap: Snapshot }) {
                         {text.refresh}
                     </button>
                 </div>
+                <McpAdapterSetup
+                    state={state}
+                    label={text.adapterFolder}
+                    hint={text.adapterInstall}
+                />
                 {error && (
                     <div className='setting-row msg bad' role='alert'>
                         {text[error]}
