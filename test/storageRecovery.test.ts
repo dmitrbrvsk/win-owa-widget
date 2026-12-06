@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
+import { ReminderScheduler } from '../src/main/reminders';
+import { loadReminderState, saveReminderState } from '../src/main/reminderStorage';
 import {
     loadEventCache,
     loadNotes,
@@ -91,4 +93,44 @@ it('unblocks note writes after the file has been recovered and reloaded', () => 
     writeFileSync(path, `ENC:${JSON.stringify({ version: 2, account: ACCOUNT, notes: [] })}`);
     expect(loadNotes(ACCOUNT).size).toBe(0);
     expect(() => saveNotes(new NoteBook(), ACCOUNT)).not.toThrow();
+});
+
+it('restores snoozes and deduplication after a restart, scoped to the account', () => {
+    const now = new Date(Date.parse(event.start) - 240_000);
+    const meeting = event;
+    const show = vi.fn((events: CalendarEvent[], acknowledge: (e: CalendarEvent[]) => void) => {
+        acknowledge(events);
+    });
+    const scheduler = (owner: string) =>
+        new ReminderScheduler(
+            () => [meeting],
+            () => 5,
+            show,
+            {
+                persistence: {
+                    load: () => loadReminderState(owner),
+                    save: (decisions) => saveReminderState(owner, decisions),
+                },
+            },
+        );
+    const active = scheduler('a');
+    active.tick(now);
+    expect(show).toHaveBeenCalledTimes(1);
+
+    active.snooze([meeting], 2, now);
+    const reopened = scheduler('a');
+    reopened.tick(new Date(now.getTime() + 60_000));
+    expect(show).toHaveBeenCalledTimes(1);
+
+    reopened.tick(new Date(now.getTime() + 120_000));
+    expect(show).toHaveBeenCalledTimes(2);
+
+    scheduler('a').tick(new Date(now.getTime() + 180_000));
+    expect(show).toHaveBeenCalledTimes(2);
+
+    scheduler('b').tick(new Date(now.getTime() + 180_000));
+    expect(show).toHaveBeenCalledTimes(3);
+
+    scheduler('a').tick(new Date(now.getTime() + 2 * 86_400_000));
+    expect(loadReminderState('a').size).toBe(0);
 });

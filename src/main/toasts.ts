@@ -16,6 +16,7 @@ export interface ToastHandlers {
     onClick?: () => void;
     /** Windows could not show it, so the caller can fall back to its own window. */
     onFailed?: () => void;
+    onShown?: () => void;
 }
 
 export interface ToastOptions {
@@ -93,9 +94,12 @@ export function showToast(
         acted = true;
         guard(`action ${picked.id}`, () => handlers.onAction?.(picked.id, picked.minutes));
     });
+    n.once('show', () => {
+        if (live.has(n)) guard('show', () => handlers.onShown?.());
+    });
     n.on('close', () => live.delete(n));
     n.on('failed', (_e, error) => {
-        live.delete(n);
+        if (!live.delete(n)) return;
         log.warn(`toast: Windows could not show it: ${oneLine(String(error), 200)}`);
         guard('fallback', () => handlers.onFailed?.());
     });

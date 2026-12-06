@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { MeetingExtrasStore } from '../src/main/meetingExtrasStore';
 import { calendarItemSoap, verifiedCalendarItem } from '../src/main/owa/occurrence';
-import { dueReminders, ReminderScheduler } from '../src/main/reminders';
+import { dueReminders, reminderKey, ReminderScheduler } from '../src/main/reminders';
 import {
     decorateMeeting,
     DEFAULT_PREFERENCES,
@@ -159,8 +159,7 @@ it('records missed reminders only once and does not mark already recorded ones a
         () => [event('missed', -6), event('recorded', -9), event('upcoming', 1)],
         () => 5,
         show,
-        missed,
-        (e) => e.id === 'recorded',
+        { missed, recorded: () => new Set([reminderKey(event('recorded', -9))]) },
     );
     scheduler.tick(now);
     scheduler.tick(now);
@@ -168,6 +167,26 @@ it('records missed reminders only once and does not mark already recorded ones a
     expect(missed.mock.calls[0][0].map((e: CalendarEvent) => e.id)).toEqual(['missed']);
     expect(show).toHaveBeenCalledOnce();
 });
+it('records a missed reminder when delivery was attempted without a display confirmation', () => {
+    const meeting = event('due', 1);
+    const show = vi.fn();
+    const missed = vi.fn();
+    const scheduler = new ReminderScheduler(
+        () => [meeting],
+        () => 5,
+        show,
+        { missed },
+    );
+    scheduler.tick(now);
+    scheduler.tick(now);
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(missed).not.toHaveBeenCalled();
+
+    scheduler.tick(new Date(now.getTime() + 6 * 60_000));
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(missed).toHaveBeenCalledWith([meeting]);
+});
+
 it('deduplicates notification history and redacts private metadata from snapshots', () => {
     const store = new MeetingExtrasStore(true);
     const history = {

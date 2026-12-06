@@ -14,7 +14,7 @@ import {
     Tray,
 } from 'electron';
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import nodePath from 'node:path';
 
 import { calendarDateValue, parseCalendarSelection } from '../shared/calendar';
@@ -44,7 +44,6 @@ import {
     IPC,
     type MeetingBefore,
     type MeetingReplyInput,
-    type ReminderPayload,
     type SettingsUpdate,
 } from '../shared/types';
 import {
@@ -78,6 +77,8 @@ import { registerMeetingData } from './meetingDataIpc';
 import { MeetingExtrasStore } from './meetingExtrasStore';
 import { MeetingGate, SlidingWindow } from './meetingGate';
 import { reminderKey, ReminderScheduler } from './reminders';
+import { loadReminderState, saveReminderState } from './reminderStorage';
+import { reminderAsToast, ReminderWindow } from './reminderWindow';
 import { installRendererProtocol, registerRendererScheme } from './rendererProtocol';
 import { afterRendererReady } from './rendererReady';
 import { hardenSession, hardenWebContents, isTrustedSender } from './security';
@@ -172,8 +173,7 @@ let pendingPrefill: CreateMeetingPrefill | null = null;
 let availabilityWin: BrowserWindow | undefined;
 let statsWin: BrowserWindow | undefined;
 let welcomeWin: BrowserWindow | undefined;
-let reminderWin: BrowserWindow | undefined;
-let pendingReminder: ReminderPayload | null = null;
+let reminderWindow: ReminderWindow;
 let lastPopupHide = 0;
 /** When the native "Copy…" menu of a meeting was opened (0: none). The menu takes the focus from the popup, which would hide it. */
 let meetingMenuOpenedAt = 0;
@@ -212,7 +212,11 @@ function refreshMini() {
         }
     });
 }
-function recordReminders(events: CalendarEvent[], status: ExtraHistory['status']) {
+function recordReminders(
+    events: CalendarEvent[],
+    status: ExtraHistory['status'],
+    displayConfirmed?: true,
+) {
     extras.record(
         extrasOwner(),
         events.map((e) => ({
@@ -221,6 +225,7 @@ function recordReminders(events: CalendarEvent[], status: ExtraHistory['status']
             at: new Date().toISOString(),
             kind: 'reminder',
             status,
+            displayConfirmed,
         })),
     );
 }
@@ -653,45 +658,25 @@ function openWelcome() {
 
 // ---------- Reminder ----------
 
-/**
- * Whether the reminder is a Windows notification with buttons. "Automatic" uses it only for an
- * installed copy: that one has a Start-menu shortcut, which Windows needs to deliver notifications
- * of this app. The portable zip has none, so it keeps the widget's own window, which always shows.
- */
-function reminderAsToast(): boolean {
-    const style = service.settings.reminderStyle;
-    if (style === 'window' || !toastsSupported()) return false;
-    if (style === 'system') return true;
-    return (
-        process.platform === 'win32' &&
-        existsSync(nodePath.join(nodePath.dirname(process.execPath), 'Uninstall OWA Widget.exe'))
-    );
-}
-
-function showReminderWindow(events: CalendarEvent[]) {
-    pendingReminder = { events };
-    if (!reminderWin || reminderWin.isDestroyed()) {
-        reminderWin = createReminder(service.settings.theme);
-        reminderWin.on('closed', () => {
-            reminderWin = undefined;
-            pendingReminder = null;
-        });
-        reminderWin.once('ready-to-show', () => reminderWin?.showInactive());
-    } else {
-        reminderWin.webContents.send(IPC.reminder, { events: visibleEvents(events) });
-        reminderWin.showInactive();
+function showReminder(due: CalendarEvent[], acknowledge: (events: CalendarEvent[]) => void) {
+    const preferences = extraPrefs();
+    const events = due.filter((e) => profileAllows(e, preferences));
+    const suppressed = due.filter((e) => !events.includes(e));
+    if (suppressed.length) {
+        recordReminders(suppressed, 'suppressed');
+        acknowledge(suppressed);
     }
-}
-
-function showReminder(due: CalendarEvent[]) {
-    const events = due.filter((e) => profileAllows(e, extraPrefs()));
-    recordReminders(
-        due.filter((e) => !events.includes(e)),
-        'suppressed',
-    );
-    recordReminders(events, 'shown');
     if (!events.length) return;
-    if (reminderAsToast()) {
+    const revision = service.accountRevision;
+    const displayed = (shown: CalendarEvent[]) => {
+        if (service.accountRevision !== revision) return;
+        recordReminders(shown, 'shown', true);
+        acknowledge(shown);
+    };
+    const fallback = () => {
+        if (service.accountRevision === revision) reminderWindow.show(events, displayed);
+    };
+    if (reminderAsToast(service.settings.reminderStyle)) {
         // The link the button is labelled with, kept as it was when the toast was written. A sticky
         // notification can wait a long time, and the organizer can change the meeting meanwhile: the
         // button must never open a link the person was not shown. If it changed, the window opens instead.
@@ -700,6 +685,7 @@ function showReminder(due: CalendarEvent[]) {
             reminderToast(visibleEvents(events), new Date(), uiLang()),
             {
                 onAction: (id, minutes) => {
+                    if (service.accountRevision !== revision) return;
                     switch (id) {
                         case 'join': {
                             const current =
@@ -720,15 +706,19 @@ function showReminder(due: CalendarEvent[]) {
                         // No default
                     }
                 },
-                onClick: () => openMeeting(events.length === 1 ? events[0].id : undefined),
+                onClick: () => {
+                    if (service.accountRevision === revision)
+                        openMeeting(events.length === 1 ? events[0].id : undefined);
+                },
                 // Windows refused the notification: the person must not miss the meeting because of it.
-                onFailed: () => showReminderWindow(events),
+                onFailed: fallback,
+                onShown: () => displayed(events),
             },
             { sticky: true, group: 'reminder' },
         );
         if (shown) return;
     }
-    showReminderWindow(events);
+    fallback();
 }
 
 /** Brings the widget forward, on one meeting when it is known. */
@@ -1178,6 +1168,10 @@ function registerIpc() {
         groupWrites.take(Date.now());
     };
     extras = new MeetingExtrasStore(service.demo);
+    reminderWindow = new ReminderWindow(
+        () => createReminder(service.settings.theme),
+        visibleEvents,
+    );
     registerMeetingData({
         service,
         extras,
@@ -1187,7 +1181,7 @@ function registerIpc() {
         refreshMini,
         dismissReminders: () => {
             dismissToastGroup('reminder');
-            reminderWin?.close();
+            reminderWindow.close();
         },
     });
     handle(IPC.recoverAccountData, (_e, owner) =>
@@ -1595,17 +1589,15 @@ function registerIpc() {
         else win?.close();
     });
     handle(IPC.quit, () => app.quit());
-    handle(IPC.getReminder, () =>
-        pendingReminder ? { events: visibleEvents(pendingReminder.events) } : null,
-    );
+    handle(IPC.getReminder, () => reminderWindow.payload());
     handle(IPC.snoozeReminder, (_e, minutes) => {
-        if (pendingReminder) reminders.snooze(pendingReminder.events, parseMinutes(minutes));
-        reminderWin?.close();
+        if (reminderWindow.events) reminders.snooze(reminderWindow.events, parseMinutes(minutes));
+        reminderWindow.close();
     });
     listen(IPC.resizePopup, (e, height) => {
         const h = parseHeight(height);
         const win = BrowserWindow.fromWebContents(e.sender);
-        if (h !== null && win && win === reminderWin) fitReminder(win, h);
+        if (h !== null && win && win === reminderWindow.window) fitReminder(win, h);
     });
 }
 
@@ -1636,6 +1628,7 @@ app.on('will-quit', () => {
     trayPulse.stop();
     hotkeys.stop();
     updateNotifications?.stop();
+    reminders?.stop();
     rmSync(instanceFile(), { force: true });
 });
 
@@ -1691,9 +1684,9 @@ void app.whenReady().then(async () => {
         cancelPopupRelease();
         pendingPrefill = null;
         pendingCalendarSelection = null;
-        pendingReminder = null;
+        reminderWindow.close();
         closeAllToasts();
-        for (const win of [popup, calendarWin, createWin, availabilityWin, statsWin, reminderWin]) {
+        for (const win of [popup, calendarWin, createWin, availabilityWin, statsWin]) {
             if (win && !win.isDestroyed()) win.close();
         }
         openableLinks.clear();
@@ -1726,20 +1719,23 @@ void app.whenReady().then(async () => {
 
     reminders = new ReminderScheduler(
         decoratedEvents,
-        () =>
-            extraPrefs().smart
-                ? (e) => reminderLead(e, extraPrefs(), service.settings.reminderMinutes)
-                : service.settings.reminderMinutes,
+        () => {
+            const preferences = extraPrefs();
+            const { reminderMinutes } = service.settings;
+            return preferences.smart
+                ? (e) => reminderLead(e, preferences, reminderMinutes)
+                : reminderMinutes;
+        },
         showReminder,
-        (events) => recordReminders(events, 'missed'),
-        (e) => {
-            try {
-                return extras
-                    .history(extrasOwner())
-                    .some((h) => h.key === `reminder|${reminderKey(e)}`);
-            } catch {
-                return false;
-            }
+        {
+            missed: (events) => recordReminders(events, 'missed'),
+            recorded: () => extras.reminderKeys(extrasOwner()),
+            persistence: DEMO
+                ? undefined
+                : {
+                      load: () => loadReminderState(extrasOwner()),
+                      save: (state) => saveReminderState(extrasOwner(), state),
+                  },
         },
     );
     reminders.start();

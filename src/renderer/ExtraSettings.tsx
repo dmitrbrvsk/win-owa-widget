@@ -175,12 +175,21 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                                   {tr(
                                       lang,
                                       {
-                                          shown: 'Передано на показ',
+                                          shown: h.displayConfirmed
+                                              ? 'Показано'
+                                              : 'Передано на показ',
                                           suppressed: 'Не показано',
                                           missed: 'Пропущено',
                                           detected: 'Обнаружено',
                                       }[h.status],
-                                      h.status,
+                                      {
+                                          shown: h.displayConfirmed
+                                              ? 'Displayed'
+                                              : 'Sent for display',
+                                          suppressed: 'Suppressed',
+                                          missed: 'Missed',
+                                          detected: 'Detected',
+                                      }[h.status],
                                   )}{' '}
                                   · {h.title}
                               </div>

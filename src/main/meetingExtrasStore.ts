@@ -199,17 +199,36 @@ export class MeetingExtrasStore {
     history(owner: string) {
         return this.load(owner).data.history;
     }
+    reminderKeys(owner: string) {
+        const prefix = 'reminder|';
+        try {
+            const reminders = this.history(owner).filter(
+                (h) => h.kind === 'reminder' && h.key.startsWith(prefix),
+            );
+            return new Set(reminders.map((h) => h.key.slice(prefix.length)));
+        } catch {
+            return new Set<string>();
+        }
+    }
+
     record(owner: string, entries: ExtraHistory[]) {
         try {
             const { data } = this.load(owner);
-            const keys = new Set(data.history.map((h) => h.key));
-            const fresh = entries.filter((h) => !keys.has(h.key));
-            if (fresh.length)
+            const existing = new Map(data.history.map((h) => [h.key, h]));
+            const fresh = new Map<string, ExtraHistory>();
+            for (const entry of entries) {
+                const previous = existing.get(entry.key);
+                if (!previous || (entry.displayConfirmed && !previous.displayConfirmed))
+                    fresh.set(entry.key, entry);
+            }
+            if (fresh.size) {
+                const history = data.history.filter((h) => !fresh.has(h.key));
                 this.save(
                     owner,
-                    { ...data, history: [...fresh, ...data.history].slice(0, 200) },
+                    { ...data, history: [...fresh.values(), ...history].slice(0, 200) },
                     false,
                 );
+            }
         } catch {
             /* A failed local write must not prevent a reminder. */
         }
