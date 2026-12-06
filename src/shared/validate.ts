@@ -4,7 +4,7 @@
 import { MAX_PEOPLE, MAX_RANGE_DAYS } from './availability';
 import { dedupeEmails, emailKey, isEmail, normalizeEmail } from './email';
 import { sanitizeHotkeys } from './hotkeys';
-import { MAX_REPLY_COMMENT } from './limits';
+import { MAX_CALENDAR_EVENTS, MAX_REPLY_COMMENT } from './limits';
 import { safeUrl } from './meetingUrl';
 import { MAX_STATS_DAYS } from './stats';
 import { clean, oneLine } from './text';
@@ -224,7 +224,6 @@ const PLATFORMS: readonly MeetingPlatform[] = [
     'ktalk',
     'generic',
 ];
-const MAX_CACHED_EVENTS = 3000;
 
 const iso = (v: unknown): string | undefined => {
     if (typeof v !== 'string' || v.length > 40) return undefined;
@@ -272,7 +271,7 @@ function sanitizeEvent(raw: unknown): CalendarEvent | null {
 export function sanitizeEvents(raw: unknown): CalendarEvent[] {
     if (!Array.isArray(raw)) return [];
     const out: CalendarEvent[] = [];
-    for (const item of raw.slice(0, MAX_CACHED_EVENTS)) {
+    for (const item of raw.slice(0, MAX_CALENDAR_EVENTS)) {
         const e = sanitizeEvent(item);
         if (e) out.push(e);
     }

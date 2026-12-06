@@ -49,3 +49,9 @@ export function walkJson(
     };
     walk(input, 0);
 }
+
+export function jsonObject(value: unknown): Record<string, unknown> | undefined {
+    return value && typeof value === 'object' && !Array.isArray(value)
+        ? (value as Record<string, unknown>)
+        : undefined;
+}

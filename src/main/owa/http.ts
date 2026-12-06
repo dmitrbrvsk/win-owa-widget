@@ -11,6 +11,12 @@ import { redirectRefusal, requestRefusal } from './redirect';
 
 export { OwaError, type OwaErrorKind } from './errors';
 
+export class OwaResponseLimitError extends OwaError {
+    constructor() {
+        super('server', 'Сервер прислал слишком большой ответ');
+    }
+}
+
 /** A calendar answer is a few hundred KB; anything bigger is a broken or hostile server. */
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 
@@ -165,7 +171,7 @@ export function sendRequest(
                 size += c.length;
                 if (size > MAX_RESPONSE_BYTES) {
                     log.warn(`${tag}: response over ${MAX_RESPONSE_BYTES} bytes, aborted`);
-                    fail(new OwaError('server', 'Сервер прислал слишком большой ответ'));
+                    fail(new OwaResponseLimitError());
                     request.abort();
                     return;
                 }

@@ -728,8 +728,8 @@ export class CalendarService extends EventEmitter {
 
     /**
      * The meetings of one period (already validated: at most 60 days) for the statistics window.
-     * The widget keeps only a short range in memory, so the period is asked for with one
-     * `GetCalendarView` — the same request the sync uses, with no other field and nothing else sent.
+     * The widget keeps only a short range in memory, so the period is requested from Exchange
+     * with the same bounded calendar query used by sync.
      * The answer is not cached and does not replace the synced list: it belongs to that window only.
      */
     async statsEvents(req: StatsRequest): Promise<CalendarEvent[]> {

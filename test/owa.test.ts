@@ -6,7 +6,6 @@ import {
     htmlToText,
     looksLikeOwaLogon,
     mapCalendarItem,
-    parseCalendarView,
     parseEventDetails,
     parseLoginForm,
     parseOwaDate,
@@ -138,14 +137,6 @@ describe('calendar items', () => {
         expect(mapCalendarItem({ ...base, ResponseType: 'NoResponseReceived' })!.responseType).toBe(
             'notResponded',
         );
-    });
-
-    it('reads Body.Items and skips broken items', () => {
-        const events = parseCalendarView({
-            Body: { Items: [base, { Subject: 'no dates' }, null] },
-        });
-        expect(events).toHaveLength(1);
-        expect(parseCalendarView({})).toEqual([]);
     });
 });
 

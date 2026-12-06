@@ -9,7 +9,7 @@ import {
     type ResponseType,
 } from '../../shared/types';
 
-import { walkJson } from './boundedJson';
+import { jsonObject as obj, walkJson } from './boundedJson';
 import { type FolderIdentifier } from './payloads';
 
 // ---------- CANARY ----------
@@ -241,14 +241,11 @@ export function mapResponseType(raw: unknown, isOrganizer: boolean): ResponseTyp
 }
 
 type Json = Record<string, unknown>;
-const obj = (v: unknown): Json | undefined =>
-    v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : undefined;
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
 
 // Exchange enforces its own limits, but a server (or whatever answers in its place) is not trusted
 // to: every text that reaches the window, the tray or the cache is cut to a sane size and stripped
 // of control and bidi-override characters.
-const MAX_EVENTS = 3000;
 const MAX_TITLE = 500;
 const MAX_LOCATION = 500;
 const MAX_PERSON = 200;
@@ -336,10 +333,10 @@ function resolveJoin(item: Json): { joinUrl?: string; platform: CalendarEvent['p
 export function mapCalendarItem(raw: unknown): CalendarEvent | null {
     const item = obj(raw);
     if (!item) return null;
-    const title = text(item.Subject, MAX_TITLE);
+    const title = text(item.Subject, MAX_TITLE) ?? '';
     const start = parseOwaDate(str(item.Start));
     const end = parseOwaDate(str(item.End));
-    if (title === undefined || !start || !end) return null;
+    if (!start || !end || end < start) return null;
 
     const itemId = obj(item.ItemId);
     const isOrganizer = item.IsOrganizer === true;
@@ -347,7 +344,7 @@ export function mapCalendarItem(raw: unknown): CalendarEvent | null {
     const { joinUrl, platform } = resolveJoin(item);
 
     return {
-        id: clip(str(itemId?.Id) ?? `${title}-${start.toISOString()}`, MAX_ID),
+        id: clip(str(itemId?.Id) || `${title}-${start.toISOString()}`, MAX_ID),
         changeKey: str(itemId?.ChangeKey) ? clip(str(itemId?.ChangeKey)!, 512) : undefined,
         title,
         start: start.toISOString(),
@@ -370,15 +367,6 @@ export function mapCalendarItem(raw: unknown): CalendarEvent | null {
         categories: categories(item.Categories),
         isRecurring: item.IsRecurring === true || !!str(item.SeriesId),
     };
-}
-
-export function parseCalendarView(json: unknown): CalendarEvent[] {
-    const items = obj(obj(json)?.Body)?.Items;
-    if (!Array.isArray(items)) return [];
-    return items
-        .slice(0, MAX_EVENTS)
-        .map(mapCalendarItem)
-        .filter((e): e is CalendarEvent => !!e);
 }
 
 // ---------- GetCalendarFolders ----------

@@ -26,6 +26,7 @@ import {
     soapFaultCode,
     userAvailabilitySoap,
 } from './availability';
+import { CalendarViewLimitError, loadCalendarRange, parseCalendarView } from './calendarRange';
 import {
     cancelMeetingSoap,
     CREATE_ITEM_ACTION,
@@ -49,9 +50,10 @@ import {
     type HttpRequest,
     type HttpResponse,
     OwaError,
+    OwaResponseLimitError,
     sendRequest,
 } from './http';
-import { parseOwaJson } from './json';
+import { OwaJsonLimitError, parseOwaJson } from './json';
 import { calendarItemSoap, GET_ITEM_ACTION, verifiedCalendarItem } from './occurrence';
 import {
     defaultCalendarFolder,
@@ -62,7 +64,6 @@ import {
     loginFormBody,
     looksLikeOwaLogon,
     owaLoginForm,
-    parseCalendarView,
     parseEventDetails,
     validCanary,
 } from './parse';
@@ -453,6 +454,12 @@ export class OwaClient {
 
     async fetchCalendarView(start: Date, end: Date): Promise<CalendarEvent[]> {
         const tz = await windowsTimezoneId();
+        return loadCalendarRange(start, end, (from, until) =>
+            this.fetchCalendarSlice(from, until, tz),
+        );
+    }
+
+    private async fetchCalendarSlice(start: Date, end: Date, tz: string): Promise<CalendarEvent[]> {
         const run = async () => {
             const folder = await this.resolveFolder();
             return this.service(
@@ -470,6 +477,11 @@ export class OwaClient {
                 const res = await this.withSession(run, 'GetCalendarView');
                 return parseCalendarView(parseOwaJson(res.text()));
             } catch (e) {
+                if (
+                    e instanceof OwaJsonLimitError ||
+                    (this.canary && e instanceof OwaResponseLimitError)
+                )
+                    throw new CalendarViewLimitError();
                 const abstractFault =
                     e instanceof OwaError &&
                     e.status === 500 &&
