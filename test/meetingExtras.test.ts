@@ -76,8 +76,56 @@ it('persists encrypted account-bound categories, favorites and checklists, prese
     const path = nodePath.join(storage.dir, file);
     expect(readFileSync(path, 'utf8')).not.toContain('Private task');
     writeFileSync(path, 'corrupt');
-    expect(() => new MeetingExtrasStore(false).update('a', '1', data, EMPTY_MEETING)).toThrow();
+    const recovered = new MeetingExtrasStore(false);
+    expect(recovered.get('a', '1')).toEqual(data);
+    expect(recovered.storageStatus('a').recovery).toBe('restored');
     expect(readFileSync(path, 'utf8')).toBe('corrupt');
+    recovered.setPreferences('a', { mini: true });
+    const quarantined = readdirSync(storage.dir).find((name) =>
+        name.startsWith(`${file}.corrupt-`),
+    );
+    expect(quarantined).toBeDefined();
+    expect(readFileSync(nodePath.join(storage.dir, quarantined!), 'utf8')).toBe('corrupt');
+    expect(new MeetingExtrasStore(false).preferences('a').mini).toBe(true);
+});
+
+it('preserves damaged metadata when it has no readable backup', () => {
+    new MeetingExtrasStore(false).update('a', '1', data, EMPTY_MEETING);
+    const [file] = readdirSync(storage.dir);
+    const path = nodePath.join(storage.dir, file);
+    writeFileSync(path, 'corrupt');
+
+    const reopened = new MeetingExtrasStore(false);
+    expect(reopened.storageStatus('a').recovery).toBe('unavailable');
+    expect(() => reopened.update('a', '2', data, EMPTY_MEETING)).toThrow();
+    expect(readFileSync(path, 'utf8')).toBe('corrupt');
+});
+
+it('reclaims empty legacy rows without discarding user metadata', () => {
+    const store = new MeetingExtrasStore(false);
+    store.update('a', 'meaningful', data, EMPTY_MEETING);
+    const [file] = readdirSync(storage.dir);
+    const path = nodePath.join(storage.dir, file);
+    const raw = {
+        version: 1,
+        preferences: DEFAULT_PREFERENCES,
+        history: [],
+        meetings: [
+            ['meaningful', data],
+            ...Array.from({ length: 999 }, (_, i) => [String(i), EMPTY_MEETING]),
+        ],
+    };
+    writeFileSync(path, `enc:${Buffer.from(JSON.stringify(raw)).toString('base64')}`);
+
+    const reopened = new MeetingExtrasStore(false);
+    reopened.update('a', 'new', data, EMPTY_MEETING);
+    expect(reopened.get('a', 'meaningful')).toEqual(data);
+    expect(reopened.get('a', 'new')).toEqual(data);
+    reopened.update('a', 'new', EMPTY_MEETING, data);
+    const saved: unknown = JSON.parse(
+        Buffer.from(readFileSync(path, 'utf8').slice(4), 'base64').toString(),
+    );
+    expect(saved).toMatchObject({ meetings: [['meaningful', data]] });
 });
 
 it('validates local writes and strips unknown fields', () => {

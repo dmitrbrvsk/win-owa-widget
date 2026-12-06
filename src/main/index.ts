@@ -358,6 +358,9 @@ function snapshotState(): SnapshotState {
             : service.participantGroupState(),
         hotkeyProblems: hotkeys.problems,
         extraPreferences: extras?.preferences(extrasOwner()),
+        extrasStorage: service.settings.privacyMode
+            ? undefined
+            : extras?.storageStatus(extrasOwner()),
         updateNotice: updateNotifications?.state(),
     };
 }

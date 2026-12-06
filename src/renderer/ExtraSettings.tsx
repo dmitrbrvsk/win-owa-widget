@@ -44,6 +44,30 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
     return (
         <div className='extra-panel'>
             <h3>{tr(lang, 'Напоминания и мини-виджет', 'Reminders and mini widget')}</h3>
+            {snap.extrasStorage?.nearLimit && (
+                <p className='msg bad' role='status'>
+                    {tr(
+                        lang,
+                        'Хранилище данных встреч почти заполнено.',
+                        'Meeting data storage is almost full.',
+                    )}
+                </p>
+            )}
+            {snap.extrasStorage?.recovery && (
+                <p className='msg bad' role='status'>
+                    {snap.extrasStorage.recovery === 'restored'
+                        ? tr(
+                              lang,
+                              'Данные встреч загружены из резервной копии.',
+                              'Meeting data was loaded from a backup.',
+                          )
+                        : tr(
+                              lang,
+                              'Не удалось открыть данные встреч и резервную копию.',
+                              'Meeting data and its backup could not be opened.',
+                          )}
+                </p>
+            )}
             <label>
                 {tr(lang, 'Профиль уведомлений', 'Notification profile')}
                 <select

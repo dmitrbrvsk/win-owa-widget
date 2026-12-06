@@ -144,6 +144,11 @@ export function parseHistory(raw: unknown): ExtraHistory {
         status: choice(h.status, ['shown', 'suppressed', 'missed', 'detected'] as const),
     };
 }
+export interface ExtrasStorageStatus {
+    nearLimit?: boolean;
+    recovery?: 'restored' | 'unavailable';
+}
+
 export interface ExtrasApi {
     getMeetingExtras(account: string, id: string): Promise<MeetingExtras>;
     saveMeetingExtras(
