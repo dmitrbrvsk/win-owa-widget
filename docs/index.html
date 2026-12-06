@@ -206,7 +206,7 @@
     .desktop-label {
       position: absolute; top: 21px; left: 20px; display: inline-flex; align-items: center; gap: 7px;
       border: 1px solid var(--desktop-border); border-radius: 6px; padding: 6px 8px; background: var(--label-fill);
-      color: var(--desktop-ink); font: 650 10px/1.25 var(--mono); letter-spacing: .06em; text-transform: uppercase;
+      color: var(--desktop-ink); font: 650 10px/1.25 var(--mono); letter-spacing: .06em;
     }
     .dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: #278f6b; box-shadow: 0 0 8px #37a97d65; }
     .desktop-tip { position: absolute; bottom: 98px; left: 21px; width: min(153px, 26%); color: var(--desktop-ink); font-size: 13px; line-height: 1.4; }
@@ -468,7 +468,7 @@ SOFTWARE.
 
         <div class="desktop" id="demo" aria-label="Интерактивное демо виджета" data-en-label="Interactive widget demo" role="region">
           <div class="wallpaper" aria-hidden="true"><i class="ribbon"></i><i class="ribbon"></i><i class="ribbon"></i></div>
-          <span class="desktop-label"><span class="dot"></span> <span data-en="Demo · sample data">Демо · вымышленные данные</span></span>
+          <span class="desktop-label"><span class="dot"></span> <span data-en="Demo">Демо</span></span>
           <p class="desktop-tip" aria-hidden="true" data-en="Select a meeting or open the widget from the tray icon.">Выберите встречу или откройте виджет через значок в трее.</p>
           <button class="desktop-back" id="desktop-back" type="button" hidden data-en="← Back to the widget">← К виджету</button>
           <div class="widget" id="widget">
