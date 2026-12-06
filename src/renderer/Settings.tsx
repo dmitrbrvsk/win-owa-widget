@@ -453,8 +453,8 @@ export function Settings({ snap }: { snap: Snapshot }) {
                 </div>
             </div>
 
-            <h2>{t.appearance}</h2>
-            <div className='card'>
+            <h2 id='appearance-title'>{t.appearance}</h2>
+            <div className='card' role='group' aria-labelledby='appearance-title'>
                 <div className='setting-row'>
                     <div className='label'>{t.theme}</div>
                     <select
@@ -502,14 +502,13 @@ export function Settings({ snap }: { snap: Snapshot }) {
                     onChange={(v) => setS({ ...s, showFreeTime: v })}
                     t={t}
                 />
+                <ToolbarSettings
+                    settings={s}
+                    onChange={(key, value) => setS({ ...s, [key]: value })}
+                    t={t}
+                    lang={lang}
+                />
             </div>
-
-            <ToolbarSettings
-                settings={s}
-                onChange={(key, value) => setS({ ...s, [key]: value })}
-                t={t}
-                lang={lang}
-            />
 
             <HotkeySettings
                 value={s.hotkeys}

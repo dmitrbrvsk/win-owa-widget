@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 import { type Dict, type Lang } from '../shared/i18n';
 import { type PopupToolbarSettings } from '../shared/popupToolbar';
 
@@ -43,24 +41,24 @@ export function ToolbarSettings({
         ['showStatsButton', t.statsTitle],
     ] as const;
     return (
-        <React.Fragment>
-            <h2>{lang === 'ru' ? 'Кнопки панели' : 'Toolbar buttons'}</h2>
-            <div className='card'>
-                {toolbarButtons.map(([key, label]) => (
-                    <div className='setting-row' key={key}>
-                        <div className='label'>{label}</div>
-                        <Switch
-                            checked={settings[key]}
-                            onChange={(value) => onChange(key, value)}
-                            label={
-                                lang === 'ru'
-                                    ? `Показывать кнопку «${label}»`
-                                    : `Show the ${label} button`
-                            }
-                        />
-                    </div>
-                ))}
-            </div>
-        </React.Fragment>
+        <div role='group' aria-labelledby='toolbar-settings-title'>
+            <h3 id='toolbar-settings-title' className='setting-group-title'>
+                {lang === 'ru' ? 'Кнопки панели' : 'Toolbar buttons'}
+            </h3>
+            {toolbarButtons.map(([key, label]) => (
+                <div className='setting-row' key={key}>
+                    <div className='label'>{label}</div>
+                    <Switch
+                        checked={settings[key]}
+                        onChange={(value) => onChange(key, value)}
+                        label={
+                            lang === 'ru'
+                                ? `Показывать кнопку «${label}»`
+                                : `Show the ${label} button`
+                        }
+                    />
+                </div>
+            ))}
+        </div>
     );
 }
