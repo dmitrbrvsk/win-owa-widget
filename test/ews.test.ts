@@ -14,6 +14,7 @@ interface FakeCall {
 
 interface FakeReply {
     status?: number;
+    headers?: Record<string, string>;
     body?: string;
     /** A body of this many bytes instead of `body`: for the response size limit. */
     bytes?: number;
@@ -78,7 +79,7 @@ vi.mock('electron', () => {
                     headers: Record<string, string>;
                 };
                 res.statusCode = reply.status ?? 200;
-                res.headers = {};
+                res.headers = reply.headers ?? {};
                 this.emit('response', res);
                 setTimeout(() => {
                     if (reply.bytes) res.emit('data', Buffer.alloc(reply.bytes, 0x61));
@@ -434,4 +435,22 @@ it('clears HTTP authentication and pooled connections before a reused session se
     expect(lifecycle).toContain('connections');
     expect(lifecycle.indexOf('auth-cache')).toBeLessThan(lifecycle.indexOf('request'));
     expect(lifecycle.indexOf('connections')).toBeLessThan(lifecycle.indexOf('request'));
+});
+
+it('propagates Retry-After from a throttled calendar discovery request', async () => {
+    srv.reply = (call) =>
+        call.url.includes('GetCalendarFolders')
+            ? { status: 503, headers: { 'retry-after': '120' } }
+            : {};
+    const selected = new OwaClient({ serverUrl: 'https://mail.example.com', useWindowsAuth: true });
+
+    const retryAt: unknown = expect.any(Number);
+    await expect(
+        selected.fetchCalendarView(new Date(2026, 0, 1), new Date(2026, 0, 2)),
+    ).rejects.toMatchObject({
+        kind: 'server',
+        status: 503,
+        retryAt,
+    });
+    expect(srv.calls.some((call) => call.url.includes('GetCalendarView'))).toBe(false);
 });

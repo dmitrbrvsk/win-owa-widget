@@ -27,6 +27,7 @@ import {
     userAvailabilitySoap,
 } from './availability';
 import { CalendarViewLimitError, loadCalendarRange, parseCalendarView } from './calendarRange';
+import { retryAfter } from './errors';
 import {
     cancelMeetingSoap,
     CREATE_ITEM_ACTION,
@@ -159,7 +160,7 @@ export class OwaClient {
     private async send(req: HttpRequest): Promise<HttpResponse> {
         await this.ready;
         this.assertActive();
-        return sendRequest(
+        const response = await sendRequest(
             this.ses,
             {
                 ...req,
@@ -178,6 +179,15 @@ export class OwaClient {
             },
             this.cert,
         );
+        if (response.status === 429 || response.status === 503)
+            throw new OwaError(
+                'server',
+                `Exchange временно недоступен (HTTP ${response.status})`,
+                response.status,
+                undefined,
+                retryAfter(response.headers['retry-after']),
+            );
+        return response;
     }
 
     private assertActive() {
@@ -432,7 +442,13 @@ export class OwaClient {
             const snippet = res.text().slice(0, snippetChars);
             if (isSessionStaleStatus(res.status))
                 throw new OwaError('auth', `Сессия OWA отклонена (HTTP ${res.status})`, res.status);
-            throw new OwaError('server', `${what}: HTTP ${res.status}`, res.status, snippet);
+            throw new OwaError(
+                'server',
+                `${what}: HTTP ${res.status}`,
+                res.status,
+                snippet,
+                retryAfter(res.headers['retry-after']),
+            );
         }
         return res;
     }
@@ -447,7 +463,11 @@ export class OwaClient {
         } catch (e) {
             // Only a server-side failure of this optional call falls back to the distinguished "calendar"
             // folder. Login, network and certificate problems are reported, not retried with a second login.
-            if (e instanceof OwaError && e.kind !== 'server') throw e;
+            if (
+                e instanceof OwaError &&
+                (e.kind !== 'server' || e.status === 429 || e.status === 503)
+            )
+                throw e;
         }
         return this.folder;
     }

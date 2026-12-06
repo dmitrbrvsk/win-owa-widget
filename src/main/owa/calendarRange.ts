@@ -59,6 +59,8 @@ export async function loadCalendarRange(
 
 export function parseCalendarView(json: unknown): CalendarEvent[] {
     const body = obj(obj(json)?.Body);
+    if (body?.ResponseCode === 'ErrorServerBusy')
+        throw new OwaError('server', 'Exchange временно перегружен', undefined, 'ErrorServerBusy');
     if (
         body?.ResponseCode === 'ErrorCalendarViewRangeTooBig' ||
         body?.ResponseCode === 'ErrorExceededFindCountLimit'

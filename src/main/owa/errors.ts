@@ -11,10 +11,22 @@ export class OwaError extends Error {
         message: string,
         public status?: number,
         public detail?: string,
+        public retryAt?: number,
     ) {
         super(message);
         this.name = 'OwaError';
     }
+}
+
+/** Retry-After is a delay in seconds or an HTTP date. */
+export function retryAfter(
+    value: string | string[] | undefined,
+    now = Date.now(),
+): number | undefined {
+    const raw = (Array.isArray(value) ? value[0] : value)?.trim();
+    if (!raw) return undefined;
+    const at = /^\d{1,10}$/.test(raw) ? now + Number(raw) * 1000 : Date.parse(raw);
+    return Number.isFinite(at) && at > now ? at : undefined;
 }
 
 /** Chromium's net error for a certificate, in words a person can act on. */

@@ -8,6 +8,7 @@ import {
     Menu,
     nativeImage,
     nativeTheme,
+    net,
     powerMonitor,
     shell,
     systemPreferences,
@@ -1629,6 +1630,7 @@ app.on('will-quit', () => {
     hotkeys.stop();
     updateNotifications?.stop();
     reminders?.stop();
+    service?.stop();
     rmSync(instanceFile(), { force: true });
 });
 
@@ -1662,7 +1664,7 @@ void app.whenReady().then(async () => {
     installRendererProtocol();
     hardenSession();
     const firstRun = isFirstRun();
-    service = new CalendarService(DEMO);
+    service = new CalendarService(DEMO, () => net.isOnline());
     nativeTheme.themeSource = service.settings.theme;
 
     registerIpc();
@@ -1742,12 +1744,13 @@ void app.whenReady().then(async () => {
 
     applyLoginItem();
 
-    powerMonitor.on('resume', () =>
+    powerMonitor.on('resume', () => {
+        reminders.tick();
         setTimeout(() => {
-            void service.syncNow('auto');
+            void service.syncNow('auto').then(() => reminders.tick());
             void updateNotifications.tick();
-        }, 5000),
-    );
+        }, 5000);
+    });
     powerMonitor.on('unlock-screen', () => {
         void service.syncNow('auto');
     });
