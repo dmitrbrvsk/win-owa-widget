@@ -20,6 +20,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     theme: 'system',
     language: 'system',
     popupSize: 'regular',
+    showStatsButton: false,
     welcomeDone: false,
     privacyMode: false,
     hotkeys: { ...DEFAULT_HOTKEYS },

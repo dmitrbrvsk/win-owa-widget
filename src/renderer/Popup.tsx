@@ -36,6 +36,23 @@ import { DailyBriefing, FocusTime } from './Productivity';
 import { Timeline } from './Timeline';
 import { UpdateNoticeBanner } from './UpdateCheck';
 
+function StatsButton({ label, visible }: { label: string; visible: boolean }) {
+    if (!visible) return null;
+    return (
+        <button
+            type='button'
+            className='icon-btn'
+            title={label}
+            aria-label={label}
+            onClick={() => {
+                void api.openStats();
+            }}
+        >
+            <Icon name='chart' size={16} />
+        </button>
+    );
+}
+
 export function Popup({ snap }: { snap: Snapshot }) {
     const now = useNow(15_000);
     const { t, lang } = useI18n(snap);
@@ -259,17 +276,7 @@ export function Popup({ snap }: { snap: Snapshot }) {
                 >
                     <Icon name='findTime' size={16} />
                 </button>
-                <button
-                    type='button'
-                    className='icon-btn'
-                    title={t.statsTitle}
-                    aria-label={t.statsTitle}
-                    onClick={() => {
-                        void api.openStats();
-                    }}
-                >
-                    <Icon name='chart' size={16} />
-                </button>
+                <StatsButton label={t.statsTitle} visible={snap.settings.showStatsButton} />
                 <button
                     type='button'
                     className='icon-btn'

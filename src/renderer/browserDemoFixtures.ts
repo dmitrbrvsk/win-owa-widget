@@ -34,6 +34,7 @@ export function demoSettings(params: URLSearchParams): AppSettings {
         theme: (params.get('theme') as AppSettings['theme']) ?? 'system',
         language: (params.get('lang') as AppSettings['language']) ?? 'ru',
         popupSize: 'regular',
+        showStatsButton: false,
         welcomeDone: true,
         privacyMode: false,
         hotkeys: { ...DEFAULT_HOTKEYS },

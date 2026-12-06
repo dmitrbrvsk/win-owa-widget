@@ -142,6 +142,7 @@ export interface AppSettings {
     theme: ThemePref;
     language: LanguagePref;
     popupSize: PopupSize;
+    showStatsButton: boolean;
     /** The short tour has been seen (or skipped): it opens by itself only once. */
     welcomeDone: boolean;
     privacyMode: boolean;

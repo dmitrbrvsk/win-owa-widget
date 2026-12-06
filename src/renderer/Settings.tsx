@@ -40,7 +40,11 @@ function Switch({
 }
 
 export function Settings({ snap }: { snap: Snapshot }) {
-    const { t } = useI18n(snap);
+    const { t, lang } = useI18n(snap);
+    const statsButtonLabel =
+        lang === 'ru'
+            ? 'Показывать кнопку «Статистика встреч»'
+            : 'Show the Meeting statistics button';
     const [s, setS] = useState<AppSettings>(snap.settings);
     const [password, setPassword] = useState('');
     const [clearPassword, setClearPassword] = useState(false);
@@ -516,6 +520,14 @@ export function Settings({ snap }: { snap: Snapshot }) {
                         <option value='regular'>{t.sizeRegular}</option>
                         <option value='large'>{t.sizeLarge}</option>
                     </select>
+                </div>
+                <div className='setting-row'>
+                    <div className='label'>{statsButtonLabel}</div>
+                    <Switch
+                        checked={s.showStatsButton}
+                        onChange={(v) => setS({ ...s, showStatsButton: v })}
+                        label={statsButtonLabel}
+                    />
                 </div>
                 <FreeTimeRow
                     value={s.showFreeTime}

@@ -82,6 +82,7 @@ export function sanitizeSettings(raw: unknown, base: AppSettings): AppSettings {
         theme: oneOf(r.theme, THEMES, base.theme),
         language: oneOf(r.language, LANGS, base.language),
         popupSize: oneOf(r.popupSize, SIZES, base.popupSize),
+        showStatsButton: bool(r.showStatsButton, base.showStatsButton),
     };
 }
 
