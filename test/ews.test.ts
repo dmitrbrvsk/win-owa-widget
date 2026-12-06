@@ -61,7 +61,9 @@ vi.mock('electron', () => {
             this.sent += chunk;
         }
         // eslint-disable-next-line @typescript-eslint/class-methods-use-this -- Mock interface delegates to shared test state instead of a real Electron session.
-        abort = (): void => {};
+        abort = (): void => {
+            srv.lifecycle.push('abort');
+        };
         // eslint-disable-next-line @typescript-eslint/class-methods-use-this -- Mock interface delegates to shared test state instead of a real Electron session.
         followRedirect = (): void => {};
         end(): void {
@@ -454,3 +456,36 @@ it('propagates Retry-After from a throttled calendar discovery request', async (
     });
     expect(srv.calls.some((call) => call.url.includes('GetCalendarView'))).toBe(false);
 });
+
+it.each(['authentication', 'a split calendar request'])(
+    'aborts %s when the sync deadline expires',
+    async (phase) => {
+        const controller = new AbortController();
+        let views = 0;
+        const reached = new Promise<void>((resolve) => {
+            srv.reply = (call) => {
+                if (call.url.includes('GetCalendarView')) {
+                    views += 1;
+                    if (views === 2) resolve();
+                    return { body: '{"Body":{"Items":[],"IncludesLastItemInRange":false}}' };
+                }
+                if (phase === 'authentication' && call.url.endsWith('/owa/')) resolve();
+                return { body: '{}' };
+            };
+        });
+        const offset = srv.lifecycle.length;
+        const pending = client().fetchCalendarView(
+            new Date(2026, 0, 1),
+            new Date(2026, 0, 5),
+            controller.signal,
+        );
+        const timeout = new OwaError('network', 'Calendar sync deadline expired');
+        const rejected = expect(pending).rejects.toBe(timeout);
+
+        await reached;
+        controller.abort(timeout);
+        await rejected;
+        expect(srv.lifecycle.slice(offset)).toContain('abort');
+        expect(views).toBe(phase === 'authentication' ? 0 : 2);
+    },
+);

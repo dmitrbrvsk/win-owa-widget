@@ -12,6 +12,7 @@ const wire = vi.hoisted(() => ({
     jobs: [] as Array<{
         resolve: (events: CalendarEvent[]) => void;
         reject: (error: unknown) => void;
+        signal?: AbortSignal;
     }>,
     clearFails: false,
     settingsFail: false,
@@ -66,9 +67,9 @@ vi.mock('../src/main/owa/client', () => ({
             wire.clients.push(opts.username ?? 'SSO');
         }
         // eslint-disable-next-line @typescript-eslint/class-methods-use-this -- Mock interface delegates to shared test state instead of a real Electron session.
-        fetchCalendarView = () =>
+        fetchCalendarView = (_start: Date, _end: Date, signal?: AbortSignal) =>
             new Promise<CalendarEvent[]>((resolve, reject) => {
-                wire.jobs.push({ resolve, reject });
+                wire.jobs.push({ resolve, reject, signal });
             });
         // eslint-disable-next-line @typescript-eslint/class-methods-use-this -- Mock interface delegates to shared test state instead of a real Electron session.
         fetchDetails = () => wire.details();
@@ -351,4 +352,44 @@ it('keeps a successful Exchange result when writing the offline cache fails', as
 
     expect(service.sync.phase).toBe('ok');
     expect(service.sync.cacheWriteFailed).toBeUndefined();
+});
+
+it('times out the whole sync, keeps the last calendar and ignores a result that arrives late', async () => {
+    vi.useFakeTimers();
+    try {
+        const service = new CalendarService(false);
+        const first = service.syncNow();
+        wire.jobs[0].resolve([event]);
+        await first;
+        const { lastSuccess } = service.sync;
+
+        const stalled = service.syncNow();
+        await vi.advanceTimersByTimeAsync(59_999);
+        expect(service.sync.phase).toBe('syncing');
+        expect(wire.jobs[1].signal?.aborted).toBe(false);
+
+        await vi.advanceTimersByTimeAsync(1);
+        await stalled;
+        expect(wire.jobs[1].signal?.aborted).toBe(true);
+        expect(service.sync).toMatchObject({
+            phase: 'error',
+            errorKind: 'network',
+            lastSuccess,
+        });
+        expect(service.events).toEqual([event]);
+        expect(wire.cache).toHaveBeenCalledTimes(1);
+
+        const retry = service.syncNow();
+        const newEvent = { ...event, id: 'current-reply' };
+        wire.jobs[2].resolve([newEvent]);
+        await retry;
+        wire.jobs[1].resolve([{ ...event, id: 'late-reply' }]);
+        await vi.advanceTimersByTimeAsync(60_000);
+
+        expect(service.sync.phase).toBe('ok');
+        expect(service.events).toEqual([newEvent]);
+        expect(wire.cache.mock.calls).toEqual([[[event]], [[newEvent]]]);
+    } finally {
+        vi.useRealTimers();
+    }
 });

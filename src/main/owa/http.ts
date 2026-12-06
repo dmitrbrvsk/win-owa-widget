@@ -55,6 +55,13 @@ export interface CertState {
     lastUntrusted?: CertInfo;
 }
 
+function cancellationError(signal: AbortSignal | undefined): OwaError {
+    const reason: unknown = signal?.reason;
+    return reason instanceof OwaError
+        ? reason
+        : new OwaError('other', 'Запрос отменен: аккаунт изменился');
+}
+
 export function sendRequest(
     ses: Session,
     req: HttpRequest,
@@ -63,7 +70,7 @@ export function sendRequest(
 ): Promise<HttpResponse> {
     return new Promise((resolve, reject) => {
         if (req.signal?.aborted) {
-            reject(new OwaError('other', 'Запрос отменен: аккаунт изменился'));
+            reject(cancellationError(req.signal));
             return;
         }
         // Every request, not only a redirect, stays on the configured https origin: a login form that
@@ -115,7 +122,7 @@ export function sendRequest(
         };
 
         const onAbort = () => {
-            fail(new OwaError('other', 'Запрос отменен: аккаунт изменился'));
+            fail(cancellationError(req.signal));
             request.abort();
         };
         req.signal?.addEventListener('abort', onAbort, { once: true });

@@ -2,7 +2,6 @@
 import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 
-import { localCalendarRange } from '../shared/availability';
 import { diffEvents } from '../shared/changes';
 import { DIAGNOSTIC_STAGES, diagnosticCode, initialDiagnostics } from '../shared/diagnostics';
 import { dedupeEmails, isEmail, normalizeEmail } from '../shared/email';
@@ -56,6 +55,7 @@ import {
     savePassword,
     saveSettings,
 } from './store';
+import { syncCalendar } from './syncCalendar';
 import { SyncScheduler } from './syncScheduler';
 
 export const STALE_MEETING_MESSAGE =
@@ -272,10 +272,9 @@ export class CalendarService extends EventEmitter {
 
         const { generation } = this;
         this.setSync({ ...this.sync, phase: 'syncing' });
-        const { start, end } = localCalendarRange(new Date());
         let events: CalendarEvent[];
         try {
-            events = await this.request((client) => client.fetchCalendarView(start, end));
+            events = await this.request(syncCalendar);
         } catch (e) {
             if (generation !== this.generation) return;
             if (e instanceof OwaError && e.cert) this.untrusted = e.cert;
