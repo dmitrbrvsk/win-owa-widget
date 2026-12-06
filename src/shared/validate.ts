@@ -82,6 +82,10 @@ export function sanitizeSettings(raw: unknown, base: AppSettings): AppSettings {
         theme: oneOf(r.theme, THEMES, base.theme),
         language: oneOf(r.language, LANGS, base.language),
         popupSize: oneOf(r.popupSize, SIZES, base.popupSize),
+        showSearchButton: bool(r.showSearchButton, base.showSearchButton),
+        showCreateMeetingButton: bool(r.showCreateMeetingButton, base.showCreateMeetingButton),
+        showFindTimeButton: bool(r.showFindTimeButton, base.showFindTimeButton),
+        showRefreshButton: bool(r.showRefreshButton, base.showRefreshButton),
         showStatsButton: bool(r.showStatsButton, base.showStatsButton),
     };
 }

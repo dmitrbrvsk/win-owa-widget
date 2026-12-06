@@ -4,6 +4,7 @@ import { type HotkeyApi, type Hotkeys } from './hotkeys';
 import { type McpApi } from './mcp';
 import { type COLORS, type ExtrasApi } from './meetingExtras';
 import { type TemplateApi } from './meetingTemplates';
+import { type PopupToolbarSettings } from './popupToolbar';
 import { type Snapshot, type SnapshotMessage } from './snapshotTypes';
 import { type StatsExportApi } from './statsCsv';
 import { type UpdateNoticeApi } from './updateNotice';
@@ -126,7 +127,7 @@ export interface AccountSettings {
 
 export type ReminderStyle = 'auto' | 'system' | 'window';
 
-export interface AppSettings {
+export interface AppSettings extends PopupToolbarSettings {
     account: AccountSettings;
     syncIntervalMinutes: number;
     /** Minutes before start to show the reminder; -1 disables reminders. */
@@ -142,7 +143,6 @@ export interface AppSettings {
     theme: ThemePref;
     language: LanguagePref;
     popupSize: PopupSize;
-    showStatsButton: boolean;
     /** The short tour has been seen (or skipped): it opens by itself only once. */
     welcomeDone: boolean;
     privacyMode: boolean;

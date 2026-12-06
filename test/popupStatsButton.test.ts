@@ -96,7 +96,13 @@ it('hides the statistics button for new and pre-existing profiles', () => {
     writeFileSync(legacyFile, JSON.stringify({ theme: 'dark', language: 'en' }));
     const legacy = loadSettings();
     expect(legacy.theme).toBe('dark');
-    expect(legacy.showStatsButton).toBe(false);
+    expect(legacy).toMatchObject({
+        showSearchButton: true,
+        showCreateMeetingButton: true,
+        showFindTimeButton: true,
+        showRefreshButton: true,
+        showStatsButton: false,
+    });
     expect(renderWidget(legacy).popup).not.toContain('aria-label="Meeting statistics"');
 });
 
@@ -122,4 +128,38 @@ it('persists the enabled and disabled states and renders the corresponding toolb
     expect(disabledView.preferences).toContain(
         'role="switch" aria-checked="false" aria-label="Показывать кнопку «Статистика встреч»"',
     );
+});
+
+const toolbarButtons = [
+    ['showSearchButton', 'Search'],
+    ['showCreateMeetingButton', 'Create meeting'],
+    ['showFindTimeButton', 'Find free time'],
+    ['showRefreshButton', 'Refresh'],
+] as const;
+
+it.each(toolbarButtons)('applies %s without hiding the other buttons', (key, label) => {
+    const initial = { ...loadSettings(), language: 'en' as const };
+    const initialView = renderWidget(initial);
+    expect(initialView.popup).toContain(`aria-label="${label}"`);
+    expect(initialView.preferences).toContain(
+        `role="switch" aria-checked="true" aria-label="Show the ${label} button"`,
+    );
+
+    const disabled = sanitizeUpdate({ settings: { ...initial, [key]: false } }, initial).settings;
+    saveSettings(disabled);
+    const stored = loadSettings();
+    expect(stored[key]).toBe(false);
+    const view = renderWidget(stored);
+    expect(view.popup).not.toContain(`aria-label="${label}"`);
+    expect(view.preferences).toContain(
+        `role="switch" aria-checked="false" aria-label="Show the ${label} button"`,
+    );
+    for (const [otherKey, otherLabel] of toolbarButtons) {
+        if (otherKey !== key) expect(view.popup).toContain(`aria-label="${otherLabel}"`);
+    }
+    expect(view.popup).toContain('aria-label="Settings"');
+    expect(view.popup).toContain('aria-label="Close"');
+
+    saveSettings(sanitizeUpdate({ settings: { ...stored, [key]: true } }, stored).settings);
+    expect(renderWidget(loadSettings()).popup).toContain(`aria-label="${label}"`);
 });

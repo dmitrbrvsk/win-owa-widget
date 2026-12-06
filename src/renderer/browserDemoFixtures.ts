@@ -3,6 +3,7 @@ import { DEFAULT_HOTKEYS } from '../shared/hotkeys';
 import { type Lang } from '../shared/i18n';
 import { EMPTY_MEETING, type ExtraHistory, type MeetingExtras } from '../shared/meetingExtras';
 import { type MeetingTemplate } from '../shared/meetingTemplates';
+import { DEFAULT_POPUP_TOOLBAR } from '../shared/popupToolbar';
 import {
     type AppSettings,
     type AttendeeKind,
@@ -34,7 +35,7 @@ export function demoSettings(params: URLSearchParams): AppSettings {
         theme: (params.get('theme') as AppSettings['theme']) ?? 'system',
         language: (params.get('lang') as AppSettings['language']) ?? 'ru',
         popupSize: 'regular',
-        showStatsButton: false,
+        ...DEFAULT_POPUP_TOOLBAR,
         welcomeDone: true,
         privacyMode: false,
         hotkeys: { ...DEFAULT_HOTKEYS },

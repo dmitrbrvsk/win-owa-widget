@@ -16,35 +16,11 @@ import { ExtraSettings } from './ExtraSettings';
 import { ipcMessage, useI18n } from './hooks';
 import { McpPanel } from './McpPanel';
 import { ForgetFrequentRow, FreeTimeRow, HotkeySettings } from './ShortcutSettings';
+import { Switch, ToolbarSettings } from './ToolbarSettings';
 import { UpdateCheck } from './UpdateCheck';
-
-function Switch({
-    checked,
-    onChange,
-    label,
-}: {
-    checked: boolean;
-    onChange: (v: boolean) => void;
-    label: string;
-}) {
-    return (
-        <button
-            type='button'
-            role='switch'
-            aria-checked={checked}
-            aria-label={label}
-            className='switch'
-            onClick={() => onChange(!checked)}
-        />
-    );
-}
 
 export function Settings({ snap }: { snap: Snapshot }) {
     const { t, lang } = useI18n(snap);
-    const statsButtonLabel =
-        lang === 'ru'
-            ? 'Показывать кнопку «Статистика встреч»'
-            : 'Show the Meeting statistics button';
     const [s, setS] = useState<AppSettings>(snap.settings);
     const [password, setPassword] = useState('');
     const [clearPassword, setClearPassword] = useState(false);
@@ -521,20 +497,19 @@ export function Settings({ snap }: { snap: Snapshot }) {
                         <option value='large'>{t.sizeLarge}</option>
                     </select>
                 </div>
-                <div className='setting-row'>
-                    <div className='label'>{statsButtonLabel}</div>
-                    <Switch
-                        checked={s.showStatsButton}
-                        onChange={(v) => setS({ ...s, showStatsButton: v })}
-                        label={statsButtonLabel}
-                    />
-                </div>
                 <FreeTimeRow
                     value={s.showFreeTime}
                     onChange={(v) => setS({ ...s, showFreeTime: v })}
                     t={t}
                 />
             </div>
+
+            <ToolbarSettings
+                settings={s}
+                onChange={(key, value) => setS({ ...s, [key]: value })}
+                t={t}
+                lang={lang}
+            />
 
             <HotkeySettings
                 value={s.hotkeys}
