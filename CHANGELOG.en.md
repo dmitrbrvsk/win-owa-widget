@@ -8,6 +8,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.8.0] — 2026-12-07
+
+### Changed
+
+- The toolbar can be customized in Appearance settings. Search, Create meeting, Find free time, and Refresh are visible by default. Meeting statistics can be enabled separately.
+- Background release notifications are on by default. Existing opt-outs are preserved.
+- The MCP adapter ships in separate x64 and ARM64 archives. MCP users need to install the adapter and update their client configuration.
+- Added a Russian and English language switch to the site and demo. The mobile site presents the features as descriptions and a screenshot.
+- Updated Electron, Vite, and dependencies with reported vulnerabilities.
+
+### Fixed
+
+- Exchange sync has a 60-second limit per attempt. Retries account for temporary network and server failures. Incomplete responses are retried by date.
+- Cache write failures leave the loaded calendar available. Meeting metadata can be recovered from a backup, and snoozed reminders survive a restart.
+
 ## [1.7.0] — 2026-12-04
 
 ### Added
@@ -190,7 +205,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - First-run introduction, light and dark themes, and Russian and English interfaces.
 - RSVP result confirmation and protection against automatic resending when meeting creation has an uncertain outcome.
 
-[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.7.0...master
+[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.8.0...master
+[1.8.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.8.0
 [1.7.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.7.0
 [1.6.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.6.0
 [1.5.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.5.0
