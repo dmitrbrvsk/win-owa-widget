@@ -72,7 +72,7 @@ const ru = {
     updatesVersion: (v: string) => `Установлена версия ${v}`,
     updatesAuto: 'Уведомлять о новых версиях',
     updatesAutoHint:
-        'Разрешить проверку стабильных релизов на GitHub при запуске и не чаще раза в 24 часа. Данные календаря и учетные данные не передаются. Можно отключить в любой момент.',
+        'Проверка стабильных релизов на GitHub при запуске и не чаще раза в 24 часа. Данные календаря и учетные данные не передаются. Можно отключить в любой момент.',
     updatesEnable: 'Разрешить',
     updatesNoticeBody: 'Откройте страницу GitHub, чтобы скачать и установить новую версию.',
     updatesInstall: 'Обновить',
@@ -571,7 +571,7 @@ const en: Dict = {
     updatesVersion: (v: string) => `Installed version: ${v}`,
     updatesAuto: 'Notify about new versions',
     updatesAutoHint:
-        'Allow stable release checks on GitHub at startup and no more than once every 24 hours. No calendar data or credentials are sent. Disable at any time.',
+        'Checks for stable releases on GitHub at startup and no more than once every 24 hours. No calendar data or credentials are sent. You can disable checks at any time.',
     updatesEnable: 'Allow',
     updatesNoticeBody: 'Open the GitHub release to download and install the new version.',
     updatesInstall: 'Update',

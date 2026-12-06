@@ -14,6 +14,7 @@ import {
     saveEventCache,
     saveNotes,
 } from '../src/main/store';
+import { loadUpdatePreferences, saveUpdatePreferences } from '../src/main/updatePreferenceStore';
 import { NoteBook } from '../src/shared/notes';
 import { type CalendarEvent } from '../src/shared/types';
 
@@ -44,6 +45,18 @@ it('recovers from unreadable optional files without deleting them', () => {
     expect(() => loadEventCache('account')).not.toThrow();
     expect(() => loadNotes(ACCOUNT)).not.toThrow();
     expect(() => loadParticipantGroups()).not.toThrow();
+});
+
+it('defaults to update checks for a new profile and preserves a saved opt-out', () => {
+    const defaults = loadUpdatePreferences();
+    expect(defaults.enabled).toBe(true);
+    saveUpdatePreferences({ ...defaults, enabled: false });
+    expect(loadUpdatePreferences().enabled).toBe(false);
+});
+
+it('keeps automatic update checks disabled when saved preferences are unreadable', () => {
+    writeFileSync(nodePath.join(state.path, 'update-preferences.json'), '{broken');
+    expect(loadUpdatePreferences().enabled).toBe(false);
 });
 
 const event: CalendarEvent = {

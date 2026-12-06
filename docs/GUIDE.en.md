@@ -181,7 +181,7 @@ Not necessarily. Leave both fields empty to use your Windows account (Kerberos /
 <details>
 <summary><b>Where does my data go? Is there telemetry?</b></summary>
 
-With MCP disabled, calendar data and credentials go only to the Exchange server in Settings. Version 1.5.0 adds opt-in [read-only MCP](MCP.en.md): a connected client may forward permitted meeting data to its provider; credentials remain excluded. Update checks separately ask GitHub for a release version, without calendar data or authentication. There are no scheduled checks unless explicitly enabled, and no telemetry and no automatic installation. Interface pages cannot make network connections. People suggestions, attendee availability, meetings for statistics, newly created meetings and invitation responses also go only to that server. Meeting search is local. See [Security](#security) and [SECURITY.en.md](../SECURITY.en.md).
+With MCP disabled, calendar data and credentials go only to the Exchange server in Settings. Version 1.5.0 adds opt-in [read-only MCP](MCP.en.md): a connected client may forward permitted meeting data to its provider; credentials remain excluded. Update checks separately ask GitHub for a release version, without calendar data or authentication. Scheduled checks are on by default and can be turned off in Settings. There is no telemetry or automatic installation. Interface pages cannot make network connections. People suggestions, attendee availability, meetings for statistics, newly created meetings and invitation responses also go only to that server. Meeting search is local. See [Security](#security) and [SECURITY.en.md](../SECURITY.en.md).
 </details>
 
 <details>

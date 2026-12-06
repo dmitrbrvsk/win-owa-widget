@@ -14,7 +14,7 @@ interface Dependencies {
 }
 const POLL_INTERVAL = 60_000;
 
-/** App-wide, opt-in version checks. No calendar or account is passed to this controller. */
+/** App-wide version checks. No calendar or account is passed to this controller. */
 export class UpdateNotifications {
     private timer?: ReturnType<typeof setInterval>;
     private pending?: Promise<UpdateCheckResult>;

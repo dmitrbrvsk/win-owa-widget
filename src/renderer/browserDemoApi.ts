@@ -21,6 +21,7 @@ import {
     type OwaApi,
     type Snapshot,
 } from '../shared/types';
+import { updatePreferences } from '../shared/updateNotice';
 
 import {
     createDemoFixtures,
@@ -40,6 +41,7 @@ export function mockApi(): OwaApi {
     const params = new URLSearchParams(location.search);
     const settings = demoSettings(params);
     const fixtureEvents = demo.demoEvents();
+    const availableVersion = params.get('update') === 'available' ? '1.7.0' : undefined;
     let snap: Snapshot = {
         events: fixtureEvents,
         sync: demoSync(params),
@@ -50,7 +52,7 @@ export function mockApi(): OwaApi {
         logPath: String.raw`C:\Users\you\AppData\Roaming\OWA Widget\logs\owa-widget.log`,
         noteIds: [],
         participantGroups: { account: participantGroupAccount(settings.account), groups: [] },
-        updateNotice: { enabled: false },
+        updateNotice: { enabled: updatePreferences().enabled, availableVersion },
         // `?hotkey=busy` rehearses a combination another program holds.
         hotkeyProblems: params.get('hotkey') === 'busy' ? ['create'] : [],
     };
@@ -189,9 +191,9 @@ export function mockApi(): OwaApi {
         getSupportReport: async () =>
             supportReport(snap.version, 'browser', 'browser', true, snap.sync, diagnostic),
         checkForUpdates: async () => ({
-            status: params.get('update') === 'available' ? 'available' : 'current',
+            status: availableVersion ? 'available' : 'current',
             currentVersion: snap.version,
-            latestVersion: params.get('update') === 'available' ? '1.7.0' : snap.version,
+            latestVersion: availableVersion ?? snap.version,
         }),
         openUpdatePage: async () => {},
         setUpdateNotifications: async (enabled) => {
@@ -199,8 +201,7 @@ export function mockApi(): OwaApi {
                 ...snap,
                 updateNotice: {
                     enabled,
-                    availableVersion:
-                        enabled && params.get('update') === 'available' ? '1.7.0' : undefined,
+                    availableVersion: enabled ? availableVersion : undefined,
                 },
             };
             emit();
