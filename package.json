@@ -39,14 +39,14 @@
         "@vitejs/plugin-react": "^5.0.0",
         "arui-presets-lint": "11.8.1",
         "cross-env": "^7.0.3",
-        "electron": "^44.9.3",
+        "electron": "^44.12.1",
         "electron-builder": "^26.0.0",
         "esbuild": "^0.25.0",
         "postject": "1.0.0-alpha.6",
         "react": "^19.1.0",
         "react-dom": "^19.1.0",
         "typescript": "^5.9.3",
-        "vite": "^7.1.0",
+        "vite": "^7.3.8",
         "vitest": "^5.0.3",
         "zod": "4.6.7"
     },
@@ -90,10 +90,16 @@
         ]
     },
     "resolutions": {
+        "@electron/asar@npm:3.4.1": "npm:4.3.4",
+        "@electron/asar@npm:^3.3.1": "npm:4.3.4",
         "braces@npm:^3.0.3": "patch:braces@npm%3A3.0.3#~/.yarn/patches/braces-npm-3.0.3-582c14023c.patch",
         "sprintf-js@npm:^1.1.2": "patch:sprintf-js@npm%3A1.1.3#~/.yarn/patches/sprintf-js-npm-1.1.3-b99efd75b2.patch",
         "katex@npm:^0.16.0": "npm:0.18.2",
-        "cross-spawn": "npm:7.1.0",
+        "cross-spawn": "npm:7.1.1",
+        "eslint-plugin-import-x@npm:4.17.1": "npm:4.18.1",
+        "minimatch@npm:^9.0.3": "npm:11.0.10",
+        "minimatch@npm:^10.2.2": "npm:11.0.10",
+        "minimatch@npm:^10.2.5": "npm:11.0.10",
         "tar": "npm:8.0.4"
     }
 }

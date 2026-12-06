@@ -3,6 +3,12 @@ const MAX_PROPERTIES = 1024;
 const MAX_ARRAY_ITEMS = 6000;
 const MAX_STRUCTURE = 200_000;
 
+export class OwaJsonLimitError extends Error {
+    constructor() {
+        super('OWA JSON structure exceeds limit');
+    }
+}
+
 interface Frame {
     kind: string;
     count: number;
@@ -11,10 +17,10 @@ interface Frame {
 function countEntry(frame: Frame | undefined, char: string): void {
     if (frame?.kind === '{' && char === ':') {
         frame.count += 1;
-        if (frame.count > MAX_PROPERTIES) throw new Error('OWA JSON structure exceeds limit');
+        if (frame.count > MAX_PROPERTIES) throw new OwaJsonLimitError();
     } else if (frame?.kind === '[' && char === ',') {
         frame.count += 1;
-        if (frame.count >= MAX_ARRAY_ITEMS) throw new Error('OWA JSON structure exceeds limit');
+        if (frame.count >= MAX_ARRAY_ITEMS) throw new OwaJsonLimitError();
     }
 }
 
@@ -43,7 +49,7 @@ function checkStructure(text: string): void {
             case '[':
                 stack.push({ kind: char, count: 0 });
                 structure += 1;
-                if (stack.length > MAX_DEPTH) throw new Error('OWA JSON structure exceeds limit');
+                if (stack.length > MAX_DEPTH) throw new OwaJsonLimitError();
                 break;
             case '}':
             case ']':
@@ -57,7 +63,7 @@ function checkStructure(text: string): void {
             default:
                 break;
         }
-        if (structure > MAX_STRUCTURE) throw new Error('OWA JSON structure exceeds limit');
+        if (structure > MAX_STRUCTURE) throw new OwaJsonLimitError();
     }
 }
 

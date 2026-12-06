@@ -4,13 +4,24 @@ import { type FrequentApi, frequentPeople, frequentPlaces } from '../shared/freq
 import { type HotkeyApi } from '../shared/hotkeys';
 import { type CalendarEvent } from '../shared/types';
 
-export function mockShortcutsApi(events: () => CalendarEvent[]): HotkeyApi & FrequentApi {
+import { type DemoText } from './browserDemoCopy';
+
+export function mockShortcutsApi(
+    events: () => CalendarEvent[],
+    text: DemoText,
+): HotkeyApi & FrequentApi {
     let recent = demoRecent();
     return {
         pauseHotkeys: async () => {},
         getFrequent: async () => ({
-            people: frequentPeople(recent.people, events()),
-            places: frequentPlaces(recent.places, events()),
+            people: frequentPeople(
+                recent.people.map((person) => ({ ...person, name: text(person.name) })),
+                events(),
+            ),
+            places: frequentPlaces(
+                recent.places.map((place) => ({ ...place, text: text(place.text) })),
+                events(),
+            ),
         }),
         forgetFrequent: async () => {
             const n = recent.people.length + recent.places.length;

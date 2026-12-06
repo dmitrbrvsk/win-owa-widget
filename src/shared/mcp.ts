@@ -7,6 +7,7 @@ export interface McpUiState {
     running: boolean;
     configuration: string;
     runtime?: 'standalone' | 'node';
+    adapter?: { directory: string; installed: boolean };
     error?: 'unavailable';
     demo?: boolean;
 }

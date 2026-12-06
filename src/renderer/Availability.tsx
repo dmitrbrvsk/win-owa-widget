@@ -20,7 +20,7 @@ import {
 import { type AvailabilityRequest, type AvailabilityResult, type Snapshot } from '../shared/types';
 
 import { Alert } from './Alert';
-import { api } from './api';
+import { api, isBrowserDemo } from './api';
 import { useAvailabilityGrid, useAvailabilityGridScroll } from './availabilityGrid';
 import { ipcMessage, useI18n, useNow } from './hooks';
 import { Icon } from './icons';
@@ -320,12 +320,13 @@ export function Availability({ snap }: { snap: Snapshot }) {
         }
     }, []);
 
+    const demoLocale = isBrowserDemo ? lang : undefined;
     useEffect(() => {
         const id = setTimeout(() => {
             void run(request);
         }, 300);
         return () => clearTimeout(id);
-    }, [request, run]);
+    }, [request, run, demoLocale]);
 
     const window0 = useMemo(() => {
         if (result) return { start: Date.parse(result.start), end: Date.parse(result.end) };

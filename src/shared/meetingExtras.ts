@@ -131,6 +131,8 @@ export interface ExtraHistory {
     at: string;
     kind: 'reminder' | 'invited' | 'moved' | 'cancelled';
     status: 'shown' | 'suppressed' | 'missed' | 'detected';
+    /** Older records marked as shown only indicated a delivery attempt. */
+    displayConfirmed?: true;
 }
 export function parseHistory(raw: unknown): ExtraHistory {
     const h = object(raw);
@@ -142,8 +144,16 @@ export function parseHistory(raw: unknown): ExtraHistory {
         at,
         kind: choice(h.kind, ['reminder', 'invited', 'moved', 'cancelled'] as const),
         status: choice(h.status, ['shown', 'suppressed', 'missed', 'detected'] as const),
+        ...(h.kind === 'reminder' && h.status === 'shown' && h.displayConfirmed === true
+            ? { displayConfirmed: true }
+            : {}),
     };
 }
+export interface ExtrasStorageStatus {
+    nearLimit?: boolean;
+    recovery?: 'restored' | 'unavailable';
+}
+
 export interface ExtrasApi {
     getMeetingExtras(account: string, id: string): Promise<MeetingExtras>;
     saveMeetingExtras(

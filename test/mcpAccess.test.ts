@@ -1,5 +1,5 @@
 import * as fs from 'node:fs';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -21,7 +21,7 @@ afterEach(() => {
     vi.restoreAllMocks();
     for (const close of closers.splice(0).toReversed()) close();
 });
-function setup(confirm = vi.fn(async () => true)) {
+function setup(confirm = vi.fn(async () => true), standalone = false) {
     const directory = mkdtempSync(nodePath.join(tmpdir(), 'owa-mcp-access-'));
     closers.push(() => rmSync(directory, { recursive: true, force: true }));
     const view: McpCalendarView = {
@@ -35,7 +35,10 @@ function setup(confirm = vi.fn(async () => true)) {
     };
     const options = {
         directory,
-        cliPath: '/app/resources/mcp/index.cjs',
+        cliPath: standalone
+            ? nodePath.join(directory, 'adapter', 'owa-widget-mcp.exe')
+            : '/app/resources/mcp/index.cjs',
+        standalone,
         view: () => view,
         confirm,
     };
@@ -64,6 +67,35 @@ describe('MCP permission lifecycle', () => {
         const { key } = JSON.parse(readFileSync(file, 'utf8')) as { key: string };
         expect(state.configuration).not.toContain(key);
         expect(JSON.stringify(state)).not.toContain('mail.internal.test');
+    });
+
+    it('offers standalone configuration once the separately installed executable is present', async () => {
+        const { controller, options, file } = setup(undefined, true);
+        const directory = nodePath.dirname(options.cliPath);
+        const missing = { installed: false, directory };
+        expect(controller.state()).toMatchObject({ adapter: missing, access: disabled });
+        expect(await controller.setAccess(readOnly)).toMatchObject({
+            adapter: missing,
+            running: true,
+            configuration: '',
+        });
+
+        mkdirSync(options.cliPath, { recursive: true });
+        expect(controller.state()).toMatchObject({ adapter: missing, configuration: '' });
+        rmSync(options.cliPath, { recursive: true });
+        writeFileSync(options.cliPath, 'test fixture');
+        const installed = controller.state();
+        expect(installed.adapter).toEqual({ installed: true, directory });
+        expect(JSON.parse(installed.configuration)).toEqual({
+            mcpServers: {
+                'owa-widget': { command: options.cliPath, args: ['--connection-file', file] },
+            },
+        });
+
+        rmSync(options.cliPath);
+        expect(controller.state()).toMatchObject({ adapter: missing, configuration: '' });
+        expect(await controller.setAccess(disabled)).toMatchObject({ running: false });
+        expect(existsSync(file)).toBe(false);
     });
 
     it('declining consent leaves the endpoint closed', async () => {

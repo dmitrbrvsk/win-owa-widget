@@ -1,5 +1,5 @@
 import { type HotkeyAction } from './hotkeys';
-import { type ExtraPreferences } from './meetingExtras';
+import { type ExtraPreferences, type ExtrasStorageStatus } from './meetingExtras';
 import {
     type AppSettings,
     type CalendarEvent,
@@ -27,6 +27,7 @@ export interface Snapshot {
     /** Combinations Windows refused (another program holds them), so the settings can say so. */
     hotkeyProblems?: HotkeyAction[];
     extraPreferences?: ExtraPreferences;
+    extrasStorage?: ExtrasStorageStatus;
     updateNotice?: UpdateNoticeState;
 }
 

@@ -386,13 +386,14 @@ describe('server-supplied fields are clipped and cleaned', () => {
         expect(e.bodyPreview!.length).toBeLessThanOrEqual(600);
     });
     it('caps the number of meetings and attendees', async () => {
-        const { parseCalendarView, parseEventDetails } = await import('../src/main/owa/parse');
+        const { parseCalendarView } = await import('../src/main/owa/calendarRange');
+        const { parseEventDetails } = await import('../src/main/owa/parse');
         const items = Array.from({ length: 5000 }, (_, i) => ({
             ...base,
             Subject: `m${i}`,
             ItemId: { Id: `id${i}` },
         }));
-        expect(parseCalendarView({ Body: { Items: items } }).length).toBe(3000);
+        expect(() => parseCalendarView({ Body: { Items: items } })).toThrow('неполный календарь');
         const many = Array.from({ length: 5000 }, (_, i) => ({ Mailbox: { Name: `p${i}` } }));
         const d = parseEventDetails({ Body: { RequiredAttendees: many, OptionalAttendees: many } });
         expect(d.attendees.length).toBeLessThanOrEqual(1000);

@@ -13,16 +13,16 @@ export async function createAppMcp(
     english: () => boolean,
 ): Promise<McpController> {
     const standalone = app.isPackaged && process.platform === 'win32';
+    const directory = nodePath.join(app.getPath('userData'), 'mcp');
+    const resources = app.isPackaged
+        ? process.resourcesPath
+        : nodePath.join(app.getAppPath(), 'dist');
     const controller = new McpController({
-        directory: nodePath.join(app.getPath('userData'), 'mcp'),
+        directory,
         standalone,
-        cliPath: app.isPackaged
-            ? nodePath.join(
-                  process.resourcesPath,
-                  'mcp',
-                  standalone ? 'owa-widget-mcp.exe' : 'index.cjs',
-              )
-            : nodePath.join(app.getAppPath(), 'dist', 'mcp', 'index.cjs'),
+        cliPath: standalone
+            ? nodePath.join(directory, 'adapter', 'owa-widget-mcp.exe')
+            : nodePath.join(resources, 'mcp', 'index.cjs'),
         view: () => ({
             account: participantGroupAccount(service.settings.account),
             revision: service.accountRevision,

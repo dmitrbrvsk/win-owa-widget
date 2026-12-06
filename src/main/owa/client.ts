@@ -2,6 +2,7 @@
 // Port of OWAClient.swift on top of Chromium's network stack.
 import { type Session, session as electronSession } from 'electron';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 
 import { SLOT_MINUTES } from '../../shared/availability';
 import { normalizeEmail } from '../../shared/email';
@@ -26,6 +27,8 @@ import {
     soapFaultCode,
     userAvailabilitySoap,
 } from './availability';
+import { CalendarViewLimitError, loadCalendarRange, parseCalendarView } from './calendarRange';
+import { retryAfter } from './errors';
 import {
     cancelMeetingSoap,
     CREATE_ITEM_ACTION,
@@ -49,9 +52,10 @@ import {
     type HttpRequest,
     type HttpResponse,
     OwaError,
+    OwaResponseLimitError,
     sendRequest,
 } from './http';
-import { parseOwaJson } from './json';
+import { OwaJsonLimitError, parseOwaJson } from './json';
 import { calendarItemSoap, GET_ITEM_ACTION, verifiedCalendarItem } from './occurrence';
 import {
     defaultCalendarFolder,
@@ -62,7 +66,6 @@ import {
     loginFormBody,
     looksLikeOwaLogon,
     owaLoginForm,
-    parseCalendarView,
     parseEventDetails,
     validCanary,
 } from './parse';
@@ -157,12 +160,12 @@ export class OwaClient {
 
     private async send(req: HttpRequest): Promise<HttpResponse> {
         await this.ready;
-        this.assertActive();
-        return sendRequest(
+        this.assertActive(req.signal);
+        const response = await sendRequest(
             this.ses,
             {
                 ...req,
-                signal: this.abort.signal,
+                signal: req.signal ?? this.abort.signal,
                 onResponse: () => {
                     this.opts.onConnectionStage?.('server');
                     this.opts.onConnectionStage?.('certificate');
@@ -177,11 +180,20 @@ export class OwaClient {
             },
             this.cert,
         );
+        if (response.status === 429 || response.status === 503)
+            throw new OwaError(
+                'server',
+                `Exchange временно недоступен (HTTP ${response.status})`,
+                response.status,
+                undefined,
+                retryAfter(response.headers['retry-after']),
+            );
+        return response;
     }
 
-    private assertActive() {
-        if (this.abort.signal.aborted)
-            throw new OwaError('other', 'Запрос отменен: аккаунт изменился');
+    private assertActive(signal?: AbortSignal) {
+        this.abort.signal.throwIfAborted();
+        signal?.throwIfAborted();
     }
 
     private url(path: string) {
@@ -190,10 +202,10 @@ export class OwaClient {
 
     // ---------- Auth ----------
 
-    async authenticate(): Promise<void> {
-        this.assertActive();
+    async authenticate(signal?: AbortSignal): Promise<void> {
+        this.assertActive(signal);
         if (!this.authInFlight) {
-            this.authInFlight = this.doAuthenticate()
+            this.authInFlight = this.doAuthenticate(signal)
                 .then(() => {
                     this.opts.onConnectionStage?.('auth');
                 })
@@ -204,21 +216,22 @@ export class OwaClient {
         return this.authInFlight;
     }
 
-    private async cookieCanary(): Promise<string | undefined> {
-        this.assertActive();
+    private async cookieCanary(signal?: AbortSignal): Promise<string | undefined> {
+        this.assertActive(signal);
         const cookies = await this.ses.cookies.get({ name: 'X-OWA-CANARY' });
+        this.assertActive(signal);
         return validCanary(
             cookies.find((c) => !c.domain || this.host.endsWith(c.domain.replace(/^\./, '')))
                 ?.value ?? cookies[0]?.value,
         );
     }
 
-    private async doAuthenticate(): Promise<void> {
+    private async doAuthenticate(signal?: AbortSignal): Promise<void> {
         this.canary = undefined;
         await this.ready;
-        this.assertActive();
+        this.assertActive(signal);
         await resetSession(this.ses, true);
-        this.assertActive();
+        this.assertActive(signal);
 
         // Path A — Integrated Windows Auth. With SSO the server answers 401 Negotiate/NTLM and
         // Chromium completes the handshake (signed-in user, or the stored login/password via the
@@ -226,9 +239,10 @@ export class OwaClient {
         const page = await this.send({
             url: this.url('/owa/'),
             headers: { Accept: 'text/html,*/*;q=0.9' },
+            signal,
         });
         this.canary =
-            (await this.cookieCanary()) ?? validCanary(extractCanaryFromHtml(page.text()));
+            (await this.cookieCanary(signal)) ?? validCanary(extractCanaryFromHtml(page.text()));
         if (this.canary) {
             log.info(`auth: session established via GET /owa/ (HTTP ${page.status})`);
             return;
@@ -256,7 +270,7 @@ export class OwaClient {
         // The password goes only to OWA's own logon form (…/auth.owa on this host), never to whatever form a page happens to have.
         const form =
             (logonPage ? owaLoginForm(page.text(), page.url, this.base) : null) ??
-            (await this.fetchLoginForm(page));
+            (await this.fetchLoginForm(page, signal));
 
         const action = new URL(form.action);
         if (
@@ -279,19 +293,22 @@ export class OwaClient {
                 Accept: 'text/html,*/*;q=0.9',
             },
             body: loginFormBody(form, this.opts.username, this.opts.password),
+            signal,
         });
 
         this.canary =
-            (await this.cookieCanary()) ?? validCanary(extractCanaryFromHtml(auth.text()));
+            (await this.cookieCanary(signal)) ?? validCanary(extractCanaryFromHtml(auth.text()));
         if (this.canary) {
             log.info(`auth: form POST → HTTP ${auth.status}, canary found`);
         } else {
             const again = await this.send({
                 url: this.url('/owa/'),
                 headers: { Accept: 'text/html,*/*;q=0.9' },
+                signal,
             });
             this.canary =
-                (await this.cookieCanary()) ?? validCanary(extractCanaryFromHtml(again.text()));
+                (await this.cookieCanary(signal)) ??
+                validCanary(extractCanaryFromHtml(again.text()));
             log.info(
                 `auth: form POST → HTTP ${auth.status}; GET /owa/ again → HTTP ${again.status}, canary ${this.canary ? 'found' : 'missing'}`,
             );
@@ -310,11 +327,12 @@ export class OwaClient {
     }
 
     /** The logon page is fetched from the server and must carry OWA's own form before any password is posted. */
-    private async fetchLoginForm(owaPage: HttpResponse): Promise<LoginForm> {
+    private async fetchLoginForm(owaPage: HttpResponse, signal?: AbortSignal): Promise<LoginForm> {
         const res = await this.send({
             url: this.url(
                 `/owa/auth/logon.aspx?replaceCurrent=1&url=${encodeURIComponent(this.url('/owa/'))}`,
             ),
+            signal,
         });
         const form =
             res.status >= 200 && res.status < 300
@@ -372,9 +390,9 @@ export class OwaClient {
         );
     }
 
-    private async ensureCanary(): Promise<string> {
-        if (!this.canary) await this.authenticate();
-        const fresh = await this.cookieCanary();
+    private async ensureCanary(signal?: AbortSignal): Promise<string> {
+        if (!this.canary) await this.authenticate(signal);
+        const fresh = await this.cookieCanary(signal);
         if (fresh) this.canary = fresh;
         if (!this.canary) throw new OwaError('auth', 'Нет сессии OWA');
         return this.canary;
@@ -386,9 +404,13 @@ export class OwaClient {
         action: string,
         payload: unknown,
         mode: 'header' | 'body',
-        extra?: { query?: Record<string, string>; headers?: Record<string, string> },
+        extra?: {
+            query?: Record<string, string>;
+            headers?: Record<string, string>;
+            signal?: AbortSignal;
+        },
     ): Promise<HttpResponse> {
-        const canary = await this.ensureCanary();
+        const canary = await this.ensureCanary(extra?.signal);
         const qs = new URLSearchParams({ action, EP: '1', ...extra?.query });
         const json = JSON.stringify(payload);
         const correlation = `${randomUUID()}_${Date.now()}`;
@@ -412,6 +434,7 @@ export class OwaClient {
             headers,
             body: mode === 'body' ? json : '',
             timeoutMs: 30_000,
+            signal: extra?.signal,
         });
     }
 
@@ -419,46 +442,82 @@ export class OwaClient {
     private async withSession(
         call: () => Promise<HttpResponse>,
         what: string,
-        snippetChars = 300,
+        { snippetChars = 300, signal }: { snippetChars?: number; signal?: AbortSignal } = {},
     ): Promise<HttpResponse> {
         let res = await call();
         if (isSessionStaleStatus(res.status)) {
             this.canary = undefined;
-            await this.authenticate();
+            await this.authenticate(signal);
             res = await call();
         }
         if (res.status < 200 || res.status >= 300) {
             const snippet = res.text().slice(0, snippetChars);
             if (isSessionStaleStatus(res.status))
                 throw new OwaError('auth', `Сессия OWA отклонена (HTTP ${res.status})`, res.status);
-            throw new OwaError('server', `${what}: HTTP ${res.status}`, res.status, snippet);
+            throw new OwaError(
+                'server',
+                `${what}: HTTP ${res.status}`,
+                res.status,
+                snippet,
+                retryAfter(res.headers['retry-after']),
+            );
         }
         return res;
     }
 
-    private async resolveFolder(): Promise<FolderIdentifier | undefined> {
+    private async resolveFolder(signal?: AbortSignal): Promise<FolderIdentifier | undefined> {
         if (this.forceDistinguishedFolder) return undefined;
         if (this.folder) return this.folder;
         try {
-            const res = await this.service('GetCalendarFolders', {}, 'header');
+            const res = await this.service('GetCalendarFolders', {}, 'header', { signal });
             if (res.status >= 200 && res.status < 300)
                 this.folder = defaultCalendarFolder(parseOwaJson(res.text()));
         } catch (e) {
             // Only a server-side failure of this optional call falls back to the distinguished "calendar"
             // folder. Login, network and certificate problems are reported, not retried with a second login.
-            if (e instanceof OwaError && e.kind !== 'server') throw e;
+            if (
+                e instanceof OwaError &&
+                (e.kind !== 'server' || e.status === 429 || e.status === 503)
+            )
+                throw e;
         }
         return this.folder;
     }
 
-    async fetchCalendarView(start: Date, end: Date): Promise<CalendarEvent[]> {
+    async fetchCalendarView(
+        start: Date,
+        end: Date,
+        deadline?: AbortSignal,
+    ): Promise<CalendarEvent[]> {
+        const signal = deadline
+            ? AbortSignal.any([this.abort.signal, deadline])
+            : this.abort.signal;
+        this.assertActive(signal);
         const tz = await windowsTimezoneId();
+        try {
+            return await loadCalendarRange(start, end, (from, until) =>
+                this.fetchCalendarSlice(from, until, tz, signal),
+            );
+        } catch (error) {
+            this.assertActive(signal);
+            throw error;
+        }
+    }
+
+    private async fetchCalendarSlice(
+        start: Date,
+        end: Date,
+        tz: string,
+        signal: AbortSignal,
+    ): Promise<CalendarEvent[]> {
         const run = async () => {
-            const folder = await this.resolveFolder();
+            this.assertActive(signal);
+            const folder = await this.resolveFolder(signal);
             return this.service(
                 'GetCalendarView',
                 calendarViewPayload(start, end, tz, folder),
                 'header',
+                { signal },
             );
         };
 
@@ -467,9 +526,14 @@ export class OwaClient {
         for (let attempt = 0; ; attempt++) {
             try {
                 // eslint-disable-next-line no-await-in-loop -- Bounded recovery retries must observe the previous Exchange response before changing folders or retrying.
-                const res = await this.withSession(run, 'GetCalendarView');
+                const res = await this.withSession(run, 'GetCalendarView', { signal });
                 return parseCalendarView(parseOwaJson(res.text()));
             } catch (e) {
+                if (
+                    e instanceof OwaJsonLimitError ||
+                    (this.canary && e instanceof OwaResponseLimitError)
+                )
+                    throw new CalendarViewLimitError();
                 const abstractFault =
                     e instanceof OwaError &&
                     e.status === 500 &&
@@ -480,9 +544,7 @@ export class OwaClient {
                     this.folder = undefined;
                 } else {
                     // eslint-disable-next-line no-await-in-loop -- Backoff belongs between successive recovery attempts, never in parallel with a request.
-                    await new Promise<void>((r) => {
-                        setTimeout(r, 800 * (attempt + 1));
-                    });
+                    await delay(800 * (attempt + 1), undefined, { signal });
                 }
             }
         }
@@ -789,7 +851,7 @@ export class OwaClient {
                         timeoutMs: 30_000,
                     }),
                 'GetUserAvailability',
-                3000, // a SOAP fault names its ResponseCode after a long namespace preamble
+                { snippetChars: 3000 }, // a SOAP fault names its ResponseCode after a long namespace preamble
             );
         } catch (e) {
             // A SOAP fault is an HTTP 500 whose body names the reason.
@@ -823,7 +885,7 @@ export class OwaClient {
 
     dispose() {
         if (this.abort.signal.aborted) return;
-        this.abort.abort();
+        this.abort.abort(new OwaError('other', 'Запрос отменен: аккаунт изменился'));
         void resetSession(this.ses);
     }
 }

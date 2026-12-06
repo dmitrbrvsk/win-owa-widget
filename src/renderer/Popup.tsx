@@ -23,6 +23,7 @@ import { type CalendarEvent, type Snapshot } from '../shared/types';
 import { AdvancedSearch } from './AdvancedSearch';
 import { AllDayMeetings } from './AllDayMeetings';
 import { api } from './api';
+import { CacheWriteWarning } from './CacheWriteWarning';
 import { CommandPalette } from './CommandPalette';
 import { Detail } from './Detail';
 import { DayFree, useFreeTime } from './FreeTime';
@@ -34,6 +35,31 @@ import { SearchBox, SearchResults } from './MeetingSearch';
 import { DailyBriefing, FocusTime } from './Productivity';
 import { Timeline } from './Timeline';
 import { UpdateNoticeBanner } from './UpdateCheck';
+
+function ToolbarButton({
+    label,
+    visible = true,
+    icon,
+    onClick,
+}: {
+    label: string;
+    visible?: boolean;
+    icon: string;
+    onClick: () => void;
+}) {
+    if (!visible) return null;
+    return (
+        <button
+            type='button'
+            className='icon-btn'
+            title={label}
+            aria-label={label}
+            onClick={onClick}
+        >
+            <Icon name={icon} size={16} />
+        </button>
+    );
+}
 
 export function Popup({ snap }: { snap: Snapshot }) {
     const now = useNow(15_000);
@@ -205,70 +231,51 @@ export function Popup({ snap }: { snap: Snapshot }) {
                     <React.Fragment>
                         <h1>{t.appName}</h1>
                         {snap.demo && <span className='demo-chip'>{t.demo}</span>}
-                        <button
-                            type='button'
-                            className='icon-btn'
-                            title={t.hotkeyPalette}
-                            aria-label={t.hotkeyPalette}
+                        <ToolbarButton
+                            label={t.hotkeyPalette}
+                            icon='command'
                             onClick={() => setPalette(true)}
-                        >
-                            <Icon name='command' size={16} />
-                        </button>
-                        <button
-                            type='button'
-                            className='icon-btn'
-                            title={t.search}
-                            aria-label={t.search}
+                        />
+                        <ToolbarButton
+                            label={t.search}
+                            visible={snap.settings.showSearchButton}
+                            icon='search'
                             onClick={() => setSearching(true)}
-                        >
-                            <Icon name='search' size={16} />
-                        </button>
+                        />
                     </React.Fragment>
                 )}
-                <button
-                    type='button'
-                    className='icon-btn'
-                    title={t.createMeeting}
-                    aria-label={t.createMeeting}
+                <ToolbarButton
+                    label={t.createMeeting}
+                    visible={snap.settings.showCreateMeetingButton}
+                    icon='plus'
                     onClick={() => {
                         void api.openCreateMeeting();
                     }}
-                >
-                    <Icon name='plus' size={16} />
-                </button>
-                <button
-                    type='button'
-                    className='icon-btn'
-                    title={t.refresh}
-                    aria-label={t.refresh}
+                />
+                <ToolbarButton
+                    label={t.refresh}
+                    visible={snap.settings.showRefreshButton}
+                    icon='refresh'
                     onClick={() => {
                         void api.syncNow();
                     }}
-                >
-                    <Icon name='refresh' size={16} />
-                </button>
-                <button
-                    type='button'
-                    className='icon-btn'
-                    title={t.findTime}
-                    aria-label={t.findTime}
+                />
+                <ToolbarButton
+                    label={t.findTime}
+                    visible={snap.settings.showFindTimeButton}
+                    icon='findTime'
                     onClick={() => {
                         void api.openAvailability();
                     }}
-                >
-                    <Icon name='findTime' size={16} />
-                </button>
-                <button
-                    type='button'
-                    className='icon-btn'
-                    title={t.statsTitle}
-                    aria-label={t.statsTitle}
+                />
+                <ToolbarButton
+                    label={t.statsTitle}
+                    visible={snap.settings.showStatsButton}
+                    icon='chart'
                     onClick={() => {
                         void api.openStats();
                     }}
-                >
-                    <Icon name='chart' size={16} />
-                </button>
+                />
                 <button
                     type='button'
                     className='icon-btn'
@@ -432,6 +439,7 @@ export function Popup({ snap }: { snap: Snapshot }) {
                     >
                         <Icon name='lock' size={14} />
                     </button>
+                    <CacheWriteWarning sync={sync} t={t} compact={true} />
                     {sync.phase === 'syncing' && (
                         <React.Fragment>
                             <span className='spin' />

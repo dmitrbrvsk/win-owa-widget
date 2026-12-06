@@ -72,7 +72,7 @@ const ru = {
     updatesVersion: (v: string) => `Установлена версия ${v}`,
     updatesAuto: 'Уведомлять о новых версиях',
     updatesAutoHint:
-        'Разрешить проверку стабильных релизов на GitHub при запуске и не чаще раза в 24 часа. Данные календаря и учетные данные не передаются. Можно отключить в любой момент.',
+        'Проверка стабильных релизов на GitHub при запуске и не чаще раза в 24 часа. Данные календаря и учетные данные не передаются. Можно отключить в любой момент.',
     updatesEnable: 'Разрешить',
     updatesNoticeBody: 'Откройте страницу GitHub, чтобы скачать и установить новую версию.',
     updatesInstall: 'Обновить',
@@ -127,6 +127,7 @@ const ru = {
     syncedJustNow: 'Синхронизировано только что',
     syncedAgo: (m: string) => `Синхронизировано ${m} назад`,
     syncing: 'Синхронизация…',
+    cacheWriteFailed: 'Не удалось сохранить календарь для работы без сети',
     notConfigured: 'Укажите сервер Exchange в настройках',
     openSettings: 'Открыть настройки',
     trustCert: 'Доверять сертификату',
@@ -570,7 +571,7 @@ const en: Dict = {
     updatesVersion: (v: string) => `Installed version: ${v}`,
     updatesAuto: 'Notify about new versions',
     updatesAutoHint:
-        'Allow stable release checks on GitHub at startup and no more than once every 24 hours. No calendar data or credentials are sent. Disable at any time.',
+        'Checks for stable releases on GitHub at startup and no more than once every 24 hours. No calendar data or credentials are sent. You can disable checks at any time.',
     updatesEnable: 'Allow',
     updatesNoticeBody: 'Open the GitHub release to download and install the new version.',
     updatesInstall: 'Update',
@@ -622,6 +623,7 @@ const en: Dict = {
     syncedJustNow: 'Synced just now',
     syncedAgo: (m) => `Synced ${m} ago`,
     syncing: 'Syncing…',
+    cacheWriteFailed: 'Could not save the calendar for offline use',
     notConfigured: 'Add your Exchange server in Settings',
     openSettings: 'Open settings',
     trustCert: 'Trust certificate',

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { type Lang } from '../shared/i18n';
 import {
@@ -9,7 +9,7 @@ import {
 } from '../shared/meetingExtras';
 import { type Snapshot } from '../shared/types';
 
-import { api } from './api';
+import { api, isBrowserDemo } from './api';
 import { ipcMessage, useI18n } from './hooks';
 
 const tr = (lang: Lang, ru: string, en: string) => (lang === 'ru' ? ru : en);
@@ -19,9 +19,26 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
     const [changes, setChanges] = useState<Partial<ExtraPreferences>>({});
     const prefs = { ...(snap.extraPreferences ?? DEFAULT_PREFERENCES), ...changes };
     const [history, setHistory] = useState<ExtraHistory[] | null>(null);
+    const [historyRequest, setHistoryRequest] = useState(0);
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
     const { account } = snap.participantGroups;
+    const demoLocale = isBrowserDemo ? lang : undefined;
+    useEffect(() => {
+        if (!historyRequest) return;
+        let alive = true;
+        void api
+            .getExtraHistory(account)
+            .then((entries) => {
+                if (alive) setHistory(entries);
+            })
+            .catch((error) => {
+                if (alive) setMessage(ipcMessage(error));
+            });
+        return () => {
+            alive = false;
+        };
+    }, [account, demoLocale, historyRequest]);
     const save = async () => {
         if (!Object.keys(changes).length) return;
         setBusy(true);
@@ -44,9 +61,37 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
     return (
         <div className='extra-panel'>
             <h3>{tr(lang, 'Напоминания и мини-виджет', 'Reminders and mini widget')}</h3>
-            <label>
-                {tr(lang, 'Профиль уведомлений', 'Notification profile')}
+            {snap.extrasStorage?.nearLimit && (
+                <p className='msg bad' role='status'>
+                    {tr(
+                        lang,
+                        'Хранилище данных встреч почти заполнено.',
+                        'Meeting data storage is almost full.',
+                    )}
+                </p>
+            )}
+            {snap.extrasStorage?.recovery && (
+                <p className='msg bad' role='status'>
+                    {snap.extrasStorage.recovery === 'restored'
+                        ? tr(
+                              lang,
+                              'Данные встреч загружены из резервной копии.',
+                              'Meeting data was loaded from a backup.',
+                          )
+                        : tr(
+                              lang,
+                              'Не удалось открыть данные встреч и резервную копию.',
+                              'Meeting data and its backup could not be opened.',
+                          )}
+                </p>
+            )}
+            <div className='setting-row'>
+                <label className='label' htmlFor='notification-profile'>
+                    {tr(lang, 'Профиль уведомлений', 'Notification profile')}
+                </label>
                 <select
+                    className='field'
+                    id='notification-profile'
                     disabled={busy}
                     value={prefs.profile}
                     onChange={(e) =>
@@ -62,7 +107,7 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                         </option>
                     ))}
                 </select>
-            </label>
+            </div>
             <label>
                 <input
                     type='checkbox'
@@ -121,12 +166,7 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
             <button
                 type='button'
                 className='btn'
-                onClick={() => {
-                    void api
-                        .getExtraHistory(account)
-                        .then(setHistory)
-                        .catch((e) => setMessage(ipcMessage(e)));
-                }}
+                onClick={() => setHistoryRequest((previous) => previous + 1)}
             >
                 {tr(lang, 'История уведомлений', 'Notification history')}
             </button>
@@ -151,12 +191,21 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                                   {tr(
                                       lang,
                                       {
-                                          shown: 'Передано на показ',
+                                          shown: h.displayConfirmed
+                                              ? 'Показано'
+                                              : 'Передано на показ',
                                           suppressed: 'Не показано',
                                           missed: 'Пропущено',
                                           detected: 'Обнаружено',
                                       }[h.status],
-                                      h.status,
+                                      {
+                                          shown: h.displayConfirmed
+                                              ? 'Displayed'
+                                              : 'Sent for display',
+                                          suppressed: 'Suppressed',
+                                          missed: 'Missed',
+                                          detected: 'Detected',
+                                      }[h.status],
                                   )}{' '}
                                   · {h.title}
                               </div>

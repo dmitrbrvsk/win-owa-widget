@@ -17,6 +17,7 @@ import {
 import { type Snapshot } from '../shared/types';
 
 import { Alert } from './Alert';
+import { isBrowserDemo } from './api';
 import { useI18n, useNow } from './hooks';
 import { Icon } from './icons';
 import { MeetingInsights } from './MeetingInsights';
@@ -171,7 +172,7 @@ export function Stats({ snap }: { snap: Snapshot }) {
 
     const [kind, setKind] = useState<StatsPeriodKind>('thisWeek');
     const period = useMemo(() => statsPeriod(kind, new Date(todayMs)), [kind, todayMs]);
-    const data = useStatsData(period);
+    const data = useStatsData(period, isBrowserDemo ? lang : undefined);
     const { events, loading, error } = data;
 
     const stats: MeetingStats = useMemo(

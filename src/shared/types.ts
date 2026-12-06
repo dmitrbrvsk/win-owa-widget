@@ -4,6 +4,7 @@ import { type HotkeyApi, type Hotkeys } from './hotkeys';
 import { type McpApi } from './mcp';
 import { type COLORS, type ExtrasApi } from './meetingExtras';
 import { type TemplateApi } from './meetingTemplates';
+import { type PopupToolbarSettings } from './popupToolbar';
 import { type Snapshot, type SnapshotMessage } from './snapshotTypes';
 import { type StatsExportApi } from './statsCsv';
 import { type UpdateNoticeApi } from './updateNotice';
@@ -94,6 +95,8 @@ export interface SyncState {
     phase: SyncPhase;
     /** ISO time of the last successful sync. */
     lastSuccess?: string;
+    /** The latest Exchange result could not be saved for offline use. */
+    cacheWriteFailed?: boolean;
     /** Human-readable error for the footer. */
     error?: string;
     /** Error category so the UI can offer the right fix. */
@@ -124,7 +127,7 @@ export interface AccountSettings {
 
 export type ReminderStyle = 'auto' | 'system' | 'window';
 
-export interface AppSettings {
+export interface AppSettings extends PopupToolbarSettings {
     account: AccountSettings;
     syncIntervalMinutes: number;
     /** Minutes before start to show the reminder; -1 disables reminders. */

@@ -16,31 +16,11 @@ import { ExtraSettings } from './ExtraSettings';
 import { ipcMessage, useI18n } from './hooks';
 import { McpPanel } from './McpPanel';
 import { ForgetFrequentRow, FreeTimeRow, HotkeySettings } from './ShortcutSettings';
+import { Switch, ToolbarSettings } from './ToolbarSettings';
 import { UpdateCheck } from './UpdateCheck';
 
-function Switch({
-    checked,
-    onChange,
-    label,
-}: {
-    checked: boolean;
-    onChange: (v: boolean) => void;
-    label: string;
-}) {
-    return (
-        <button
-            type='button'
-            role='switch'
-            aria-checked={checked}
-            aria-label={label}
-            className='switch'
-            onClick={() => onChange(!checked)}
-        />
-    );
-}
-
 export function Settings({ snap }: { snap: Snapshot }) {
-    const { t } = useI18n(snap);
+    const { t, lang } = useI18n(snap);
     const [s, setS] = useState<AppSettings>(snap.settings);
     const [password, setPassword] = useState('');
     const [clearPassword, setClearPassword] = useState(false);
@@ -473,8 +453,8 @@ export function Settings({ snap }: { snap: Snapshot }) {
                 </div>
             </div>
 
-            <h2>{t.appearance}</h2>
-            <div className='card'>
+            <h2 id='appearance-title'>{t.appearance}</h2>
+            <div className='card' role='group' aria-labelledby='appearance-title'>
                 <div className='setting-row'>
                     <div className='label'>{t.theme}</div>
                     <select
@@ -521,6 +501,12 @@ export function Settings({ snap }: { snap: Snapshot }) {
                     value={s.showFreeTime}
                     onChange={(v) => setS({ ...s, showFreeTime: v })}
                     t={t}
+                />
+                <ToolbarSettings
+                    settings={s}
+                    onChange={(key, value) => setS({ ...s, [key]: value })}
+                    t={t}
+                    lang={lang}
                 />
             </div>
 

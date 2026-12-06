@@ -163,6 +163,7 @@ export function ipcHarness(demo: boolean) {
             URL,
             URLSearchParams,
             AbortController,
+            AbortSignal,
             process: {
                 platform: 'darwin',
                 versions: process.versions,

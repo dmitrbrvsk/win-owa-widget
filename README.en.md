@@ -107,7 +107,7 @@ Click the lock at the bottom of the widget. Titles, names, addresses and notes a
 <details>
 <summary><strong>Connection checks, updates and support reports</strong></summary>
 
-Connection diagnostics show four stages: server → certificate → sign-in → calendar. Preview and copy a safe support report from Settings. Check for updates manually or opt in to new-version notifications in Settings. Scheduled checks run at most daily; downloading and installing an update remain manual.
+Connection diagnostics show four stages: server → certificate → sign-in → calendar. Preview and copy a safe support report from Settings. New-version notifications are on by default. You can turn them off in Settings and check for updates manually. Scheduled checks run at most daily. Downloading and installing an update remain manual.
 
 <p align="center">
   <img src="docs/media/settings-connection-light.png" width="390" alt="Connection settings and four diagnostic stages, marked Not checked in demo mode">
@@ -160,7 +160,7 @@ The release pipeline generates WinGet manifests for native x64 and ARM64 install
 | Local cache and notes | Encrypted on disk; notes are not sent to Exchange |
 | Meeting search | Runs locally over already loaded events |
 | Participant groups | Encrypted locally, separately for each account |
-| Update checks | Manual or opted-in daily requests to GitHub without calendar data or credentials; installation is manual |
+| Update checks | Manual or scheduled requests to GitHub without calendar data or credentials. Scheduled checks are on by default and run at most daily. Installation is manual |
 | Telemetry | None |
 
 Changing the server, trusting an internal certificate and writing meetings require native confirmations. See the [security model and limitations](SECURITY.en.md).
@@ -171,7 +171,7 @@ Privacy mode is available from the lock button, Settings and the tray menu. Conn
 
 Version 1.5.0 adds a basic integration with local MCP clients. Access is off by default and requires native consent; meeting titles need a separate permission. Privacy mode also hides titles from MCP.
 
-A client reads only already loaded meetings and cannot change the calendar. A connected AI client may send this data to its provider: follow your company policy. Windows builds include a standalone MCP adapter; no separate Node.js installation is needed. [Connection setup and limits](docs/MCP.en.md).
+A client reads only already loaded meetings and cannot change the calendar. A connected AI client may send this data to its provider: follow your company policy. The standalone MCP adapter for Windows is available as a separate download. It does not require a separate Node.js installation. [Connection setup and limits](docs/MCP.en.md).
 
 ## Documentation and support
 

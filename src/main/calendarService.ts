@@ -2,7 +2,6 @@
 import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 
-import { localCalendarRange } from '../shared/availability';
 import { diffEvents } from '../shared/changes';
 import { DIAGNOSTIC_STAGES, diagnosticCode, initialDiagnostics } from '../shared/diagnostics';
 import { dedupeEmails, isEmail, normalizeEmail } from '../shared/email';
@@ -39,6 +38,7 @@ import { type MeetingField } from './owa/ewsMeeting';
 import { OwaError } from './owa/http';
 import { AccountData } from './accountData';
 import { AttendeeSearch } from './attendeeSearch';
+import { describeSyncError, offlineSyncState, trustedFingerprintFor } from './calendarConnection';
 import { type CertificateApproval } from './certificateConsent';
 import { demoAvailability, demoDetails, demoEvents, demoPeople, demoStatsEvents } from './demo';
 import { RequestGate } from './limits';
@@ -55,37 +55,11 @@ import {
     savePassword,
     saveSettings,
 } from './store';
+import { syncCalendar } from './syncCalendar';
+import { SyncScheduler } from './syncScheduler';
 
 export const STALE_MEETING_MESSAGE =
     'Встреча изменилась. Обновите календарь и откройте встречу заново';
-
-function describe(e: unknown): Pick<SyncState, 'error' | 'errorKind' | 'untrustedCert'> {
-    if (e instanceof OwaError) {
-        const kind = e.kind === 'loginHost' ? 'auth' : e.kind;
-        return {
-            error: e.message,
-            errorKind: kind,
-            untrustedCert: e.kind === 'certificate' ? e.cert : undefined,
-        };
-    }
-    return { error: e instanceof Error ? e.message : String(e), errorKind: 'other' };
-}
-
-/** The pinned fingerprint applies to one host only. */
-function pinFor(a: AppSettings['account'], host: string): string | undefined {
-    return a.trustedCertFingerprint && a.trustedCertHost?.toLowerCase() === host.toLowerCase()
-        ? a.trustedCertFingerprint
-        : undefined;
-}
-
-function hostOf(serverUrl: string): string {
-    try {
-        return new URL(/^https?:\/\//i.test(serverUrl) ? serverUrl : `https://${serverUrl}`)
-            .hostname;
-    } catch {
-        return '';
-    }
-}
 
 // eslint-disable-next-line unicorn/prefer-event-target -- Electron integrations and existing listeners use named EventEmitter events with multiple payload arguments.
 export class CalendarService extends EventEmitter {
@@ -96,7 +70,7 @@ export class CalendarService extends EventEmitter {
 
     private client?: OwaClient;
     private generation = 0;
-    private timer?: NodeJS.Timeout;
+    private readonly scheduler: SyncScheduler;
     private inFlight?: Promise<void>;
     /** Wrong password latches automatic sync off, so a domain account is not locked out by retries. */
     private authLatched = false;
@@ -127,13 +101,21 @@ export class CalendarService extends EventEmitter {
     private readonly requestGate = new RequestGate(3, 120, 10 * 60_000);
     private readonly attendeeSearch = new AttendeeSearch();
 
-    constructor(demo: boolean) {
+    constructor(demo: boolean, isOnline = () => true) {
         super();
         this.demo = demo;
         this.settings = loadSettings();
         this.local = new AccountData(participantGroupAccount(this.settings.account), demo);
         if (!demo) this.events = loadEventCache(participantGroupAccount(this.settings.account));
         if (!demo && !this.settings.account.serverUrl) this.sync = { phase: 'notConfigured' };
+        this.scheduler = new SyncScheduler({
+            interval: () => this.settings.syncIntervalMinutes * 60_000,
+            online: () => demo || !this.settings.account.serverUrl || isOnline(),
+            canSchedule: () =>
+                !this.authLatched && !this.inFlight && (demo || !!this.settings.account.serverUrl),
+            sync: () => this.syncNow('auto'),
+            offline: () => this.setSync(offlineSyncState(this.sync.lastSuccess)),
+        });
     }
 
     get accountRevision(): number {
@@ -142,16 +124,11 @@ export class CalendarService extends EventEmitter {
 
     start() {
         this.rebuildClient();
-        void this.syncNow('auto');
-        this.reschedule();
+        this.scheduler.start();
     }
 
-    private reschedule() {
-        if (this.timer) clearInterval(this.timer);
-        const minutes = Math.max(1, this.settings.syncIntervalMinutes);
-        this.timer = setInterval(() => {
-            void this.syncNow('auto');
-        }, minutes * 60_000);
+    stop() {
+        this.scheduler.stop();
     }
 
     private rebuildClient() {
@@ -178,11 +155,11 @@ export class CalendarService extends EventEmitter {
                 useWindowsAuth: a.useWindowsAuth,
                 username: a.useWindowsAuth ? undefined : a.username,
                 password,
-                trustedFingerprint: pinFor(a, hostOf(a.serverUrl)),
+                trustedFingerprint: trustedFingerprintFor(a, a.serverUrl),
             });
         } catch (e) {
             log.warn(`account: ${describeError(e)}`);
-            this.setSync({ phase: 'error', ...describe(e) });
+            this.setSync({ phase: 'error', ...describeSyncError(e) });
         }
     }
 
@@ -213,7 +190,7 @@ export class CalendarService extends EventEmitter {
                 this.setSync({
                     phase: 'error',
                     lastSuccess: this.sync.lastSuccess,
-                    ...describe(error),
+                    ...describeSyncError(error),
                 });
             }
             throw error;
@@ -240,8 +217,8 @@ export class CalendarService extends EventEmitter {
         }
     }
 
-    private setSync(s: SyncState) {
-        this.sync = s;
+    private setSync(s: SyncState, cacheWriteFailed = this.sync.cacheWriteFailed) {
+        this.sync = cacheWriteFailed ? { ...s, cacheWriteFailed } : s;
         this.emit('changed');
     }
 
@@ -261,9 +238,17 @@ export class CalendarService extends EventEmitter {
         ) {
             return Promise.resolve();
         }
-        const task = this.doSync().finally(() => {
-            if (this.inFlight === task) this.inFlight = undefined;
-        });
+        if (!this.scheduler.allowSync()) return Promise.resolve();
+        let failure: unknown;
+        const task = this.doSync()
+            .then((result) => {
+                failure = result;
+            })
+            .finally(() => {
+                if (this.inFlight !== task) return;
+                this.inFlight = undefined;
+                this.scheduler.complete(failure);
+            });
         this.inFlight = task;
         return task;
     }
@@ -287,24 +272,36 @@ export class CalendarService extends EventEmitter {
 
         const { generation } = this;
         this.setSync({ ...this.sync, phase: 'syncing' });
+        let events: CalendarEvent[];
         try {
-            const { start, end } = localCalendarRange(new Date());
-            const events = await this.request((client) => client.fetchCalendarView(start, end));
-            this.assertGeneration(generation);
-            const before = this.events;
-            this.events = events.toSorted((a, b) => a.start.localeCompare(b.start));
-            // What moved, was cancelled or newly arrived since the list the widget showed a moment ago.
-            const changes = diffEvents(before, this.events, new Date());
-            if (changes.length) this.emit('changes', changes);
-            saveEventCache(this.events, participantGroupAccount(this.settings.account));
-            log.info(`sync: ok, ${events.length} events`);
-            this.setSync({ phase: 'ok', lastSuccess: new Date().toISOString() });
+            events = await this.request(syncCalendar);
         } catch (e) {
             if (generation !== this.generation) return;
             if (e instanceof OwaError && e.cert) this.untrusted = e.cert;
             log.warn(`sync: failed: ${describeError(e)}`);
-            this.setSync({ phase: 'error', lastSuccess: this.sync.lastSuccess, ...describe(e) });
+            this.setSync({
+                phase: 'error',
+                lastSuccess: this.sync.lastSuccess,
+                ...describeSyncError(e),
+            });
+            return e;
         }
+        if (generation !== this.generation || this.authLatched) return;
+
+        const before = this.events;
+        this.events = events.toSorted((a, b) => a.start.localeCompare(b.start));
+        let cacheWriteFailed = false;
+        try {
+            saveEventCache(this.events, participantGroupAccount(this.settings.account));
+        } catch (e) {
+            cacheWriteFailed = true;
+            log.warn(`cache: could not save the synced calendar: ${describeError(e)}`);
+        }
+        log.info(`sync: ok, ${events.length} events`);
+        this.setSync({ phase: 'ok', lastSuccess: new Date().toISOString() }, cacheWriteFailed);
+        // What moved, was cancelled or newly arrived since the list the widget showed a moment ago.
+        const changes = diffEvents(before, this.events, new Date());
+        if (changes.length) this.emit('changes', changes);
     }
 
     private find(id: string): CalendarEvent {
@@ -719,8 +716,7 @@ export class CalendarService extends EventEmitter {
 
     /**
      * The meetings of one period (already validated: at most 60 days) for the statistics window.
-     * The widget keeps only a short range in memory, so the period is asked for with one
-     * `GetCalendarView` — the same request the sync uses, with no other field and nothing else sent.
+     * The period is requested from Exchange with the same bounded calendar query used by sync.
      * The answer is not cached and does not replace the synced list: it belongs to that window only.
      */
     async statsEvents(req: StatsRequest): Promise<CalendarEvent[]> {
@@ -816,6 +812,7 @@ export class CalendarService extends EventEmitter {
             JSON.stringify({ ...prev.account, hasPassword: 0 }) !==
                 JSON.stringify({ ...this.settings.account, hasPassword: 0 });
         if (accountChanged) {
+            this.scheduler.connectionChanged(key !== serverKey(prev.account.serverUrl));
             this.local.load(participantGroupAccount(this.settings.account));
             this.lastDiagnostics = undefined;
             this.events = [];
@@ -832,7 +829,8 @@ export class CalendarService extends EventEmitter {
             this.emit('accountChanged');
             void this.syncNow('manual');
         }
-        if (prev.syncIntervalMinutes !== this.settings.syncIntervalMinutes) this.reschedule();
+        if (prev.syncIntervalMinutes !== this.settings.syncIntervalMinutes)
+            this.scheduler.intervalChanged();
         this.emit('settings', prev, this.settings);
         this.emit('changed');
         return { passwordRemoved };
@@ -897,7 +895,7 @@ export class CalendarService extends EventEmitter {
                 useWindowsAuth: !a.username || !password,
                 username: a.username || undefined,
                 password,
-                trustedFingerprint: pinFor(this.settings.account, hostOf(a.serverUrl)),
+                trustedFingerprint: trustedFingerprintFor(this.settings.account, a.serverUrl),
             });
             log.info(`test: connecting to ${client.host}`);
             const now = new Date();
@@ -934,11 +932,11 @@ export class CalendarService extends EventEmitter {
                 this.setSync({
                     phase: 'error',
                     lastSuccess: this.sync.lastSuccess,
-                    ...describe(e),
+                    ...describeSyncError(e),
                 });
             }
             log.warn(`test: failed: ${describeError(e)}`);
-            const d = describe(e);
+            const d = describeSyncError(e);
             diagnostics.errorKind = d.errorKind;
             if (e instanceof OwaError) {
                 diagnostics.httpStatus = e.status;
@@ -1015,6 +1013,7 @@ export class CalendarService extends EventEmitter {
         };
         saveSettings(this.settings);
         this.rebuildClient();
+        this.scheduler.schedule();
         this.emit('changed');
     }
 }

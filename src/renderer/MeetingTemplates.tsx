@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { type MeetingTemplate, type MeetingTemplateInput } from '../shared/meetingTemplates';
 import { type Snapshot } from '../shared/types';
 
-import { api } from './api';
+import { api, isBrowserDemo } from './api';
 import { ipcMessage, useI18n } from './hooks';
 
 export function MeetingTemplates({
@@ -23,6 +23,7 @@ export function MeetingTemplates({
     const [name, setName] = useState('');
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
+    const demoLocale = isBrowserDemo ? lang : undefined;
     useEffect(() => {
         let alive = true;
         void api
@@ -36,7 +37,7 @@ export function MeetingTemplates({
         return () => {
             alive = false;
         };
-    }, [account]);
+    }, [account, demoLocale]);
     const current = templates.find((t) => t.id === selected);
     const save = async () => {
         const draft = getDraft(name.trim());

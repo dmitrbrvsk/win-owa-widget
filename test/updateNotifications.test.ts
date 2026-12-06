@@ -41,9 +41,9 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-describe('opt-in update notifications', () => {
-    it('does not contact GitHub on startup or later until opted in', async () => {
-        const { c, deps } = fixture();
+describe('update notifications', () => {
+    it('does not contact GitHub on startup or later with a saved opt-out', async () => {
+        const { c, deps } = fixture({ enabled: false });
         c.start();
         await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL * 2);
         expect(deps.check).not.toHaveBeenCalled();
@@ -51,10 +51,10 @@ describe('opt-in update notifications', () => {
         c.stop();
     });
 
-    it('checks on opt-in, notifies once per version, and checks at most daily', async () => {
+    it('checks by default at startup, notifies once per version, and checks at most daily', async () => {
         const { c, deps, prefs } = fixture();
+        expect(c.state().enabled).toBe(true);
         c.start();
-        c.setEnabled(true);
         await vi.advanceTimersByTimeAsync(0);
         expect(deps.check).toHaveBeenCalledOnce();
         expect(deps.notify).toHaveBeenCalledExactlyOnceWith('1.7.0');
@@ -164,12 +164,16 @@ describe('opt-in update notifications', () => {
     });
 });
 
-it('requires native consent before enabling automatic checks through IPC', async () => {
+it('requires native consent before re-enabling automatic checks through IPC', async () => {
     const h = ipcHarness(true);
     await expect(h.call('setUpdateNotifications', true)).rejects.toThrow(/окне настроек/);
     expect(h.confirm).not.toHaveBeenCalled();
     await h.call('openSettings');
     const [settings] = h.windows;
+    expect(h.snapshotUpdate().updateNotice?.enabled).toBe(true);
+    await h.callFrom(settings, 'setUpdateNotifications', false);
+    expect(h.snapshotUpdate().updateNotice?.enabled).toBe(false);
+    expect(h.confirm).not.toHaveBeenCalled();
     await h.callFrom(settings, 'setUpdateNotifications', true);
     expect(h.confirm).toHaveBeenCalledOnce();
     expect(h.snapshotUpdate().updateNotice?.enabled).toBe(false);

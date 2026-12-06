@@ -1,14 +1,21 @@
 import { demoDetails } from '../main/demo';
 import { DEFAULT_HOTKEYS } from '../shared/hotkeys';
+import { type Lang } from '../shared/i18n';
 import { EMPTY_MEETING, type ExtraHistory, type MeetingExtras } from '../shared/meetingExtras';
 import { type MeetingTemplate } from '../shared/meetingTemplates';
+import { DEFAULT_POPUP_TOOLBAR } from '../shared/popupToolbar';
 import {
     type AppSettings,
     type AttendeeKind,
     type CalendarEvent,
     type CreateMeetingPrefill,
     type EditMeetingInput,
+    type Snapshot,
 } from '../shared/types';
+
+import { type DemoText, demoText, localizedEvent } from './browserDemoCopy';
+
+export const DESIGN_REVIEW_TITLE = 'Дизайн-ревью: новый онбординг';
 
 export function demoSettings(params: URLSearchParams): AppSettings {
     return {
@@ -28,6 +35,7 @@ export function demoSettings(params: URLSearchParams): AppSettings {
         theme: (params.get('theme') as AppSettings['theme']) ?? 'system',
         language: (params.get('lang') as AppSettings['language']) ?? 'ru',
         popupSize: 'regular',
+        ...DEFAULT_POPUP_TOOLBAR,
         welcomeDone: true,
         privacyMode: false,
         hotkeys: { ...DEFAULT_HOTKEYS },
@@ -35,51 +43,60 @@ export function demoSettings(params: URLSearchParams): AppSettings {
     };
 }
 
-/** A concrete example for search, categories, favorites and checklist in the browser demo. */
-export function demoExtras(account: string, events: CalendarEvent[]): Map<string, MeetingExtras> {
-    const meeting = events.find((e) => e.title.startsWith('Дизайн-ревью'));
-    return new Map(
-        meeting
-            ? [
-                  [
-                      account + meeting.id,
-                      {
-                          ...EMPTY_MEETING,
-                          category: 'Дизайн',
-                          color: 'purple',
-                          favorite: true,
-                          important: true,
-                          tasks: [
-                              {
-                                  id: 'demo-task-1',
-                                  text: 'Проверить макеты онбординга',
-                                  done: true,
-                              },
-                              {
-                                  id: 'demo-task-2',
-                                  text: 'Согласовать текст на экране тарифа',
-                                  done: false,
-                              },
-                          ],
-                      },
-                  ],
-              ]
-            : [],
-    );
+export function demoSync(params: URLSearchParams): Snapshot['sync'] {
+    if (params.get('error') === 'network') {
+        return {
+            phase: 'error',
+            error: 'Сервер недоступен — возможно, выключен VPN',
+            errorKind: 'network',
+            lastSuccess: new Date(Date.now() - 42 * 60_000).toISOString(),
+        };
+    }
+    return { phase: 'ok', lastSuccess: new Date().toISOString() };
 }
 
-export function demoHistory(now: Date): ExtraHistory[] {
+/** A concrete example for search, categories, favorites and checklist in the browser demo. */
+export function demoExtras(): MeetingExtras {
+    return {
+        ...EMPTY_MEETING,
+        category: 'Дизайн',
+        color: 'purple',
+        favorite: true,
+        important: true,
+        tasks: [
+            { id: 'demo-task-1', text: 'Проверить макеты онбординга', done: true },
+            { id: 'demo-task-2', text: 'Согласовать текст на экране тарифа', done: false },
+        ],
+    };
+}
+
+export function localizedExtras(
+    extras: MeetingExtras,
+    fixture: MeetingExtras,
+    fixtureLabel: (value: string, seed: string) => string,
+): MeetingExtras {
+    return {
+        ...extras,
+        category: fixtureLabel(extras.category, fixture.category),
+        tasks: extras.tasks.map((task) => {
+            const seed = fixture.tasks.find((sample) => sample.id === task.id);
+            return seed ? { ...task, text: fixtureLabel(task.text, seed.text) } : task;
+        }),
+    };
+}
+
+export function demoHistory(now: Date, text: DemoText): ExtraHistory[] {
     return [
         {
             key: 'demo-moved',
-            title: 'Планирование спринта',
+            title: text('Планирование спринта'),
             at: now.toISOString(),
             kind: 'moved',
             status: 'detected',
         },
         {
             key: 'demo-reminder',
-            title: 'Дизайн-ревью: новый онбординг',
+            title: text(DESIGN_REVIEW_TITLE),
             at: new Date(now.getTime() - 10 * 60_000).toISOString(),
             kind: 'reminder',
             status: 'shown',
@@ -98,8 +115,8 @@ export const demoTemplate: MeetingTemplate = {
     body: 'Обсудить цели спринта и распределить задачи.',
 };
 
-export function demoEditPrefill(event: CalendarEvent): CreateMeetingPrefill {
-    const details = demoDetails(event);
+export function demoEditPrefill(event: CalendarEvent, text: DemoText): CreateMeetingPrefill {
+    const details = demoDetails(event, text);
     const addresses = (kind: AttendeeKind) =>
         details.attendees.flatMap((attendee) =>
             attendee.kind === kind && attendee.email ? [attendee.email] : [],
@@ -130,5 +147,77 @@ export function demoMeetingChange(
             status: 'updated' as const,
             invited: requiredAttendees.length + optionalAttendees.length,
         },
+    };
+}
+
+export function createDemoFixtures(events: CalendarEvent[], account: string, lang: () => Lang) {
+    const fixturesById = new Map(events.map((event) => [event.id, event]));
+    const reviewEventId = events.find((event) => event.title === DESIGN_REVIEW_TITLE)?.id;
+    const reminderIds = new Set(
+        events
+            .filter((event) => event.title.startsWith('Дизайн') || event.title.startsWith('Синк'))
+            .map((event) => event.id),
+    );
+    const english = demoText('en');
+    const text = (label: string) => (lang() === 'en' ? english(label) : label);
+    const useFixtureLabel = (value: string, seed: string) => (value === seed ? text(seed) : value);
+    const retainFixtureLabel = (value: string, seed: string) =>
+        value === english(seed) ? seed : value;
+    const displayEvent = (event: CalendarEvent) =>
+        localizedEvent(event, fixturesById.get(event.id), text);
+    const reviewExtras = demoExtras();
+    const reviewExtrasKey = reviewEventId ? account + reviewEventId : undefined;
+    const extras = new Map(reviewExtrasKey ? [[reviewExtrasKey, reviewExtras]] : []);
+    const bodyEdits = new Map<string, string>();
+    const detailsFor = (event: CalendarEvent) => {
+        const details = demoDetails(displayEvent(event), text);
+        return { ...details, bodyText: bodyEdits.get(event.id) ?? details.bodyText };
+    };
+    const storeMeetingChanges = (previous: CalendarEvent | undefined, input: EditMeetingInput) => {
+        if (!previous) return input;
+        const shown = displayEvent(previous);
+        const fixture = fixturesById.get(previous.id);
+        const canonicalInput = (value: string, original: string, seed?: string) => {
+            if (!seed || original !== seed) return value;
+            return retainFixtureLabel(value, seed);
+        };
+        if (input.body !== detailsFor(previous).bodyText) bodyEdits.set(input.id, input.body);
+        return {
+            ...input,
+            title:
+                input.title === shown.title
+                    ? previous.title
+                    : canonicalInput(input.title, previous.title, fixture?.title),
+            location:
+                input.location === shown.location
+                    ? (previous.location ?? '')
+                    : canonicalInput(input.location, previous.location ?? '', fixture?.location),
+        };
+    };
+    return {
+        reviewEventId,
+        reminderIds,
+        text,
+        displayEvent,
+        extras,
+        displayExtras: (key: string, value: MeetingExtras) =>
+            key === reviewExtrasKey ? localizedExtras(value, reviewExtras, useFixtureLabel) : value,
+        storeExtras: (key: string, value: MeetingExtras) =>
+            key === reviewExtrasKey
+                ? localizedExtras(value, reviewExtras, retainFixtureLabel)
+                : value,
+        displayTemplates: (values: MeetingTemplate[]) =>
+            values.map((template) =>
+                template === demoTemplate
+                    ? {
+                          ...template,
+                          name: text(template.name),
+                          title: text(template.title),
+                          body: text(template.body),
+                      }
+                    : template,
+            ),
+        detailsFor,
+        storeMeetingChanges,
     };
 }

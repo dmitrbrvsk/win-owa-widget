@@ -24,7 +24,7 @@ export function updatePreferences(raw?: unknown): UpdatePreferences {
     const stamp = (v: unknown) =>
         typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : 0;
     return {
-        enabled: r.enabled === true,
+        enabled: raw === undefined || r.enabled === true,
         lastAttempt: stamp(r.lastAttempt),
         notifiedVersion: version(r.notifiedVersion),
         skippedVersion: version(r.skippedVersion),

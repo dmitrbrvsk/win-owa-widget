@@ -16,6 +16,7 @@ import { type CalendarEvent, type CalendarSelection, type Snapshot } from '../sh
 import { AdvancedSearch } from './AdvancedSearch';
 import { AllDayMeetings } from './AllDayMeetings';
 import { api } from './api';
+import { CacheWriteWarning } from './CacheWriteWarning';
 import { CommandPalette } from './CommandPalette';
 import { Detail } from './Detail';
 import { DayFree, useFreeTime } from './FreeTime';
@@ -398,6 +399,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                         {snap.sync.error}
                     </span>
                 )}
+                <CacheWriteWarning sync={snap.sync} t={t} />
                 {snap.sync.phase === 'syncing' && (
                     <span className='hint' role='status'>
                         {t.syncing}

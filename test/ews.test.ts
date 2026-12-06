@@ -14,6 +14,7 @@ interface FakeCall {
 
 interface FakeReply {
     status?: number;
+    headers?: Record<string, string>;
     body?: string;
     /** A body of this many bytes instead of `body`: for the response size limit. */
     bytes?: number;
@@ -60,7 +61,9 @@ vi.mock('electron', () => {
             this.sent += chunk;
         }
         // eslint-disable-next-line @typescript-eslint/class-methods-use-this -- Mock interface delegates to shared test state instead of a real Electron session.
-        abort = (): void => {};
+        abort = (): void => {
+            srv.lifecycle.push('abort');
+        };
         // eslint-disable-next-line @typescript-eslint/class-methods-use-this -- Mock interface delegates to shared test state instead of a real Electron session.
         followRedirect = (): void => {};
         end(): void {
@@ -78,7 +81,7 @@ vi.mock('electron', () => {
                     headers: Record<string, string>;
                 };
                 res.statusCode = reply.status ?? 200;
-                res.headers = {};
+                res.headers = reply.headers ?? {};
                 this.emit('response', res);
                 setTimeout(() => {
                     if (reply.bytes) res.emit('data', Buffer.alloc(reply.bytes, 0x61));
@@ -435,3 +438,54 @@ it('clears HTTP authentication and pooled connections before a reused session se
     expect(lifecycle.indexOf('auth-cache')).toBeLessThan(lifecycle.indexOf('request'));
     expect(lifecycle.indexOf('connections')).toBeLessThan(lifecycle.indexOf('request'));
 });
+
+it('propagates Retry-After from a throttled calendar discovery request', async () => {
+    srv.reply = (call) =>
+        call.url.includes('GetCalendarFolders')
+            ? { status: 503, headers: { 'retry-after': '120' } }
+            : {};
+    const selected = new OwaClient({ serverUrl: 'https://mail.example.com', useWindowsAuth: true });
+
+    const retryAt: unknown = expect.any(Number);
+    await expect(
+        selected.fetchCalendarView(new Date(2026, 0, 1), new Date(2026, 0, 2)),
+    ).rejects.toMatchObject({
+        kind: 'server',
+        status: 503,
+        retryAt,
+    });
+    expect(srv.calls.some((call) => call.url.includes('GetCalendarView'))).toBe(false);
+});
+
+it.each(['authentication', 'a split calendar request'])(
+    'aborts %s when the sync deadline expires',
+    async (phase) => {
+        const controller = new AbortController();
+        let views = 0;
+        const reached = new Promise<void>((resolve) => {
+            srv.reply = (call) => {
+                if (call.url.includes('GetCalendarView')) {
+                    views += 1;
+                    if (views === 2) resolve();
+                    return { body: '{"Body":{"Items":[],"IncludesLastItemInRange":false}}' };
+                }
+                if (phase === 'authentication' && call.url.endsWith('/owa/')) resolve();
+                return { body: '{}' };
+            };
+        });
+        const offset = srv.lifecycle.length;
+        const pending = client().fetchCalendarView(
+            new Date(2026, 0, 1),
+            new Date(2026, 0, 5),
+            controller.signal,
+        );
+        const timeout = new OwaError('network', 'Calendar sync deadline expired');
+        const rejected = expect(pending).rejects.toBe(timeout);
+
+        await reached;
+        controller.abort(timeout);
+        await rejected;
+        expect(srv.lifecycle.slice(offset)).toContain('abort');
+        expect(views).toBe(phase === 'authentication' ? 0 : 2);
+    },
+);

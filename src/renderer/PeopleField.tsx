@@ -14,7 +14,7 @@ import { type Dict } from '../shared/i18n';
 import { matchPeople, mergeSuggestions } from '../shared/meetingForm';
 import { type PersonSuggestion } from '../shared/types';
 
-import { api } from './api';
+import { api, isBrowserDemo } from './api';
 import { Icon } from './icons';
 
 const MIN_QUERY = 2;
@@ -29,6 +29,7 @@ function useSuggestions(
     query: string,
     local: readonly PersonSuggestion[],
     exclude: ReadonlySet<string>,
+    demoLocale?: Dict,
 ) {
     const q = query.trim();
     const [remote, setRemote] = useState<PersonSuggestion[]>([]);
@@ -61,7 +62,7 @@ function useSuggestions(
                 });
         }, DEBOUNCE_MS);
         return () => clearTimeout(timer);
-    }, [q]);
+    }, [q, demoLocale]);
 
     const lower = q.toLowerCase();
     // While the new answer is on its way the old one stays, narrowed to what still matches.
@@ -137,7 +138,7 @@ export function PeopleField({
     /** The query whose suggestions Escape closed: they come back when the text changes. */
     const [dismissed, setDismissed] = useState('');
     const listId = useId();
-    const { items, searching } = useSuggestions(draft, local, taken);
+    const { items, searching } = useSuggestions(draft, local, taken, isBrowserDemo ? t : undefined);
     const query = draft.trim();
     // A complete address with nothing to suggest needs no "no matches" note.
     const open =

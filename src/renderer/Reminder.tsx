@@ -5,7 +5,7 @@ import { range } from '../shared/format';
 import { urlHost } from '../shared/meetingUrl';
 import { type CalendarEvent, type ReminderPayload, type Snapshot } from '../shared/types';
 
-import { api } from './api';
+import { api, isBrowserDemo } from './api';
 import { eventColor, joinHost, useI18n, useNow } from './hooks';
 import { Icon } from './icons';
 
@@ -15,10 +15,18 @@ export function Reminder({ snap }: { snap: Snapshot }) {
     const [payload, setPayload] = useState<ReminderPayload | null>(null);
     const root = useRef<HTMLDivElement>(null);
 
+    const demoLocale = isBrowserDemo ? lang : undefined;
     useEffect(() => {
-        void api.getReminder().then(setPayload);
-        return api.onReminder(setPayload);
-    }, []);
+        let alive = true;
+        void api.getReminder().then((next) => {
+            if (alive) setPayload(next);
+        });
+        const unsubscribe = api.onReminder(setPayload);
+        return () => {
+            alive = false;
+            unsubscribe();
+        };
+    }, [demoLocale]);
 
     // The window grows with its content, bottom edge pinned above the taskbar.
     useLayoutEffect(() => {
