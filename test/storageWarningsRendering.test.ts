@@ -8,7 +8,9 @@ const fixture = `
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_SETTINGS } from './src/main/store.defaults';
+import { Calendar } from './src/renderer/Calendar';
 import { ExtraSettings } from './src/renderer/ExtraSettings';
+import { Popup } from './src/renderer/Popup';
 
 const snapshot = {
     events: [],
@@ -25,6 +27,10 @@ const render = (component, overrides = {}) =>
     renderToStaticMarkup(createElement(component, { snap: { ...snapshot, ...overrides } }));
 const storage = (extrasStorage, language = 'en') =>
     render(ExtraSettings, { extrasStorage, settings: { ...snapshot.settings, language } });
+const withCacheFailure = (component, language = 'en') => render(component, {
+    sync: { ...snapshot.sync, cacheWriteFailed: true },
+    settings: { ...snapshot.settings, language },
+});
 
 console.log(JSON.stringify({
     storage: {
@@ -33,6 +39,13 @@ console.log(JSON.stringify({
         nearLimitRussian: storage({ nearLimit: true }, 'ru'),
         restored: storage({ recovery: 'restored' }),
         unavailable: storage({ recovery: 'unavailable' }),
+    },
+    cache: {
+        calendar: withCacheFailure(Calendar),
+        calendarRussian: withCacheFailure(Calendar, 'ru'),
+        healthyCalendar: render(Calendar),
+        popup: withCacheFailure(Popup),
+        healthyPopup: render(Popup),
     },
 }));
 `;
@@ -44,6 +57,13 @@ interface Rendered {
         nearLimitRussian: string;
         restored: string;
         unavailable: string;
+    };
+    cache: {
+        calendar: string;
+        calendarRussian: string;
+        healthyCalendar: string;
+        popup: string;
+        healthyPopup: string;
     };
 }
 
@@ -95,4 +115,20 @@ it('renders a distinct status for a restored backup and unavailable meeting data
     expect(rendered.storage.unavailable).toContain(
         'role="status">Meeting data and its backup could not be opened.</p>',
     );
+});
+
+it('renders a localized cache warning in the calendar only when saving fails', () => {
+    const warning = 'Could not save the calendar for offline use';
+    expect(rendered.cache.calendar).toContain(`role="status">${warning}</span>`);
+    expect(rendered.cache.calendarRussian).toContain(
+        'role="status">Не удалось сохранить календарь для работы без сети</span>',
+    );
+    expect(rendered.cache.healthyCalendar).not.toContain(warning);
+});
+
+it('shows the accessible cache indicator alongside successful sync in the popup', () => {
+    const warning = 'Could not save the calendar for offline use';
+    expect(rendered.cache.popup).toContain(`title="${warning}" role="img" aria-label="${warning}"`);
+    expect(rendered.cache.popup).toContain('Synced just now');
+    expect(rendered.cache.healthyPopup).not.toContain(warning);
 });

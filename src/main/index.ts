@@ -343,6 +343,7 @@ function snapshotState(): SnapshotState {
                   phase: service.sync.phase,
                   lastSuccess: service.sync.lastSuccess,
                   errorKind: service.sync.errorKind,
+                  cacheWriteFailed: service.sync.cacheWriteFailed,
               }
             : service.sync,
         settings: service.settings,

@@ -94,6 +94,8 @@ export interface SyncState {
     phase: SyncPhase;
     /** ISO time of the last successful sync. */
     lastSuccess?: string;
+    /** The latest Exchange result could not be saved for offline use. */
+    cacheWriteFailed?: boolean;
     /** Human-readable error for the footer. */
     error?: string;
     /** Error category so the UI can offer the right fix. */

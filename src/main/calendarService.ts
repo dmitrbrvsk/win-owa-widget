@@ -240,8 +240,8 @@ export class CalendarService extends EventEmitter {
         }
     }
 
-    private setSync(s: SyncState) {
-        this.sync = s;
+    private setSync(s: SyncState, cacheWriteFailed = this.sync.cacheWriteFailed) {
+        this.sync = cacheWriteFailed ? { ...s, cacheWriteFailed } : s;
         this.emit('changed');
     }
 
@@ -287,24 +287,33 @@ export class CalendarService extends EventEmitter {
 
         const { generation } = this;
         this.setSync({ ...this.sync, phase: 'syncing' });
+        const { start, end } = localCalendarRange(new Date());
+        let events: CalendarEvent[];
         try {
-            const { start, end } = localCalendarRange(new Date());
-            const events = await this.request((client) => client.fetchCalendarView(start, end));
-            this.assertGeneration(generation);
-            const before = this.events;
-            this.events = events.toSorted((a, b) => a.start.localeCompare(b.start));
-            // What moved, was cancelled or newly arrived since the list the widget showed a moment ago.
-            const changes = diffEvents(before, this.events, new Date());
-            if (changes.length) this.emit('changes', changes);
-            saveEventCache(this.events, participantGroupAccount(this.settings.account));
-            log.info(`sync: ok, ${events.length} events`);
-            this.setSync({ phase: 'ok', lastSuccess: new Date().toISOString() });
+            events = await this.request((client) => client.fetchCalendarView(start, end));
         } catch (e) {
             if (generation !== this.generation) return;
             if (e instanceof OwaError && e.cert) this.untrusted = e.cert;
             log.warn(`sync: failed: ${describeError(e)}`);
             this.setSync({ phase: 'error', lastSuccess: this.sync.lastSuccess, ...describe(e) });
+            return;
         }
+        if (generation !== this.generation || this.authLatched) return;
+
+        const before = this.events;
+        this.events = events.toSorted((a, b) => a.start.localeCompare(b.start));
+        let cacheWriteFailed = false;
+        try {
+            saveEventCache(this.events, participantGroupAccount(this.settings.account));
+        } catch (e) {
+            cacheWriteFailed = true;
+            log.warn(`cache: could not save the synced calendar: ${describeError(e)}`);
+        }
+        log.info(`sync: ok, ${events.length} events`);
+        this.setSync({ phase: 'ok', lastSuccess: new Date().toISOString() }, cacheWriteFailed);
+        // What moved, was cancelled or newly arrived since the list the widget showed a moment ago.
+        const changes = diffEvents(before, this.events, new Date());
+        if (changes.length) this.emit('changes', changes);
     }
 
     private find(id: string): CalendarEvent {

@@ -94,12 +94,14 @@ export function savePassword(password: string | undefined, server: string): bool
     return true;
 }
 
+const MAX_EVENT_CACHE_BYTES = 16 * 1024 * 1024;
+
 /** The last synced meetings, so the widget shows something offline and right after launch. */
 export function loadEventCache(account: string): CalendarEvent[] {
     try {
         const p = nodePath.join(dir(), 'cache.bin');
         if (!existsSync(p)) return [];
-        const text = decrypt(readBounded(p, 16 * 1024 * 1024));
+        const text = decrypt(readBounded(p, MAX_EVENT_CACHE_BYTES));
         if (!text) return [];
         const raw: unknown = JSON.parse(text);
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return []; // Legacy cache has no owner: resync.
@@ -113,7 +115,9 @@ export function loadEventCache(account: string): CalendarEvent[] {
 
 export function saveEventCache(events: CalendarEvent[], account: string) {
     const enc = encrypt(JSON.stringify({ version: 2, account, events }));
-    if (enc) writeAtomic(nodePath.join(dir(), 'cache.bin'), enc);
+    if (!enc || enc.length > MAX_EVENT_CACHE_BYTES)
+        throw new Error('Calendar cache cannot be encrypted within its storage limit');
+    writeAtomic(nodePath.join(dir(), 'cache.bin'), enc);
 }
 
 /** Removes the saved meeting list from the disk (the "reset cache" button). */

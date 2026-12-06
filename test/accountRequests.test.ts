@@ -324,3 +324,31 @@ it('retains the latch when settings cannot be saved after native retry consent',
     await service.syncNow();
     expect(wire.jobs).toHaveLength(1);
 });
+
+it('keeps a successful Exchange result when writing the offline cache fails', async () => {
+    const service = new CalendarService(false);
+    wire.cache.mockImplementationOnce(() => {
+        throw new Error('Disk full');
+    });
+
+    const first = service.syncNow();
+    wire.jobs[0].resolve([event]);
+    await first;
+
+    expect(service.events).toEqual([event]);
+    expect(service.sync).toMatchObject({ phase: 'ok', cacheWriteFailed: true });
+
+    const second = service.syncNow();
+    wire.jobs[1].reject(new OwaError('network', 'Offline'));
+    await second;
+
+    expect(service.events).toEqual([event]);
+    expect(service.sync).toMatchObject({ phase: 'error', cacheWriteFailed: true });
+
+    const third = service.syncNow();
+    wire.jobs[2].resolve([]);
+    await third;
+
+    expect(service.sync.phase).toBe('ok');
+    expect(service.sync.cacheWriteFailed).toBeUndefined();
+});

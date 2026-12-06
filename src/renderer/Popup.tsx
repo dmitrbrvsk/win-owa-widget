@@ -23,6 +23,7 @@ import { type CalendarEvent, type Snapshot } from '../shared/types';
 import { AdvancedSearch } from './AdvancedSearch';
 import { AllDayMeetings } from './AllDayMeetings';
 import { api } from './api';
+import { CacheWriteWarning } from './CacheWriteWarning';
 import { CommandPalette } from './CommandPalette';
 import { Detail } from './Detail';
 import { DayFree, useFreeTime } from './FreeTime';
@@ -432,6 +433,7 @@ export function Popup({ snap }: { snap: Snapshot }) {
                     >
                         <Icon name='lock' size={14} />
                     </button>
+                    <CacheWriteWarning sync={sync} t={t} compact={true} />
                     {sync.phase === 'syncing' && (
                         <React.Fragment>
                             <span className='spin' />
