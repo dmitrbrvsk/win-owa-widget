@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { type Lang } from '../shared/i18n';
 import {
@@ -9,7 +9,7 @@ import {
 } from '../shared/meetingExtras';
 import { type Snapshot } from '../shared/types';
 
-import { api } from './api';
+import { api, isBrowserDemo } from './api';
 import { ipcMessage, useI18n } from './hooks';
 
 const tr = (lang: Lang, ru: string, en: string) => (lang === 'ru' ? ru : en);
@@ -19,9 +19,26 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
     const [changes, setChanges] = useState<Partial<ExtraPreferences>>({});
     const prefs = { ...(snap.extraPreferences ?? DEFAULT_PREFERENCES), ...changes };
     const [history, setHistory] = useState<ExtraHistory[] | null>(null);
+    const [historyRequest, setHistoryRequest] = useState(0);
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
     const { account } = snap.participantGroups;
+    const demoLocale = isBrowserDemo ? lang : undefined;
+    useEffect(() => {
+        if (!historyRequest) return;
+        let alive = true;
+        void api
+            .getExtraHistory(account)
+            .then((entries) => {
+                if (alive) setHistory(entries);
+            })
+            .catch((error) => {
+                if (alive) setMessage(ipcMessage(error));
+            });
+        return () => {
+            alive = false;
+        };
+    }, [account, demoLocale, historyRequest]);
     const save = async () => {
         if (!Object.keys(changes).length) return;
         setBusy(true);
@@ -145,12 +162,7 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
             <button
                 type='button'
                 className='btn'
-                onClick={() => {
-                    void api
-                        .getExtraHistory(account)
-                        .then(setHistory)
-                        .catch((e) => setMessage(ipcMessage(e)));
-                }}
+                onClick={() => setHistoryRequest((previous) => previous + 1)}
             >
                 {tr(lang, 'История уведомлений', 'Notification history')}
             </button>

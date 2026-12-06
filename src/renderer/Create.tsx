@@ -111,7 +111,7 @@ function recurrenceOf(f: Form): Recurrence {
 type Phase = 'edit' | 'sending' | 'done';
 
 export function Create({ snap }: { snap: Snapshot }) {
-    const { t } = useI18n(snap);
+    const { t, lang } = useI18n(snap);
     const [form, setForm] = useState<Form>(() => emptyForm());
     const [phase, setPhase] = useState<Phase>('edit');
     const [error, setError] = useState<string | null>(null);
@@ -152,7 +152,7 @@ export function Create({ snap }: { snap: Snapshot }) {
     useEffect(() => titleRef.current?.focus(), []);
 
     // People met most come first while typing, and as one-click chips under the field.
-    const frequent = useFrequent(snap.settings.privacyMode);
+    const frequent = useFrequent(snap.settings.privacyMode, lang);
     const local = useMemo(
         () => mergePeople(frequent.people, localPeople(snap.events)),
         [frequent.people, snap.events],

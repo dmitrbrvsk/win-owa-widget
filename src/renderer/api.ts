@@ -26,3 +26,4 @@ function unavailableApi(): OwaApi {
 }
 
 export const api: OwaApi = window.owa ?? (BROWSER_DEMO_BUILD ? mockApi() : unavailableApi());
+export const isBrowserDemo = !window.owa && BROWSER_DEMO_BUILD;

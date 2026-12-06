@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react';
 
 import { emailKey } from '../shared/email';
 import { type FrequentSuggestions } from '../shared/frequent';
-import { type Dict } from '../shared/i18n';
+import { type Dict, type Lang } from '../shared/i18n';
 import { type PersonSuggestion } from '../shared/types';
 
-import { api } from './api';
+import { api, isBrowserDemo } from './api';
 import { Icon } from './icons';
 
 const MAX_PEOPLE_CHIPS = 6;
@@ -16,7 +16,8 @@ const MAX_PLACE_CHIPS = 4;
 const NONE: FrequentSuggestions = { people: [], places: [] };
 
 /** Asked again whenever the privacy mode is switched off: while it is on, the window holds no names or places. */
-export function useFrequent(privacy: boolean): FrequentSuggestions {
+export function useFrequent(privacy: boolean, language?: Lang): FrequentSuggestions {
+    const demoLocale = isBrowserDemo ? language : undefined;
     const [frequent, setFrequent] = useState<FrequentSuggestions>(NONE);
     // Dropped as soon as the privacy mode is on, not only hidden.
     if (privacy && frequent !== NONE) setFrequent(NONE);
@@ -31,7 +32,7 @@ export function useFrequent(privacy: boolean): FrequentSuggestions {
         return () => {
             alive = false;
         };
-    }, [privacy]);
+    }, [privacy, demoLocale]);
     return privacy ? NONE : frequent;
 }
 

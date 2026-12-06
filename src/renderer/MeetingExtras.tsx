@@ -5,9 +5,10 @@ import { type Lang } from '../shared/i18n';
 import { COLORS, duplicateDraft, type MeetingExtras } from '../shared/meetingExtras';
 import { type CalendarEvent, type EventDetails } from '../shared/types';
 
-import { api } from './api';
+import { api, isBrowserDemo } from './api';
 import { ipcMessage } from './hooks';
 import { Icon } from './icons';
+import { type ExtrasEditor, refreshEditor } from './meetingExtrasEditor';
 
 const tr = (lang: Lang, ru: string, en: string) => (lang === 'ru' ? ru : en);
 const colorNames: Record<MeetingExtras['color'], [string, string]> = {
@@ -33,17 +34,21 @@ export function MeetingExtrasPanel({
     toast: (message: string) => void;
 }) {
     const colorId = useId();
-    const [editor, setEditor] = useState<{ base: MeetingExtras; draft: MeetingExtras } | null>(
-        null,
-    );
+    const [editor, setEditor] = useState<ExtrasEditor | null>(null);
     const data = editor?.draft;
     const [task, setTask] = useState('');
     const [busy, setBusy] = useState(false);
+    const demoLocale = isBrowserDemo ? lang : undefined;
     useEffect(() => {
         let alive = true;
         api.getMeetingExtras(account, event.id)
             .then((m) => {
-                if (alive) setEditor({ base: m, draft: m });
+                if (alive)
+                    setEditor((current) =>
+                        isBrowserDemo
+                            ? refreshEditor(current, account, event.id, m)
+                            : { account, eventId: event.id, base: m, draft: m },
+                    );
             })
             .catch((e) => {
                 if (alive) toast(ipcMessage(e));
@@ -51,7 +56,7 @@ export function MeetingExtrasPanel({
         return () => {
             alive = false;
         };
-    }, [account, event.id, toast]);
+    }, [account, event.id, demoLocale, toast]);
     const patch = (p: Partial<MeetingExtras>) =>
         setEditor((m) => m && { ...m, draft: { ...m.draft, ...p } });
     const save = async () => {
@@ -59,7 +64,7 @@ export function MeetingExtrasPanel({
         setBusy(true);
         try {
             const saved = await api.saveMeetingExtras(account, event.id, editor.draft, editor.base);
-            setEditor({ base: saved, draft: saved });
+            setEditor({ account, eventId: event.id, base: saved, draft: saved });
             toast(tr(lang, 'Сохранено локально', 'Saved locally'));
         } catch (e) {
             toast(ipcMessage(e));

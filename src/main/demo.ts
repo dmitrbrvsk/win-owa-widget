@@ -151,32 +151,39 @@ export function demoEvents(): CalendarEvent[] {
     ];
 }
 
-export function demoDetails(e: CalendarEvent): EventDetails {
+export function demoDetails(
+    e: CalendarEvent,
+    text: (label: string) => string = (label) => label,
+): EventDetails {
     return {
         attendees: [
-            { name: e.organizer ?? 'Дмитрий Боровский', kind: 'required', response: 'organizer' },
             {
-                name: 'Мария Соколова',
+                name: e.organizer ?? text('Дмитрий Боровский'),
+                kind: 'required',
+                response: 'organizer',
+            },
+            {
+                name: text('Мария Соколова'),
                 email: 'm.sokolova@example.com',
                 kind: 'required',
                 response: 'accepted',
             },
             {
-                name: 'Алексей Петров',
+                name: text('Алексей Петров'),
                 email: 'a.petrov@example.com',
                 kind: 'required',
                 response: 'tentative',
             },
             {
-                name: 'Никита Фролов',
+                name: text('Никита Фролов'),
                 email: 'n.frolov@example.com',
                 kind: 'optional',
                 response: 'notResponded',
             },
         ],
         bodyText: `${
-            e.bodyPreview ?? 'Повестка встречи.'
-        }\n\nПовестка:\n• Статус по задачам\n• Риски релиза\n• Следующие шаги\n\nСсылка: ${
+            e.bodyPreview ?? text('Повестка встречи.')
+        }\n\n${text('Повестка:')}\n• ${text('Статус по задачам')}\n• ${text('Риски релиза')}\n• ${text('Следующие шаги')}\n\n${text('Ссылка:')} ${
             e.joinUrl ?? '—'
         }`,
     };
@@ -199,16 +206,21 @@ const DEMO_PEOPLE: PersonSuggestion[] = [
 ];
 
 /** The demo people whose name or address contains the query, at most 8. */
-export function demoPeople(query: string): PersonSuggestion[] {
+export function demoPeople(
+    query: string,
+    text: (label: string) => string = (label) => label,
+): PersonSuggestion[] {
     const q = query.trim().toLowerCase();
     if (q.length < 2) return [];
-    return DEMO_PEOPLE.filter((p) => `${p.name} ${p.email}`.toLowerCase().includes(q)).slice(0, 8);
+    return DEMO_PEOPLE.map((person) => ({ ...person, name: text(person.name) }))
+        .filter((person) => `${person.name} ${person.email}`.toLowerCase().includes(q))
+        .slice(0, 8);
 }
 
 // ---------- Free time search ----------
 
 const SUBJECTS = [
-    'Планёрка',
+    'Планерка',
     'Ревью дизайна',
     'Созвон с заказчиком',
     'Синк по релизу',

@@ -14,7 +14,7 @@ import {
     type RsvpAction,
 } from '../shared/types';
 
-import { api } from './api';
+import { api, isBrowserDemo } from './api';
 import { ConflictNote } from './ConflictNote';
 import { eventColor, ipcMessage, joinHost } from './hooks';
 import { Icon } from './icons';
@@ -121,6 +121,7 @@ function EventDetail({ account, event, events, t, lang, onClose, onExpand, onJoi
     const cancelled = isEffectivelyCancelled(event);
     const canRespond = !!event.changeKey && !event.isOrganizer && !cancelled;
 
+    const demoLocale = isBrowserDemo ? lang : undefined;
     useEffect(() => {
         let alive = true;
         api.getDetails(event.id)
@@ -129,7 +130,7 @@ function EventDetail({ account, event, events, t, lang, onClose, onExpand, onJoi
         return () => {
             alive = false;
         };
-    }, [event.id]);
+    }, [event.id, demoLocale]);
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();

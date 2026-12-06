@@ -26,15 +26,15 @@ const requestFor = (p: StatsPeriod): StatsRequest => ({
 
 /** Serial requests respect the main process gate. Every response is tagged with its period; an old
  * answer can never be rendered as a new month's figures, even during the debounce interval. */
-export function useStatsData(period: StatsPeriod) {
+export function useStatsData(period: StatsPeriod, demoLocale?: string) {
     const previous = useMemo(() => previousStatsPeriod(period), [period]);
     const request = useMemo<Request>(
         () => ({
-            key: `${period.start}:${period.end}:${previous.start}`,
+            key: `${period.start}:${period.end}:${previous.start}:${demoLocale ?? ''}`,
             current: requestFor(period),
             previous: requestFor(previous),
         }),
-        [period, previous],
+        [period, previous, demoLocale],
     );
     const [data, setData] = useState<Data>();
     const [loadingKey, setLoadingKey] = useState<string>();
