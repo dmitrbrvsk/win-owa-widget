@@ -12,7 +12,15 @@ const CLUSTER_WINDOW_MS = 10 * 60_000;
 const LATE_GRACE_MS = 5 * 60_000;
 const RETENTION_MS = 86_400_000;
 
-export const reminderKey = (e: CalendarEvent) => `${e.id}|${e.start}`;
+const reminderIdentity = Symbol('reminderIdentity');
+type ReminderEvent = CalendarEvent & { [reminderIdentity]?: string };
+
+export function withReminderIdentity(event: CalendarEvent, identity: string): CalendarEvent {
+    const tagged: ReminderEvent = { ...event, [reminderIdentity]: identity };
+    return tagged;
+}
+
+export const reminderKey = (e: ReminderEvent) => `${e[reminderIdentity] ?? e.id}|${e.start}`;
 
 export function dueReminders(
     events: CalendarEvent[],
@@ -61,13 +69,14 @@ interface ReminderPersistence {
     save: (state: ReminderState) => void;
 }
 
-function decisionKey(key: string): string {
+export function decisionKey(key: string): string {
     return createHash('sha256').update(key).digest('hex');
 }
 
 interface ReminderOptions {
     missed?: (events: CalendarEvent[]) => void;
     recorded?: () => ReadonlySet<string>;
+    previousDecision?: (event: CalendarEvent) => ReminderDecision | undefined;
     persistence?: ReminderPersistence;
 }
 
@@ -133,6 +142,11 @@ export class ReminderScheduler {
         this.persist(state);
     }
 
+    private previousDecision(event: CalendarEvent, time: number) {
+        const previous = this.options.previousDecision?.(event);
+        return previous && previous.expiresAt > time ? previous : undefined;
+    }
+
     tick(now = new Date()) {
         const state = this.load();
         const time = now.getTime();
@@ -151,7 +165,7 @@ export class ReminderScheduler {
                 continue;
             const key = reminderKey(event);
             const digest = decisionKey(key);
-            const decision = state.get(digest);
+            const decision = state.get(digest) ?? this.previousDecision(event, time);
             if (
                 this.pending.has(digest) ||
                 (decision ? alreadyHandled(decision, time, start) : recorded?.has(key))

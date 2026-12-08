@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import nodePath from 'node:path';
 
 import {
@@ -18,6 +18,12 @@ function templatePath(account: string): string {
         profileDir(),
         `templates-${createHash('sha256').update(account).digest('hex')}.bin`,
     );
+}
+
+export function removeTemplates(owner: string) {
+    const path = templatePath(owner);
+    rmSync(path, { force: true });
+    rmSync(`${path}.tmp`, { force: true });
 }
 
 export class TemplateStorage {

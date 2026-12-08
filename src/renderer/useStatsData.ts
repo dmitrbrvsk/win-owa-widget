@@ -9,6 +9,7 @@ import { ipcMessage } from './hooks';
 
 interface Request {
     key: string;
+    source?: string;
     current: StatsRequest;
     previous: StatsRequest;
 }
@@ -26,15 +27,16 @@ const requestFor = (p: StatsPeriod): StatsRequest => ({
 
 /** Serial requests respect the main process gate. Every response is tagged with its period; an old
  * answer can never be rendered as a new month's figures, even during the debounce interval. */
-export function useStatsData(period: StatsPeriod, demoLocale?: string) {
+export function useStatsData(period: StatsPeriod, demoLocale?: string, source?: string) {
     const previous = useMemo(() => previousStatsPeriod(period), [period]);
     const request = useMemo<Request>(
         () => ({
-            key: `${period.start}:${period.end}:${previous.start}:${demoLocale ?? ''}`,
+            key: `${period.start}:${period.end}:${previous.start}:${demoLocale ?? ''}:${source ?? ''}`,
+            source,
             current: requestFor(period),
             previous: requestFor(previous),
         }),
-        [period, previous, demoLocale],
+        [period, previous, demoLocale, source],
     );
     const [data, setData] = useState<Data>();
     const [loadingKey, setLoadingKey] = useState<string>();
@@ -58,11 +60,11 @@ export function useStatsData(period: StatsPeriod, demoLocale?: string) {
         setLoadingKey(req.key);
         let current: CalendarEvent[] | undefined;
         try {
-            current = await api.getStatsEvents(req.current);
+            current = await api.getStatsEvents(req.current, req.source);
             if (!live.current || queued.current) return;
             setData({ key: req.key, events: current });
             try {
-                const previousEvents = await api.getStatsEvents(req.previous);
+                const previousEvents = await api.getStatsEvents(req.previous, req.source);
                 if (live.current && !queued.current)
                     setData({ key: req.key, events: current, previousEvents });
             } catch (e) {

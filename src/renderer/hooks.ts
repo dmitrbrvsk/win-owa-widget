@@ -98,7 +98,7 @@ export const PLATFORM_COLOR: Record<MeetingPlatform, string> = {
 };
 
 export const eventColor = (e: CalendarEvent) =>
-    e.localColor ? COLORS[e.localColor] : PLATFORM_COLOR[e.platform];
+    e.localColor ? COLORS[e.localColor] : (e.accountColor ?? PLATFORM_COLOR[e.platform]);
 
 /**
  * What a Join button adds after "Join": nothing for a link to a known service (Teams, Zoom, Webex,

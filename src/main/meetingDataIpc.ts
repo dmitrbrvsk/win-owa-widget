@@ -1,4 +1,4 @@
-import { type IpcMainInvokeEvent } from 'electron';
+import { type IpcMainInvokeEvent, type WebContents } from 'electron';
 
 import { IPC } from '../shared/types';
 import { parseId } from '../shared/validate';
@@ -10,6 +10,8 @@ import { TemplateStorage } from './templateStorage';
 
 interface MeetingDataIpc {
     service: CalendarService;
+    calendarFor?: (sender: WebContents) => CalendarService;
+    eventTarget?: (id: unknown) => { calendar: CalendarService; id: string };
     extras: MeetingExtrasStore;
     handle: <A extends unknown[]>(
         channel: string,
@@ -18,12 +20,14 @@ interface MeetingDataIpc {
     groupWrite: () => void;
     broadcast: () => void;
     refreshMini: () => void;
-    dismissReminders: () => void;
+    dismissReminders: (sender: WebContents) => void;
 }
 
 /** Local meeting metadata, reminder preferences and reusable meeting templates. */
 export function registerMeetingData({
     service,
+    calendarFor = () => service,
+    eventTarget,
     extras,
     handle,
     groupWrite,
@@ -33,69 +37,83 @@ export function registerMeetingData({
 }: MeetingDataIpc) {
     const templates = new TemplateStorage(service.demo);
     const localReads = new SlidingWindow(60, 60_000);
-    const localAccount = (account: unknown) => {
-        const current = service.participantGroupState().account;
+    const localAccount = (calendar: CalendarService, account: unknown) => {
+        const current = calendar.participantGroupState().account;
         if (service.settings.privacyMode || account !== current)
             throw new Error('Account changed or privacy mode is enabled');
         return current;
     };
     const extraEvent = (id: unknown) => {
+        if (eventTarget) return eventTarget(id);
         const key = parseId(id);
         if (!service.events.some((e) => e.id === key)) throw new Error('Meeting not loaded');
-        return key;
+        return { calendar: service, id: key };
     };
     const localRead = () => {
         const now = Date.now();
         if (!localReads.allows(now)) throw new Error('Too many local data requests');
         localReads.take(now);
     };
-    handle(IPC.getMeetingExtras, (_e, account, id) => {
+    handle(IPC.getMeetingExtras, (e, account, id) => {
         localRead();
-        return extras.get(localAccount(account), extraEvent(id));
+        localAccount(calendarFor(e.sender), account);
+        const target = extraEvent(id);
+        return extras.get(target.calendar.participantGroupState().account, target.id);
     });
-    handle(IPC.saveMeetingExtras, (_e, account, id, raw, base) => {
+    handle(IPC.saveMeetingExtras, (e, account, id, raw, base) => {
         groupWrite();
-        service.local.assertWritable();
-        const saved = extras.update(localAccount(account), extraEvent(id), raw, base);
+        localAccount(calendarFor(e.sender), account);
+        const target = extraEvent(id);
+        target.calendar.local.assertWritable();
+        const saved = extras.update(
+            target.calendar.participantGroupState().account,
+            target.id,
+            raw,
+            base,
+        );
         broadcast();
         return saved;
     });
-    handle(IPC.saveExtraPreferences, (_e, account, raw) => {
+    handle(IPC.saveExtraPreferences, (e, account, raw) => {
         groupWrite();
-        service.local.assertWritable();
-        const owner = localAccount(account);
+        const calendar = calendarFor(e.sender);
+        calendar.local.assertWritable();
+        const owner = localAccount(calendar, account);
         const previous = extras.preferences(owner);
         extras.setPreferences(owner, raw);
         if (previous.profile !== extras.preferences(owner).profile) {
-            dismissReminders();
+            dismissReminders(e.sender);
         }
         refreshMini();
         broadcast();
     });
-    handle(IPC.getExtraHistory, (_e, account) => {
+    handle(IPC.getExtraHistory, (e, account) => {
         localRead();
-        return extras.history(localAccount(account));
+        return extras.history(localAccount(calendarFor(e.sender), account));
     });
-    handle(IPC.hideMini, () => {
+    handle(IPC.hideMini, (e) => {
         groupWrite();
-        service.local.assertWritable();
-        extras.setPreferences(service.participantGroupState().account, { mini: false });
+        const calendar = calendarFor(e.sender);
+        calendar.local.assertWritable();
+        extras.setPreferences(calendar.participantGroupState().account, { mini: false });
         refreshMini();
         broadcast();
     });
-    handle(IPC.getMeetingTemplates, (_e, account) => {
-        const owner = localAccount(account);
+    handle(IPC.getMeetingTemplates, (e, account) => {
+        const owner = localAccount(calendarFor(e.sender), account);
         localRead();
         return templates.list(owner);
     });
-    handle(IPC.saveMeetingTemplate, (_e, account, input) => {
+    handle(IPC.saveMeetingTemplate, (e, account, input) => {
         groupWrite();
-        service.local.assertWritable();
-        return templates.save(localAccount(account), input);
+        const calendar = calendarFor(e.sender);
+        calendar.local.assertWritable();
+        return templates.save(localAccount(calendar, account), input);
     });
-    handle(IPC.deleteMeetingTemplate, (_e, account, id) => {
+    handle(IPC.deleteMeetingTemplate, (e, account, id) => {
         groupWrite();
-        service.local.assertWritable();
-        return templates.remove(localAccount(account), id);
+        const calendar = calendarFor(e.sender);
+        calendar.local.assertWritable();
+        return templates.remove(localAccount(calendar, account), id);
     });
 }

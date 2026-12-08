@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, renameSync } from 'node:fs';
+import { existsSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import nodePath from 'node:path';
 
 import {
@@ -82,6 +82,16 @@ function extrasPath(owner: string) {
         `extras-${createHash('sha256').update(owner).digest('hex')}.bin`,
     );
 }
+
+export function removeMeetingExtras(owner: string) {
+    const path = extrasPath(owner);
+    for (const suffix of ['', '.tmp', '.bak', '.bak.tmp']) rmSync(path + suffix, { force: true });
+    const dir = nodePath.dirname(path);
+    const recoveryPrefix = `${nodePath.basename(path)}.corrupt-`;
+    for (const file of readdirSync(dir)) {
+        if (file.startsWith(recoveryPrefix)) rmSync(nodePath.join(dir, file), { force: true });
+    }
+}
 function readData(path: string, recovered = false): Loaded {
     const buffer = readBounded(path, MAX_BYTES);
     const raw = decrypt(buffer);
@@ -93,6 +103,10 @@ export class MeetingExtrasStore {
     private cache = new Map<string, Loaded>();
     revision = 0;
     constructor(private readonly demo: boolean) {}
+
+    forget(owner: string) {
+        if (this.cache.delete(owner)) this.revision += 1;
+    }
     private load(owner: string): Loaded {
         const cached = this.cache.get(owner);
         if (cached) return cached;
@@ -188,10 +202,14 @@ export class MeetingExtrasStore {
         const { data } = this.load(owner);
         this.save(owner, { ...data, preferences: mergeExtraPreferences(data.preferences, raw) });
     }
-    decorate(owner: string, events: CalendarEvent[]) {
+    decorate(
+        owner: string,
+        events: CalendarEvent[],
+        sourceId: (event: CalendarEvent) => string = (event) => event.id,
+    ) {
         try {
             const map = new Map(this.load(owner).data.meetings);
-            return events.map((e) => decorateMeeting(e, map.get(e.id)));
+            return events.map((e) => decorateMeeting(e, map.get(sourceId(e))));
         } catch {
             return events;
         }

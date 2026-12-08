@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import nodePath from 'node:path';
 
 import { MAX_CALENDAR_EVENTS } from '../shared/limits';
@@ -15,6 +15,12 @@ function reminderPath(owner: string) {
         profileDir(),
         `reminders-${createHash('sha256').update(owner).digest('hex')}.bin`,
     );
+}
+
+export function removeReminderState(owner: string) {
+    const path = reminderPath(owner);
+    rmSync(path, { force: true });
+    rmSync(`${path}.tmp`, { force: true });
 }
 
 export function loadReminderState(owner: string): ReminderState {

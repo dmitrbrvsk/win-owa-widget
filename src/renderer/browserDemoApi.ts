@@ -23,6 +23,7 @@ import {
 } from '../shared/types';
 import { updatePreferences } from '../shared/updateNotice';
 
+import { mockAccountsApi } from './accountsMock';
 import {
     createDemoFixtures,
     demoEditPrefill,
@@ -122,6 +123,7 @@ export function mockApi(): OwaApi {
     };
     window.addEventListener('hashchange', emit);
     const api: OwaApi = {
+        ...mockAccountsApi,
         getMeetingExtras: async (a, id) => {
             const key = templateAccount(a) + id;
             return displayExtras(key, extras.get(key) ?? EMPTY_MEETING);

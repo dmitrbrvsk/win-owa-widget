@@ -39,6 +39,15 @@ export class ReminderWindow {
         this.window?.close();
     }
 
+    filter(keep: (event: CalendarEvent) => boolean) {
+        const { pending } = this;
+        if (!pending) return;
+        const events = pending.events.filter(keep);
+        if (events.length === pending.events.length) return;
+        if (events.length) this.show(events, pending.displayed);
+        else this.close();
+    }
+
     show(events: CalendarEvent[], displayed: (events: CalendarEvent[]) => void) {
         this.pending = { events, displayed };
         if (!this.window || this.window.isDestroyed()) {

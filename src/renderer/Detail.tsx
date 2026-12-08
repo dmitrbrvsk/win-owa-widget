@@ -235,6 +235,7 @@ function EventDetail({ account, event, events, t, lang, onClose, onExpand, onJoi
             </div>
 
             <div className='detail-body scroll'>
+                {event.accountLabel && <div className='hint'>{event.accountLabel}</div>}
                 <div className='facts'>
                     <Icon name='clock' size={16} color='var(--fg2)' />
                     <div>
