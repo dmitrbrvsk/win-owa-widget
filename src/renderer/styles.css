@@ -3308,8 +3308,32 @@ textarea.field {
     cursor: pointer;
 }
 
-.overview-month {
-    grid-auto-rows: minmax(100px, auto);
+.overview.overview-month {
+    /* Rows must fit all meetings before the remaining viewport space is distributed. */
+    grid-auto-rows: minmax(max-content, auto);
+}
+
+.overview-month .overview-day {
+    min-height: 100px;
+}
+
+.overview-month .overview-event {
+    flex: none;
+    align-items: stretch;
+    overflow: visible;
+}
+
+.month-event-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.overview-month[data-scale='compact'] {
+    align-content: start;
+}
+
+.overview-month[data-scale='large'] .overview-day {
+    min-height: 160px;
 }
 
 .template-card {

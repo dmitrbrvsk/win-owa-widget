@@ -102,7 +102,7 @@ export function CalendarOverview({
                                 <div className='overview-meter' aria-label={`${Math.round(pct)}%`}>
                                     <i style={{ width: `${pct}%` }} />
                                 </div>
-                                {list.slice(0, 2).map((event) => (
+                                {list.map((event) => (
                                     <button
                                         type='button'
                                         key={event.id}
@@ -118,18 +118,11 @@ export function CalendarOverview({
                                                     : 'All day'
                                                 : hm(event.start, lang)}
                                         </span>
-                                        <span className='nowrap'>{displayTitle(event)}</span>
+                                        <span className='month-event-title'>
+                                            {displayTitle(event)}
+                                        </span>
                                     </button>
                                 ))}
-                                {list.length > 2 && (
-                                    <button
-                                        type='button'
-                                        className='btn compact'
-                                        onClick={() => onDay(date)}
-                                    >
-                                        +{list.length - 2}
-                                    </button>
-                                )}
                             </React.Fragment>
                         ) : (
                             <span className='hint'>{ru ? 'Нет данных' : 'Not loaded'}</span>

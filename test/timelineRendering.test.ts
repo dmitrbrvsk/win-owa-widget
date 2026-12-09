@@ -13,6 +13,7 @@ import { AllDayMeetings } from './src/renderer/AllDayMeetings';
 import { TimelineMeeting } from './src/renderer/TimelineMeeting';
 import { PrivateCalendar } from './src/renderer/PrivateCalendar';
 import { WeekOverview } from './src/renderer/WeekOverview';
+import { CalendarOverview } from './src/renderer/Productivity';
 import { dict } from './src/shared/i18n';
 import { privateEvent } from './src/shared/privacy';
 import { layoutDay } from './src/shared/timeline';
@@ -57,6 +58,11 @@ const week = renderToStaticMarkup(createElement(WeekOverview, {
         language: 'en', workdayStartHour: 8, workdayEndHour: 20,
     } }, day, now: props.now, onDay() {}, onEvent() {},
 }));
+const months = ['compact', 'auto', 'large'].map(scale => renderToStaticMarkup(createElement(CalendarOverview, {
+    snap: { events: events.slice(0, 7), sync: { lastSuccess: day.toISOString() }, settings: {
+        language: 'en', workdayStartHour: 8, workdayEndHour: 20,
+    } }, mode: 'month', scale, day, now: props.now, onDay() {}, onEvent() {},
+})));
 const dense = render({});
 const selected = render({ selectedId: 'meeting-2999' });
 const masked = render({ events: events.map((event) => privateEvent(event, 'en')), noteIds: [] });
@@ -78,7 +84,7 @@ const row = TimelineMeeting({
 row.props.children[0].props.onClick();
 row.props.children[1].props.onClick();
 row.props.onContextMenu({ preventDefault() {} });
-console.log(JSON.stringify({ normal, shortGrid, tallGrid, mixedGrid, largeDay, week, dense, selected, masked, cancelled, empty,
+console.log(JSON.stringify({ normal, shortGrid, tallGrid, mixedGrid, largeDay, week, months, dense, selected, masked, cancelled, empty,
     allDay: allDay(3000), allDaySelected: allDay(3000, 'meeting-2999'),
     allDayNormal: allDay(2), actions, menus: globalThis.timelineMenus,
     privateEnglish: privateCalendar('en', 3000), privateRussian: privateCalendar('ru', 3000),
@@ -93,6 +99,7 @@ interface Rendered {
     mixedGrid: string;
     largeDay: string;
     week: string;
+    months: string[];
     dense: string;
     selected: string;
     masked: string;
@@ -170,6 +177,14 @@ describe('rendered timeline bounds', () => {
 
     it('expands the day grid in large mode', () => {
         expect(rendered.largeDay).toContain('height:94px');
+    });
+
+    it('renders every monthly meeting with a wrappable title at every scale', () => {
+        for (const html of rendered.months) {
+            expect(count(html, /class="overview-event"/g)).toBe(7);
+            expect(count(html, /class="month-event-title"/g)).toBe(7);
+            expect(html).not.toMatch(/>\+\d+<\/button>/);
+        }
     });
 
     it('uses one line for short weekly meetings and allows tall titles to wrap', () => {
