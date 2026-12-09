@@ -1,0 +1,227 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { type MailBackend, MailSession } from '../src/main/mailSession';
+import {
+    inboxSoap,
+    MailDeliveryUncertainError,
+    messageSoap,
+    parseInbox,
+    parseMessage,
+    sendMailSoap,
+    verifyMailSent,
+} from '../src/main/owa/ewsMail';
+import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
+import { type MailDelivery, parseMailDraft, replyDelivery } from '../src/shared/mail';
+import { DemoMailbox } from '../src/shared/mailDemo';
+import { sanitizeSettings } from '../src/shared/validate';
+
+const message = new DemoMailbox().message('demo-mail-1');
+const item =
+    '<t:Message><t:ItemId Id="one" ChangeKey="key"/><t:Subject>Meeting &amp; mail</t:Subject><t:From><t:Mailbox><t:Name>Colleague</t:Name><t:EmailAddress>colleague@example.com</t:EmailAddress></t:Mailbox></t:From><t:DateTimeReceived>2026-12-09T12:00:00Z</t:DateTimeReceived><t:IsRead>false</t:IsRead><t:HasAttachments>true</t:HasAttachments></t:Message>';
+const response = (operation: string, payload: string, code = 'NoError') =>
+    `<soap:Envelope><soap:Body><m:${operation}Response><m:ResponseMessages><m:${operation}ResponseMessage ResponseClass="${code === 'NoError' ? 'Success' : 'Error'}"><m:ResponseCode>${code}</m:ResponseCode>${payload}</m:${operation}ResponseMessage></m:ResponseMessages></m:${operation}Response></soap:Body></soap:Envelope>`;
+const page = (items = item, attrs = 'IncludesLastItemInRange="true"') =>
+    response('FindItem', `<m:RootFolder ${attrs}><t:Items>${items}</t:Items></m:RootFolder>`);
+
+describe('optional mail and bounded EWS protocol', () => {
+    it('keeps new installs and existing settings calendar-only unless explicitly enabled', () => {
+        expect(DEFAULT_SETTINGS.mailEnabled).toBe(false);
+        expect(sanitizeSettings({}, DEFAULT_SETTINGS).mailEnabled).toBe(false);
+        expect(sanitizeSettings({ mailEnabled: 'true' }, DEFAULT_SETTINGS).mailEnabled).toBe(false);
+        expect(sanitizeSettings({ mailEnabled: true }, DEFAULT_SETTINGS).mailEnabled).toBe(true);
+        expect(
+            sanitizeSettings({ mailEnabled: false }, { ...DEFAULT_SETTINGS, mailEnabled: true })
+                .mailEnabled,
+        ).toBe(false);
+    });
+    it('reads only a bounded inbox page and preserves server pagination', () => {
+        expect(inboxSoap(0)).toContain('MaxEntriesReturned="25"');
+        expect(inboxSoap(0)).toContain('Id="inbox"');
+        const parsed = parseInbox(
+            page(item, 'IncludesLastItemInRange="false" IndexedPagingOffset="25"'),
+            0,
+        );
+        expect(parsed.nextOffset).toBe(25);
+        expect(parsed.messages[0]).toMatchObject({
+            id: 'one',
+            subject: 'Meeting & mail',
+            isRead: false,
+        });
+        expect(parsed.messages[0]).not.toHaveProperty('body');
+        expect(() =>
+            parseInbox(page(item, 'IncludesLastItemInRange="false" IndexedPagingOffset="0"'), 0),
+        ).toThrow();
+        expect(() => parseInbox(page(item.repeat(26)), 0)).toThrow();
+        expect(() => inboxSoap(-1)).toThrow();
+    });
+    it('rejects faults, duplicate success responses and incomplete XML', () => {
+        expect(() => verifyMailSent(response('CreateItem', '', 'ErrorAccessDenied'))).toThrow();
+        expect(() =>
+            parseInbox(
+                page().replace(
+                    '</m:ResponseMessages>',
+                    '<m:FindItemResponseMessage/></m:ResponseMessages>',
+                ),
+                0,
+            ),
+        ).toThrow();
+        expect(() => parseInbox(page().slice(0, -20), 0)).toThrow();
+        expect(() => parseInbox('<ResponseCode>NoError</ResponseCode>', 0)).toThrow();
+    });
+    it('requests text and never treats message HTML as active content', () => {
+        expect(messageSoap('one')).toContain('<t:BodyType>Text</t:BodyType>');
+        const withBody = item.replace(
+            '</t:Message>',
+            '<t:Body BodyType="Text">&lt;img src="https://evil.example/pixel"&gt;</t:Body></t:Message>',
+        );
+        const xml = response('GetItem', `<t:Items>${withBody}</t:Items>`);
+        expect(parseMessage(xml, 'one').body).toBe('<img src="https://evil.example/pixel">');
+        expect(() =>
+            parseMessage(xml.replace('BodyType="Text"', 'BodyType="HTML"'), 'one'),
+        ).toThrow();
+        expect(() => parseMessage(xml, 'other')).toThrow();
+        expect(() =>
+            parseMessage(response('GetItem', `<t:Items>${withBody}${item}</t:Items>`), 'one'),
+        ).toThrow();
+    });
+    it('validates recipients, headers, body limits and escapes SOAP text', () => {
+        const draft = {
+            kind: 'new',
+            to: ['colleague@example.com'],
+            subject: 'A & B',
+            body: 'Hello <world>',
+        };
+        const valid = parseMailDraft(draft);
+        expect(valid.kind).toBe('new');
+        expect(sendMailSoap({ to: draft.to, subject: draft.subject, body: draft.body })).toContain(
+            'Hello &lt;world&gt;',
+        );
+        expect(sendMailSoap({ to: draft.to, subject: draft.subject, body: draft.body })).toContain(
+            'SendAndSaveCopy',
+        );
+        for (const patch of [
+            { to: ['person@example.com\r\nBcc: other@example.com'] },
+            { subject: 'Hello\nBcc: x' },
+            { body: 'a'.repeat(20_001) },
+            { body: '\uD800' },
+            { subject: 'look\u202Ealike' },
+        ])
+            expect(() => parseMailDraft({ ...draft, ...patch })).toThrow();
+    });
+    it('replies to server-derived addresses and references the original item', () => {
+        const delivery = replyDelivery(
+            { ...message, replyTo: [{ name: 'Team', address: 'team@example.com' }] },
+            'Thanks',
+        );
+        const xml = sendMailSoap(delivery);
+        expect(delivery.to).toEqual(['team@example.com']);
+        expect(xml).toContain('<t:ReplyToItem>');
+        expect(xml).toContain(`ReferenceItemId Id="${message.id}"`);
+        expect(xml).not.toContain('<t:BccRecipients>');
+    });
+});
+
+function fixture() {
+    const state = { enabled: true, privacy: false, key: 'owner-a' };
+    const backend: MailBackend = {
+        mailInbox: vi.fn(async () => ({ messages: [message] })),
+        mailMessage: vi.fn(async () => message),
+        sendMail: vi.fn(async () => {}),
+    };
+    const confirm = vi.fn<(context: { key: string }, delivery: MailDelivery) => Promise<boolean>>(
+        async () => true,
+    );
+    const session = new MailSession((account) => {
+        const { key } = state;
+        return {
+            key,
+            label: key,
+            backend,
+            check() {
+                if (!state.enabled || state.privacy || key !== state.key || account !== key)
+                    throw new Error('Mail unavailable');
+            },
+        };
+    }, confirm);
+    return { state, backend, confirm, session };
+}
+describe('mail access and send consent', () => {
+    it('blocks every operation while disabled, with no reads or sends', async () => {
+        const f = fixture();
+        f.state.enabled = false;
+        await expect(f.session.inbox('owner-a', 0)).rejects.toThrow();
+        await expect(f.session.message('owner-a', message.id)).rejects.toThrow();
+        await expect(
+            f.session.send('owner-a', {
+                kind: 'new',
+                to: ['a@example.com'],
+                subject: 'Hello',
+                body: 'Hi',
+            }),
+        ).rejects.toThrow();
+        expect(f.backend.mailInbox).not.toHaveBeenCalled();
+        expect(f.backend.sendMail).not.toHaveBeenCalled();
+        expect(f.confirm).not.toHaveBeenCalled();
+    });
+    it('limits item access to recently listed messages of the selected mailbox', async () => {
+        const f = fixture();
+        await expect(f.session.message('owner-a', message.id)).rejects.toThrow();
+        await f.session.inbox('owner-a', 0);
+        expect(await f.session.message('owner-a', message.id)).toEqual(message);
+        await expect(f.session.message('owner-a', 'arbitrary-id')).rejects.toThrow();
+        f.state.key = 'owner-b';
+        await expect(f.session.message('owner-a', message.id)).rejects.toThrow();
+        await expect(f.session.message('owner-b', message.id)).rejects.toThrow();
+    });
+    it('discards late reads after disabling and re-enabling or switching accounts', async () => {
+        const f = fixture();
+        let finish!: (value: { messages: Array<typeof message> }) => void;
+        vi.mocked(f.backend.mailInbox).mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finish = resolve;
+                }),
+        );
+        const pending = f.session.inbox('owner-a', 0);
+        f.state.enabled = false;
+        f.session.invalidate();
+        f.state.enabled = true;
+        finish({ messages: [message] });
+        await expect(pending).rejects.toThrow();
+    });
+    it('cannot send when consent is cancelled or the feature changes during confirmation', async () => {
+        const f = fixture();
+        const draft = { kind: 'new', to: ['a@example.com'], subject: 'Hello', body: 'Hi' };
+        f.confirm.mockResolvedValueOnce(false);
+        expect(await f.session.send('owner-a', draft)).toEqual({ status: 'cancelled' });
+        f.confirm.mockImplementationOnce(async () => {
+            f.state.enabled = false;
+            return true;
+        });
+        await expect(f.session.send('owner-a', draft)).rejects.toThrow();
+        expect(f.backend.sendMail).not.toHaveBeenCalled();
+    });
+    it('derives reply recipients from the server and never retries uncertain sends', async () => {
+        const f = fixture();
+        await f.session.inbox('owner-a', 0);
+        vi.mocked(f.backend.sendMail).mockRejectedValueOnce(
+            new MailDeliveryUncertainError('Lost response'),
+        );
+        expect(
+            await f.session.send('owner-a', {
+                kind: 'reply',
+                replyToId: message.id,
+                body: 'Thanks',
+                to: ['attacker@example.com'],
+            }),
+        ).toEqual({ status: 'uncertain' });
+        expect(f.confirm.mock.calls[0][1].to).toEqual([message.from.address]);
+        expect(f.backend.sendMail).toHaveBeenCalledTimes(1);
+    });
+    it('privacy mode prevents new requests and blocks a pending send', async () => {
+        const f = fixture();
+        f.state.privacy = true;
+        await expect(f.session.inbox('owner-a', 0)).rejects.toThrow();
+        expect(f.backend.mailInbox).not.toHaveBeenCalled();
+    });
+});

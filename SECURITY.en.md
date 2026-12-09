@@ -126,13 +126,11 @@ The log in your user profile (`%APPDATA%\OWA Widget\logs\owa-widget.log`, up to 
 
 Use the private [Security → Report a vulnerability](https://github.com/dmitrbrvsk/win-owa-widget/security/advisories/new) form if it is available for this repository. If the private form is unavailable, open a public issue only to request a private contact method, without vulnerability details, reproduction steps, secrets or sensitive attachments. Please do not publish vulnerability details in public issues until a fix is released.
 
-
 ### Calendar session isolation
 
 Every connection-settings change invalidates previous requests and cancels the old client's network activity. Results and errors are accepted only from the current session. The calendar cache contains an encrypted account identifier; the old format without an owner is recreated after connecting to Exchange. Switching accounts closes meeting-detail, search, reminder and draft windows from the previous session.
 
 The sign-in block after an incorrect password applies to all calendar operations. Failure to read optional local files does not prevent startup. An unreadable notes file is preserved, and writes to it are blocked until access is restored and the app is restarted.
-
 
 A full connection reset clears both cookies and Chromium's separate HTTP authentication cache; open connections are closed before the new session starts. The log of blocked navigation and new-window attempts stores only the origin, without a meeting link's path, parameters or fragment. The diagnostic log may still contain internal server addresses and certificate information: review it before sharing publicly. Use the safe report in Settings for public reports.
 
@@ -147,3 +145,11 @@ After an authentication error, clearing the cache, recreating the client or perf
 All windows use the internal `owa-widget://app/index.html` scheme; no local HTTP server or Windows link registration is created. The scheme is available only inside the app and serves a single HTML page and bundled JS/CSS from the renderer directory. Other files, hosts, write methods, external initiators, links outside the directory and source maps are rejected. Extra `file://` privileges are disabled with the `grantFileProtocolExtraPrivileges: false` fuse; IPC from file URLs is no longer accepted. CSP, sandboxing and context isolation remain in place; CSP bypass and service workers are not allowed.
 
 The packaged CI build must not merely start: it must confirm that the interface loaded with styles and a working preload bridge. Its ready message contains only a constant technical marker, without calendar contents.
+
+## Optional mail module
+
+Mail is off by default and separately enabled in Settings. Disabling it or enabling privacy mode blocks mail IPC in the main process, closes the mail window and discards late results. Only the dedicated mail window receives mail data, after selected-account and revision checks.
+
+Inbox reads are paged; body reads require a recently listed ID. EWS requests plain text and React renders it as text without active HTML, links or external resources. Message contents and drafts are not written to disk, included in calendar snapshots or exposed to MCP.
+
+Mail sending has separate limits (one operation at a time, 20 requests and 100 recipients per hour) and native consent displaying the account, recipients, subject and body prefix. Replies reference the original email and derive recipients from a fresh server read. Uncertain sends are never automatically repeated. [Scope and Exchange verification](docs/MAIL.en.md).

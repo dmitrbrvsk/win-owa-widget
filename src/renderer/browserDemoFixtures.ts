@@ -38,6 +38,7 @@ export function demoSettings(params: URLSearchParams): AppSettings {
         ...DEFAULT_POPUP_TOOLBAR,
         welcomeDone: true,
         privacyMode: false,
+        mailEnabled: false,
         hotkeys: { ...DEFAULT_HOTKEYS },
         showFreeTime: params.get('free') !== 'off',
     };

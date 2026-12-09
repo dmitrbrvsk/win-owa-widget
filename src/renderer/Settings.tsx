@@ -8,6 +8,7 @@ import { AccountRecovery } from './AccountRecovery';
 import { api } from './api';
 import { ExtraSettings } from './ExtraSettings';
 import { ipcMessage, useI18n } from './hooks';
+import { MailPreferences } from './MailPreferences';
 import { McpPanel } from './McpPanel';
 import { SettingsConnectionTest, SettingsSupportReport } from './SettingsDiagnostics';
 import { ForgetFrequentRow, FreeTimeRow, HotkeySettings } from './ShortcutSettings';
@@ -419,6 +420,12 @@ export function Settings({ snap }: { snap: Snapshot }) {
                     />
                 </div>
             </div>
+
+            <MailPreferences
+                enabled={s.mailEnabled}
+                en={lang === 'en'}
+                onChange={(v) => setS({ ...s, mailEnabled: v })}
+            />
 
             <h2 id='appearance-title'>{t.appearance}</h2>
             <div className='card' role='group' aria-labelledby='appearance-title'>

@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Experimental Exchange mail: paged inbox, plain-text reading, reply to sender and new messages with a Sent Items copy.
+- Mail is disabled by default and explicitly enabled in Settings. Disabling hides its entry points, closes its window and blocks new mail requests. Privacy mode also blocks mail.
+- Native send confirmation with recipients. Uncertain delivery instructs the user to check Sent Items in OWA; sending is never retried automatically.
+
 ## [1.10.0] — 2026-12-09
 
 ### Added

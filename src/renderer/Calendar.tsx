@@ -25,6 +25,7 @@ import { Detail } from './Detail';
 import { DayFree, useFreeTime } from './FreeTime';
 import { ipcMessage, useI18n, useNow } from './hooks';
 import { Icon } from './icons';
+import { MailButton } from './MailButton';
 import { CalendarSearch, SearchResults } from './MeetingSearch';
 import { CalendarOverview, DailyBriefing, FocusTime } from './Productivity';
 import { Timeline } from './Timeline';
@@ -154,6 +155,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                     lang={lang}
                 />
                 <div className='calendar-actions'>
+                    <MailButton snap={snap} />
                     <button
                         type='button'
                         className='icon-btn'

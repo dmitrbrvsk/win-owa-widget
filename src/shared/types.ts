@@ -2,6 +2,7 @@ import { type AccountRecoveryApi } from './accountOwner';
 import { ACCOUNT_IPC, type AccountsApi } from './accounts';
 import { type FrequentApi } from './frequent';
 import { type HotkeyApi, type Hotkeys } from './hotkeys';
+import { MAIL_IPC, type MailApi } from './mail';
 import { type McpApi } from './mcp';
 import { type COLORS, type ExtrasApi } from './meetingExtras';
 import { type TemplateApi } from './meetingTemplates';
@@ -150,6 +151,7 @@ export interface AppSettings extends PopupToolbarSettings {
     /** The short tour has been seen (or skipped): it opens by itself only once. */
     welcomeDone: boolean;
     privacyMode: boolean;
+    mailEnabled: boolean;
     /** System-wide key combinations ('' = off): join the current meeting, open the widget, new meeting. */
     hotkeys: Hotkeys;
     /** Free windows and long runs of meetings on the day view. */
@@ -374,6 +376,7 @@ export interface CalendarSelection {
 export interface OwaApi
     extends
         ExtrasApi,
+        MailApi,
         McpApi,
         AccountRecoveryApi,
         HotkeyApi,
@@ -484,6 +487,7 @@ export const IPC = {
     deferUpdate: 'owa:deferUpdate',
 
     ...ACCOUNT_IPC,
+    ...MAIL_IPC,
     recoverAccountData: 'owa:recoverAccountData',
     getSnapshot: 'owa:getSnapshot',
     snapshot: 'owa:snapshot',

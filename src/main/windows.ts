@@ -183,6 +183,24 @@ export function createAvailability(theme: ThemePref): BrowserWindow {
 }
 
 /** Meeting statistics: a resizable window with the day chart and the breakdowns; same hardening as the settings. */
+export function createMailWindow(theme: ThemePref): BrowserWindow {
+    const win = new BrowserWindow({
+        width: 1180,
+        height: 800,
+        minWidth: 820,
+        minHeight: 600,
+        show: false,
+        title: 'OWA Widget — почта',
+        autoHideMenuBar: true,
+        backgroundColor: backgroundColor(theme),
+        webPreferences: webPreferences(),
+    });
+    win.setMenu(null);
+    load(win, 'mail');
+    win.once('ready-to-show', () => win.show());
+    return win;
+}
+
 export function createStats(theme: ThemePref): BrowserWindow {
     const win = new BrowserWindow({
         width: 980,

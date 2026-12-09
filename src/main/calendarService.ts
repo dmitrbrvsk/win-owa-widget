@@ -43,6 +43,7 @@ import { type CertificateApproval } from './certificateConsent';
 import { demoAvailability, demoDetails, demoEvents, demoPeople, demoStatsEvents } from './demo';
 import { RequestGate } from './limits';
 import { describeError, log } from './log';
+import { createMailBackend } from './mailBackend';
 import {
     clearEventCache,
     hasUnassignedNotes,
@@ -80,6 +81,11 @@ export class CalendarService extends EventEmitter {
     sync: SyncState = { phase: 'idle' };
     readonly demo: boolean;
 
+    readonly mail = createMailBackend({
+        demo: () => this.demo,
+        allowed: () => this.settings.mailEnabled && !this.settings.privacyMode,
+        request: (call) => this.request(call),
+    });
     private client?: OwaClient;
     private probe?: OwaClient;
     private generation = 0;

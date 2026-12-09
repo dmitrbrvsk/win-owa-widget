@@ -79,6 +79,7 @@ import { confirmCertificateTrust } from './certificateConsent';
 import { exportStats } from './exportStats';
 import { HotkeyController, hotkeyJoinUrl } from './hotkeys';
 import { describeError, log, logPath } from './log';
+import { registerMail } from './mailIpc';
 import { registerMeetingData } from './meetingDataIpc';
 import { MeetingExtrasStore } from './meetingExtrasStore';
 import { MeetingGate, SlidingWindow } from './meetingGate';
@@ -197,6 +198,7 @@ let service: CalendarService;
 let updateNotifications: UpdateNotifications;
 let mcp: McpController;
 let accounts: CalendarAccounts | undefined;
+let mail: ReturnType<typeof registerMail> | undefined;
 const windowAccounts = new WeakMap<Electron.WebContents, { id: string }>();
 
 function initializeCalendarRuntime() {
@@ -548,6 +550,7 @@ function snapshot(sender?: Electron.WebContents) {
     return snapshotFor(snapshotPublisher.capture(snapshotSource(), true), sender);
 }
 function broadcast() {
+    if (!service.settings.mailEnabled || service.settings.privacyMode) mail?.invalidate();
     const s = snapshotPublisher.capture(snapshotSource());
     for (const w of BrowserWindow.getAllWindows())
         if (!w.isDestroyed()) w.webContents.send(IPC.snapshot, snapshotFor(s, w.webContents));
@@ -1057,6 +1060,9 @@ function updateTrayMenu() {
             { label: 'Открыть', click: showPopup, ...hotkeys.hint('open') },
             { label: dict(uiLang()).hotkeyPalette, click: openPalette, ...hotkeys.hint('palette') },
             { label: `${dict(uiLang()).calendarTitle}…`, click: () => openCalendar() },
+            ...(service.settings.mailEnabled && !service.settings.privacyMode
+                ? [{ label: uiLang() === 'en' ? 'Mail…' : 'Почта…', click: () => mail?.open() }]
+                : []),
             // A link to an unfamiliar site shows where it goes, as the buttons in the windows do.
             // The title is a stranger's text: one line, so it cannot run into the item's shortcut column or below it.
             ...join.map((e) => ({
@@ -1363,6 +1369,17 @@ async function confirmCancellation(before: MeetingBefore, count: number): Promis
 }
 
 function registerIpc() {
+    mail = registerMail({
+        settings: () => service.settings,
+        context: (sender) => calendarContext(sender),
+        bind: (sender) => {
+            if (accounts?.primaryId) windowAccounts.set(sender, { id: accounts.primaryId });
+        },
+        label: (id) =>
+            id && accounts ? accounts.profile(id).label : service.settings.account.serverUrl,
+        confirm: askNative,
+        handle,
+    });
     const updates = createAppUpdates({
         demo: service.demo,
         currentVersion: app.getVersion(),
@@ -1434,7 +1451,7 @@ function registerIpc() {
         const win = BrowserWindow.fromWebContents(e.sender);
         if (
             !win ||
-            ![settingsWin, createWin, availabilityWin, statsWin].includes(win) ||
+            ![settingsWin, createWin, availabilityWin, statsWin, mail?.window].includes(win) ||
             (win === createWin && pendingPrefill?.editId)
         )
             throw new Error('Выбор аккаунта недоступен');
@@ -2068,7 +2085,14 @@ void app.whenReady().then(async () => {
             activeReminderToast = undefined;
             closeAllToasts();
         }
-        for (const win of [popup, calendarWin, createWin, availabilityWin, statsWin]) {
+        for (const win of [
+            popup,
+            calendarWin,
+            createWin,
+            availabilityWin,
+            statsWin,
+            mail?.window,
+        ]) {
             if (
                 win &&
                 !win.isDestroyed() &&

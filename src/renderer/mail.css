@@ -1,0 +1,109 @@
+.mail-view {
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.mail-toolbar,
+.mail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.mail-toolbar {
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.mail-toolbar h1 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+.mail-columns {
+    display: grid;
+    grid-template-columns: minmax(250px, 34%) minmax(0, 1fr);
+    gap: 20px;
+}
+
+.mail-list,
+.mail-reader {
+    min-width: 0;
+}
+
+.mail-list {
+    border-right: 1px solid var(--line);
+    padding-right: 16px;
+}
+
+.mail-row {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    width: 100%;
+    padding: 14px;
+    margin-bottom: 6px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    text-align: left;
+    color: var(--fg);
+    background: var(--surface);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.mail-row.unread {
+    border-left: 4px solid var(--accent);
+}
+
+.mail-row.selected {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.mail-row small {
+    opacity: 0.75;
+}
+
+.mail-body {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.65;
+    margin-top: 20px;
+}
+
+.mail-reader h2,
+.mail-reader p {
+    overflow-wrap: anywhere;
+}
+
+.mail-compose {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.mail-compose label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mail-editor {
+    width: 100%;
+    min-height: 280px;
+    resize: vertical;
+}
+@media (width <= 760px) {
+    .mail-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mail-list {
+        border-right: 0;
+        padding-right: 0;
+    }
+}

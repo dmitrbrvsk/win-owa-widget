@@ -29,7 +29,7 @@
   <img src="docs/media/hero.png" width="1200" alt="OWA Widget: the schedule, next meeting and Join button in light and dark themes">
 </p>
 
-OWA Widget lives in the Windows notification area. Check what is next, reply to an invitation or find a shared time with colleagues in a compact tray popup. The app reads your calendar, not your email.
+OWA Widget lives in the Windows notification area. Check what is next, reply to an invitation or find a shared time with colleagues in a compact tray popup. Mail is off by default. Enable the experimental module in Settings when needed: [reading and sending email](docs/MAIL.en.md).
 
 ## Try the new calendar
 

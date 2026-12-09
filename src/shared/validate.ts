@@ -75,6 +75,7 @@ export function sanitizeSettings(raw: unknown, base: AppSettings): AppSettings {
         notifyChanges: bool(r.notifyChanges, base.notifyChanges),
         reminderStyle: oneOf(r.reminderStyle, REMINDER_STYLES, base.reminderStyle),
         privacyMode: bool(r.privacyMode, base.privacyMode),
+        mailEnabled: bool(r.mailEnabled, base.mailEnabled ?? false),
         hotkeys: sanitizeHotkeys(r.hotkeys, base.hotkeys),
         showFreeTime: bool(r.showFreeTime, base.showFreeTime),
         welcomeDone: bool(r.welcomeDone, base.welcomeDone),

@@ -9,6 +9,7 @@ import { useSnapshot, useTheme } from './hooks';
 import './styles.css';
 
 const MiniWidget = lazy(() => import('./MiniWidget').then((m) => ({ default: m.MiniWidget })));
+const Mail = lazy(() => import('./Mail').then((m) => ({ default: m.Mail })));
 const Popup = lazy(() => import('./Popup').then((m) => ({ default: m.Popup })));
 const Calendar = lazy(() => import('./Calendar').then((m) => ({ default: m.Calendar })));
 const Settings = lazy(() => import('./Settings').then((m) => ({ default: m.Settings })));
@@ -87,6 +88,7 @@ function ConnectedApp() {
     const routes = {
         mini: MiniWidget,
         calendar: Calendar,
+        mail: Mail,
         settings: Settings,
         welcome: Welcome,
         reminder: Reminder,

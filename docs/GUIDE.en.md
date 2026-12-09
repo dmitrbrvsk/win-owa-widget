@@ -143,7 +143,7 @@ How this works and its limits:
 <details>
 <summary><b>What is this, and how does it differ from Outlook?</b></summary>
 
-A small app in the Windows notification area: it shows meetings from your Exchange server through OWA, reminds you about them, joins calls with one click, answers invitations, creates meetings and finds free time. It reads your calendar only, not email. It does not replace Outlook; it provides quick access to what you need during the day.
+A small app in the Windows notification area: it shows meetings from your Exchange server through OWA, reminds you about them, joins calls with one click, answers invitations, creates meetings and finds free time. It reads only your calendar by default. You can explicitly enable experimental mail in Settings: [instructions](MAIL.en.md). It does not replace Outlook; it provides quick access to what you need during the day.
 </details>
 
 <details>

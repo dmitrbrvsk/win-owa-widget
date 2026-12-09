@@ -56,6 +56,7 @@ import {
     sendRequest,
 } from './http';
 import { OwaJsonLimitError, parseOwaJson } from './json';
+import { mailTransport } from './mailTransport';
 import { calendarItemSoap, GET_ITEM_ACTION, verifiedCalendarItem } from './occurrence';
 import {
     defaultCalendarFolder,
@@ -118,6 +119,12 @@ function resetSession(session: Session, cookiesOnly = false): Promise<void> {
 }
 
 export class OwaClient {
+    readonly mail = mailTransport((r) =>
+        this.ews(r.soap, r.action, r.what, r.timeoutMs, {
+            changes: r.changes,
+            beforeSend: r.beforeSend,
+        }),
+    );
     readonly base: string;
     readonly host: string;
     /** `host[:port]`, the one origin this client talks to. */
@@ -587,11 +594,12 @@ export class OwaClient {
         action: string,
         what: string,
         timeoutMs: number,
-        changes = false,
+        { changes = false, beforeSend }: { changes?: boolean; beforeSend?: () => void } = {},
     ): Promise<HttpResponse> {
         if (!this.canary) await this.authenticate();
         let mayHaveReached = false;
         const call = async () => {
+            beforeSend?.();
             mayHaveReached = true;
             const res = await this.send({
                 method: 'POST',
@@ -646,7 +654,7 @@ export class OwaClient {
                         CREATE_ITEM_ACTION,
                         'CreateItem',
                         45_000,
-                        true,
+                        { changes: true },
                     )
                 ).text(),
             );
@@ -702,7 +710,7 @@ export class OwaClient {
                     UPDATE_ITEM_ACTION,
                     'UpdateItem',
                     45_000,
-                    true,
+                    { changes: true },
                 )
             ).text(),
         );
@@ -724,7 +732,7 @@ export class OwaClient {
                     CREATE_ITEM_ACTION,
                     'CancelCalendarItem',
                     45_000,
-                    true,
+                    { changes: true },
                 )
             ).text(),
         );

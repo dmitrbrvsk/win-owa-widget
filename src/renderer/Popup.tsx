@@ -30,6 +30,7 @@ import { Detail } from './Detail';
 import { DayFree, useFreeTime } from './FreeTime';
 import { eventColor, ipcMessage, joinHost, useI18n, useNow } from './hooks';
 import { Icon } from './icons';
+import { MailButton } from './MailButton';
 import { Favorites } from './MeetingExtras';
 import { meetingMenuProps } from './meetingMenu';
 import { SearchBox, SearchResults } from './MeetingSearch';
@@ -233,6 +234,7 @@ export function Popup({ snap }: { snap: Snapshot }) {
                 ) : (
                     <React.Fragment>
                         <h1>{t.appName}</h1>
+                        <MailButton snap={snap} />
                         {snap.demo && <span className='demo-chip'>{t.demo}</span>}
                         <ToolbarButton
                             label={t.hotkeyPalette}
