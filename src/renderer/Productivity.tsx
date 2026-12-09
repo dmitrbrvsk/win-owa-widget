@@ -19,6 +19,7 @@ import {
     focusSlot,
     overviewDays,
 } from '../shared/productivity';
+import { type WeekScale } from '../shared/timeline';
 import { type CalendarEvent, type Snapshot } from '../shared/types';
 
 import { api } from './api';
@@ -37,6 +38,7 @@ export function CalendarOverview({
     snap,
     day,
     mode,
+    scale,
     now,
     onDay,
     onEvent,
@@ -44,6 +46,7 @@ export function CalendarOverview({
     snap: Snapshot;
     day: Date;
     mode: Exclude<CalendarMode, 'day'>;
+    scale: WeekScale;
     now: Date;
     onDay: (day: Date) => void;
     onEvent: (event: CalendarEvent) => void;
@@ -53,9 +56,22 @@ export function CalendarOverview({
     const workday = workdayOf(snap);
     const ru = lang === 'ru';
     if (mode === 'week')
-        return <WeekOverview snap={snap} day={day} now={now} onDay={onDay} onEvent={onEvent} />;
+        return (
+            <WeekOverview
+                snap={snap}
+                day={day}
+                now={now}
+                onDay={onDay}
+                onEvent={onEvent}
+                scale={scale}
+            />
+        );
     return (
-        <section className={`overview overview-${mode}`} aria-label={ru ? 'Месяц' : 'Month'}>
+        <section
+            className='overview overview-month'
+            data-scale={scale}
+            aria-label={ru ? 'Месяц' : 'Month'}
+        >
             {days.map((date) => {
                 const loaded = dateIsLoaded(date, snap.sync, snap.demo);
                 const list = eventsOnDay(snap.events, date)

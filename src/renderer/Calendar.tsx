@@ -11,6 +11,7 @@ import {
     overviewDays,
 } from '../shared/productivity';
 import { searchEvents } from '../shared/search';
+import { type WeekScale } from '../shared/timeline';
 import { type CalendarEvent, type CalendarSelection, type Snapshot } from '../shared/types';
 
 import { AccountFilters, useCalendarEvents } from './AccountControls';
@@ -18,6 +19,7 @@ import { AdvancedSearch } from './AdvancedSearch';
 import { AllDayMeetings } from './AllDayMeetings';
 import { api } from './api';
 import { CacheWriteWarning } from './CacheWriteWarning';
+import { CalendarScale } from './CalendarScale';
 import { CommandPalette } from './CommandPalette';
 import { Detail } from './Detail';
 import { DayFree, useFreeTime } from './FreeTime';
@@ -32,6 +34,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
     const shownEvents = useCalendarEvents(snap);
     const now = useNow(15_000);
     const [mode, setMode] = useState<CalendarMode>('day');
+    const [scale, setScale] = useState<WeekScale>('auto');
     const [palette, setPalette] = useState(false);
     const [day, setDay] = useState(() => startOfDay(new Date()));
     const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -103,7 +106,6 @@ export function Calendar({ snap }: { snap: Snapshot }) {
     const activeIndex = Math.max(0, Math.min(activeHit, results.length - 1));
     const searchingText = !!query.trim();
     const searching = searchingText || advancedOpen;
-
     const chooseDay = (next: Date) => {
         setDay(next);
         setSelectedId(null);
@@ -121,7 +123,6 @@ export function Calendar({ snap }: { snap: Snapshot }) {
         const url = joinUrlForActions(event);
         if (url) void api.openUrl(url).catch((e) => setMessage(ipcMessage(e)));
     };
-
     return (
         <main className='calendar-view'>
             <header className='calendar-toolbar'>
@@ -256,6 +257,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                         </button>
                     ))}
                 </div>
+                <CalendarScale lang={lang} scale={scale} onChange={setScale} />
                 <input
                     className='field calendar-date'
                     type='date'
@@ -292,6 +294,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                     snap={{ ...snap, events: shownEvents }}
                     day={day}
                     mode={mode}
+                    scale={scale}
                     now={now}
                     onEvent={open}
                     onDay={(date) => {
@@ -350,6 +353,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                                     day={day}
                                     now={now}
                                     workday={workday}
+                                    scale={scale}
                                     free={freeTime.free}
                                     t={t}
                                     lang={lang}
