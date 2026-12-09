@@ -2,10 +2,11 @@ import { calendarDateValue } from '../shared/calendar';
 import { displayTitle, eventsOnDay, isEffectivelyCancelled, sameDay } from '../shared/events';
 import { hm } from '../shared/format';
 import { dateIsLoaded, overviewDays } from '../shared/productivity';
-import { layoutDay, visibleRange } from '../shared/timeline';
+import { layoutDay, visibleRange, type WeekScale } from '../shared/timeline';
 import { type CalendarEvent, type Snapshot } from '../shared/types';
 
 import { eventColor, useI18n } from './hooks';
+import { useCalendarScale } from './useCalendarScale';
 
 export function WeekOverview({
     snap,
@@ -13,10 +14,12 @@ export function WeekOverview({
     now,
     onDay,
     onEvent,
+    scale = 'auto',
 }: {
     snap: Snapshot;
     day: Date;
     now: Date;
+    scale?: WeekScale;
     onDay: (day: Date) => void;
     onEvent: (event: CalendarEvent) => void;
 }) {
@@ -40,19 +43,18 @@ export function WeekOverview({
             endHour: snap.settings.workdayEndHour,
         },
     );
-    const hourPx = 54;
-    const height = ((endMin - startMin) * hourPx) / 60;
-    const hours = Array.from(
-        { length: Math.ceil((endMin - startMin) / 60) },
-        (_, i) => startMin / 60 + i,
-    );
+    const hoursCount = (endMin - startMin) / 60;
+    const { scroll, header, hourPx } = useCalendarScale<HTMLElement>(hoursCount, scale, 54);
+    const height = hoursCount * hourPx;
+    const hours = Array.from({ length: hoursCount }, (_, i) => startMin / 60 + i);
     return (
         <section
+            ref={scroll}
             className='week-scroll'
             aria-label={ru ? 'Недельный календарь' : 'Weekly calendar'}
         >
             <div className='week-grid'>
-                <div className='week-head' />
+                <div ref={header} className='week-head' />
                 {days.map(({ date, allDay, loaded }) => (
                     <div
                         key={calendarDateValue(date)}
@@ -110,25 +112,37 @@ export function WeekOverview({
                                 style={{ top: ((hour * 60 - startMin) * hourPx) / 60 }}
                             />
                         ))}
-                        {blocks.map(({ event, startMin: from, endMin: to, lane, lanes }) => (
-                            <button
-                                key={event.id}
-                                type='button'
-                                className='week-event'
-                                style={{
-                                    top: ((from - startMin) * hourPx) / 60,
-                                    height: Math.max(18, ((to - from) * hourPx) / 60),
-                                    left: `${(lane * 100) / lanes}%`,
-                                    width: `${100 / lanes}%`,
-                                    borderInlineStartColor: eventColor(event),
-                                }}
-                                title={`${hm(event.start, lang)}–${hm(event.end, lang)} · ${displayTitle(event)}`}
-                                onClick={() => onEvent(event)}
-                            >
-                                <span className='hint'>{hm(event.start, lang)}</span>
-                                <span className='nowrap'>{displayTitle(event)}</span>
-                            </button>
-                        ))}
+                        {blocks.map(({ event, startMin: from, endMin: to, lane, lanes }) => {
+                            const eventHeight = Math.max(18, ((to - from) * hourPx) / 60);
+                            // Two borders, two padding pixels, a 2px gap and a 14px time line.
+                            const titleLines = Math.floor((eventHeight - 20) / 14);
+                            return (
+                                <button
+                                    key={event.id}
+                                    type='button'
+                                    className={
+                                        titleLines < 1
+                                            ? 'week-event week-event-inline'
+                                            : 'week-event'
+                                    }
+                                    style={{
+                                        top: ((from - startMin) * hourPx) / 60,
+                                        height: eventHeight,
+                                        left: `${(lane * 100) / lanes}%`,
+                                        width: `${100 / lanes}%`,
+                                        borderInlineStartColor: eventColor(event),
+                                        ['--week-title-lines' as string]: Math.max(1, titleLines),
+                                    }}
+                                    title={`${hm(event.start, lang)}–${hm(event.end, lang)} · ${displayTitle(event)}`}
+                                    onClick={() => onEvent(event)}
+                                >
+                                    <span className='week-event-time tnum'>
+                                        {hm(event.start, lang)}
+                                    </span>
+                                    <span className='week-event-title'>{displayTitle(event)}</span>
+                                </button>
+                            );
+                        })}
                         {sameDay(date, now) &&
                             now.getHours() * 60 + now.getMinutes() >= startMin &&
                             now.getHours() * 60 + now.getMinutes() < endMin && (

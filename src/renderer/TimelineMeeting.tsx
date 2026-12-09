@@ -47,6 +47,11 @@ function meetingClasses({
         .join(' ');
 }
 
+function gridTextLayout(height: number) {
+    // The grid button has 6px of padding and 15px per text line.
+    return { inline: height < 36, wrap: height >= 51 };
+}
+
 export function TimelineMeeting({
     block,
     noted,
@@ -69,6 +74,8 @@ export function TimelineMeeting({
     const host = joinHost(e.platform, link);
     const joinLabel = host ? `${t.join} · ${host}` : t.join;
     const short = height < 40;
+    const { inline, wrap } = dense ? { inline: false, wrap: false } : gridTextLayout(height);
+    const title = displayTitle(e);
     return (
         <div
             className={meetingClasses({ block, dense, selectedId, past })}
@@ -80,46 +87,42 @@ export function TimelineMeeting({
         >
             <button
                 type='button'
-                className={dense ? 'dense-day-main' : undefined}
-                style={
+                className={
                     dense
-                        ? undefined
-                        : {
-                              position: 'absolute',
-                              inset: 0,
-                              textAlign: 'left',
-                              padding: '3px 28px 0 11px',
-                              width: '100%',
-                          }
+                        ? 'dense-day-main'
+                        : `timeline-meeting-main${inline ? ' timeline-meeting-inline' : ''}`
                 }
                 onClick={() => onOpen(e)}
-                aria-label={[displayTitle(e), when, e.accountLabel].filter(Boolean).join(', ')}
-                title={e.accountLabel}
+                aria-label={[title, when, e.accountLabel].filter(Boolean).join(', ')}
+                title={dense ? e.accountLabel : [title, e.accountLabel].filter(Boolean).join(' · ')}
             >
-                <div className='t nowrap'>
-                    {displayTitle(e)}
+                {inline && <span className='m tnum'>{when}</span>}
+                <span className={wrap ? 't timeline-meeting-wrap' : 't nowrap'}>
+                    {title}
                     {noted.has(e.id) && (
                         <span className='note-mark' title={t.noteMarker} aria-label={t.noteMarker}>
                             <Icon name='pencil' size={11} color='currentColor' />
                         </span>
                     )}
-                </div>
-                <div className='m nowrap tnum'>
-                    {when}
-                    {host && (
-                        <React.Fragment>
-                            {' · '}
-                            <span className='join-host'>{host}</span>
-                        </React.Fragment>
-                    )}
-                    {short ? '' : e.organizer ? ` · ${e.organizer}` : ''}
-                    {e.isOrganizer && !short && (dense || block.lanes === 1) && (
-                        <React.Fragment>
-                            {' '}
-                            <span className='badge'>{t.organizerBadge}</span>
-                        </React.Fragment>
-                    )}
-                </div>
+                </span>
+                {!inline && (
+                    <span className='m nowrap tnum'>
+                        {when}
+                        {host && (
+                            <React.Fragment>
+                                {' · '}
+                                <span className='join-host'>{host}</span>
+                            </React.Fragment>
+                        )}
+                        {short ? '' : e.organizer ? ` · ${e.organizer}` : ''}
+                        {e.isOrganizer && !short && (dense || block.lanes === 1) && (
+                            <React.Fragment>
+                                {' '}
+                                <span className='badge'>{t.organizerBadge}</span>
+                            </React.Fragment>
+                        )}
+                    </span>
+                )}
             </button>
             {link && (
                 <button

@@ -9,7 +9,7 @@ import {
     usesMeetingPages,
 } from '../src/shared/meetingPages';
 import { privateEvent } from '../src/shared/privacy';
-import { layoutDay, visibleRange } from '../src/shared/timeline';
+import { layoutDay, scaleWeekScroll, visibleRange, weekHourPixels } from '../src/shared/timeline';
 import { type CalendarEvent } from '../src/shared/types';
 
 const day = new Date(2026, 9, 16);
@@ -27,6 +27,27 @@ const event = (id: number, start = 540, end = 600): CalendarEvent => ({
     responseType: 'accepted',
     categories: [],
     isRecurring: false,
+});
+
+describe('weekly timeline zoom', () => {
+    it('fills the available height after the header on a large screen', () => {
+        expect(weekHourPixels(895, 55, 12)).toBe(70);
+    });
+
+    it('keeps the minimum scale when the week needs to scroll', () => {
+        expect(weekHourPixels(615, 55, 12)).toBe(54);
+    });
+
+    it('uses fixed scales in manual modes regardless of window height', () => {
+        expect(weekHourPixels(1200, 55, 12, 'compact')).toBe(54);
+        expect(weekHourPixels(400, 55, 12, 'large')).toBe(96);
+        expect(weekHourPixels(1200, 55, 12, 'large')).toBe(96);
+    });
+
+    it('keeps the same time at the top when the scale changes', () => {
+        expect(scaleWeekScroll(162, 54, 70)).toBe(210);
+        expect(scaleWeekScroll(210, 70, 54)).toBe(162);
+    });
 });
 
 describe('bounded day presentation', () => {

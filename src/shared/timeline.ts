@@ -38,6 +38,24 @@ export function visibleRange(
     return { startMin, endMin: Math.min(1440, endMin) };
 }
 
+export type WeekScale = 'auto' | 'compact' | 'large';
+
+export function weekHourPixels(
+    viewportHeight: number,
+    headerHeight: number,
+    hours: number,
+    mode: WeekScale = 'auto',
+    minimum = 54,
+): number {
+    if (mode === 'large') return 96;
+    if (mode === 'compact') return minimum;
+    return Math.max(minimum, (viewportHeight - headerHeight) / hours);
+}
+
+export function scaleWeekScroll(scrollTop: number, previousHourPx: number, hourPx: number): number {
+    return (scrollTop / previousHourPx) * hourPx;
+}
+
 export function layoutDay(events: CalendarEvent[], day: Date): TimelineBlock[] {
     const dayStart = new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
     const dayEnd = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();

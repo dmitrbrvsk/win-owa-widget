@@ -1,17 +1,18 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo } from 'react';
 
 import { sameDay } from '../shared/events';
 import { type Span } from '../shared/freeTime';
 import { type Dict, type Lang } from '../shared/i18n';
 import { usesMeetingPages } from '../shared/meetingPages';
-import { layoutDay, visibleRange, type Workday } from '../shared/timeline';
+import { layoutDay, visibleRange, type WeekScale, type Workday } from '../shared/timeline';
 import { type CalendarEvent } from '../shared/types';
 
 import { DenseDayTimeline } from './DenseDayTimeline';
 import { FreeBlocks } from './FreeTime';
 import { TimelineMeeting } from './TimelineMeeting';
+import { useCalendarScale } from './useCalendarScale';
 
-const HOUR = 64; // px per hour
+const GRID_INSET = 22; // Top margin and bottom padding around the hours.
 
 interface Props {
     events: CalendarEvent[];
@@ -28,6 +29,7 @@ interface Props {
     selectedId?: string | null;
     /** Free windows of this day (empty when the setting is off); a click starts a meeting there. */
     free?: Span[];
+    scale?: WeekScale;
 }
 
 export function Timeline({
@@ -43,9 +45,9 @@ export function Timeline({
     emptyText,
     selectedId,
     free = [],
+    scale = 'compact',
 }: Props) {
     const noted = useMemo(() => new Set(noteIds), [noteIds]);
-    const ref = useRef<HTMLDivElement>(null);
     const isToday = sameDay(day, now);
     const blocks = useMemo(() => layoutDay(events, day), [events, day]);
     const paged = usesMeetingPages(blocks);
@@ -55,7 +57,14 @@ export function Timeline({
         () => visibleRange(blocks, workday, isToday ? nowMin : undefined),
         [blocks, workday, isToday, nowMin],
     );
-    const y = (min: number) => ((min - range0.startMin) * HOUR) / 60;
+    const { scroll: ref, hourPx } = useCalendarScale<HTMLDivElement>(
+        (range0.endMin - range0.startMin) / 60,
+        scale,
+        64,
+        GRID_INSET,
+        !paged,
+    );
+    const y = (min: number) => ((min - range0.startMin) * hourPx) / 60;
 
     // Scroll to an hour before the first meeting (or an hour before now).
     const scrollTarget = useMemo(() => {
@@ -68,7 +77,7 @@ export function Timeline({
             : (anchors[0] ?? range0.startMin);
         return Math.max(0, y(first - 60));
         // eslint-disable-next-line react-hooks/exhaustive-deps -- Reposition only when the selected meeting changes, preserving manual scrolling.
-    }, [blocks, isToday, nowMin, range0.startMin]);
+    }, [blocks, isToday, nowMin, range0.startMin, hourPx]);
 
     const dayKey = day.toDateString();
     useLayoutEffect(() => {
@@ -83,10 +92,6 @@ export function Timeline({
         // A selection scrolls once; background sync and clock ticks preserve the person's scroll position.
         // eslint-disable-next-line react-hooks/exhaustive-deps -- Reposition only when the selected meeting changes, preserving manual scrolling.
     }, [selectedId, dayKey, paged]);
-
-    useEffect(() => {
-        // keep layout stable on resize
-    }, []);
 
     if (paged) {
         return (
@@ -118,12 +123,12 @@ export function Timeline({
             )}
             <div
                 className='tl-inner'
-                style={{ height: (lastHour - firstHour) * HOUR + 12, marginTop: 10 }}
+                style={{ height: (lastHour - firstHour) * hourPx + 12, marginTop: 10 }}
             >
                 {isToday && (
                     <div
                         className='tl-slot'
-                        style={{ top: y(currentSlotStart), height: HOUR / 2 }}
+                        style={{ top: y(currentSlotStart), height: hourPx / 2 }}
                     />
                 )}
                 {hours.map((h) => (
@@ -132,12 +137,12 @@ export function Timeline({
                             {String(h % 24).padStart(2, '0')}:00
                         </div>
                         <div className='tl-line' style={{ top: y(h * 60) }} />
-                        <div className='tl-line half' style={{ top: y(h * 60) + HOUR / 2 }} />
+                        <div className='tl-line half' style={{ top: y(h * 60) + hourPx / 2 }} />
                     </div>
                 ))}
-                <FreeBlocks free={free} day={day} y={y} hourPx={HOUR} t={t} lang={lang} />
+                <FreeBlocks free={free} day={day} y={y} hourPx={hourPx} t={t} lang={lang} />
                 {blocks.map((b) => {
-                    const height = Math.max(22, ((b.endMin - b.startMin) * HOUR) / 60 - 2);
+                    const height = Math.max(22, ((b.endMin - b.startMin) * hourPx) / 60 - 2);
                     const colW = `calc((100% - 56px) / ${b.lanes})`;
                     return (
                         <TimelineMeeting

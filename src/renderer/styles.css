@@ -848,20 +848,49 @@ svg.ico {
     background: color-mix(in srgb, var(--c) 18%, transparent);
 }
 
+.timeline-meeting-main {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    padding: 3px 8px 3px 11px;
+    text-align: left;
+    line-height: 15px;
+}
+
+.timeline-meeting-main:has(+ .join-dot) {
+    padding-right: 32px;
+}
+
+.timeline-meeting-inline {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+}
+
+.timeline-meeting-inline .m {
+    flex: none;
+    white-space: nowrap;
+}
+
+.timeline-meeting-inline + .join-dot {
+    top: 50%;
+    transform: translateY(-50%);
+}
+
 .blk.compact .t {
     font-size: 12px;
-    white-space: normal;
+}
+
+.timeline-meeting-wrap {
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    line-height: 1.25;
-}
-
-.blk.compact .m {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
 }
 
 .dense-day {
@@ -897,6 +926,10 @@ svg.ico {
     width: 100%;
     min-height: 52px;
     padding: 8px 32px 8px 11px;
+}
+
+.dense-day-main > span {
+    display: block;
 }
 
 .badge {
@@ -2901,6 +2934,7 @@ textarea.field {
 .calendar-schedule .timeline {
     flex: 1;
     min-height: 0;
+    overflow-anchor: none;
 }
 
 .calendar-schedule .search-results {
@@ -3274,8 +3308,32 @@ textarea.field {
     cursor: pointer;
 }
 
-.overview-month {
-    grid-auto-rows: minmax(100px, auto);
+.overview.overview-month {
+    /* Rows must fit all meetings before the remaining viewport space is distributed. */
+    grid-auto-rows: minmax(max-content, auto);
+}
+
+.overview-month .overview-day {
+    min-height: 100px;
+}
+
+.overview-month .overview-event {
+    flex: none;
+    align-items: stretch;
+    overflow: visible;
+}
+
+.month-event-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.overview-month[data-scale='compact'] {
+    align-content: start;
+}
+
+.overview-month[data-scale='large'] .overview-day {
+    min-height: 160px;
 }
 
 .template-card {
@@ -3318,10 +3376,22 @@ textarea.field {
     color: var(--accent);
 }
 
+.calendar-scale {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+}
+
+.calendar-scale select.field {
+    width: 120px;
+}
+
 .week-scroll {
     flex: 1;
     min-height: 0;
     overflow: auto;
+    overflow-anchor: none;
 }
 
 .week-grid {
@@ -3386,13 +3456,42 @@ textarea.field {
     flex-direction: column;
     gap: 2px;
     overflow: hidden;
-    padding: 3px;
+    padding: 1px 3px;
     text-align: left;
+    line-height: 14px;
     border: 1px solid var(--line);
     border-inline-start: 3px solid var(--accent);
     border-radius: 4px;
     background: var(--accent-soft);
     cursor: pointer;
+}
+
+.week-event-time {
+    flex: none;
+    white-space: nowrap;
+    color: var(--fg2);
+    font-size: 11px;
+}
+
+.week-event-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--week-title-lines);
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
+}
+
+.week-event-inline {
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+}
+
+.week-event-inline .week-event-title {
+    display: block;
+    min-width: 0;
+    white-space: nowrap;
 }
 
 .update-banner {
