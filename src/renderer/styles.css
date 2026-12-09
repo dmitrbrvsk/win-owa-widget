@@ -3383,6 +3383,10 @@ textarea.field {
     font-size: 12px;
 }
 
+.calendar-scale select.field {
+    width: 120px;
+}
+
 .week-scroll {
     flex: 1;
     min-height: 0;
