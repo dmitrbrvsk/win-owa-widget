@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.9.0] — 2026-12-09
+
+### Added
+
+- Connect multiple Exchange accounts. View meetings together or filter by calendar, and choose the organizer account when creating a meeting.
+- Calendars sync independently and local account data is kept separate. MCP access and permission to read meeting titles can be configured for each account.
+
 ## [1.8.0] — 2026-12-07
 
 ### Changed
@@ -205,7 +212,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - First-run introduction, light and dark themes, and Russian and English interfaces.
 - RSVP result confirmation and protection against automatic resending when meeting creation has an uncertain outcome.
 
-[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.8.0...master
+[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.9.0...master
+[1.9.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.9.0
 [1.8.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.8.0
 [1.7.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.7.0
 [1.6.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.6.0

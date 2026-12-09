@@ -42,7 +42,7 @@ export function mockApi(): OwaApi {
     const params = new URLSearchParams(location.search);
     const settings = demoSettings(params);
     const fixtureEvents = demo.demoEvents();
-    const availableVersion = params.get('update') === 'available' ? '1.8.1' : undefined;
+    const availableVersion = params.get('update') === 'available' ? '1.9.1' : undefined;
     let snap: Snapshot = {
         events: fixtureEvents,
         sync: demoSync(params),
