@@ -81,7 +81,11 @@ export function focusSlot(
     if (![30, 60, 90, 120].includes(minutes)) return undefined;
     if (
         eventsOnDay(events, day).some(
-            (e) => e.isAllDay && !isEffectivelyCancelled(e) && e.responseType !== 'declined',
+            (e) =>
+                e.isAllDay &&
+                e.showAs !== 'free' &&
+                !isEffectivelyCancelled(e) &&
+                e.responseType !== 'declined',
         )
     )
         return undefined;

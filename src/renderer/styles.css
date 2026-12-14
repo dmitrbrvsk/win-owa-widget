@@ -3896,3 +3896,103 @@ textarea.field {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+.planning-dialog {
+    margin: auto;
+    width: min(660px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    overflow: auto;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    color: var(--fg);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.planning-dialog::backdrop {
+    background: color-mix(in srgb, var(--fg) 25%, transparent);
+}
+
+.planning-controls,
+.preparation-link-editor {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+    padding: 0;
+    border: 0;
+}
+
+.planning-slot,
+.calendar-planning-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+}
+
+.calendar-planning-toolbar {
+    flex: none;
+    border-bottom: 1px solid var(--line);
+}
+
+.preparation-content {
+    display: grid;
+    gap: 8px;
+    padding-top: 10px;
+}
+
+.preparation-content h3,
+.preparation-content p {
+    margin: 0;
+}
+
+.preparation-text {
+    max-height: 220px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.preparation-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.preparation-link-editor .field {
+    min-width: 0;
+    flex: 1 1 140px;
+}
+
+.calendar-resize-handle {
+    position: absolute;
+    z-index: 3;
+    right: 2px;
+    bottom: 0;
+    left: 2px;
+    height: 9px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    line-height: 6px;
+    color: var(--fg2);
+    background: var(--hover);
+    cursor: ns-resize;
+    touch-action: none;
+}
+
+.calendar-resize-handle:hover,
+.calendar-resize-handle:focus-visible {
+    color: var(--accent-fg);
+    background: var(--accent);
+}
+
+[draggable='true'] {
+    cursor: grab;
+}

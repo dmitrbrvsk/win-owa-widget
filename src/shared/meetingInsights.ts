@@ -90,7 +90,8 @@ function countedSpans(events: readonly CalendarEvent[], period: StatsPeriod) {
     for (const e of events) {
         if (seen.has(e.id)) continue;
         seen.add(e.id);
-        if (isEffectivelyCancelled(e) || e.responseType === 'declined') continue;
+        if (isEffectivelyCancelled(e) || e.responseType === 'declined' || e.showAs === 'free')
+            continue;
         const start = Math.max(Date.parse(e.start), period.start);
         const end = Math.min(Date.parse(e.end), period.end);
         if (!(end > start)) continue;

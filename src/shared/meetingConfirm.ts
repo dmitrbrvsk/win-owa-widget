@@ -1,3 +1,4 @@
+import { allDayWhen, showAsLabel } from './meetingOptions';
 // The text of the native confirmation shown before invitations are sent. It is built here, in the
 // main process's hands, from the already validated meeting, never from anything the window wrote
 // separately: what the person reads is exactly what will be sent.
@@ -87,7 +88,9 @@ export function meetingConfirmText(
     const rest = n - listed.length;
     const lines = [
         `${ru ? 'Тема' : 'Subject'}: ${shown(m.title, MAX_FIELD_SHOWN, ru)}`,
-        `${ru ? 'Когда' : 'When'}: ${formatWhen(m.start, m.end, lang, timeZone)}`,
+        `${ru ? 'Когда' : 'When'}: ${meetingWhen(m, lang, timeZone)}`,
+
+        ...confirmationOptions(m, lang),
         ...(m.location
             ? [`${ru ? 'Место' : 'Location'}: ${shown(m.location, MAX_FIELD_SHOWN, ru)}`]
             : []),
@@ -231,10 +234,11 @@ export function meetingChangeText(
         lines.push(changeLine(ru ? 'Новая тема' : 'New subject', before.title, after.title, ru));
     if (fields.includes('start')) {
         lines.push(
-            `${ru ? 'Было' : 'Was'}: ${formatWhen(before.start, before.end, lang, timeZone)}`,
-            `${ru ? 'Станет' : 'Becomes'}: ${formatWhen(after.start, after.end, lang, timeZone)}`,
+            `${ru ? 'Было' : 'Was'}: ${meetingWhen(before, lang, timeZone)}`,
+            `${ru ? 'Станет' : 'Becomes'}: ${meetingWhen(after, lang, timeZone)}`,
         );
     }
+    lines.push(...optionChanges(before, after, fields, lang));
     if (fields.includes('location'))
         lines.push(changeLine(ru ? 'Место' : 'Location', before.location, after.location, ru));
     if (fields.includes('body'))
@@ -308,4 +312,52 @@ export function meetingCancelText(
         detail: lines.join('\n'),
         buttons: ru ? ['Не отменять', 'Отменить встречу'] : ['Keep it', 'Cancel the meeting'],
     };
+}
+
+function meetingWhen(
+    m: Pick<CreateMeetingInput, 'start' | 'end' | 'isAllDay'>,
+    lang: ConfirmLang,
+    timeZone?: string,
+) {
+    return m.isAllDay
+        ? allDayWhen(m.start, m.end, lang, timeZone)
+        : formatWhen(m.start, m.end, lang, timeZone);
+}
+function confirmationOptions(m: CreateMeetingInput, lang: ConfirmLang): string[] {
+    const ru = lang === 'ru';
+    return [
+        ...(m.showAs ? [`${ru ? 'Занятость' : 'Show as'}: ${showAsLabel(m.showAs, lang)}`] : []),
+        ...(m.isPrivate ? [ru ? 'Личное событие в Exchange' : 'Private event in Exchange'] : []),
+    ];
+}
+function optionChanges(
+    before: MeetingBefore,
+    after: EditMeetingInput,
+    fields: readonly string[],
+    lang: ConfirmLang,
+): string[] {
+    const lines: string[] = [];
+    const ru = lang === 'ru';
+    if (fields.includes('isAllDay'))
+        lines.push(
+            ru
+                ? `Весь день: ${after.isAllDay ? 'да' : 'нет'}`
+                : `All day: ${after.isAllDay ? 'yes' : 'no'}`,
+        );
+    if (fields.includes('showAs'))
+        lines.push(
+            changeLine(
+                ru ? 'Занятость' : 'Show as',
+                showAsLabel(before.showAs, lang),
+                showAsLabel(after.showAs, lang),
+                ru,
+            ),
+        );
+    if (fields.includes('isPrivate'))
+        lines.push(
+            ru
+                ? `Личное в Exchange: ${after.isPrivate ? 'да' : 'нет'}`
+                : `Private in Exchange: ${after.isPrivate ? 'yes' : 'no'}`,
+        );
+    return lines;
 }

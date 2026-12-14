@@ -25,7 +25,7 @@ import { describeChanges, type EventChange } from '../shared/changes';
 import { supportReport } from '../shared/diagnostics';
 import { displayTitle, joinCandidates, joinUrlForActions } from '../shared/events';
 import { dict, type Lang } from '../shared/i18n';
-import { meetingCancelText, meetingChangeText, meetingConfirmText } from '../shared/meetingConfirm';
+import { meetingCancelText, meetingConfirmText } from '../shared/meetingConfirm';
 import { type ExtraHistory, profileAllows, reminderLead } from '../shared/meetingExtras';
 import { meetingMenuItems } from '../shared/meetingMenu';
 import { linksInText, safeUrl, urlHost } from '../shared/meetingUrl';
@@ -76,12 +76,15 @@ import { createAppUpdates } from './appUpdates';
 import { CalendarAccounts } from './calendarAccounts';
 import { CalendarService, STALE_MEETING_MESSAGE } from './calendarService';
 import { confirmCertificateTrust } from './certificateConsent';
+import { confirmMeetingChange } from './changeConfirmation';
 import { exportStats } from './exportStats';
+import { freshFocusAvailability } from './focusAvailability';
 import { HotkeyController, hotkeyJoinUrl } from './hotkeys';
 import { describeError, log, logPath } from './log';
 import { registerMeetingData } from './meetingDataIpc';
 import { MeetingExtrasStore } from './meetingExtrasStore';
 import { MeetingGate, SlidingWindow } from './meetingGate';
+import { registerCalendarPlanning } from './planningIpc';
 import { decisionKey, reminderKey, ReminderScheduler } from './reminders';
 import { loadReminderState, saveReminderState } from './reminderStorage';
 import { reminderAsToast, ReminderWindow } from './reminderWindow';
@@ -1282,38 +1285,22 @@ async function confirmInvitations(
 }
 
 /** "Save the change?" — built in the main process from the meeting as it is and as it would become. */
-async function confirmChange(
+function confirmChange(
     before: MeetingBefore,
     after: EditMeetingInput,
     fields: readonly string[],
-): Promise<boolean> {
-    if (!app.isPackaged && process.env.OWA_E2E_AUTOCONFIRM === '1') {
-        log.warn(
-            'editMeeting: confirmation answered automatically (OWA_E2E_AUTOCONFIRM, development build)',
-        );
-        return true;
-    }
-    const text = meetingChangeText(before, after, fields, uiLang());
-    const parent = createWin && !createWin.isDestroyed() ? createWin : undefined;
-    return (
-        (await askNative(
-            {
-                type: 'question',
-                title: 'OWA Widget',
-                message: text.message,
-                detail: before.occurrence
-                    ? (uiLang() === 'ru'
-                          ? 'Изменится только этот повтор.\n\n'
-                          : 'Only this occurrence will change.\n\n') + text.detail
-                    : text.detail,
-                buttons: text.buttons,
-                defaultId: 0,
-                cancelId: 0,
-                noLink: true,
-            },
-            parent,
-        )) === 1
-    );
+    warning = '',
+) {
+    return confirmMeetingChange({
+        before,
+        after,
+        fields,
+        warning,
+        lang: uiLang(),
+        auto: !app.isPackaged && process.env.OWA_E2E_AUTOCONFIRM === '1',
+        parent: createWin && !createWin.isDestroyed() ? createWin : undefined,
+        ask: askNative,
+    });
 }
 
 /** "Call the meeting off?" — the one answer that mails everybody at once, so it is asked plainly. */
@@ -1434,7 +1421,7 @@ function registerIpc() {
         const win = BrowserWindow.fromWebContents(e.sender);
         if (
             !win ||
-            ![settingsWin, createWin, availabilityWin, statsWin].includes(win) ||
+            ![settingsWin, createWin, availabilityWin, statsWin, calendarWin].includes(win) ||
             (win === createWin && pendingPrefill?.editId)
         )
             throw new Error('Выбор аккаунта недоступен');
@@ -1545,6 +1532,24 @@ function registerIpc() {
     handle(IPC.deferUpdate, (_e, version, skip) => updateNotifications.defer(version, skip));
     // All calendar writes share the same native confirmation and rate limits.
     const meetingGate = new MeetingGate();
+    registerCalendarPlanning({
+        handle,
+        gate: meetingGate,
+        privacy: () => service.settings.privacyMode,
+        contextFor: calendarContext,
+        targetFor: eventTarget,
+        revisionOf: calendarRevision,
+        events: calendarEvents,
+        calendarFor,
+        availability: (calendar, request) => freshFocusAvailability(accounts, calendar, request),
+        accountLabel: (id) => accounts?.summaries().find((entry) => entry.id === id)?.label,
+        askNative,
+        confirmChange,
+        openExternal,
+        extras,
+        lang: uiLang,
+    });
+
     // A page that asks the directory more than this is not someone typing.
     const peopleLookups = new SlidingWindow(60, 60_000);
 
@@ -1792,6 +1797,9 @@ function registerIpc() {
                 editId: event.id,
                 editRecurring: before.occurrence === true,
                 editChangeKey: before.occurrence ? before.changeKey : undefined,
+                isAllDay: before.isAllDay,
+                showAs: before.showAs,
+                isPrivate: before.isPrivate,
                 title: before.title,
                 start: before.start,
                 end: before.end,

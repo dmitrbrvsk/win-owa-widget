@@ -638,6 +638,8 @@ export class OwaClient {
      */
     async createMeeting(meeting: CreateMeetingInput): Promise<void> {
         const zone = await windowsTimezoneId();
+        if (meeting.isAllDay && !zone)
+            throw new OwaError('server', 'Для события на весь день нужен часовой пояс Windows');
         const attempt = async (timeZoneId?: string) =>
             parseCreateItemResponse(
                 (
@@ -654,7 +656,7 @@ export class OwaClient {
             meeting.requiredAttendees.length + meeting.optionalAttendees.length === 0;
         let outcome = await attempt(zone);
         if (!outcome.ok && isTimeZoneCode(outcome.code)) {
-            if (!mailsNobody) {
+            if (!mailsNobody || meeting.isAllDay) {
                 log.warn(
                     `createMeeting: Exchange refused the time zone (${outcome.code}); not repeated, the invitations may already be out`,
                 );

@@ -26,6 +26,7 @@ import { updatePreferences } from '../shared/updateNotice';
 import { mockAccountsApi } from './accountsMock';
 import {
     createDemoFixtures,
+    demoCreatePrefill,
     demoEditPrefill,
     demoHistory,
     demoMeetingChange,
@@ -36,6 +37,7 @@ import {
 import { mockReportsApi } from './browserDemoReports';
 import { mockMcpApi } from './mcpMock';
 import { connectPagesDemo, postPagesDemo } from './pagesDemoBridge';
+import { mockPlanningApi } from './planningMock';
 import { mockShortcutsApi } from './shortcutsMock';
 
 export function mockApi(): OwaApi {
@@ -123,6 +125,17 @@ export function mockApi(): OwaApi {
     };
     window.addEventListener('hashchange', emit);
     const api: OwaApi = {
+        ...mockPlanningApi({
+            snapshot: () => snap,
+            accountCheck: templateAccount,
+            notes,
+            extrasFor: (account, id) =>
+                displayExtras(account + id, extras.get(account + id) ?? EMPTY_MEETING),
+            setEvents: (events) => {
+                snap = { ...snap, events };
+                emit();
+            },
+        }),
         ...mockAccountsApi,
         getMeetingExtras: async (a, id) => {
             const key = templateAccount(a) + id;
@@ -377,16 +390,7 @@ export function mockApi(): OwaApi {
         // `?prefill=1` opens the form as if the availability grid had picked a slot; `?error=create` and `?cancel=1` rehearse the other outcomes.
         getCreatePrefill: async () => {
             if (prefill) return prefill;
-            if (!params.get('prefill')) return null;
-            const start = new Date();
-            start.setDate(start.getDate() + 1);
-            start.setHours(14, 0, 0, 0);
-            return {
-                start: start.toISOString(),
-                end: new Date(start.getTime() + 45 * 60_000).toISOString(),
-                attendees: ['i.ivanov@example.com', 'm.sokolova@example.com'],
-                title: text('Синк по релизу'),
-            };
+            return demoCreatePrefill(params, text);
         },
         onCreatePrefill: (cb) => {
             prefillListeners.add(cb);

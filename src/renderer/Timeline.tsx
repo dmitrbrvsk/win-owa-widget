@@ -7,6 +7,7 @@ import { usesMeetingPages } from '../shared/meetingPages';
 import { layoutDay, visibleRange, type WeekScale, type Workday } from '../shared/timeline';
 import { type CalendarEvent } from '../shared/types';
 
+import { calendarDropProps, type TimeProposal } from './CalendarDrag';
 import { DenseDayTimeline } from './DenseDayTimeline';
 import { FreeBlocks } from './FreeTime';
 import { TimelineMeeting } from './TimelineMeeting';
@@ -15,6 +16,7 @@ import { useCalendarScale } from './useCalendarScale';
 const GRID_INSET = 22; // Top margin and bottom padding around the hours.
 
 interface Props {
+    onReschedule?: TimeProposal;
     events: CalendarEvent[];
     day: Date;
     now: Date;
@@ -46,6 +48,7 @@ export function Timeline({
     selectedId,
     free = [],
     scale = 'compact',
+    onReschedule,
 }: Props) {
     const noted = useMemo(() => new Set(noteIds), [noteIds]);
     const isToday = sameDay(day, now);
@@ -123,6 +126,7 @@ export function Timeline({
             )}
             <div
                 className='tl-inner'
+                {...calendarDropProps(events, day, range0.startMin, hourPx, onReschedule)}
                 style={{ height: (lastHour - firstHour) * hourPx + 12, marginTop: 10 }}
             >
                 {isToday && (
@@ -148,6 +152,9 @@ export function Timeline({
                         <TimelineMeeting
                             key={b.event.id}
                             block={b}
+                            day={day}
+                            hourPx={hourPx}
+                            onReschedule={onReschedule}
                             noted={noted}
                             t={t}
                             lang={lang}

@@ -2,6 +2,7 @@
 // and ResolveNames for the recipients' directory lookup. Pure functions, unit-tested; the transport,
 // the session and the headers are the OwaClient's (the same path as the RSVP in `respond()`).
 import { emailKey, isEmail } from '../../shared/email';
+import { EXCHANGE_SHOW_AS } from '../../shared/meetingOptions';
 import { oneLine } from '../../shared/text';
 import {
     type CreateMeetingInput,
@@ -131,10 +132,14 @@ export function createMeetingSoap(m: CreateMeetingInput, timeZoneId?: string): s
             : '';
     const parts = [
         `<t:Subject>${xmlText(m.title)}</t:Subject>`,
+        ...(m.isPrivate === undefined
+            ? []
+            : [`<t:Sensitivity>${m.isPrivate ? 'Private' : 'Normal'}</t:Sensitivity>`]),
         m.body ? `<t:Body BodyType="Text">${xmlText(m.body)}</t:Body>` : '',
         `<t:Start>${soapInstant(m.start)}</t:Start>`,
         `<t:End>${soapInstant(m.end)}</t:End>`,
-        '<t:LegacyFreeBusyStatus>Busy</t:LegacyFreeBusyStatus>',
+        ...(m.isAllDay === undefined ? [] : [`<t:IsAllDayEvent>${m.isAllDay}</t:IsAllDayEvent>`]),
+        `<t:LegacyFreeBusyStatus>${EXCHANGE_SHOW_AS[m.showAs ?? 'busy']}</t:LegacyFreeBusyStatus>`,
         m.location ? `<t:Location>${xmlText(m.location)}</t:Location>` : '',
         attendees('RequiredAttendees', m.requiredAttendees),
         attendees('OptionalAttendees', m.optionalAttendees),
@@ -341,6 +346,9 @@ const FIELD_URI = {
     body: 'item:Body',
     start: 'calendar:Start',
     end: 'calendar:End',
+    isAllDay: 'calendar:IsAllDayEvent',
+    showAs: 'calendar:LegacyFreeBusyStatus',
+    isPrivate: 'item:Sensitivity',
     location: 'calendar:Location',
     requiredAttendees: 'calendar:RequiredAttendees',
     optionalAttendees: 'calendar:OptionalAttendees',
@@ -367,6 +375,9 @@ export function changedFields(before: MeetingBefore, after: EditMeetingInput): M
         Date.parse(before.start) !== Date.parse(after.start) ||
         Date.parse(before.end) !== Date.parse(after.end);
     if (timeMoved) out.push('start', 'end');
+    if (!!before.isAllDay !== !!after.isAllDay) out.push('isAllDay');
+    if ((before.showAs ?? 'busy') !== (after.showAs ?? 'busy')) out.push('showAs');
+    if (!!before.isPrivate !== !!after.isPrivate) out.push('isPrivate');
     if (before.location !== after.location) out.push('location');
     if (!sameList(before.requiredAttendees, after.requiredAttendees)) out.push('requiredAttendees');
     if (!sameList(before.optionalAttendees, after.optionalAttendees)) out.push('optionalAttendees');
@@ -384,6 +395,12 @@ function fieldValue(field: MeetingField, m: EditMeetingInput): string {
             return `<t:Start>${soapInstant(m.start)}</t:Start>`;
         case 'end':
             return `<t:End>${soapInstant(m.end)}</t:End>`;
+        case 'isAllDay':
+            return `<t:IsAllDayEvent>${m.isAllDay === true}</t:IsAllDayEvent>`;
+        case 'showAs':
+            return `<t:LegacyFreeBusyStatus>${EXCHANGE_SHOW_AS[m.showAs ?? 'busy']}</t:LegacyFreeBusyStatus>`;
+        case 'isPrivate':
+            return `<t:Sensitivity>${m.isPrivate ? 'Private' : 'Normal'}</t:Sensitivity>`;
         case 'location':
             return `<t:Location>${xmlText(m.location)}</t:Location>`;
         case 'requiredAttendees':
@@ -397,12 +414,7 @@ function fieldValue(field: MeetingField, m: EditMeetingInput): string {
 const clearable = (field: MeetingField, m: EditMeetingInput) =>
     (field === 'body' && !m.body) || (field === 'location' && !m.location);
 
-/**
- * EWS `UpdateItem` for one CalendarItem. With attendees, `SendToAllAndSaveCopy` tells them what
- * changed; without, `SendToNone` only rewrites the organizer's own copy. The ChangeKey comes from the
- * server's own last answer, so an update that raced with someone else's is refused instead of
- * overwriting it. `ConflictResolution="AutoResolve"` lets Exchange merge fields nobody here touched.
- */
+/** Send changed fields only; verified versions use NeverOverwrite to reject a concurrent update. */
 export function updateMeetingSoap(
     before: MeetingBefore,
     after: EditMeetingInput,

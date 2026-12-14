@@ -18,7 +18,8 @@ import { AccountFilters, useCalendarEvents } from './AccountControls';
 import { AdvancedSearch } from './AdvancedSearch';
 import { AllDayMeetings } from './AllDayMeetings';
 import { api } from './api';
-import { CacheWriteWarning } from './CacheWriteWarning';
+import { CalendarFooter } from './CalendarFooter';
+import { useCalendarPlanning } from './CalendarPlanning';
 import { CalendarScale } from './CalendarScale';
 import { CommandPalette } from './CommandPalette';
 import { Detail } from './Detail';
@@ -37,6 +38,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
     const [scale, setScale] = useState<WeekScale>('auto');
     const [palette, setPalette] = useState(false);
     const [day, setDay] = useState(() => startOfDay(new Date()));
+    const planning = useCalendarPlanning(snap, day, now);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [query, setQuery] = useState('');
     const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -289,6 +291,16 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                 )}
             </div>
             <AccountFilters snap={snap} />
+            <div className='calendar-planning-toolbar'>
+                <button type='button' className='btn compact' onClick={planning.openWeekly}>
+                    {lang === 'ru' ? 'План Focus Time на неделю' : 'Weekly Focus Time plan'}
+                </button>
+                <span className='hint'>
+                    {lang === 'ru'
+                        ? 'Свои встречи можно перетаскивать; нижний край меняет длительность.'
+                        : 'Drag your own meetings; resize using the bottom edge.'}
+                </span>
+            </div>
             {!searching && mode !== 'day' ? (
                 <CalendarOverview
                     snap={{ ...snap, events: shownEvents }}
@@ -297,6 +309,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                     scale={scale}
                     now={now}
                     onEvent={open}
+                    onReschedule={planning.proposeTime}
                     onDay={(date) => {
                         chooseDay(date);
                         setMode('day');
@@ -350,6 +363,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                                 />
                                 <Timeline
                                     events={dayEvents}
+                                    onReschedule={planning.proposeTime}
                                     day={day}
                                     now={now}
                                     workday={workday}
@@ -398,34 +412,8 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                     </aside>
                 </div>
             )}
-            <footer className='calendar-footer'>
-                <span className='hint'>{t.calendarLoadedHint}</span>
-                <span className='grow' />
-                {snap.sync.phase === 'error' && (
-                    <span className='msg bad' role='status'>
-                        {snap.sync.error}
-                    </span>
-                )}
-                <CacheWriteWarning sync={snap.sync} t={t} />
-                {snap.sync.phase === 'syncing' && (
-                    <span className='hint' role='status'>
-                        {t.syncing}
-                    </span>
-                )}
-                <button
-                    type='button'
-                    className='icon-btn small'
-                    title={t.refresh}
-                    aria-label={t.refresh}
-                    disabled={snap.sync.phase === 'syncing'}
-                    onClick={() => {
-                        void api.syncNow().catch((e) => setMessage(ipcMessage(e)));
-                    }}
-                >
-                    <Icon name='refresh' />
-                </button>
-                <span className='ter'>v{snap.version}</span>
-            </footer>
+            <CalendarFooter snap={snap} setMessage={setMessage} />
+            {planning.dialogs}
             {palette && (
                 <CommandPalette
                     snap={snap}

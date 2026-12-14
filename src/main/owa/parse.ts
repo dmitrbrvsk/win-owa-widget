@@ -1,5 +1,6 @@
 // Parsing of OWA HTML pages and JSON responses. Pure functions, unit-tested.
 import { isEmail } from '../../shared/email';
+import { readShowAs } from '../../shared/meetingOptions';
 import { detectMeetingUrl, detectPlatform, safeUrl, stripHtml } from '../../shared/meetingUrl';
 import { clean, clip, oneLine } from '../../shared/text';
 import {
@@ -350,6 +351,7 @@ export function mapCalendarItem(raw: unknown): CalendarEvent | null {
         start: start.toISOString(),
         end: end.toISOString(),
         isAllDay: item.IsAllDayEvent === true,
+        ...calendarItemOptions(item),
         location: text(obj(item.Location)?.DisplayName, MAX_LOCATION) || undefined,
         organizer: text(obj(obj(item.Organizer)?.Mailbox)?.Name, MAX_PERSON) || undefined,
         organizerEmail: mailboxEmail(obj(obj(item.Organizer)?.Mailbox)),
@@ -572,4 +574,12 @@ export function htmlToText(input: string): string {
         .join('\n')
         .replaceAll(/\n{3,}/g, '\n\n')
         .trim();
+}
+
+function calendarItemOptions(item: Json) {
+    return {
+        showAs: readShowAs(item.LegacyFreeBusyStatus ?? item.FreeBusyType),
+        isPrivate: item.Sensitivity === 'Private',
+        seriesId: text(item.SeriesId ?? (item.IsRecurring ? item.UID : undefined), MAX_ID),
+    };
 }

@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Meeting preparation with agenda, local notes, open action items, pinned HTTPS materials and available previous-occurrence context. Pinned links require native confirmation.
+- All-day appointments with inclusive end dates, availability status, Exchange privacy and time-off/lunch presets.
+- Organizer-owned meeting drag/resize in day and week views, with 15-minute steps, conflict preview, native confirmation and Exchange version protection.
+- Weekly Focus Time goals, all-account availability, fresh calendar checks before creation and replacement suggestions for conflicting blocks. Partial delivery is reported without automatic replay.
+
+[Usage and limitations](docs/PLANNING.en.md). Real Exchange and Windows notification verification is separate from the browser demo.
+
 ## [1.10.0] — 2026-12-09
 
 ### Added

@@ -1,6 +1,6 @@
 // Free time inside the working day, and long runs of meetings with no break: computed from the
 // meetings already loaded, on this computer, without asking the server anything.
-import { relevantTimed } from './events';
+import { isEffectivelyCancelled } from './events';
 import { type Workday } from './timeline';
 import { type CalendarEvent } from './types';
 
@@ -46,7 +46,14 @@ export function workdaySpan(day: Date, workday: Workday): Span {
  */
 export function busySpans(events: CalendarEvent[], day: Date, gapMinutes = 0): Span[] {
     const { start: d0, end: d1 } = dayBounds(day);
-    const spans = relevantTimed(events)
+    const spans = events
+        .filter(
+            (e) =>
+                !isEffectivelyCancelled(e) &&
+                e.responseType !== 'declined' &&
+                e.showAs !== 'free' &&
+                (!e.isAllDay || e.showAs !== undefined),
+        )
         .map((e) => ({
             start: Math.max(Date.parse(e.start), d0),
             end: Math.min(Date.parse(e.end), d1),

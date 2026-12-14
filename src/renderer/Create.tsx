@@ -1,26 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { dedupeEmails, emailKey, parseAddressList } from '../shared/email';
-import { duration } from '../shared/format';
 import { mergePeople } from '../shared/frequent';
 import {
-    dateText,
-    defaultSlot,
-    endsNextDay,
     localPeople,
-    QUICK_DURATIONS,
     type Slot,
-    slotFromPrefill,
     slotMinutes,
     slotRange,
     withDuration,
-    withEnd,
-    withStart,
 } from '../shared/meetingForm';
+import { allDayRange } from '../shared/meetingOptions';
 import {
     type CreateMeetingInput,
     type CreateMeetingPrefill,
-    type Recurrence,
     type RecurrenceKind,
     type Snapshot,
 } from '../shared/types';
@@ -29,9 +21,12 @@ import { MAX_MEETING_ATTENDEES, MAX_MEETING_BODY, MAX_OCCURRENCES } from '../sha
 import { AccountPicker } from './AccountControls';
 import { Alert } from './Alert';
 import { api } from './api';
+import { emptyForm, type Form, formFromPrefill, recurrenceOf, REPEATS } from './createFormState';
+import { CreateTimeFields } from './CreateTimeFields';
 import { PeopleChips, PlaceChips, useFrequent } from './FrequentChips';
 import { ipcMessage, useI18n } from './hooks';
 import { Icon } from './icons';
+import { MeetingOptionsFields } from './MeetingOptionsFields';
 import { MeetingTemplates } from './MeetingTemplates';
 import { PeopleField } from './PeopleField';
 
@@ -39,75 +34,6 @@ import { PeopleField } from './PeopleField';
 // (The main process accepts up to 500 and refuses more, it never shortens anything silently.)
 const FIELD_MAX = 255;
 const DONE_CLOSE_MS = 1800;
-
-interface Form {
-    title: string;
-    slot: Slot;
-    required: string[];
-    optional: string[];
-    draftRequired: string;
-    draftOptional: string;
-    location: string;
-    body: string;
-    bodyTruncated?: boolean;
-    repeat: RecurrenceKind;
-    /** How the series ends; only read when `repeat` is not "none". */
-    endKind: 'count' | 'until';
-    count: number;
-    until: string;
-    /** Set when the form is changing a meeting that exists, instead of creating one. */
-    editId?: string;
-    editRecurring?: boolean;
-    editChangeKey?: string;
-}
-
-function emptyForm(now = new Date()): Form {
-    const slot = defaultSlot(now);
-    return {
-        title: '',
-        slot,
-        required: [],
-        optional: [],
-        draftRequired: '',
-        draftOptional: '',
-        location: '',
-        body: '',
-        repeat: 'none',
-        endKind: 'count',
-        count: 10,
-        until: dateText(new Date(now.getFullYear(), now.getMonth() + 1, now.getDate())),
-    };
-}
-
-function formFromPrefill(p: CreateMeetingPrefill, now = new Date()): Form {
-    return {
-        ...emptyForm(now),
-        title: p.title ?? '',
-        slot: slotFromPrefill(p, now),
-        required: dedupeEmails(p.attendees ?? []),
-        optional: dedupeEmails(p.optional ?? []),
-        location: p.location ?? '',
-        body: p.body ?? '',
-        bodyTruncated: p.bodyTruncated,
-        editId: p.editId,
-        editRecurring: p.editRecurring,
-        editChangeKey: p.editChangeKey,
-    };
-}
-
-const REPEATS: readonly RecurrenceKind[] = ['none', 'daily', 'weekdays', 'weekly', 'biweekly'];
-
-/** What the form sends as the recurrence; an existing meeting is never turned into a series here. */
-function recurrenceOf(f: Form): Recurrence {
-    if (f.editId || f.repeat === 'none') return { kind: 'none' };
-    return {
-        kind: f.repeat,
-        end:
-            f.endKind === 'count'
-                ? { kind: 'count', count: f.count }
-                : { kind: 'until', date: f.until },
-    };
-}
 
 type Phase = 'edit' | 'sending' | 'done';
 
@@ -201,7 +127,10 @@ export function Create({ snap }: { snap: Snapshot }) {
     const removePerson = (kind: 'required' | 'optional', email: string) =>
         setForm((f) => ({ ...f, [kind]: f[kind].filter((e) => e !== email) }));
 
-    const range = useMemo(() => slotRange(form.slot), [form.slot]);
+    const range = useMemo(
+        () => (form.isAllDay ? allDayRange(form.slot.date, form.lastDate) : slotRange(form.slot)),
+        [form.isAllDay, form.slot, form.lastDate],
+    );
     const minutes = slotMinutes(form.slot);
     const titleMissing = !form.title.trim();
 
@@ -232,6 +161,9 @@ export function Create({ snap }: { snap: Snapshot }) {
             return { error: t.peopleTooMany(MAX_MEETING_ATTENDEES) };
         return {
             input: {
+                isAllDay: form.isAllDay,
+                showAs: form.showAs,
+                isPrivate: form.isPrivate,
                 title: form.title.trim(),
                 start: range.start.toISOString(),
                 end: range.end.toISOString(),
@@ -331,7 +263,6 @@ export function Create({ snap }: { snap: Snapshot }) {
     const withInvitations =
         total > 0 ||
         !!parseAddressList(`${form.draftRequired} ${form.draftOptional}`).addresses.length;
-    const lengthText = minutes === null ? null : t.lengthIs(duration(minutes, t));
 
     return (
         <div className='create'>
@@ -344,7 +275,7 @@ export function Create({ snap }: { snap: Snapshot }) {
                 <fieldset disabled={locked} className='create-fields'>
                     <h1>{form.editId ? t.editTitle : t.createMeeting}</h1>
                     <AccountPicker snap={snap} fixed={!!form.editId || locked} />
-                    {!form.editId && (
+                    {!form.editId && !form.isAllDay && (
                         <MeetingTemplates
                             key={snap.participantGroups.account}
                             snap={snap}
@@ -406,66 +337,19 @@ export function Create({ snap }: { snap: Snapshot }) {
                         />
                     </div>
 
-                    <div className='form-row'>
-                        <span className='form-label'>{t.fieldWhen}</span>
-                        <div className='when'>
-                            <div className='when-inputs'>
-                                <input
-                                    type='date'
-                                    className='field date'
-                                    aria-label={t.fieldDate}
-                                    value={form.slot.date}
-                                    min={dateText(new Date())}
-                                    onChange={(e) =>
-                                        e.target.value &&
-                                        patchSlot({ ...form.slot, date: e.target.value })
-                                    }
-                                />
-                                <input
-                                    type='time'
-                                    className='field time'
-                                    aria-label={t.timeStart}
-                                    value={form.slot.start}
-                                    onChange={(e) =>
-                                        patchSlot(withStart(form.slot, e.target.value))
-                                    }
-                                />
-                                <span className='sec' aria-hidden='true'>
-                                    –
-                                </span>
-                                <input
-                                    type='time'
-                                    className='field time'
-                                    aria-label={t.timeEnd}
-                                    value={form.slot.end}
-                                    onChange={(e) => patchSlot(withEnd(form.slot, e.target.value))}
-                                />
-                            </div>
-                            <div className='when-extra'>
-                                <div className='quick'>
-                                    {QUICK_DURATIONS.map((m) => (
-                                        <button
-                                            type='button'
-                                            key={m}
-                                            className={`btn compact${minutes === m ? ' on' : ''}`}
-                                            title={t.quickDurationTitle(m)}
-                                            onClick={() => patchSlot(withDuration(form.slot, m))}
-                                        >
-                                            {t.quickDuration(m)}
-                                        </button>
-                                    ))}
-                                </div>
-                                <span
-                                    className={`msg${range ? ' sec' : ' bad'}`}
-                                    role={range ? undefined : 'alert'}
-                                >
-                                    {range
-                                        ? `${lengthText}${endsNextDay(form.slot) ? ` · ${t.endsNextDay}` : ''}`
-                                        : t.timeInvalid}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
+                    <MeetingOptionsFields
+                        value={form}
+                        date={form.slot.date}
+                        lang={lang}
+                        onChange={patch}
+                    />
+                    <CreateTimeFields
+                        form={form}
+                        t={t}
+                        lang={lang}
+                        onSlot={patchSlot}
+                        onChange={patch}
+                    />
 
                     {/* A series is only offered for a new meeting: changing one occurrence of an existing series
               is a different request, and offering it here would promise something the window cannot do. */}
