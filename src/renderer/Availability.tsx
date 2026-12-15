@@ -27,6 +27,7 @@ import { ipcMessage, useI18n, useNow } from './hooks';
 import { Icon } from './icons';
 import { ParticipantGroups } from './ParticipantGroups';
 import { PeopleField } from './PeopleField';
+import { ShareTime } from './ShareTime';
 import { SmartAvailabilityControls, SmartDuration, smartLabels } from './SmartAvailabilityControls';
 import { SmartOptionPanel } from './SmartOptionPanel';
 import { useSmartAttendees } from './useSmartAttendees';
@@ -404,6 +405,7 @@ export function Availability({ snap }: { snap: Snapshot }) {
             <header className='av-head'>
                 <div className='schedule-line'>
                     <h1 className='grow'>{t.availTitle}</h1>
+                    <ShareTime key={accountsKey} snap={snap} ru={lang === 'ru'} />
                     <WatchPanel
                         key={snap.selectedAccountId}
                         source={snap.selectedAccountId}

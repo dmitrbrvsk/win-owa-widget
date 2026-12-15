@@ -46,3 +46,11 @@
 .schedule-dialog .schedule-line + .schedule-line {
     margin-top: 10px;
 }
+.share-preview {
+    white-space: pre-wrap;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    line-height: 1.55;
+    user-select: text;
+}

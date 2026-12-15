@@ -31,6 +31,7 @@ import { meetingMenuItems } from '../shared/meetingMenu';
 import { linksInText, safeUrl, urlHost } from '../shared/meetingUrl';
 import { privateEvent } from '../shared/privacy';
 import { replyBody, replyConfirmText } from '../shared/replyText';
+import { shareRequest, shareTime } from '../shared/shareTime';
 import { serverKey } from '../shared/serverUrl';
 import { SnapshotPublisher, snapshotScope } from '../shared/snapshotTransport';
 import { type SnapshotState } from '../shared/snapshotTypes';
@@ -1051,6 +1052,39 @@ function notifyChanges(detected: EventChange[]) {
 
 // ---------- Tray ----------
 
+async function copyFreeTime() {
+    const revision = calendarRevision();
+    const settings = service.settings;
+    if (settings.privacyMode) return;
+    const ru = uiLang() === 'ru';
+    const request = shareRequest(new Date(), 2);
+    let title = ru ? 'Нет свободных окон' : 'No free time';
+    try {
+        const result = await (accounts
+            ? accounts.availability(accounts.primary, request)
+            : service.availability(request));
+        if (service.settings.privacyMode || revision !== calendarRevision()) return;
+        const text = shareTime(
+            result,
+            {
+                ...settings,
+                ru,
+                minutes: 30,
+                zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                showWeekends: true,
+            },
+            new Date(),
+        );
+        if (text) {
+            await clipboard.writeText(text);
+            title = ru ? 'Свободное время скопировано' : 'Availability copied';
+        }
+    } catch {
+        title = ru ? 'Не удалось скопировать время' : 'Could not copy availability';
+    }
+    showToast({ title, body: '', buttons: [] }, {}, { silent: true });
+}
+
 function updateTrayMenu() {
     if (!tray) return;
     const join = service.settings.privacyMode ? [] : joinCandidates(calendarEvents(), new Date());
@@ -1080,6 +1114,16 @@ function updateTrayMenu() {
                 },
             },
             { label: 'Найти свободное время…', click: openAvailability },
+            {
+                label:
+                    uiLang() === 'ru'
+                        ? 'Скопировать окна на сегодня и завтра'
+                        : 'Copy availability for today and tomorrow',
+                enabled: !service.settings.privacyMode,
+                click: () => {
+                    void copyFreeTime();
+                },
+            },
             { label: 'Статистика встреч…', click: openStats },
             { type: 'separator' as const },
             {
