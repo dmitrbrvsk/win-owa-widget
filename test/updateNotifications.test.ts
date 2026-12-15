@@ -24,7 +24,7 @@ function fixture(raw?: Partial<UpdatePreferences>) {
         save: vi.fn((prefs: UpdatePreferences) => {
             persisted = prefs;
         }),
-        notify: vi.fn(),
+        notify: vi.fn((_version: string, onShown: () => void) => onShown()),
         changed: vi.fn(),
         dismiss: vi.fn(),
     };
@@ -57,7 +57,7 @@ describe('update notifications', () => {
         c.start();
         await vi.advanceTimersByTimeAsync(0);
         expect(deps.check).toHaveBeenCalledOnce();
-        expect(deps.notify).toHaveBeenCalledExactlyOnceWith('1.7.0');
+        expect(deps.notify).toHaveBeenCalledExactlyOnceWith('1.7.0', expect.any(Function));
         expect(prefs().lastAttempt).toBe(start);
         expect(c.state().availableVersion).toBe('1.7.0');
         await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL - 60_000);
@@ -67,7 +67,7 @@ describe('update notifications', () => {
         expect(deps.notify).toHaveBeenCalledOnce();
         deps.check.mockResolvedValue(release('1.8.0'));
         await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL);
-        expect(deps.notify).toHaveBeenLastCalledWith('1.8.0');
+        expect(deps.notify).toHaveBeenLastCalledWith('1.8.0', expect.any(Function));
         c.stop();
     });
 
@@ -90,7 +90,7 @@ describe('update notifications', () => {
         expect(deps.notify).toHaveBeenCalledTimes(2);
         deps.check.mockResolvedValue(release('1.8.0'));
         await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL);
-        expect(deps.notify).toHaveBeenLastCalledWith('1.8.0');
+        expect(deps.notify).toHaveBeenLastCalledWith('1.8.0', expect.any(Function));
         c.stop();
     });
 
