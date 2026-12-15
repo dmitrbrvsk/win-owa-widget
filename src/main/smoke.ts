@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { calendarDateValue } from '../shared/calendar';
-import { type CalendarEvent,type CalendarSelection } from '../shared/types';
+import { type CalendarEvent, type CalendarSelection } from '../shared/types';
 
 import { describeError } from './log';
 

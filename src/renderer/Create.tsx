@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { dedupeEmails, emailKey, parseAddressList } from '../shared/email';
 import { duration } from '../shared/format';
 import { mergePeople } from '../shared/frequent';
+import { invitationChecks } from '../shared/invitationChecks';
 import {
     dateText,
     endsNextDay,
@@ -30,6 +31,7 @@ import { Conference } from './Conference';
 import { PeopleChips, PlaceChips, useFrequent } from './FrequentChips';
 import { ipcMessage, useI18n } from './hooks';
 import { Icon } from './icons';
+import { useInvitationReview } from './InvitationReview';
 import { MeetingTemplates } from './MeetingTemplates';
 import { PeopleField } from './PeopleField';
 import { emptyForm, type Form, formFromPrefill, recurrenceOf, REPEATS } from './scheduleFormState';
@@ -39,7 +41,7 @@ import { emptyForm, type Form, formFromPrefill, recurrenceOf, REPEATS } from './
 const FIELD_MAX = 255;
 const DONE_CLOSE_MS = 1800;
 
-type Phase = 'edit' | 'sending' | 'done';
+type Phase = 'edit' | 'checking' | 'sending' | 'done';
 
 export function Create({ snap }: { snap: Snapshot }) {
     const { t, lang } = useI18n(snap);
@@ -54,6 +56,14 @@ export function Create({ snap }: { snap: Snapshot }) {
     const [problems, setProblems] = useState<{ required?: string; optional?: string }>({});
     const [names, setNames] = useState<Record<string, string>>({});
     const sending = useRef(false);
+    const epoch = useRef(0);
+    const { ask, dialog, finish } = useInvitationReview(lang === 'ru', snap.selectedAccountId);
+    useEffect(
+        () => () => {
+            epoch.current += 1;
+        },
+        [snap.selectedAccountId],
+    );
     const titleRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
@@ -64,6 +74,8 @@ export function Create({ snap }: { snap: Snapshot }) {
     useEffect(() => {
         let alive = true;
         const apply = (p: CreateMeetingPrefill) => {
+            epoch.current += 1;
+            finish(false);
             setForm(formFromPrefill(p));
             setPhase('edit');
             setError(null);
@@ -78,7 +90,7 @@ export function Create({ snap }: { snap: Snapshot }) {
             alive = false;
             off();
         };
-    }, []);
+    }, [finish]);
 
     useEffect(() => titleRef.current?.focus(), []);
 
@@ -188,11 +200,26 @@ export function Create({ snap }: { snap: Snapshot }) {
         }
         setProblems({});
         sending.current = true;
-        setPhase('sending');
+        const revision = epoch.current;
+        setPhase('checking');
         try {
+            const warnings = await invitationChecks(
+                built.input,
+                snap,
+                (req, source) => api.getAvailability(req, source),
+                lang === 'ru',
+            );
+            if (epoch.current !== revision) return;
+            if (warnings.length && !(await ask(warnings))) {
+                setPhase('edit');
+                return;
+            }
+            if (epoch.current !== revision) return;
+            setPhase('sending');
             const res = form.editId
                 ? await api.editMeeting({ ...built.input, id: form.editId }, form.editChangeKey)
                 : await api.createMeeting(built.input, snap.selectedAccountId);
+            if (epoch.current !== revision) return;
             if (res.status === 'cancelled') {
                 setPhase('edit');
                 setNote(t.createCancelledNote);
@@ -202,21 +229,22 @@ export function Create({ snap }: { snap: Snapshot }) {
             setDone(res.status === 'updated' ? 'updated' : 'created');
             setPhase('done');
             setTimeout(() => {
-                void api.closeWindow();
+                if (epoch.current === revision) void api.closeWindow();
             }, DONE_CLOSE_MS);
         } catch (e) {
+            if (epoch.current !== revision) return;
             setPhase('edit');
             setError(ipcMessage(e));
         } finally {
-            sending.current = false;
+            if (epoch.current === revision) sending.current = false;
         }
-    }, [build, form.editChangeKey, form.editId, phase, snap.selectedAccountId, t, titleMissing]);
+    }, [ask, build, form.editChangeKey, form.editId, lang, phase, snap, t, titleMissing]);
 
     // Esc closes (a suggestion list that is open takes the first Esc); Ctrl+Enter sends.
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             if (document.querySelector('dialog[open]')) return;
-            if (e.key === 'Escape' && !e.defaultPrevented && phase !== 'sending')
+            if (e.key === 'Escape' && !e.defaultPrevented && phase === 'edit')
                 void api.closeWindow();
             else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                 e.preventDefault();
@@ -258,7 +286,7 @@ export function Create({ snap }: { snap: Snapshot }) {
         );
     }
 
-    const locked = phase === 'sending';
+    const locked = phase !== 'edit';
     const withInvitations =
         total > 0 ||
         !!parseAddressList(`${form.draftRequired} ${form.draftOptional}`).addresses.length;
@@ -582,6 +610,7 @@ export function Create({ snap }: { snap: Snapshot }) {
                 </fieldset>
             </form>
 
+            {dialog}
             <div className='create-foot'>
                 <div className='row' style={{ gap: 8 }}>
                     <button
@@ -593,15 +622,19 @@ export function Create({ snap }: { snap: Snapshot }) {
                         }}
                     >
                         {locked ? <span className='spin on-accent' /> : null}
-                        {locked
-                            ? t.sendingMeeting
-                            : form.editId
-                              ? withInvitations
-                                  ? t.editSend
-                                  : t.editSave
-                              : withInvitations
-                                ? t.sendInvitations
-                                : t.saveMeeting}
+                        {phase === 'checking'
+                            ? lang === 'ru'
+                                ? 'Проверяю…'
+                                : 'Checking…'
+                            : locked
+                              ? t.sendingMeeting
+                              : form.editId
+                                ? withInvitations
+                                    ? t.editSend
+                                    : t.editSave
+                                : withInvitations
+                                  ? t.sendInvitations
+                                  : t.saveMeeting}
                     </button>
                     <button
                         type='button'

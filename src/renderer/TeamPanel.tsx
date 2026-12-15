@@ -48,7 +48,7 @@ function useTeam(source: string | undefined, emails: string[]) {
                 if (alive)
                     timer = setTimeout(() => {
                         void load();
-                    }, 120000);
+                    }, 120_000);
             }
         };
         const first = setTimeout(() => {
@@ -71,7 +71,7 @@ function TeamList({ snap, emails, pick }: TeamProps) {
     const { lang, t } = useI18n(snap);
     const ru = lang === 'ru';
     const { workdayStartHour: from, workdayEndHour: until } = snap.settings;
-    const now = useNow(30000);
+    const now = useNow(30_000);
     const { result, error, refresh } = useTeam(snap.selectedAccountId, emails);
     const [selected, setSelected] = useState(emails);
     const rows = result ? teamStatus(result.value, emails, now, from, until) : [];
@@ -82,10 +82,11 @@ function TeamList({ snap, emails, pick }: TeamProps) {
                 ? ru
                     ? 'Сейчас'
                     : 'Now'
-                : localDateText(new Date(next), lang, 'dayMonthShort') +
-                  ' ' +
-                  hm(new Date(next), lang);
-        return start + ' – ' + hm(new Date(end), lang);
+                : `${localDateText(new Date(next), lang, 'dayMonthShort')} ${hm(
+                      new Date(next),
+                      lang,
+                  )}`;
+        return `${start} – ${hm(new Date(end), lang)}`;
     }
     return (
         <div>
@@ -128,7 +129,7 @@ function TeamList({ snap, emails, pick }: TeamProps) {
                                 />{' '}
                                 {row.email}
                             </span>
-                            <span className={'team-' + row.status}>
+                            <span className={`team-${row.status}`}>
                                 {t.availStatus[row.status]}
                             </span>
                             <span className='tnum'>{nextLabel(row.next, row.end)}</span>
@@ -175,7 +176,7 @@ export function TeamPanel({ snap, emails, pick }: TeamProps) {
     const { lang } = useI18n(snap);
     const ru = lang === 'ru';
     const [open, setOpen] = useState(false);
-    const groups = snap.participantGroups.groups;
+    const { groups } = snap.participantGroups;
     const [id, setId] = useState('');
     const team = groups.find((g) => g.id === id)?.emails ?? emails;
     const label = ru ? 'Моя команда' : 'My team';

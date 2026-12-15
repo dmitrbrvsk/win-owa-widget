@@ -7,7 +7,7 @@ import { api } from './api';
 import { ipcMessage } from './hooks';
 import { ScheduleDialog } from './ScheduleDialog';
 
-const shareLabel=(ru:boolean)=>ru?'Поделиться временем':'Share availability';
+const shareLabel = (ru: boolean) => (ru ? 'Поделиться временем' : 'Share availability');
 export function ShareTime({ snap, ru }: { snap: Snapshot; ru: boolean }) {
     const [active, setActive] = useState(false);
     const [days, setDays] = useState(2);

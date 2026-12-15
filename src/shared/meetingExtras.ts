@@ -1,5 +1,6 @@
 import { criticalList } from './attendance';
 import { isEmail } from './email';
+import { parseRules, type Rules } from './invitationChecks';
 import { fold } from './search';
 import { clean } from './text';
 import { type CalendarEvent, type CreateMeetingPrefill, type EventDetails } from './types';
@@ -15,6 +16,7 @@ export const COLORS = {
 } as const;
 export const PROFILES = ['work', 'vacation', 'presentation', 'quiet'] as const;
 export interface ExtraPreferences {
+    checks?: Rules;
     smart: boolean;
     normal: number;
     important: number;
@@ -55,6 +57,7 @@ function choice<T extends string>(value: unknown, values: readonly T[]): T {
 export function parsePreferences(raw: unknown): ExtraPreferences {
     const p = object(raw);
     return {
+        ...(p.checks === undefined ? {} : { checks: parseRules(p.checks) }),
         smart: bool(p.smart),
         normal: minutes(p.normal),
         important: minutes(p.important),
@@ -104,8 +107,9 @@ export function mergeMeetingExtras(
             throw new Error('Локальные данные встречи изменились. Откройте карточку заново.');
         return next[key];
     };
+    const trackReplies = field('trackReplies');
     return {
-        ...(field('trackReplies') ? { trackReplies: field('trackReplies') } : {}),
+        ...(trackReplies ? { trackReplies } : {}),
         favorite: field('favorite'),
         important: field('important'),
         category: field('category'),

@@ -2,7 +2,7 @@ import { app } from 'electron';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import nodePath from 'node:path';
 
-import { describeError,log } from './log';
+import { describeError, log } from './log';
 
 const VERSION = app.getVersion();
 const sleep = (ms: number) =>

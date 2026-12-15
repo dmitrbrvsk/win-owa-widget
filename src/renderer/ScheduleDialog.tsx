@@ -1,7 +1,5 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 
-import './scheduling.css';
-
 export function ScheduleDialog({
     title,
     children,

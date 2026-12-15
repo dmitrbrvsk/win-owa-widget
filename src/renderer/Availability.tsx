@@ -30,8 +30,8 @@ import { PeopleField } from './PeopleField';
 import { ShareTime } from './ShareTime';
 import { SmartAvailabilityControls, SmartDuration, smartLabels } from './SmartAvailabilityControls';
 import { SmartOptionPanel } from './SmartOptionPanel';
-import { useSmartAttendees } from './useSmartAttendees';
 import { TeamPanel } from './TeamPanel';
+import { useSmartAttendees } from './useSmartAttendees';
 import { WatchPanel } from './WatchPanel';
 
 /** Width of one 30-minute column and of the name column, in px (also written to the page as CSS variables). */

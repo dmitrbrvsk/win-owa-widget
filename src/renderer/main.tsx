@@ -7,6 +7,7 @@ import { preloadError } from './api';
 import { useSnapshot, useTheme } from './hooks';
 
 import './styles.css';
+import './scheduling.css';
 
 const MiniWidget = lazy(() => import('./MiniWidget').then((m) => ({ default: m.MiniWidget })));
 const Popup = lazy(() => import('./Popup').then((m) => ({ default: m.Popup })));

@@ -10,7 +10,7 @@ export function teamStatus(
     until: number,
 ) {
     const start = Date.parse(result.start);
-    const step = result.slotMinutes * 60000;
+    const step = result.slotMinutes * 60_000;
     const index = Math.floor((now.getTime() - start) / step);
     const grid = buildGrid(
         start,

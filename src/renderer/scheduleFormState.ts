@@ -1,6 +1,6 @@
 import { dedupeEmails } from '../shared/email';
-import { dateText, defaultSlot, type Slot,slotFromPrefill } from '../shared/meetingForm';
-import { type CreateMeetingPrefill, type Recurrence,type RecurrenceKind } from '../shared/types';
+import { dateText, defaultSlot, type Slot, slotFromPrefill } from '../shared/meetingForm';
+import { type CreateMeetingPrefill, type Recurrence, type RecurrenceKind } from '../shared/types';
 
 export interface Form {
     title: string;

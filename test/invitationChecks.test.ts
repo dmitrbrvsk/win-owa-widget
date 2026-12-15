@@ -1,0 +1,60 @@
+import { expect, it, vi } from 'vitest';
+
+import { CHECKS, invitationChecks, parseRules } from '../src/shared/invitationChecks';
+import { DEFAULT_PREFERENCES } from '../src/shared/meetingExtras';
+import {
+    type AvailabilityRequest,
+    type CreateMeetingInput,
+    type Snapshot,
+} from '../src/shared/types';
+
+const snap = {
+    settings: { account: { username: 'a@corp.ru' }, workdayStartHour: 9, workdayEndHour: 18 },
+} as Snapshot;
+const input: CreateMeetingInput = {
+    start: new Date(2026, 11, 15, 20).toISOString(),
+    end: new Date(2026, 11, 15, 21).toISOString(),
+    requiredAttendees: ['a@other.ru', 'b@corp.ru'],
+    optionalAttendees: [],
+    title: 'Sync',
+    body: '',
+    location: '',
+    recurrence: { kind: 'none' },
+};
+const load = async (r: AvailabilityRequest) => ({
+    ...r,
+    slotMinutes: 30,
+    people: r.emails.map((email, i) => ({ email, digits: i ? '30' : '02' })),
+});
+it('checks all six warning cases without submitting an invitation', async () => {
+    const issues = await invitationChecks(input, snap, load, false);
+    expect(issues).toHaveLength(6);
+    expect(issues).toContain('External addresses · a@other.ru');
+    expect(issues).toContain('Required attendees busy · a@other.ru');
+    expect(issues).toContain('Out of office · b@corp.ru');
+});
+it('supports explicit domains and per-account opt-out, including no network calls', async () => {
+    const read = vi.fn(load);
+    const checks = parseRules({
+        domains: 'corp.ru, other.ru',
+        disabled: CHECKS.filter((c) => c !== 'domains'),
+    });
+    expect(
+        await invitationChecks(
+            input,
+            { ...snap, extraPreferences: { ...DEFAULT_PREFERENCES, checks } },
+            read,
+            true,
+        ),
+    ).toEqual([]);
+    expect(read).not.toHaveBeenCalled();
+    expect(() => parseRules({ domains: '@bad', disabled: [] })).toThrow();
+});
+it('batches large groups and treats missing results as unknown', async () => {
+    const read = vi.fn(async (r: AvailabilityRequest) => ({ ...r, slotMinutes: 30, people: [] }));
+    const requiredAttendees = Array.from({ length: 22 }, (_, i) => `p${i}@corp.ru`);
+    const issues = await invitationChecks({ ...input, requiredAttendees }, snap, read, false);
+    expect(issues.join(' ')).toContain('Unknown availability');
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(read.mock.calls[0][0].emails).toHaveLength(20);
+});
