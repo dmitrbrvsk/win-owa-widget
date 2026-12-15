@@ -54,3 +54,30 @@
     line-height: 1.55;
     user-select: text;
 }
+.team-scroll {
+    max-height: 45vh;
+    overflow-y: auto;
+    margin: 12px 0;
+}
+.schedule-dialog .team-member {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 108px 160px;
+    align-items: center;
+    padding: 10px 4px;
+    gap: 6px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+}
+.team-member:hover {
+    background: var(--surface-2);
+}
+.team-free {
+    color: var(--ok);
+}
+.team-busy,
+.team-oof {
+    color: var(--danger);
+}
+.team-tentative {
+    color: var(--warn);
+}

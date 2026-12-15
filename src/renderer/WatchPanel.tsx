@@ -70,8 +70,8 @@ export function WatchPanel({ source, input, ru, pending }: Props) {
                 <ScheduleDialog title={label} close={() => setActive(false)}>
                     <p className='sec'>
                         {ru
-                            ? 'Ищу до конца выбранной недели каждые 5 минут, пока приложение запущено. Все выбранные участники должны быть свободны.'
-                            : 'Checks every 5 minutes through the selected week while the app runs. Everyone must be free.'}
+                            ? 'Ищу до конца указанного периода каждые 5 минут, пока приложение запущено. Все выбранные участники должны быть свободны.'
+                            : 'Checks every 5 minutes through the selected period while the app runs. Everyone must be free.'}
                     </p>
                     <p>
                         {date(Date.parse(input.start))} – {date(Date.parse(input.end) - 60_000)} ·{' '}

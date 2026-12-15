@@ -31,6 +31,7 @@ import { ShareTime } from './ShareTime';
 import { SmartAvailabilityControls, SmartDuration, smartLabels } from './SmartAvailabilityControls';
 import { SmartOptionPanel } from './SmartOptionPanel';
 import { useSmartAttendees } from './useSmartAttendees';
+import { TeamPanel } from './TeamPanel';
 import { WatchPanel } from './WatchPanel';
 
 /** Width of one 30-minute column and of the name column, in px (also written to the page as CSS variables). */
@@ -405,6 +406,16 @@ export function Availability({ snap }: { snap: Snapshot }) {
             <header className='av-head'>
                 <div className='schedule-line'>
                     <h1 className='grow'>{t.availTitle}</h1>
+                    <TeamPanel
+                        snap={snap}
+                        emails={attendees.emails}
+                        pick={(list) => {
+                            attendees.apply(list);
+                            setDuration(30);
+                            setWeek(weekStart(new Date()));
+                            setPrefs({ ...DEFAULT_SMART_PREFERENCES, strictRequired: true });
+                        }}
+                    />
                     <ShareTime key={accountsKey} snap={snap} ru={lang === 'ru'} />
                     <WatchPanel
                         key={snap.selectedAccountId}
