@@ -8,6 +8,12 @@
 
 ## [Не выпущено]
 
+## [1.11.1] — 2026-12-16
+
+### Исправления
+
+- Если Windows не подтвердила показ уведомления об обновлении, виджет повторяет попытку при следующей суточной проверке.
+
 ## [1.11.0] — 2026-12-16
 
 ### Новые возможности
@@ -234,7 +240,8 @@
 - Знакомство при первом запуске, светлая и темная темы, русский и английский интерфейс.
 - Подтверждение результата RSVP и защита от автоматической повторной отправки при неопределенном результате создания встречи.
 
-[Не выпущено]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.11.0...master
+[Не выпущено]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.11.1...master
+[1.11.1]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.11.1
 [1.11.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.11.0
 [1.10.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.10.0
 [1.9.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.9.0
