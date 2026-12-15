@@ -3914,7 +3914,67 @@ textarea.field {
     background: color-mix(in srgb, var(--fg) 25%, transparent);
 }
 
-.planning-controls,
+.planning-dialog > * + * {
+    margin-top: 16px;
+}
+
+.planning-dialog > p:not([class], [role]),
+.planning-dialog ul {
+    margin-top: 6px;
+}
+
+.planning-dialog ul {
+    padding-inline-start: 20px;
+}
+
+.planning-dialog > .row {
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.planning-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    min-inline-size: 0;
+    border: 0;
+}
+
+.planning-dialog .account-picker + .planning-controls {
+    margin-top: 12px;
+}
+
+.planning-dialog .account-picker label,
+.planning-controls label {
+    display: grid;
+    grid-template-columns: 132px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    width: min(100%, 344px);
+}
+
+.planning-dialog select.field {
+    width: 100%;
+}
+
+.planning-dialog > .planning-slot + .planning-slot {
+    margin-top: 0;
+}
+
+@media (max-height: 640px) {
+    .planning-dialog {
+        padding-block: 16px;
+    }
+
+    .planning-dialog > * + * {
+        margin-top: 12px;
+    }
+
+    .planning-dialog > .planning-slot {
+        padding-block: 4px;
+    }
+}
+
 .preparation-link-editor {
     display: flex;
     flex-wrap: wrap;
