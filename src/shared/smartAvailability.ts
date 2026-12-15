@@ -34,6 +34,7 @@ export const DEFAULT_SMART_PREFERENCES: SmartPreferences = {
 };
 
 export interface SmartSearch {
+    allStarts?: boolean;
     preferences: SmartPreferences;
     optionalEmails: readonly string[];
     /** Only the signed-in user's cache; other calendars are never queried for extra details. */
@@ -192,6 +193,7 @@ export function smartOptions(
         });
         days.push(slot.day);
     }
+    if (search.allStarts) return candidates;
     return selectTimeOptions(candidates, days, limit).toSorted(
         (a, b) => b.score - a.score || a.start - b.start,
     );

@@ -103,8 +103,8 @@ function ConnectedApp() {
                     key={
                         route === 'settings'
                             ? snap.selectedAccountId
-                            : route === 'availability' && !snap.accounts
-                              ? snap.participantGroups.account
+                            : route === 'availability'
+                              ? (snap.selectedAccountId ?? snap.participantGroups.account)
                               : undefined
                     }
                     snap={snap}

@@ -11,6 +11,7 @@ function subscribe<T>(channel: string, cb: (payload: T) => void) {
 }
 
 const api: OwaApi = {
+    watchSlots: (action, source) => ipcRenderer.invoke(IPC.watchSlots, action, source),
     getMeetingTemplates: (account) => ipcRenderer.invoke(IPC.getMeetingTemplates, account),
     saveMeetingTemplate: (account, input) =>
         ipcRenderer.invoke(IPC.saveMeetingTemplate, account, input),

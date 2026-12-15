@@ -30,6 +30,7 @@ import { PeopleField } from './PeopleField';
 import { SmartAvailabilityControls, SmartDuration, smartLabels } from './SmartAvailabilityControls';
 import { SmartOptionPanel } from './SmartOptionPanel';
 import { useSmartAttendees } from './useSmartAttendees';
+import { WatchPanel } from './WatchPanel';
 
 /** Width of one 30-minute column and of the name column, in px (also written to the page as CSS variables). */
 const CELL = 14;
@@ -401,7 +402,26 @@ export function Availability({ snap }: { snap: Snapshot }) {
     return (
         <div className='avail'>
             <header className='av-head'>
-                <h1>{t.availTitle}</h1>
+                <div className='schedule-line'>
+                    <h1 className='grow'>{t.availTitle}</h1>
+                    <WatchPanel
+                        key={snap.selectedAccountId}
+                        source={snap.selectedAccountId}
+                        ru={lang === 'ru'}
+                        pending={attendees.hasDraft}
+                        input={{
+                            emails: request.emails,
+                            start: request.start,
+                            end: request.end,
+                            minutes: duration,
+                            from: snap.settings.workdayStartHour,
+                            until: snap.settings.workdayEndHour,
+                            weekends,
+                            skipLunch: prefs.avoidLunch,
+                            buffer: prefs.bufferMinutes,
+                        }}
+                    />
+                </div>
                 <AccountPicker snap={snap} />
                 <p className='sec'>{t.availLead}</p>
             </header>

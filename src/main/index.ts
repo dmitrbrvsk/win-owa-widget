@@ -76,6 +76,7 @@ import { createAppUpdates } from './appUpdates';
 import { CalendarAccounts } from './calendarAccounts';
 import { CalendarService, STALE_MEETING_MESSAGE } from './calendarService';
 import { confirmCertificateTrust } from './certificateConsent';
+import { connectionPrompts } from './connectionPrompts';
 import { exportStats } from './exportStats';
 import { HotkeyController, hotkeyJoinUrl } from './hotkeys';
 import { describeError, log, logPath } from './log';
@@ -87,6 +88,7 @@ import { loadReminderState, saveReminderState } from './reminderStorage';
 import { reminderAsToast, ReminderWindow } from './reminderWindow';
 import { installRendererProtocol, registerRendererScheme } from './rendererProtocol';
 import { afterRendererReady } from './rendererReady';
+import { watchCommand, watches } from './scheduling';
 import { hardenSession, hardenWebContents, isTrustedSender } from './security';
 import { isFirstRun } from './store';
 import {
@@ -1199,52 +1201,7 @@ async function askNative(
     }
 }
 
-/**
- * Pointing the app at another server sends it the password and the Windows identity, so a change of
- * server is confirmed in a native dialog the page cannot click. Returns false when the person declines.
- */
-async function confirmServerChange(host: string, parent?: BrowserWindow): Promise<boolean> {
-    const answer = await askNative(
-        {
-            type: 'warning',
-            title: 'OWA Widget',
-            message: `Подключиться к серверу ${host}?`,
-            detail:
-                'Приложение будет отправлять на этот сервер ваш логин и пароль (а если логин не указан — данные вашей учётной записи Windows) и читать с него календарь.\n\n' +
-                'Пароль, сохранённый для прежнего сервера, на новый не передаётся: его придётся ввести заново.\n\n' +
-                'Если вы не меняли адрес сервера сами, нажмите «Отмена».',
-            buttons: ['Отмена', 'Подключиться'],
-            defaultId: 0,
-            cancelId: 0,
-            noLink: true,
-        },
-        parent,
-    );
-    return answer === 1;
-}
-
-/** Recovery can spend another domain login attempt; only a native answer authorizes it. */
-async function confirmAuthenticationRetry(parent?: BrowserWindow): Promise<boolean> {
-    const ru = uiLang() !== 'en';
-    return (
-        (await askNative(
-            {
-                type: 'warning',
-                title: 'OWA Widget',
-                message: ru ? 'Повторить вход в Exchange?' : 'Retry signing in to Exchange?',
-                detail: ru
-                    ? 'Предыдущий вход завершился ошибкой. Проверьте логин и пароль: повторные ошибки могут заблокировать учетную запись компании. Если вы не запрашивали повторный вход, нажмите «Отмена».'
-                    : 'The previous sign-in failed. Check your credentials: repeated failures can lock your company account. If you did not request another sign-in, press Cancel.',
-                buttons: ru ? ['Отмена', 'Повторить вход'] : ['Cancel', 'Retry sign-in'],
-                defaultId: 0,
-                cancelId: 0,
-                noLink: true,
-            },
-            parent,
-        )) === 1
-    );
-}
-
+const { confirmServerChange, confirmAuthenticationRetry } = connectionPrompts(askNative, uiLang);
 /**
  * "Send the invitations?" in a native dialog built from the validated meeting. The window cannot
  * click it. The default (and Esc) is "Cancel". Returns true only when the person pressed "Send".
@@ -1908,6 +1865,30 @@ function registerIpc() {
             throw e;
         }
     });
+    handle(IPC.watchSlots, async (e, action: Parameters<typeof watchCommand>[1], source) => {
+        if (availabilityWin?.webContents !== e.sender) throw new Error('Open availability');
+        const { id, calendar, check } = calendarContext(e.sender, source);
+        const revision = calendarRevision();
+        const valid = () =>
+            !quitting && !service.settings.privacyMode && revision === calendarRevision();
+        const rows = await watchCommand(
+            {
+                id,
+                valid,
+                ru: uiLang() === 'ru',
+                allowed: () =>
+                    service.settings.notifyChanges &&
+                    extras.preferences(extrasOwner(calendar)).profile === 'work',
+                load: (req) =>
+                    accounts ? accounts.availability(calendar, req) : calendar.availability(req),
+                draft: (input) => openCreateMeeting(input, id),
+                show: openAvailability,
+            },
+            action,
+        );
+        check();
+        return rows;
+    });
     handle(IPC.openAvailability, () => openAvailability());
     handle(IPC.openCalendar, (_e, raw) => {
         const selection = parseCalendarSelection(raw);
@@ -2048,10 +2029,14 @@ void app.whenReady().then(async () => {
     // The icon follows the clock: once the calendar is known, whenever it changes, and every few seconds.
     lifecycle.on('changed', () => refreshTray());
     setInterval(() => refreshTray(), 15_000);
+    setInterval(() => {
+        void watches.tick();
+    }, 30_000);
     refreshTray();
     lifecycle.on('changes', notifyChanges);
     lifecycle.on('cacheCleared', () => toldChanges.clear());
     const forgetOpenMeetings = (id?: string) => {
+        watches.clear();
         // No selected card, search result, reminder or draft from the previous identity stays on screen.
         cancelPopupRelease();
         if (!id || (createWin && windowAccounts.get(createWin.webContents)?.id === id))
@@ -2090,6 +2075,7 @@ void app.whenReady().then(async () => {
     nativeTheme.on('updated', readTaskbarTheme);
     lifecycle.on('settings', (prev: AppSettings, next: AppSettings) => {
         if (!prev.privacyMode && next.privacyMode) {
+            watches.clear();
             activeReminderToast = undefined;
             closeAllToasts();
         }

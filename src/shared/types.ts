@@ -6,6 +6,7 @@ import { type McpApi } from './mcp';
 import { type COLORS, type ExtrasApi } from './meetingExtras';
 import { type TemplateApi } from './meetingTemplates';
 import { type PopupToolbarSettings } from './popupToolbar';
+import { SCHEDULE_IPC, type ScheduleApi } from './slotWatch';
 import { type Snapshot, type SnapshotMessage } from './snapshotTypes';
 import { type StatsExportApi } from './statsCsv';
 import { type UpdateNoticeApi } from './updateNotice';
@@ -373,6 +374,7 @@ export interface CalendarSelection {
 
 export interface OwaApi
     extends
+        ScheduleApi,
         ExtrasApi,
         McpApi,
         AccountRecoveryApi,
@@ -466,6 +468,7 @@ export interface OwaApi
 }
 
 export const IPC = {
+    ...SCHEDULE_IPC,
     getMeetingExtras: 'owa:getMeetingExtras',
     saveMeetingExtras: 'owa:saveMeetingExtras',
     saveExtraPreferences: 'owa:saveExtraPreferences',

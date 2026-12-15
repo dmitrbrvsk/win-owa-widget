@@ -36,6 +36,7 @@ import {
 import { mockReportsApi } from './browserDemoReports';
 import { mockMcpApi } from './mcpMock';
 import { connectPagesDemo, postPagesDemo } from './pagesDemoBridge';
+import { mockScheduling } from './schedulingMock';
 import { mockShortcutsApi } from './shortcutsMock';
 
 export function mockApi(): OwaApi {
@@ -122,8 +123,10 @@ export function mockApi(): OwaApi {
         location.hash = '#/create';
     };
     window.addEventListener('hashchange', emit);
+
     const api: OwaApi = {
         ...mockAccountsApi,
+        ...mockScheduling(() => snap, showDraft),
         getMeetingExtras: async (a, id) => {
             const key = templateAccount(a) + id;
             return displayExtras(key, extras.get(key) ?? EMPTY_MEETING);
