@@ -1,5 +1,6 @@
 import { type alternatives } from './alternatives';
 import { buildGrid, SLOT_MINUTES } from './availability';
+import { type ConferenceCommand, type ConferenceView } from './conference';
 import { emailKey } from './email';
 import { DEFAULT_SMART_PREFERENCES, smartOptions } from './smartAvailability';
 import {
@@ -27,10 +28,12 @@ export type WatchAction =
     | { kind: 'start'; input: WatchInput }
     | { kind: 'stop' | 'draft' | 'skip'; id: number };
 export interface ScheduleApi {
+    conference(action: ConferenceCommand, source?: string): Promise<ConferenceView | null>;
     alternativeTimes(id: string): Promise<Awaited<ReturnType<typeof alternatives>>>;
     watchSlots(action: WatchAction, source?: string): Promise<WatchRow[]>;
 }
 export const SCHEDULE_IPC = {
+    conference: 'owa:conference',
     alternativeTimes: 'owa:alternativeTimes',
     watchSlots: 'owa:watchSlots',
 } as const;

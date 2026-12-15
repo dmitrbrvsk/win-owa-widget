@@ -5,12 +5,10 @@ import { duration } from '../shared/format';
 import { mergePeople } from '../shared/frequent';
 import {
     dateText,
-    defaultSlot,
     endsNextDay,
     localPeople,
     QUICK_DURATIONS,
     type Slot,
-    slotFromPrefill,
     slotMinutes,
     slotRange,
     withDuration,
@@ -20,7 +18,6 @@ import {
 import {
     type CreateMeetingInput,
     type CreateMeetingPrefill,
-    type Recurrence,
     type RecurrenceKind,
     type Snapshot,
 } from '../shared/types';
@@ -29,85 +26,18 @@ import { MAX_MEETING_ATTENDEES, MAX_MEETING_BODY, MAX_OCCURRENCES } from '../sha
 import { AccountPicker } from './AccountControls';
 import { Alert } from './Alert';
 import { api } from './api';
+import { Conference } from './Conference';
 import { PeopleChips, PlaceChips, useFrequent } from './FrequentChips';
 import { ipcMessage, useI18n } from './hooks';
 import { Icon } from './icons';
 import { MeetingTemplates } from './MeetingTemplates';
 import { PeopleField } from './PeopleField';
+import { emptyForm, type Form, formFromPrefill, recurrenceOf, REPEATS } from './scheduleFormState';
 
 // Exchange keeps a subject and a location to 255 characters; the form stops there.
 // (The main process accepts up to 500 and refuses more, it never shortens anything silently.)
 const FIELD_MAX = 255;
 const DONE_CLOSE_MS = 1800;
-
-interface Form {
-    title: string;
-    slot: Slot;
-    required: string[];
-    optional: string[];
-    draftRequired: string;
-    draftOptional: string;
-    location: string;
-    body: string;
-    bodyTruncated?: boolean;
-    repeat: RecurrenceKind;
-    /** How the series ends; only read when `repeat` is not "none". */
-    endKind: 'count' | 'until';
-    count: number;
-    until: string;
-    /** Set when the form is changing a meeting that exists, instead of creating one. */
-    editId?: string;
-    editRecurring?: boolean;
-    editChangeKey?: string;
-}
-
-function emptyForm(now = new Date()): Form {
-    const slot = defaultSlot(now);
-    return {
-        title: '',
-        slot,
-        required: [],
-        optional: [],
-        draftRequired: '',
-        draftOptional: '',
-        location: '',
-        body: '',
-        repeat: 'none',
-        endKind: 'count',
-        count: 10,
-        until: dateText(new Date(now.getFullYear(), now.getMonth() + 1, now.getDate())),
-    };
-}
-
-function formFromPrefill(p: CreateMeetingPrefill, now = new Date()): Form {
-    return {
-        ...emptyForm(now),
-        title: p.title ?? '',
-        slot: slotFromPrefill(p, now),
-        required: dedupeEmails(p.attendees ?? []),
-        optional: dedupeEmails(p.optional ?? []),
-        location: p.location ?? '',
-        body: p.body ?? '',
-        bodyTruncated: p.bodyTruncated,
-        editId: p.editId,
-        editRecurring: p.editRecurring,
-        editChangeKey: p.editChangeKey,
-    };
-}
-
-const REPEATS: readonly RecurrenceKind[] = ['none', 'daily', 'weekdays', 'weekly', 'biweekly'];
-
-/** What the form sends as the recurrence; an existing meeting is never turned into a series here. */
-function recurrenceOf(f: Form): Recurrence {
-    if (f.editId || f.repeat === 'none') return { kind: 'none' };
-    return {
-        kind: f.repeat,
-        end:
-            f.endKind === 'count'
-                ? { kind: 'count', count: f.count }
-                : { kind: 'until', date: f.until },
-    };
-}
 
 type Phase = 'edit' | 'sending' | 'done';
 
@@ -285,6 +215,7 @@ export function Create({ snap }: { snap: Snapshot }) {
     // Esc closes (a suggestion list that is open takes the first Esc); Ctrl+Enter sends.
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
+            if (document.querySelector('dialog[open]')) return;
             if (e.key === 'Escape' && !e.defaultPrevented && phase !== 'sending')
                 void api.closeWindow();
             else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
@@ -614,6 +545,15 @@ export function Create({ snap }: { snap: Snapshot }) {
                             onChange={(e) => patch({ location: e.target.value })}
                         />
                     </div>
+                    <Conference
+                        key={JSON.stringify([snap.selectedAccountId, form.editId])}
+                        source={snap.selectedAccountId}
+                        ru={lang === 'ru'}
+                        demo={snap.demo}
+                        location={form.location}
+                        body={form.body}
+                        patch={patch}
+                    />
                     <PlaceChips
                         places={frequent.places}
                         location={form.location}

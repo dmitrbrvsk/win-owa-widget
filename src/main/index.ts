@@ -33,7 +33,6 @@ import { linksInText, safeUrl, urlHost } from '../shared/meetingUrl';
 import { privateEvent } from '../shared/privacy';
 import { replyBody, replyConfirmText } from '../shared/replyText';
 import { serverKey } from '../shared/serverUrl';
-import { shareRequest, shareTime } from '../shared/shareTime';
 import { SnapshotPublisher, snapshotScope } from '../shared/snapshotTransport';
 import { type SnapshotState } from '../shared/snapshotTypes';
 import { trayPresentation } from '../shared/status';
@@ -79,6 +78,7 @@ import { AttendanceChecks } from './attendanceChecks';
 import { CalendarAccounts } from './calendarAccounts';
 import { CalendarService, STALE_MEETING_MESSAGE } from './calendarService';
 import { confirmCertificateTrust } from './certificateConsent';
+import { conferenceCommand } from './conferenceSettings';
 import { connectionPrompts } from './connectionPrompts';
 import { exportStats } from './exportStats';
 import { HotkeyController, hotkeyJoinUrl } from './hotkeys';
@@ -91,7 +91,7 @@ import { loadReminderState, saveReminderState } from './reminderStorage';
 import { reminderAsToast, ReminderWindow } from './reminderWindow';
 import { installRendererProtocol, registerRendererScheme } from './rendererProtocol';
 import { afterRendererReady } from './rendererReady';
-import { watchCommand, watches } from './scheduling';
+import { quickCopy, watchCommand, watches } from './scheduling';
 import { hardenSession, hardenWebContents, isTrustedSender } from './security';
 import { acquireSingleInstance, instanceFile } from './singleInstance';
 import { smoke } from './smoke';
@@ -1013,37 +1013,17 @@ function notifyChanges(detected: EventChange[]) {
 
 // ---------- Tray ----------
 
-async function copyFreeTime() {
+function copyFreeTime() {
     const revision = calendarRevision();
-    const { settings } = service;
-    if (settings.privacyMode) return;
-    const ru = uiLang() === 'ru';
-    const request = shareRequest(new Date(), 2);
-    let title = ru ? 'Нет свободных окон' : 'No free time';
-    try {
-        const result = await (accounts
-            ? accounts.availability(accounts.primary, request)
-            : service.availability(request));
-        if (service.settings.privacyMode || revision !== calendarRevision()) return;
-        const text = shareTime(
-            result,
-            {
-                ...settings,
-                ru,
-                minutes: 30,
-                zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-                showWeekends: true,
-            },
-            new Date(),
-        );
-        if (text) {
-            await clipboard.writeText(text);
-            title = ru ? 'Свободное время скопировано' : 'Availability copied';
-        }
-    } catch {
-        title = ru ? 'Не удалось скопировать время' : 'Could not copy availability';
-    }
-    showToast({ title, body: '', buttons: [] }, {}, { silent: true });
+    return quickCopy(
+        service.settings,
+        uiLang() === 'ru',
+        () => !service.settings.privacyMode && revision === calendarRevision(),
+        (request) =>
+            accounts
+                ? accounts.availability(accounts.primary, request)
+                : service.availability(request),
+    );
 }
 
 function updateTrayMenu() {
@@ -1897,6 +1877,25 @@ function registerIpc() {
             );
             throw e;
         }
+    });
+    handle(IPC.conference, (e, action: Parameters<typeof conferenceCommand>[1], source) => {
+        if (createWin?.webContents !== e.sender) throw new Error('Open the meeting editor');
+        const { id, calendar, check } = calendarContext(e.sender, source);
+        return conferenceCommand(
+            {
+                id,
+                demo: DEMO,
+                owner: extrasOwner(calendar),
+                ru: uiLang() === 'ru',
+                ask: (options) => askNative(options, createWin),
+                check: () => {
+                    check();
+                    if (createWin?.webContents !== e.sender || service.settings.privacyMode)
+                        throw new Error('Unavailable');
+                },
+            },
+            action,
+        );
     });
     handle(IPC.watchSlots, async (e, action: Parameters<typeof watchCommand>[1], source) => {
         if (availabilityWin?.webContents !== e.sender) throw new Error('Open availability');

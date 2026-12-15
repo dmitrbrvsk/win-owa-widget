@@ -18,15 +18,22 @@ interface Props {
     toast: (message: string) => void;
 }
 
-function Options({ event, lang, toast, blockers }: Props & { blockers: CalendarEvent[] }) {
+function Options({
+    event,
+    lang,
+    toast,
+    blockers,
+}: Omit<Props, 'events'> & { blockers: CalendarEvent[] }) {
     const [found, setFound] = useState<Found>();
     const [busy, setBusy] = useState(false);
     const ru = lang === 'ru';
     const short = shorter(event, blockers);
     const label = (p: ReplyProposal) =>
-        `${localDateText(new Date(p.start), lang, 'dayMonthShort') 
-        } · ${ 
-        range(p.start, p.end, lang)}`;
+        `${localDateText(new Date(p.start), lang, 'dayMonthShort')} · ${range(
+            p.start,
+            p.end,
+            lang,
+        )}`;
     async function run(action: () => Promise<void>) {
         setBusy(true);
         try {
@@ -41,10 +48,9 @@ function Options({ event, lang, toast, blockers }: Props & { blockers: CalendarE
     async function propose() {
         if (!found) return;
         const comment = [
-            `${ru ? 'Предлагаю другое время' : 'Suggested times' 
-                } (${ 
-                Intl.DateTimeFormat().resolvedOptions().timeZone 
-                })`,
+            `${ru ? 'Предлагаю другое время' : 'Suggested times'} (${
+                Intl.DateTimeFormat().resolvedOptions().timeZone
+            })`,
             ...found.choices.map(label),
         ].join('\n');
         const result = await api.replyToMeeting({

@@ -1,5 +1,9 @@
+import { clipboard } from 'electron';
+
+import { shareRequest, shareTime } from '../shared/shareTime';
 import { SlotWatches, type WatchAction, type WatchRow } from '../shared/slotWatch';
 import {
+    type AppSettings,
     type AvailabilityRequest,
     type AvailabilityResult,
     type CreateMeetingPrefill,
@@ -57,4 +61,37 @@ export function watchCommand(context: SchedulingContext, action: WatchAction) {
             },
         });
     return run(action);
+}
+
+export async function quickCopy(
+    settings: AppSettings,
+    ru: boolean,
+    valid: () => boolean,
+    load: (req: AvailabilityRequest) => Promise<AvailabilityResult>,
+) {
+    if (settings.privacyMode) return;
+    const request = shareRequest(new Date(), 2);
+    let title = ru ? 'Нет свободных окон' : 'No free time';
+    try {
+        const result = await load(request);
+        if (!valid()) return;
+        const text = shareTime(
+            result,
+            {
+                ...settings,
+                ru,
+                minutes: 30,
+                zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                showWeekends: true,
+            },
+            new Date(),
+        );
+        if (text) {
+            await clipboard.writeText(text);
+            title = ru ? 'Свободное время скопировано' : 'Availability copied';
+        }
+    } catch {
+        title = ru ? 'Не удалось скопировать время' : 'Could not copy availability';
+    }
+    showToast({ title, body: '', buttons: [] }, {}, { silent: true });
 }
