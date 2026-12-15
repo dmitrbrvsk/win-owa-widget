@@ -11,7 +11,7 @@ const ru = {
     calendarChooseHint:
         'Нажмите на встречу в расписании: здесь появятся участники, описание, заметка и действия.',
     calendarLoadedHint: 'Показаны только встречи, загруженные виджетом. Поиск работает локально.',
-    calendarEmptyDay: 'В загруженном календаре нет встреч на этот день',
+    calendarEmptyDay: 'Нет встреч с указанным временем',
     calendarDayCount: (n: number) => `Встреч на выбранный день: ${n}`,
 
     groupsTitle: 'Группы участников',
@@ -510,7 +510,7 @@ const en: Dict = {
     calendarChooseHint:
         'Select a meeting to see attendees, its description, your note and actions here.',
     calendarLoadedHint: 'Only meetings already loaded by the widget are shown. Search stays local.',
-    calendarEmptyDay: 'No loaded meetings for this day',
+    calendarEmptyDay: 'No timed meetings for this day',
     calendarDayCount: (n: number) => `Meetings on this day: ${n}`,
 
     groupsTitle: 'Participant groups',

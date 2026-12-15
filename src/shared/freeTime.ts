@@ -42,7 +42,7 @@ export function workdaySpan(day: Date, workday: Workday): Span {
 /**
  * The time taken on `day`, merged into non-overlapping spans. Busy is what Exchange itself counts
  * as busy: meetings accepted, tentative or not answered yet (an unanswered invitation shows as
- * "tentative" to everyone else). Declined and cancelled meetings and all-day events take no time.
+ * "tentative" to everyone else). All-day entries block time only with an explicit non-free status.
  */
 export function busySpans(events: CalendarEvent[], day: Date, gapMinutes = 0): Span[] {
     const { start: d0, end: d1 } = dayBounds(day);
@@ -116,7 +116,11 @@ export function nextFreeWindow(
  */
 export function longStretch(events: CalendarEvent[], day: Date, now: Date): Span | undefined {
     let best: Span | undefined;
-    for (const s of busySpans(events, day, BREAK_MINUTES)) {
+    for (const s of busySpans(
+        events.filter((event) => !event.isAllDay),
+        day,
+        BREAK_MINUTES,
+    )) {
         if (s.end <= now.getTime()) continue;
         if (s.end - s.start < LONG_STRETCH_MINUTES * MIN) continue;
         if (!best || s.end - s.start > best.end - best.start) best = s;

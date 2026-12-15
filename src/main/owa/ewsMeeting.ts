@@ -44,6 +44,14 @@ export function xmlText(s: string): string {
 /** A Windows time zone id ("Russian Standard Time", "Russia TZ 2 Standard Time"): letters, digits, spaces and a few marks. */
 const TIME_ZONE_ID = /^[A-Za-z0-9 .,()'+_/-]{1,100}$/;
 
+function timeZoneContext(id: string | undefined, required = false): string {
+    if (id?.trim() && TIME_ZONE_ID.test(id))
+        return `\n    <t:TimeZoneContext><t:TimeZoneDefinition Id="${xmlText(id)}"/></t:TimeZoneContext>`;
+    if (required)
+        throw new OwaError('server', 'Для события на весь день нужен часовой пояс Windows');
+    return '';
+}
+
 /** `2026-10-07T07:00:00Z`: the instant in UTC to the second, from a value that is checked here again. */
 function soapInstant(iso: string): string {
     const ms = parseIsoInstant(iso);
@@ -66,21 +74,6 @@ function attendees(
     return `<t:${tag}>${items}</t:${tag}>`;
 }
 
-/**
- * EWS `CreateItem` of one `CalendarItem`. With recipients, `SendToAllAndSaveCopy` sends the
- * invitations and keeps the meeting in the organizer's calendar; without, `SendToNone` only saves it.
- *
- * Time: Start and End are written as UTC instants with a trailing "Z". EWS documents that a value
- * with "Z" or an offset is always read as that exact instant, whatever else the request says, so a
- * daylight-saving gap or the server's own zone cannot shift the meeting. The Windows zone id the
- * machine uses goes into the `TimeZoneContext` header (the same zone the calendar view is requested
- * in), which on Exchange 2010 SP1 and later becomes the meeting's own time zone: Outlook shows it in
- * the organizer's zone instead of UTC. Without a zone id the header is left out and the item is UTC.
- *
- * Elements follow the order of the EWS schema (xs:sequence): Subject, Body, Start, End, Location,
- * RequiredAttendees, OptionalAttendees. The body is plain text. Every interpolated value passes
- * `xmlText`, so no text can open an element or an attribute of its own.
- */
 /** The local calendar day of an instant, as EWS wants a recurrence to start: the day the first occurrence falls on here. */
 function localDay(iso: string): string {
     const d = new Date(iso);
@@ -124,12 +117,16 @@ export function recurrenceXml(r: Recurrence | undefined, startIso: string): stri
     return `<t:Recurrence>${pattern}${range}</t:Recurrence>`;
 }
 
+/**
+ * EWS `CreateItem` of one `CalendarItem`. With recipients, `SendToAllAndSaveCopy` sends the
+ * invitations and keeps the meeting in the organizer's calendar; without, `SendToNone` only saves it.
+ *
+ * Start and End are UTC instants. The Windows zone determines the organizer's calendar
+ * dates and is mandatory for all-day events. EWS expects fields in schema order.
+ */
 export function createMeetingSoap(m: CreateMeetingInput, timeZoneId?: string): string {
     const withPeople = m.requiredAttendees.length + m.optionalAttendees.length > 0;
-    const zone =
-        timeZoneId && TIME_ZONE_ID.test(timeZoneId)
-            ? `\n    <t:TimeZoneContext><t:TimeZoneDefinition Id="${xmlText(timeZoneId)}"/></t:TimeZoneContext>`
-            : '';
+    const zone = timeZoneContext(timeZoneId, m.isAllDay);
     const parts = [
         `<t:Subject>${xmlText(m.title)}</t:Subject>`,
         ...(m.isPrivate === undefined
@@ -425,10 +422,11 @@ export function updateMeetingSoap(
     const withPeople =
         after.requiredAttendees.length + after.optionalAttendees.length > 0 ||
         before.requiredAttendees.length + before.optionalAttendees.length > 0;
-    const zone =
-        timeZoneId && TIME_ZONE_ID.test(timeZoneId)
-            ? `\n    <t:TimeZoneContext><t:TimeZoneDefinition Id="${xmlText(timeZoneId)}"/></t:TimeZoneContext>`
-            : '';
+    const zone = timeZoneContext(
+        timeZoneId,
+        (before.isAllDay || after.isAllDay) &&
+            (fields.includes('start') || fields.includes('end') || fields.includes('isAllDay')),
+    );
     const ck = before.changeKey ? ` ChangeKey="${xmlText(before.changeKey)}"` : '';
     const updates = fields
         .map((f) =>

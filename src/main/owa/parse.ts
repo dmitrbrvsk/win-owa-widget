@@ -202,7 +202,7 @@ export function isSessionStaleStatus(status: number): boolean {
 
 // ---------- Dates ----------
 
-export function parseOwaDate(s: string | undefined | null): Date | null {
+export function parseOwaDate(s: string | undefined | null, timezoneId?: string): Date | null {
     if (!s) return null;
     const ms = /^\/Date\((-?\d+)/.exec(s);
     // A number outside the range a Date can hold ("/Date(99999999999999999)/") makes an Invalid Date,
@@ -216,9 +216,13 @@ export function parseOwaDate(s: string | undefined | null): Date | null {
         const d = new Date(s);
         return Number.isNaN(d.getTime()) ? null : d;
     }
-    // No offset: local wall-clock time (the request's TimeZoneContext is the machine's zone).
+    // No offset: wall-clock time in the requested zone, including the UTC read fallback.
     const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$/.exec(s);
     if (!m) return null;
+    if (timezoneId === 'UTC') {
+        const utc = new Date(`${s}Z`);
+        return Number.isNaN(utc.getTime()) ? null : utc;
+    }
     const local = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] ?? 0));
     return Number.isNaN(local.getTime()) ? null : local;
 }
@@ -331,12 +335,12 @@ function resolveJoin(item: Json): { joinUrl?: string; platform: CalendarEvent['p
     return { platform: 'generic' };
 }
 
-export function mapCalendarItem(raw: unknown): CalendarEvent | null {
+export function mapCalendarItem(raw: unknown, timezoneId?: string): CalendarEvent | null {
     const item = obj(raw);
     if (!item) return null;
     const title = text(item.Subject, MAX_TITLE) ?? '';
-    const start = parseOwaDate(str(item.Start));
-    const end = parseOwaDate(str(item.End));
+    const start = parseOwaDate(str(item.Start), timezoneId);
+    const end = parseOwaDate(str(item.End), timezoneId);
     if (!start || !end || end < start) return null;
 
     const itemId = obj(item.ItemId);

@@ -1,8 +1,14 @@
 import * as React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { calendarDateValue, calendarView, dateOfCalendarDay } from '../shared/calendar';
-import { displayTitle, eventsOnDay, joinUrlForActions, startOfDay } from '../shared/events';
+import {
+    type CalendarCardSelection,
+    calendarDateValue,
+    calendarDayView,
+    calendarView,
+    dateOfCalendarDay,
+} from '../shared/calendar';
+import { displayTitle, joinUrlForActions, startOfDay } from '../shared/events';
 import { dayTitle } from '../shared/format';
 import {
     type CalendarMode,
@@ -39,7 +45,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
     const [palette, setPalette] = useState(false);
     const [day, setDay] = useState(() => startOfDay(new Date()));
     const planning = useCalendarPlanning(snap, day, now);
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const [card, setCard] = useState<CalendarCardSelection | null>(null);
     const [query, setQuery] = useState('');
     const [advancedOpen, setAdvancedOpen] = useState(false);
     const [activeHit, setActiveHit] = useState(0);
@@ -57,7 +63,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
             const view = calendarView(selection, liveEvents.current, new Date());
             setDay(view.day);
             setMode('day');
-            setSelectedId(view.eventId);
+            setCard(view.eventId ? { id: view.eventId, direct: true } : null);
             setAdvancedOpen(false);
             setQuery('');
         };
@@ -95,7 +101,10 @@ export function Calendar({ snap }: { snap: Snapshot }) {
         return () => clearTimeout(timer);
     }, [message]);
 
-    const dayEvents = useMemo(() => eventsOnDay(shownEvents, day), [shownEvents, day]);
+    const { dayEvents, selected, selectedId } = useMemo(
+        () => calendarDayView(day, shownEvents, snap.events, card),
+        [day, shownEvents, snap.events, card],
+    );
     const workday = {
         startHour: snap.settings.workdayStartHour,
         endHour: snap.settings.workdayEndHour,
@@ -103,21 +112,20 @@ export function Calendar({ snap }: { snap: Snapshot }) {
     const freeTime = useFreeTime(snap.settings.showFreeTime, snap.events, day, workday, now);
     const today = day.toDateString() === now.toDateString();
     const allDay = dayEvents.filter((event) => event.isAllDay);
-    const selected = dayEvents.find((event) => event.id === selectedId);
     const results = useMemo(() => searchEvents(shownEvents, query, now), [shownEvents, query, now]);
     const activeIndex = Math.max(0, Math.min(activeHit, results.length - 1));
     const searchingText = !!query.trim();
     const searching = searchingText || advancedOpen;
     const chooseDay = (next: Date) => {
         setDay(next);
-        setSelectedId(null);
+        setCard(null);
         setQuery('');
         setAdvancedOpen(false);
     };
     const open = (event: CalendarEvent) => {
         setMode('day');
         setDay(startOfDay(new Date(event.start)));
-        setSelectedId(event.id);
+        setCard({ id: event.id, direct: false });
         setAdvancedOpen(false);
         setQuery('');
     };
@@ -250,7 +258,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                                 setMode(value);
                                 setAdvancedOpen(false);
                                 setQuery('');
-                                setSelectedId(null);
+                                setCard(null);
                             }}
                         >
                             {lang === 'ru'
@@ -398,7 +406,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                                 events={snap.events}
                                 t={t}
                                 lang={lang}
-                                onClose={() => setSelectedId(null)}
+                                onClose={() => setCard(null)}
                                 onJoin={join}
                                 toast={setMessage}
                             />

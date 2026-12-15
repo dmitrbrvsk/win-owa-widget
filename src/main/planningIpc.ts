@@ -4,16 +4,14 @@ import { conflictsInRange } from '../shared/conflicts';
 import { formatWhen } from '../shared/meetingConfirm';
 import { safeUrl } from '../shared/meetingUrl';
 import {
-    type AvailabilityRequest,
-    type AvailabilityResult,
     type CalendarEvent,
+    type CreateMeetingInput,
     type EditMeetingInput,
     IPC,
     type MeetingBefore,
 } from '../shared/types';
-import { parseAvailabilityRequest, parseEditMeeting, parseId } from '../shared/validate';
+import { parseId, parseMeetingRange } from '../shared/validate';
 
-import { changedFields } from './owa/ewsMeeting';
 import { type CalendarService, STALE_MEETING_MESSAGE } from './calendarService';
 import { reserveFocusPlan } from './focusPlan';
 import { type MeetingExtrasStore } from './meetingExtrasStore';
@@ -34,10 +32,10 @@ interface PlanningDeps {
     revisionOf: () => number;
     events: () => CalendarEvent[];
     calendarFor: (sender: WebContents) => CalendarService;
-    availability: (
+    checkAvailability: (
         calendar: CalendarService,
-        request: AvailabilityRequest,
-    ) => Promise<AvailabilityResult>;
+        plan: readonly CreateMeetingInput[],
+    ) => Promise<void>;
     accountLabel: (id?: string) => string | undefined;
     askNative: (options: MessageBoxOptions) => Promise<number>;
     confirmChange: (
@@ -60,7 +58,7 @@ export function registerCalendarPlanning({
     revisionOf,
     events,
     calendarFor,
-    availability,
+    checkAvailability,
     accountLabel,
     askNative,
     confirmChange,
@@ -79,30 +77,7 @@ export function registerCalendarPlanning({
         };
         return reserveFocusPlan(gate, input, {
             check,
-            available: async (plan) => {
-                check();
-                const request = parseAvailabilityRequest({
-                    emails: [],
-                    start: plan[0].start,
-                    end: plan.at(-1)!.end,
-                });
-                const result = await availability(context.calendar, request);
-                check();
-                if (!result.self) throw new Error('Не удалось проверить вашу занятость');
-                const unit = result.slotMinutes * 60_000;
-                const base = Date.parse(result.start);
-                for (const block of plan) {
-                    const from = Math.floor((Date.parse(block.start) - base) / unit);
-                    const to = Math.ceil((Date.parse(block.end) - base) / unit);
-                    if (
-                        Date.parse(block.start) <= Date.now() ||
-                        from < 0 ||
-                        to > result.self.digits.length ||
-                        !/^0+$/.test(result.self.digits.slice(from, to))
-                    )
-                        throw new Error('Время занято или занятость неизвестна: пересчитайте план');
-                }
-            },
+            available: (plan) => checkAvailability(context.calendar, plan),
             confirm: async (plan) => {
                 check();
                 const ru = lang() === 'ru';
@@ -160,14 +135,17 @@ export function registerCalendarPlanning({
                 before.isAllDay
             )
                 throw new Error(STALE_MEETING_MESSAGE);
-            const after = parseEditMeeting({
+            // Rescheduling must not reformat or revalidate existing Exchange content.
+            const { start, end } = parseMeetingRange(value.start, value.end);
+            if (start === Date.parse(before.start) && end === Date.parse(before.end))
+                throw new Error('Время встречи не изменилось');
+            const after: EditMeetingInput = {
                 ...before,
-                start: value.start,
-                end: value.end,
+                start: new Date(start).toISOString(),
+                end: new Date(end).toISOString(),
                 recurrence: { kind: 'none' },
-            });
-            const fields = changedFields(before, after);
-            if (!fields.length) throw new Error('Время встречи не изменилось');
+            };
+            const fields = ['start', 'end'] as const;
             const conflicts = conflictsInRange(
                 new Date(after.start),
                 new Date(after.end),

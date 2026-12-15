@@ -76,6 +76,16 @@ describe('all-day events and Exchange options', () => {
         ).toThrow(/длиннее года/);
         expect(() => parseCreateMeeting({ ...input(), isPrivate: 'true' }, day)).toThrow();
     });
+    it('requires a valid time zone to create or move all-day events', () => {
+        const meeting = parseCreateMeeting({ ...input(), isAllDay: true }, day);
+        const before = { ...meeting, id: 'one' };
+        for (const zone of [undefined, '', '<bad>']) {
+            expect(() => createMeetingSoap(meeting, zone)).toThrow(/часовой пояс/);
+            expect(() => updateMeetingSoap(before, before, ['start', 'end'], zone)).toThrow(
+                /часовой пояс/,
+            );
+        }
+    });
     it('writes typed sensitivity/all-day/status fields in schema order and includes them in an edit', () => {
         const meeting = parseCreateMeeting(
             { ...input(), isAllDay: true, showAs: 'oof', isPrivate: true },

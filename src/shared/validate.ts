@@ -432,11 +432,34 @@ export function parseRecurrence(v: unknown, startMs: number, now: Date = new Dat
     return { kind, end };
 }
 
+export function parseMeetingRange(from: unknown, to: unknown, allDay = false, now = new Date()) {
+    const start = parseIsoInstant(from);
+    const end = parseIsoInstant(to);
+    if (start === null || end === null) return fail('Недопустимые дата или время встречи');
+    if (end <= start) fail('Встреча должна заканчиваться позже, чем начинается');
+    if (allDay) {
+        const midnight = (ms: number) => {
+            const d = new Date(ms);
+            return (
+                d.getHours() === 0 &&
+                d.getMinutes() === 0 &&
+                d.getSeconds() === 0 &&
+                d.getMilliseconds() === 0
+            );
+        };
+        if (!midnight(start) || !midnight(end))
+            fail('Событие на весь день должно начинаться и заканчиваться в полночь');
+        if (allDayLength(start, end) > 366) fail('Событие на весь день не может быть длиннее года');
+    } else if (end - start > MAX_MEETING_LENGTH_MS) fail('Встреча не может быть длиннее 7 суток');
+    if (Math.abs(start - now.getTime()) > MAX_START_DISTANCE_MS)
+        fail('Дата встречи должна быть не дальше двух лет от сегодняшней');
+
+    return { start, end };
+}
+
 /**
- * Checks and normalizes a meeting before it is confirmed and sent: text without hidden characters and
- * within its limits, addresses that are plain e-mail addresses (no repeats, 100 at most), and a start
- * and end that are real instants, in order, at most a week long and within two years of now.
- * Throws an Error with a message the person can read.
+ * Normalize text and recipients and validate the event range before confirmation.
+ * Time-only changes use parseMeetingRange without reprocessing Exchange content.
  */
 export function parseCreateMeeting(raw: unknown, now: Date = new Date()): CreateMeetingInput {
     if (!isObj(raw)) return fail('Недопустимые данные встречи');
@@ -455,27 +478,8 @@ export function parseCreateMeeting(raw: unknown, now: Date = new Date()): Create
     if (required.length + optional.length > MAX_MEETING_ATTENDEES)
         fail(`Слишком много получателей: не больше ${MAX_MEETING_ATTENDEES}`);
 
-    const start = parseIsoInstant(raw.start);
-    const end = parseIsoInstant(raw.end);
-    if (start === null || end === null) return fail('Недопустимые дата или время встречи');
-    if (end <= start) fail('Встреча должна заканчиваться позже, чем начинается');
     const options = parseMeetingOptions(raw);
-    if (options.isAllDay) {
-        const midnight = (ms: number) => {
-            const d = new Date(ms);
-            return (
-                d.getHours() === 0 &&
-                d.getMinutes() === 0 &&
-                d.getSeconds() === 0 &&
-                d.getMilliseconds() === 0
-            );
-        };
-        if (!midnight(start) || !midnight(end))
-            fail('Событие на весь день должно начинаться и заканчиваться в полночь');
-        if (allDayLength(start, end) > 366) fail('Событие на весь день не может быть длиннее года');
-    } else if (end - start > MAX_MEETING_LENGTH_MS) fail('Встреча не может быть длиннее 7 суток');
-    if (Math.abs(start - now.getTime()) > MAX_START_DISTANCE_MS)
-        fail('Дата встречи должна быть не дальше двух лет от сегодняшней');
+    const { start, end } = parseMeetingRange(raw.start, raw.end, options.isAllDay, now);
 
     return {
         title,

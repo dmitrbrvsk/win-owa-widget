@@ -147,13 +147,13 @@ describe('preparation data and pinned links', () => {
 });
 
 describe('weekly focus native entry point', () => {
-    function fixture(digit: string) {
-        const h = ipcHarness(true);
+    function fixture(unavailable: boolean) {
+        const h = ipcHarness(false);
         const availability = vi.fn(async () => {
-            if (digit === '4') throw new Error('занятость неизвестна');
+            if (unavailable) throw new Error('занятость неизвестна');
             return [];
         });
-        Object.assign(h.service, { statsEvents: availability });
+        Object.assign(h.service, { client: { fetchCalendarView: availability } });
         const createMeeting = vi.spyOn(h.service, 'createMeeting').mockResolvedValue();
         const start = new Date();
         start.setDate(start.getDate() + 1);
@@ -170,13 +170,13 @@ describe('weekly focus native entry point', () => {
         return { ...h, input, availability, createMeeting };
     }
     it('blocks unknown availability before asking or sending', async () => {
-        const h = fixture('4');
+        const h = fixture(true);
         await expect(h.call('reserveFocusPlan', h.input)).rejects.toThrow(/занятость неизвестна/);
         expect(h.confirm).not.toHaveBeenCalled();
         expect(h.createMeeting).not.toHaveBeenCalled();
     });
     it('rechecks after consent, creates only personal appointments and blocks privacy', async () => {
-        const h = fixture('0');
+        const h = fixture(false);
         h.confirm.mockResolvedValue({ response: 1 });
         expect(await h.call('reserveFocusPlan', h.input)).toEqual({
             status: 'created',

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type FocusPlanDeps, reserveFocusPlan } from '../src/main/focusPlan';
 import { MeetingGate } from '../src/main/meetingGate';
+import { focusPlanMessage } from '../src/shared/calendarPlanning';
 import { parseFocusPlan } from '../src/shared/focusPlan';
 
 const now = new Date(2026, 11, 14, 8);
@@ -103,4 +104,29 @@ describe('focus plan validation and native-consent delivery', () => {
         await expect(reserveFocusPlan(gate, input(), d)).rejects.toThrow(/Слишком много встреч/);
         expect(d.create).toHaveBeenCalledTimes(10);
     });
+});
+
+it('reports completed blocks, actual attempts and the uncertain interval in both languages', () => {
+    const result = {
+        status: 'partial' as const,
+        created: 1,
+        attempted: 2,
+        total: 5,
+        uncertain: true,
+    };
+    const chosen = [14, 15, 16, 17, 18].map((day) => ({
+        start: Date.parse(slot(day).start),
+        end: Date.parse(slot(day).end),
+    }));
+    const ru = focusPlanMessage(result, chosen, 'ru');
+    expect(ru).toContain('1/5');
+    expect(ru).toContain('Попыток отправки: 2');
+    expect(ru).toContain('15 декабря');
+    expect(ru).toContain('10:00–11:00');
+    const en = focusPlanMessage(result, chosen, 'en');
+    expect(en).toContain('Attempts: 2');
+    expect(en).toContain('15 December');
+    expect(focusPlanMessage({ ...result, uncertain: false }, chosen, 'en')).not.toContain(
+        '15 December',
+    );
 });

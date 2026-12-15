@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { weeklyFocusSlots } from '../shared/calendarPlanning';
+import { focusPlanMessage, weeklyFocusSlots } from '../shared/calendarPlanning';
 import { conflictsInRange } from '../shared/conflicts';
 import { type Span } from '../shared/freeTime';
 import { overviewDays } from '../shared/productivity';
@@ -123,9 +123,7 @@ export function WeeklyFocus({
             }
             setSubmitted(true);
             setExcluded((previous) => [...previous, ...chosen.slice(0, result.attempted)]);
-            setMessage(
-                `${ru ? 'Создано' : 'Created'}: ${result.created}/${result.total}.${result.status === 'partial' ? (ru ? ' Создание остановлено. Обновите календарь перед новым планом.' : ' Creation stopped. Refresh your calendar before planning again.') : ''}${result.uncertain ? (ru ? ' Результат последней отправки неизвестен. Проверьте Exchange; повторно этот блок не отправляется.' : ' The last delivery is uncertain. Check Exchange; this block will not be sent again.') : ''}`,
-            );
+            setMessage(focusPlanMessage(result, chosen, lang));
         } catch (error) {
             setMessage(ipcMessage(error));
         } finally {

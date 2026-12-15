@@ -1,6 +1,7 @@
 import { weekStart } from './availability';
 import { addDays, isEffectivelyCancelled, startOfDay } from './events';
 import { freeWindows, type Span } from './freeTime';
+import { type ConfirmLang, formatWhen } from './meetingConfirm';
 import { type MeetingExtras } from './meetingExtras';
 import { canSuggestFocus, dateIsLoaded } from './productivity';
 import { type Workday } from './timeline';
@@ -158,3 +159,34 @@ export type CreateMeetingResult =
     | { status: 'replied'; invited: number }
     /** The person pressed "Cancel" in the native confirmation: nothing was sent. */
     | { status: 'cancelled' };
+
+export function focusPlanMessage(
+    result: FocusPlanResult,
+    chosen: readonly Span[],
+    lang: ConfirmLang,
+): string {
+    const ru = lang === 'ru';
+    const created = `${ru ? 'Создано' : 'Created'}: ${result.created}/${result.total}.`;
+    if (result.status !== 'partial') return created;
+    const attempts = `${ru ? 'Попыток отправки' : 'Attempts'}: ${result.attempted}.`;
+    const lines = [created, attempts];
+    if (result.uncertain) {
+        const last = chosen[result.attempted - 1];
+        const when = formatWhen(
+            new Date(last.start).toISOString(),
+            new Date(last.end).toISOString(),
+            lang,
+        );
+        lines.push(
+            ru
+                ? `Проверьте в Exchange, создан ли блок ${when}. Автоматического повтора не будет.`
+                : `Check Exchange for the block on ${when}. It will not be sent again automatically.`,
+        );
+    }
+    lines.push(
+        ru
+            ? 'Создание остановлено. Обновите календарь перед новым планом.'
+            : 'Creation stopped. Refresh your calendar before planning again.',
+    );
+    return lines.join(' ');
+}

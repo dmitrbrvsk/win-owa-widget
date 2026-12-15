@@ -78,7 +78,7 @@ import { CalendarService, STALE_MEETING_MESSAGE } from './calendarService';
 import { confirmCertificateTrust } from './certificateConsent';
 import { confirmMeetingChange } from './changeConfirmation';
 import { exportStats } from './exportStats';
-import { freshFocusAvailability } from './focusAvailability';
+import { checkFocusAvailability } from './focusAvailability';
 import { HotkeyController, hotkeyJoinUrl } from './hotkeys';
 import { describeError, log, logPath } from './log';
 import { registerMeetingData } from './meetingDataIpc';
@@ -1541,7 +1541,7 @@ function registerIpc() {
         revisionOf: calendarRevision,
         events: calendarEvents,
         calendarFor,
-        availability: (calendar, request) => freshFocusAvailability(accounts, calendar, request),
+        checkAvailability: (calendar, plan) => checkFocusAvailability(accounts, calendar, plan),
         accountLabel: (id) => accounts?.summaries().find((entry) => entry.id === id)?.label,
         askNative,
         confirmChange,

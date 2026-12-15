@@ -493,7 +493,7 @@ export class OwaClient {
             ? AbortSignal.any([this.abort.signal, deadline])
             : this.abort.signal;
         this.assertActive(signal);
-        const tz = await windowsTimezoneId();
+        const tz = (await windowsTimezoneId()) ?? 'UTC';
         try {
             return await loadCalendarRange(start, end, (from, until) =>
                 this.fetchCalendarSlice(from, until, tz, signal),
@@ -527,7 +527,7 @@ export class OwaClient {
             try {
                 // eslint-disable-next-line no-await-in-loop -- Bounded recovery retries must observe the previous Exchange response before changing folders or retrying.
                 const res = await this.withSession(run, 'GetCalendarView', { signal });
-                return parseCalendarView(parseOwaJson(res.text()));
+                return parseCalendarView(parseOwaJson(res.text()), tz);
             } catch (e) {
                 if (
                     e instanceof OwaJsonLimitError ||
@@ -551,7 +551,7 @@ export class OwaClient {
     }
 
     async fetchDetails(itemId: string, changeKey?: string): Promise<EventDetails> {
-        const tz = await windowsTimezoneId();
+        const tz = (await windowsTimezoneId()) ?? 'UTC';
         const res = await this.withSession(
             () =>
                 this.service(
@@ -638,8 +638,6 @@ export class OwaClient {
      */
     async createMeeting(meeting: CreateMeetingInput): Promise<void> {
         const zone = await windowsTimezoneId();
-        if (meeting.isAllDay && !zone)
-            throw new OwaError('server', 'Для события на весь день нужен часовой пояс Windows');
         const attempt = async (timeZoneId?: string) =>
             parseCreateItemResponse(
                 (

@@ -57,7 +57,7 @@ export async function loadCalendarRange(
     return [...events.values()].toSorted((a, b) => a.start.localeCompare(b.start));
 }
 
-export function parseCalendarView(json: unknown): CalendarEvent[] {
+export function parseCalendarView(json: unknown, timezoneId?: string): CalendarEvent[] {
     const body = obj(obj(json)?.Body);
     if (body?.ResponseCode === 'ErrorServerBusy')
         throw new OwaError('server', 'Exchange временно перегружен', undefined, 'ErrorServerBusy');
@@ -84,7 +84,7 @@ export function parseCalendarView(json: unknown): CalendarEvent[] {
         throw new CalendarViewLimitError();
 
     return body.Items.map((item: unknown) => {
-        const event = mapCalendarItem(item);
+        const event = mapCalendarItem(item, timezoneId);
         if (!event) throw new OwaError('server', 'Exchange вернул неполные данные о встречах');
         return event;
     });
