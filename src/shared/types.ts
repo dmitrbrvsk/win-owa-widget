@@ -456,7 +456,7 @@ export interface OwaApi
     /** The window is already open and is asked to start over with a new prefill. */
     onCreatePrefill(cb: (p: CreateMeetingPrefill) => void): () => void;
     /** Opens the "Create meeting" window filled with an existing meeting, to change it. */
-    openEditMeeting(eventId: string): Promise<void>;
+    openEditMeeting(eventId: string, slot?: ReplyProposal): Promise<void>;
     /** Saves a change to a meeting that exists; the main process asks the person first. */
     editMeeting(input: EditMeetingInput, expectedChangeKey?: string): Promise<CreateMeetingResult>;
     /** Calls a meeting off and tells everyone invited; the main process asks the person first. */

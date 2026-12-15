@@ -86,7 +86,8 @@ const api: OwaApi = {
     saveExtraPreferences: (a, p) => ipcRenderer.invoke(IPC.saveExtraPreferences, a, p),
     getExtraHistory: (a) => ipcRenderer.invoke(IPC.getExtraHistory, a),
     hideMini: () => ipcRenderer.invoke(IPC.hideMini),
-    openEditMeeting: (id) => ipcRenderer.invoke(IPC.openEditMeeting, id),
+    openEditMeeting: (id, slot) => ipcRenderer.invoke(IPC.openEditMeeting, id, slot),
+    alternativeTimes: (id) => ipcRenderer.invoke(IPC.alternativeTimes, id),
     editMeeting: (input, expectedChangeKey) =>
         ipcRenderer.invoke(IPC.editMeeting, input, expectedChangeKey),
     cancelMeeting: (id) => ipcRenderer.invoke(IPC.cancelMeeting, id),

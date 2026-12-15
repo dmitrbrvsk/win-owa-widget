@@ -1,3 +1,4 @@
+import { type alternatives } from './alternatives';
 import { buildGrid, SLOT_MINUTES } from './availability';
 import { emailKey } from './email';
 import { DEFAULT_SMART_PREFERENCES, smartOptions } from './smartAvailability';
@@ -26,9 +27,13 @@ export type WatchAction =
     | { kind: 'start'; input: WatchInput }
     | { kind: 'stop' | 'draft' | 'skip'; id: number };
 export interface ScheduleApi {
+    alternativeTimes(id: string): Promise<Awaited<ReturnType<typeof alternatives>>>;
     watchSlots(action: WatchAction, source?: string): Promise<WatchRow[]>;
 }
-export const SCHEDULE_IPC = { watchSlots: 'owa:watchSlots' } as const;
+export const SCHEDULE_IPC = {
+    alternativeTimes: 'owa:alternativeTimes',
+    watchSlots: 'owa:watchSlots',
+} as const;
 
 export function parseWatch(input: WatchInput, now = new Date()): WatchInput {
     const req = parseAvailabilityRequest(input, now);

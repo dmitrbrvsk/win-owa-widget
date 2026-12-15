@@ -319,11 +319,12 @@ export function mockApi(): OwaApi {
         openSettings: async () => {
             void (location.hash = '#/settings');
         },
-        openEditMeeting: async (id) => {
+        openEditMeeting: async (id, slot) => {
             const event = snap.events.find((e) => e.id === id && e.isOrganizer);
             if (event && !snap.settings.privacyMode) {
                 showDraft({
                     ...demoEditPrefill(displayEvent(event), text),
+                    ...slot,
                     body: detailsFor(event).bodyText,
                 });
             }

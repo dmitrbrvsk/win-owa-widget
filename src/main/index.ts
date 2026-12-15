@@ -20,6 +20,7 @@ import nodePath from 'node:path';
 
 import { accountOwner } from '../shared/accountOwner';
 import { type AccountDraft, accountDraft } from '../shared/accounts';
+import { alternatives, checkedTime } from '../shared/alternatives';
 import { parseCalendarSelection } from '../shared/calendar';
 import { describeChanges, type EventChange } from '../shared/changes';
 import { supportReport } from '../shared/diagnostics';
@@ -1741,7 +1742,34 @@ function registerIpc() {
             throw cause;
         }
     });
-    handle(IPC.openEditMeeting, async (_e, id) => {
+    handle(IPC.alternativeTimes, async (_e, raw) => {
+        const rev = calendarRevision();
+        const valid = () =>
+            !service.settings.privacyMode &&
+            rev === calendarRevision() &&
+            calendarEvents().find((item) => item.id === raw);
+        const event = valid();
+        if (!event) throw new Error(STALE_MEETING_MESSAGE);
+        const { id, calendar } = eventTarget(raw);
+        const details = await calendar.details(id);
+        if (!valid()) throw new Error(STALE_MEETING_MESSAGE);
+        const result = await alternatives({
+            event,
+            attendees: details.attendees,
+            events: calendarEvents(),
+            now: new Date(),
+            from: service.settings.workdayStartHour,
+            until: service.settings.workdayEndHour,
+            load: (request) =>
+                accounts
+                    ? accounts.availability(calendar, request)
+                    : calendar.availability(request),
+        });
+        const latest = valid();
+        if (!latest || latest.changeKey !== event.changeKey) throw new Error(STALE_MEETING_MESSAGE);
+        return result;
+    });
+    handle(IPC.openEditMeeting, async (_e, id, slot) => {
         if (service.settings.privacyMode) return;
         const target = eventTarget(id);
         const before = await target.calendar.meetingBefore(target.id, true);
@@ -1756,6 +1784,7 @@ function registerIpc() {
                 title: before.title,
                 start: before.start,
                 end: before.end,
+                ...(slot === undefined ? {} : checkedTime(slot)),
                 location: before.location,
                 body: before.body,
                 attendees: before.requiredAttendees,
