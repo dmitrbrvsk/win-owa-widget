@@ -6,12 +6,16 @@ import { type Dict, type Lang } from '../shared/i18n';
 import { type TimelineBlock } from '../shared/timeline';
 import { type CalendarEvent } from '../shared/types';
 
+import { calendarDragProps, ResizeHandle, type TimeProposal } from './CalendarDrag';
 import { eventColor, joinHost } from './hooks';
 import { Icon } from './icons';
 import { meetingMenuProps } from './meetingMenu';
 
 interface Props {
     block: TimelineBlock;
+    onReschedule?: TimeProposal;
+    day?: Date;
+    hourPx?: number;
     noted: Set<string>;
     t: Dict;
     lang: Lang;
@@ -66,7 +70,11 @@ export function TimelineMeeting({
     dense = false,
     position,
     total,
+    onReschedule,
+    day,
+    hourPx,
 }: Props) {
+    const editing = timelineEditing({ block, day, hourPx, onReschedule, dense, lang });
     const e = block.event;
     const when = range(e.start, e.end, lang);
     const link = joinUrlForActions(e);
@@ -87,6 +95,7 @@ export function TimelineMeeting({
         >
             <button
                 type='button'
+                {...editing.drag}
                 className={
                     dense
                         ? 'dense-day-main'
@@ -135,6 +144,29 @@ export function TimelineMeeting({
                     <Icon name='joinCircle' size={18} color='currentColor' />
                 </button>
             )}
+            {editing.resize}
         </div>
     );
+}
+
+function timelineEditing({
+    block,
+    day,
+    hourPx,
+    onReschedule,
+    dense,
+    lang,
+}: Pick<Props, 'block' | 'day' | 'hourPx' | 'onReschedule' | 'dense' | 'lang'>) {
+    if (!day || !hourPx || !onReschedule || dense) return { drag: {}, resize: null };
+    return {
+        drag: calendarDragProps(block.event, day, hourPx, true),
+        resize: (
+            <ResizeHandle
+                event={block.event}
+                hourPx={hourPx}
+                onProposal={onReschedule}
+                lang={lang}
+            />
+        ),
+    };
 }

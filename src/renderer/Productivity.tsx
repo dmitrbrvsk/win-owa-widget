@@ -23,6 +23,7 @@ import { type WeekScale } from '../shared/timeline';
 import { type CalendarEvent, type Snapshot } from '../shared/types';
 
 import { api } from './api';
+import { type TimeProposal } from './CalendarDrag';
 import { eventColor, ipcMessage, useI18n } from './hooks';
 import { Icon } from './icons';
 import { WeekOverview } from './WeekOverview';
@@ -42,8 +43,10 @@ export function CalendarOverview({
     now,
     onDay,
     onEvent,
+    onReschedule,
 }: {
     snap: Snapshot;
+    onReschedule?: TimeProposal;
     day: Date;
     mode: Exclude<CalendarMode, 'day'>;
     scale: WeekScale;
@@ -63,6 +66,7 @@ export function CalendarOverview({
                 now={now}
                 onDay={onDay}
                 onEvent={onEvent}
+                onReschedule={onReschedule}
                 scale={scale}
             />
         );

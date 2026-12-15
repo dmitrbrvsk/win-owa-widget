@@ -1,4 +1,5 @@
 import { isEmail } from './email';
+import { safeUrl } from './meetingUrl';
 import { fold } from './search';
 import { clean } from './text';
 import { type CalendarEvent, type CreateMeetingPrefill, type EventDetails } from './types';
@@ -14,6 +15,8 @@ export const COLORS = {
 } as const;
 export const PROFILES = ['work', 'vacation', 'presentation', 'quiet'] as const;
 export interface ExtraPreferences {
+    focusMinutes?: number;
+    focusCount?: number;
     smart: boolean;
     normal: number;
     important: number;
@@ -27,6 +30,7 @@ export interface MeetingExtras {
     category: string;
     color: keyof typeof COLORS;
     tasks: Array<{ id: string; text: string; done: boolean }>;
+    links?: Array<{ title: string; url: string }>;
 }
 function object(raw: unknown): Record<string, unknown> {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw))
@@ -50,6 +54,11 @@ function choice<T extends string>(value: unknown, values: readonly T[]): T {
     if (!values.includes(value as T)) throw new Error('Invalid choice');
     return value as T;
 }
+function numericChoice(value: unknown, values: readonly number[]): number {
+    if (typeof value !== 'number' || !values.includes(value))
+        throw new Error('Invalid focus preference');
+    return value;
+}
 export function parsePreferences(raw: unknown): ExtraPreferences {
     const p = object(raw);
     return {
@@ -59,6 +68,12 @@ export function parsePreferences(raw: unknown): ExtraPreferences {
         recurring: minutes(p.recurring),
         profile: choice(p.profile, PROFILES),
         mini: bool(p.mini),
+        ...(p.focusMinutes === undefined
+            ? {}
+            : { focusMinutes: numericChoice(p.focusMinutes, [30, 60, 90, 120]) }),
+        ...(p.focusCount === undefined
+            ? {}
+            : { focusCount: numericChoice(p.focusCount, [1, 2, 3, 4, 5]) }),
     };
 }
 export function mergeExtraPreferences(current: ExtraPreferences, patch: unknown): ExtraPreferences {
@@ -82,8 +97,22 @@ export function parseMeetingExtras(raw: unknown): MeetingExtras {
         category: string(m.category, 40).trim(),
         color: choice(m.color, Object.keys(COLORS) as Array<keyof typeof COLORS>),
         tasks,
+        ...(m.links === undefined ? {} : { links: parsePreparationLinks(m.links) }),
     };
 }
+function parsePreparationLinks(raw: unknown) {
+    if (!Array.isArray(raw) || raw.length > 10) throw new Error('Не больше 10 ссылок');
+    const links = raw.map((entry: unknown) => {
+        const link = object(entry);
+        const url = safeUrl(string(link.url, 2048));
+        if (!url?.startsWith('https://')) throw new Error('Нужна ссылка HTTPS');
+        return { title: string(link.title, 100).trim(), url };
+    });
+    if (new Set(links.map((link) => link.url)).size !== links.length)
+        throw new Error('Ссылка уже закреплена');
+    return links;
+}
+
 /** Apply only this editor's changes. Reject conflicting edits to the same field. */
 export function mergeMeetingExtras(
     current: MeetingExtras,
@@ -107,6 +136,7 @@ export function mergeMeetingExtras(
         category: field('category'),
         color: field('color'),
         tasks: field('tasks'),
+        ...(current.links || original.links || next.links ? { links: field('links') } : {}),
     };
 }
 

@@ -122,6 +122,9 @@ export function demoEditPrefill(event: CalendarEvent, text: DemoText): CreateMee
             attendee.kind === kind && attendee.email ? [attendee.email] : [],
         );
     return {
+        isAllDay: event.isAllDay,
+        showAs: event.showAs,
+        isPrivate: event.isPrivate,
         editId: event.id,
         editRecurring: event.isRecurring,
         editChangeKey: event.changeKey,
@@ -137,11 +140,33 @@ export function demoEditPrefill(event: CalendarEvent, text: DemoText): CreateMee
 
 export function demoMeetingChange(
     events: CalendarEvent[],
-    { id, title, start, end, location, requiredAttendees, optionalAttendees }: EditMeetingInput,
+    {
+        id,
+        title,
+        start,
+        end,
+        location,
+        requiredAttendees,
+        optionalAttendees,
+        isAllDay,
+        showAs,
+        isPrivate,
+    }: EditMeetingInput,
 ) {
     return {
         events: events.map((event) =>
-            event.id === id ? { ...event, title, start, end, location } : event,
+            event.id === id
+                ? {
+                      ...event,
+                      title,
+                      start,
+                      end,
+                      location,
+                      isAllDay: isAllDay === true,
+                      showAs,
+                      isPrivate,
+                  }
+                : event,
         ),
         result: {
             status: 'updated' as const,
@@ -219,5 +244,21 @@ export function createDemoFixtures(events: CalendarEvent[], account: string, lan
             ),
         detailsFor,
         storeMeetingChanges,
+    };
+}
+
+export function demoCreatePrefill(
+    params: URLSearchParams,
+    text: DemoText,
+): CreateMeetingPrefill | null {
+    if (!params.get('prefill')) return null;
+    const start = new Date();
+    start.setDate(start.getDate() + 1);
+    start.setHours(14, 0, 0, 0);
+    return {
+        start: start.toISOString(),
+        end: new Date(start.getTime() + 45 * 60_000).toISOString(),
+        attendees: ['i.ivanov@example.com', 'm.sokolova@example.com'],
+        title: text('Синк по релизу'),
     };
 }

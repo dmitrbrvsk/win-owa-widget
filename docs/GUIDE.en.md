@@ -6,6 +6,8 @@
 
 Details about features, connection and diagnostics. New interface demos are in the [README](../README.en.md).
 
+[Meeting preparation, all-day appointments, drag/resize and weekly Focus Time](PLANNING.en.md)
+
 ## Contents
 
 - [Features](#features)

@@ -49,6 +49,7 @@ export class SlidingWindow {
 export interface Operation {
     /** How many people the server would mail. 0 still requires confirmation: a private write can introduce external links. */
     recipients: number;
+    cost?: number;
     confirm(): Promise<boolean>;
     deliver(): Promise<CreateMeetingResult>;
 }
@@ -73,9 +74,9 @@ export class MeetingGate {
         return this.deps?.now ? this.deps.now() : Date.now();
     }
 
-    private checkLimits(count: number) {
+    private checkLimits(count: number, cost = 1) {
         const now = this.now();
-        if (!this.meetings.allows(now))
+        if (!this.meetings.allows(now, cost))
             throw new Error(
                 `Слишком много встреч за час (не больше ${MAX_MEETINGS_PER_HOUR}). Подождите немного`,
             );
@@ -116,7 +117,10 @@ export class MeetingGate {
         try {
             const op = await prepare();
             const count = op.recipients;
-            this.checkLimits(count);
+            const cost = op.cost ?? 1;
+            if (!Number.isInteger(cost) || cost < 1 || cost > MAX_MEETINGS_PER_HOUR)
+                throw new Error('Invalid operation count');
+            this.checkLimits(count, cost);
             // Even a personal appointment can add a URL to the browser allow-list after sync.
             // No renderer-controlled calendar content becomes trusted without native consent.
             if (!this.prompts.allows(this.now()))
@@ -124,8 +128,8 @@ export class MeetingGate {
             this.prompts.take(this.now());
             if (!(await op.confirm())) return { status: 'cancelled' };
             // Time passed while the dialog was open: the limits are checked again, and from here the send counts.
-            this.checkLimits(count);
-            this.meetings.take(this.now());
+            this.checkLimits(count, cost);
+            this.meetings.take(this.now(), cost);
             this.recipients.take(this.now(), count);
             return await op.deliver();
         } finally {

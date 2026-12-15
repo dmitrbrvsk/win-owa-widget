@@ -22,7 +22,13 @@ export function conflictsInRange(
     if (!(to > from)) return [];
     return events
         .filter((e) => {
-            if (e.id === exceptId || e.isAllDay || isEffectivelyCancelled(e) || !isEngaged(e))
+            if (
+                e.id === exceptId ||
+                e.showAs === 'free' ||
+                (e.isAllDay && e.showAs === undefined) ||
+                isEffectivelyCancelled(e) ||
+                !isEngaged(e)
+            )
                 return false;
             return Date.parse(e.start) < to && Date.parse(e.end) > from;
         })

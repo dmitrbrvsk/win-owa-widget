@@ -11,6 +11,11 @@ function subscribe<T>(channel: string, cb: (payload: T) => void) {
 }
 
 const api: OwaApi = {
+    reserveFocusPlan: (input, source) => ipcRenderer.invoke(IPC.reserveFocusPlan, input, source),
+    rescheduleMeeting: (input) => ipcRenderer.invoke(IPC.rescheduleMeeting, input),
+    getPreparation: (account, id) => ipcRenderer.invoke(IPC.getPreparation, account, id),
+    openPreparationLink: (account, id, url) =>
+        ipcRenderer.invoke(IPC.openPreparationLink, account, id, url),
     getMeetingTemplates: (account) => ipcRenderer.invoke(IPC.getMeetingTemplates, account),
     saveMeetingTemplate: (account, input) =>
         ipcRenderer.invoke(IPC.saveMeetingTemplate, account, input),

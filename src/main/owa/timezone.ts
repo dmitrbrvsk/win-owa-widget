@@ -76,6 +76,7 @@ const IANA_TO_WINDOWS: Record<string, string> = {
     'Asia/Tokyo': 'Tokyo Standard Time',
     'Asia/Seoul': 'Korea Standard Time',
     'Asia/Bangkok': 'SE Asia Standard Time',
+    'Australia/Perth': 'W. Australia Standard Time',
     'Australia/Sydney': 'AUS Eastern Standard Time',
     'America/New_York': 'Eastern Standard Time',
     'America/Toronto': 'Eastern Standard Time',
@@ -90,11 +91,11 @@ const IANA_TO_WINDOWS: Record<string, string> = {
 
 let cached: string | undefined;
 
-export function windowsTimezoneFromIana(iana: string): string {
-    return IANA_TO_WINDOWS[iana] ?? 'Russian Standard Time';
+export function windowsTimezoneFromIana(iana: string): string | undefined {
+    return Object.hasOwn(IANA_TO_WINDOWS, iana) ? IANA_TO_WINDOWS[iana] : undefined;
 }
 
-export async function windowsTimezoneId(): Promise<string> {
+export async function windowsTimezoneId(): Promise<string | undefined> {
     if (cached) return cached;
     if (process.platform === 'win32') {
         const fromOs = await new Promise<string | undefined>((resolve) => {

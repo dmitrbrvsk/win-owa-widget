@@ -493,7 +493,7 @@ export class OwaClient {
             ? AbortSignal.any([this.abort.signal, deadline])
             : this.abort.signal;
         this.assertActive(signal);
-        const tz = await windowsTimezoneId();
+        const tz = (await windowsTimezoneId()) ?? 'UTC';
         try {
             return await loadCalendarRange(start, end, (from, until) =>
                 this.fetchCalendarSlice(from, until, tz, signal),
@@ -527,7 +527,7 @@ export class OwaClient {
             try {
                 // eslint-disable-next-line no-await-in-loop -- Bounded recovery retries must observe the previous Exchange response before changing folders or retrying.
                 const res = await this.withSession(run, 'GetCalendarView', { signal });
-                return parseCalendarView(parseOwaJson(res.text()));
+                return parseCalendarView(parseOwaJson(res.text()), tz);
             } catch (e) {
                 if (
                     e instanceof OwaJsonLimitError ||
@@ -551,7 +551,7 @@ export class OwaClient {
     }
 
     async fetchDetails(itemId: string, changeKey?: string): Promise<EventDetails> {
-        const tz = await windowsTimezoneId();
+        const tz = (await windowsTimezoneId()) ?? 'UTC';
         const res = await this.withSession(
             () =>
                 this.service(
@@ -654,7 +654,7 @@ export class OwaClient {
             meeting.requiredAttendees.length + meeting.optionalAttendees.length === 0;
         let outcome = await attempt(zone);
         if (!outcome.ok && isTimeZoneCode(outcome.code)) {
-            if (!mailsNobody) {
+            if (!mailsNobody || meeting.isAllDay) {
                 log.warn(
                     `createMeeting: Exchange refused the time zone (${outcome.code}); not repeated, the invitations may already be out`,
                 );
