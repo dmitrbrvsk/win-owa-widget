@@ -39,7 +39,7 @@ export function watchCommand(context: SchedulingContext, action: WatchAction) {
                 });
                 const act = (kind: 'draft' | 'skip') => {
                     if (!valid() || !allowed()) return;
-                    void run({ kind, id: row.id }).catch(() => {
+                    void run({ kind, id: row.id, offered: row.found }).catch(() => {
                         if (valid()) show();
                     });
                 };

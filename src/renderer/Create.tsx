@@ -43,8 +43,21 @@ const DONE_CLOSE_MS = 1800;
 
 type Phase = 'edit' | 'checking' | 'sending' | 'done';
 
+function submitCaption(
+    { lang, t }: ReturnType<typeof useI18n>,
+    phase: Phase,
+    edit: boolean,
+    invites: boolean,
+) {
+    if (phase === 'checking') return lang === 'ru' ? 'Проверяю…' : 'Checking…';
+    if (phase === 'sending') return t.sendingMeeting;
+    if (edit) return invites ? t.editSend : t.editSave;
+    return invites ? t.sendInvitations : t.saveMeeting;
+}
+
 export function Create({ snap }: { snap: Snapshot }) {
-    const { t, lang } = useI18n(snap);
+    const locale = useI18n(snap);
+    const { t, lang } = locale;
     const [form, setForm] = useState<Form>(() => emptyForm());
     const [phase, setPhase] = useState<Phase>('edit');
     const [error, setError] = useState<string | null>(null);
@@ -580,7 +593,18 @@ export function Create({ snap }: { snap: Snapshot }) {
                         demo={snap.demo}
                         location={form.location}
                         body={form.body}
-                        patch={patch}
+                        insert={(url) =>
+                            setForm((draft) => {
+                                if (draft.body.includes(url) || draft.location.includes(url))
+                                    return draft;
+                                if (!draft.location && url.length <= FIELD_MAX)
+                                    return { ...draft, location: url };
+                                return {
+                                    ...draft,
+                                    body: [url, draft.body].filter(Boolean).join('\n\n'),
+                                };
+                            })
+                        }
                     />
                     <PlaceChips
                         places={frequent.places}
@@ -622,19 +646,7 @@ export function Create({ snap }: { snap: Snapshot }) {
                         }}
                     >
                         {locked ? <span className='spin on-accent' /> : null}
-                        {phase === 'checking'
-                            ? lang === 'ru'
-                                ? 'Проверяю…'
-                                : 'Checking…'
-                            : locked
-                              ? t.sendingMeeting
-                              : form.editId
-                                ? withInvitations
-                                    ? t.editSend
-                                    : t.editSave
-                                : withInvitations
-                                  ? t.sendInvitations
-                                  : t.saveMeeting}
+                        {submitCaption(locale, phase, !!form.editId, withInvitations)}
                     </button>
                     <button
                         type='button'

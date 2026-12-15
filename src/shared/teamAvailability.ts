@@ -20,7 +20,10 @@ export function teamStatus(
         result.slotMinutes,
     );
     return emails.map((email) => {
-        const row = result.people.find((p) => emailKey(p.email) === emailKey(email));
+        const row =
+            result.self && emailKey(result.self.email) === emailKey(email)
+                ? result.self
+                : result.people.find((p) => emailKey(p.email) === emailKey(email));
         const digits = !row || row.failed ? '' : row.digits;
         const status = statusOfDigit(digits[index]);
         const free = grid.slots.find((s) => s.end > now.getTime() && digits[s.digit] === '0');

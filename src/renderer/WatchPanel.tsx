@@ -70,8 +70,8 @@ export function WatchPanel({ source, input, ru, pending }: Props) {
                 <ScheduleDialog title={label} close={() => setActive(false)}>
                     <p className='sec'>
                         {ru
-                            ? 'Ищу до конца указанного периода каждые 5 минут, пока приложение запущено. Все выбранные участники должны быть свободны.'
-                            : 'Checks every 5 minutes through the selected period while the app runs. Everyone must be free.'}
+                            ? 'Ищу до конца указанного периода каждые 5 минут, пока приложение запущено. Все участники должны быть свободны. Для уведомлений включите профиль «Рабочий» и оповещения об изменениях.'
+                            : 'Checks every 5 minutes through the selected period while the app runs. Everyone must be free. Alerts require the Work profile and change notifications.'}
                     </p>
                     <p>
                         {date(Date.parse(input.start))} – {date(Date.parse(input.end) - 60_000)} ·{' '}
@@ -86,7 +86,7 @@ export function WatchPanel({ source, input, ru, pending }: Props) {
                                     className='field schedule-limit'
                                     min={0}
                                     max={24}
-                                    value={hours[field]}
+                                    value={Number.isNaN(hours[field]) ? '' : hours[field]}
                                     onChange={(e) =>
                                         setHours({ ...hours, [field]: e.target.valueAsNumber })
                                     }
@@ -141,7 +141,11 @@ export function WatchPanel({ source, input, ru, pending }: Props) {
                                             className='btn primary'
                                             disabled={busy}
                                             onClick={() => {
-                                                void run({ kind: 'draft', id: row.id });
+                                                void run({
+                                                    kind: 'draft',
+                                                    id: row.id,
+                                                    offered: row.found,
+                                                });
                                             }}
                                         >
                                             {ru ? 'Создать встречу' : 'Create meeting'}
@@ -151,7 +155,11 @@ export function WatchPanel({ source, input, ru, pending }: Props) {
                                             className='btn'
                                             disabled={busy}
                                             onClick={() => {
-                                                void run({ kind: 'skip', id: row.id });
+                                                void run({
+                                                    kind: 'skip',
+                                                    id: row.id,
+                                                    offered: row.found,
+                                                });
                                             }}
                                         >
                                             {ru ? 'Пропустить' : 'Skip'}

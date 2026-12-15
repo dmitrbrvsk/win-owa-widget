@@ -36,11 +36,13 @@ export async function combinedAvailability(
             'me',
         ).digits;
     });
+    // An invite can include the selected mailbox. Preserve its identity only when explicitly requested.
+    const me = self && people.some((person) => person.email === self.email) ? self.email : 'me';
     return {
         start: request.start,
         end: request.end,
         slotMinutes: SLOT_MINUTES,
-        self: { email: 'me', digits: mergeOwnBusy(own, slots) },
+        self: { email: me, digits: mergeOwnBusy(own, slots) },
         people: people.filter((person) => person.email !== self?.email),
     };
 }

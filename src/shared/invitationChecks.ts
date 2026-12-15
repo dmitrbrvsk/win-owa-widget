@@ -64,7 +64,10 @@ function outsideHours({ start, end }: CreateMeetingInput, { settings }: Snapshot
 }
 
 function classify(result: AvailabilityResult, email: string) {
-    const row = result.people.find((p) => emailKey(p.email) === emailKey(email));
+    const row =
+        result.self && emailKey(result.self.email) === emailKey(email)
+            ? result.self
+            : result.people.find((p) => emailKey(p.email) === emailKey(email));
     if (!row || row.failed) return 'unknown';
     const slots = Math.ceil(
         (Date.parse(result.end) - Date.parse(result.start)) / (result.slotMinutes * 60_000),

@@ -13,7 +13,7 @@ interface Props {
     demo: boolean;
     location: string;
     body: string;
-    patch: (value: { location?: string; body?: string }) => void;
+    insert: (url: string) => void;
 }
 
 const words = (ru: boolean) =>
@@ -38,7 +38,15 @@ const words = (ru: boolean) =>
               my: 'Personal meeting link',
               newRoom: 'New Talk room',
           };
-export function Conference({ source, ru, demo, location, body, patch }: Props) {
+function hasConference(current: ConferenceView | null, location: string, body: string) {
+    return (
+        !!detectMeetingUrl(`${location} ${body}`) ||
+        (current?.mode === 'link' &&
+            (location.includes(current.target) || body.includes(current.target)))
+    );
+}
+
+export function Conference({ source, ru, demo, location, body, insert }: Props) {
     const [current, setCurrent] = useState<ConferenceView | null>(null);
     const [active, setActive] = useState(false);
     const [mode, setMode] = useState('link');
@@ -62,7 +70,7 @@ export function Conference({ source, ru, demo, location, body, patch }: Props) {
     }, [source]);
     const t = words(ru);
     const header = ru ? 'Видеоконференция' : 'Video conference';
-    const attached = detectMeetingUrl(`${location} ${body}`);
+    const attached = hasConference(current, location, body);
     async function run(action: ConferenceCommand) {
         setError('');
         setBusy(true);
@@ -70,10 +78,7 @@ export function Conference({ source, ru, demo, location, body, patch }: Props) {
             const value = await api.conference(action, source);
             if (!alive.current) return;
             if (action.kind === 'forget' || value) setCurrent(value);
-            if (value?.url) {
-                if (!location && value.url.length <= 255) patch({ location: value.url });
-                else patch({ body: [value.url, body].filter(Boolean).join('\n\n') });
-            }
+            if (value?.url) insert(value.url);
             if (value || action.kind === 'forget') setActive(false);
         } catch (e) {
             setError(ipcMessage(e));

@@ -26,7 +26,8 @@ export interface WatchRow extends WatchInput {
 export type WatchAction =
     | { kind: 'list' }
     | { kind: 'start'; input: WatchInput }
-    | { kind: 'stop' | 'draft' | 'skip'; id: number };
+    | { kind: 'stop'; id: number }
+    | { kind: 'draft' | 'skip'; id: number; offered: number | undefined };
 export interface ScheduleApi {
     conference(action: ConferenceCommand, source?: string): Promise<ConferenceView | null>;
     alternativeTimes(id: string): Promise<Awaited<ReturnType<typeof alternatives>>>;
@@ -63,14 +64,16 @@ export function parseWatch(input: WatchInput, now = new Date()): WatchInput {
 export function confirmedSlots(input: WatchInput, result: AvailabilityResult, now: Date) {
     if (
         !result.self ||
+        result.self.failed ||
         result.start !== input.start ||
         result.end !== input.end ||
         result.slotMinutes !== SLOT_MINUTES
     )
         return [];
-    const others = input.emails.map((email) =>
-        result.people.find((p) => emailKey(p.email) === emailKey(email)),
-    );
+    const me = emailKey(result.self.email);
+    const others = input.emails
+        .filter((email) => emailKey(email) !== me)
+        .map((email) => result.people.find((p) => emailKey(p.email) === emailKey(email)));
     if (others.some((p) => !p || p.failed)) return [];
     const grid = buildGrid(
         Date.parse(input.start),
@@ -150,8 +153,10 @@ export class SlotWatches {
             if (entry?.scope !== scope || !this.current(entry))
                 throw new Error('Поиск завершен / Expired');
             if (action.kind === 'stop') this.entries.delete(action.id);
-            else if (action.kind === 'draft' && entry.row.found) await this.check(entry, true);
-            else if (action.kind === 'skip' && entry.row.found) {
+            else if (!entry.row.found || action.offered !== entry.row.found || entry.checking)
+                throw new Error('Проверьте актуальное окно / Review current slot');
+            else if (action.kind === 'draft') await this.check(entry, true);
+            else if (action.kind === 'skip') {
                 entry.skip.add(entry.row.found);
                 entry.row.found = undefined;
                 entry.next = 0;
