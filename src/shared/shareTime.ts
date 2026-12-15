@@ -41,17 +41,15 @@ export function shareTime(result: AvailabilityResult, settings: ShareSettings, n
     for (const slot of grid.slots) {
         if (slot.start < now.getTime() || result.self.digits[slot.digit] !== '0') continue;
         const last = spans.at(-1);
-        if (last && last.day === slot.day && last.end === slot.start) last.end = slot.end;
+        if (last?.day === slot.day && last.end === slot.start) last.end = slot.end;
         else spans.push({ ...slot });
     }
     const lines = spans
-        .filter((s) => s.end - s.start >= minutes * 60000)
+        .filter((s) => s.end - s.start >= minutes * 60_000)
         .map(({ start, end }) => {
-            const until = day.format(start) === day.format(end) ? '' : day.format(end) + ' ';
-            return (
-                day.format(start) + ' · ' + clock.format(start) + '–' + until + clock.format(end)
-            );
+            const until = day.format(start) === day.format(end) ? '' : `${day.format(end)} `;
+            return `${day.format(start)} · ${clock.format(start)}–${until}${clock.format(end)}`;
         });
     if (!lines.length) return '';
-    return [(ru ? 'Могу встретиться' : 'I am available') + ' (' + zone + ')', ...lines].join('\n');
+    return [`${ru ? 'Могу встретиться' : 'I am available'} (${zone})`, ...lines].join('\n');
 }

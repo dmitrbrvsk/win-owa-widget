@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+
 import { shareRequest, shareTime } from '../src/shared/shareTime';
 
 it('shares only consecutive future free slots, without metadata', () => {
@@ -15,7 +16,7 @@ it('shares only consecutive future free slots, without metadata', () => {
         ...shareRequest(now, 1),
         slotMinutes: 30,
         people: [],
-        self: { email: 'secret', digits: '0'.repeat(18) + '0001040024' },
+        self: { email: 'secret', digits: `${'0'.repeat(18)}0001040024` },
     };
     const text = shareTime(input, settings, now);
     expect(text).toContain('09:30–10:30');

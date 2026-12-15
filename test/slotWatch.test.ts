@@ -47,7 +47,7 @@ it('retries, notifies once, skips an offer and rechecks before creating a draft'
     expect(watch.failed).toBe(true);
     await store.tick();
     expect(host.load).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(300000);
+    vi.advanceTimersByTime(300_000);
     await store.tick();
     await store.tick();
     expect(host.notify).toHaveBeenCalledTimes(1);
@@ -59,7 +59,7 @@ it('retries, notifies once, skips an offer and rechecks before creating a draft'
     host.load.mockResolvedValueOnce({ ...result, people: [] });
     await expect(store.run('a', { kind: 'draft', id }, host)).rejects.toThrow();
     expect(host.draft).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(300000);
+    vi.advanceTimersByTime(300_000);
     await store.tick();
     await store.run('a', { kind: 'draft', id }, host);
     expect(host.draft).toHaveBeenCalledTimes(1);

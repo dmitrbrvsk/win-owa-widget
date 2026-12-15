@@ -15,12 +15,12 @@ import {
     Tray,
 } from 'electron';
 import { execFile } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { rmSync } from 'node:fs';
 import nodePath from 'node:path';
 
 import { accountOwner } from '../shared/accountOwner';
 import { type AccountDraft, accountDraft } from '../shared/accounts';
-import { calendarDateValue, parseCalendarSelection } from '../shared/calendar';
+import { parseCalendarSelection } from '../shared/calendar';
 import { describeChanges, type EventChange } from '../shared/changes';
 import { supportReport } from '../shared/diagnostics';
 import { displayTitle, joinCandidates, joinUrlForActions } from '../shared/events';
@@ -31,8 +31,8 @@ import { meetingMenuItems } from '../shared/meetingMenu';
 import { linksInText, safeUrl, urlHost } from '../shared/meetingUrl';
 import { privateEvent } from '../shared/privacy';
 import { replyBody, replyConfirmText } from '../shared/replyText';
-import { shareRequest, shareTime } from '../shared/shareTime';
 import { serverKey } from '../shared/serverUrl';
+import { shareRequest, shareTime } from '../shared/shareTime';
 import { SnapshotPublisher, snapshotScope } from '../shared/snapshotTransport';
 import { type SnapshotState } from '../shared/snapshotTypes';
 import { trayPresentation } from '../shared/status';
@@ -74,6 +74,7 @@ import { changedFields } from './owa/ewsMeeting';
 import { MIGRATED_ACCOUNT_ID } from './accountProfiles';
 import { confirmAccountRecovery } from './accountRecovery';
 import { createAppUpdates } from './appUpdates';
+import { AttendanceChecks } from './attendanceChecks';
 import { CalendarAccounts } from './calendarAccounts';
 import { CalendarService, STALE_MEETING_MESSAGE } from './calendarService';
 import { confirmCertificateTrust } from './certificateConsent';
@@ -91,6 +92,8 @@ import { installRendererProtocol, registerRendererScheme } from './rendererProto
 import { afterRendererReady } from './rendererReady';
 import { watchCommand, watches } from './scheduling';
 import { hardenSession, hardenWebContents, isTrustedSender } from './security';
+import { acquireSingleInstance, instanceFile } from './singleInstance';
+import { smoke } from './smoke';
 import { isFirstRun } from './store';
 import {
     closeAccountToasts,
@@ -131,49 +134,6 @@ app.disableHardwareAcceleration();
 app.commandLine.appendSwitch('in-process-gpu');
 
 const VERSION = app.getVersion();
-const sleep = (ms: number) =>
-    new Promise<void>((r) => {
-        setTimeout(r, ms);
-    });
-
-const instanceFile = () => nodePath.join(app.getPath('userData'), 'instance.json');
-
-/** The running instance leaves its version here, so a second launch knows whether to wait for a handover. */
-function runningVersion(): string | undefined {
-    try {
-        return (JSON.parse(readFileSync(instanceFile(), 'utf8')) as { version?: string }).version;
-    } catch {
-        return undefined;
-    }
-}
-
-/**
- * One instance at a time. The same build launched again just brings the running popup forward and
- * exits. A different build asks the running one to quit and waits for the lock (builds before 0.1.6
- * do not answer, so the wait ends in a dialog that says where to close them).
- */
-async function acquireSingleInstance(): Promise<'ok' | 'same' | 'busy'> {
-    const sameBuild = runningVersion() === VERSION;
-    for (let attempt = 0; attempt < 40; attempt++) {
-        if (app.requestSingleInstanceLock({ version: VERSION, attempt })) {
-            try {
-                mkdirSync(app.getPath('userData'), { recursive: true });
-                writeFileSync(
-                    instanceFile(),
-                    JSON.stringify({ version: VERSION, pid: process.pid }),
-                );
-            } catch (e) {
-                log.warn(`instance marker not written: ${describeError(e)}`);
-            }
-            return 'ok';
-        }
-        if (sameBuild) return 'same';
-        // eslint-disable-next-line no-await-in-loop -- Single-instance handover polls the native lock sequentially with a bounded delay.
-        await sleep(250);
-    }
-    return 'busy';
-}
-
 process.on('uncaughtException', (e) =>
     log.error(`uncaught: ${describeError(e)}\n${e.stack ?? ''}`),
 );
@@ -1054,7 +1014,7 @@ function notifyChanges(detected: EventChange[]) {
 
 async function copyFreeTime() {
     const revision = calendarRevision();
-    const settings = service.settings;
+    const { settings } = service;
     if (settings.privacyMode) return;
     const ru = uiLang() === 'ru';
     const request = shareRequest(new Date(), 2);
@@ -2155,6 +2115,52 @@ void app.whenReady().then(async () => {
               },
     });
     reminders.start();
+    const attendance = new AttendanceChecks();
+    setInterval(() => {
+        void attendance.tick({
+            events: calendarEvents,
+            ru: () => uiLang() === 'ru',
+            critical: (event) => {
+                if (
+                    service.settings.privacyMode ||
+                    service.settings.reminderMinutes < 0 ||
+                    !toastsSupported()
+                )
+                    return;
+                const owner = eventOwner(event);
+                const stored = extras.get(owner, accounts?.sourceId(event.id) ?? event.id);
+                return profileAllows(
+                    { ...event, important: stored.important },
+                    extras.preferences(owner),
+                )
+                    ? stored.trackReplies
+                    : undefined;
+            },
+            details: (event) => {
+                const target = eventTarget(event.id);
+                return target.calendar.details(target.id);
+            },
+            notify: (event, body) => {
+                const open = () => {
+                    if (!service.settings.privacyMode) openMeeting(event.id);
+                };
+                showToast(
+                    {
+                        title: oneLine(displayTitle(event), 90),
+                        body,
+                        buttons: [
+                            {
+                                id: 'open',
+                                text: uiLang() === 'ru' ? 'Открыть встречу' : 'View meeting',
+                            },
+                        ],
+                    },
+                    { onAction: open, onClick: open },
+                    { accountId: event.accountId },
+                );
+            },
+        });
+    }, 30_000);
 
     applyLoginItem();
 
@@ -2172,98 +2178,23 @@ void app.whenReady().then(async () => {
     // Smoke test for CI / local checks: render the popup through the real preload bridge, save a PNG, exit.
     if (!app.isPackaged && process.env.OWA_SMOKE_SHOT) {
         const out = process.env.OWA_SMOKE_SHOT;
-        setTimeout(async () => {
-            try {
-                showPopup();
-                await sleep(2500);
-                writeFileSync(out, (await popup!.webContents.capturePage()).toPNG());
-                const popupOk =
-                    ((await popup!.webContents.executeJavaScript(
-                        '!!document.querySelector(".popup")',
-                    )) as unknown) === true;
-                openSettings();
-                await sleep(2500);
-                writeFileSync(
-                    `${out.replace(/\.png$/i, '')}-settings.png`,
-                    (await settingsWin!.webContents.capturePage()).toPNG(),
-                );
-                const settingsOk =
-                    ((await settingsWin!.webContents.executeJavaScript(
-                        '!!document.querySelector(".settings")',
-                    )) as unknown) === true;
-                openCreateMeeting();
-                await sleep(2500);
-                writeFileSync(
-                    `${out.replace(/\.png$/i, '')}-create.png`,
-                    (await createWin!.webContents.capturePage()).toPNG(),
-                );
-                const createOk =
-                    ((await createWin!.webContents.executeJavaScript(
-                        '!!document.querySelector(".create")',
-                    )) as unknown) === true;
-                openAvailability();
-                await sleep(2500);
-                writeFileSync(
-                    `${out.replace(/\.png$/i, '')}-availability.png`,
-                    (await availabilityWin!.webContents.capturePage()).toPNG(),
-                );
-                const availabilityOk =
-                    ((await availabilityWin!.webContents.executeJavaScript(
-                        '!!document.querySelector(".avail")',
-                    )) as unknown) === true;
-                openStats();
-                await sleep(2500);
-                writeFileSync(
-                    `${out.replace(/\.png$/i, '')}-stats.png`,
-                    (await statsWin!.webContents.capturePage()).toPNG(),
-                );
-                const statsOk =
-                    ((await statsWin!.webContents.executeJavaScript(
-                        '!!document.querySelector(".stats")',
-                    )) as unknown) === true;
-                openCalendar({
-                    day: calendarDateValue(new Date()),
-                    eventId: service.events.find((event) => !event.isAllDay)?.id,
-                });
-                await sleep(2500);
-                writeFileSync(
-                    `${out.replace(/\.png$/i, '')}-calendar.png`,
-                    (await calendarWin!.webContents.capturePage()).toPNG(),
-                );
-                const calendarOk =
-                    ((await calendarWin!.webContents.executeJavaScript(
-                        '!!document.querySelector(".calendar-view") && !!document.querySelector(".calendar-inspector .detail")',
-                    )) as unknown) === true;
-                const calendarMaximized = calendarWin!.isMaximized();
-                const metrics = app
-                    .getAppMetrics()
-                    .map(
-                        (m) =>
-                            `${m.type}${m.name ? `(${m.name})` : ''}=${Math.round(m.memory.workingSetSize / 1024)}MB`,
-                    );
-                const total = Math.round(
-                    app.getAppMetrics().reduce((a, m) => a + m.memory.workingSetSize, 0) / 1024,
-                );
-                // eslint-disable-next-line no-console -- Development-only smoke output is consumed by CI and must remain visible in the job log.
-                console.log(`SMOKE memory total=${total}MB ${metrics.join(' ')}`);
-                const all =
-                    popupOk &&
-                    settingsOk &&
-                    createOk &&
-                    availabilityOk &&
-                    statsOk &&
-                    calendarOk &&
-                    calendarMaximized;
-                // eslint-disable-next-line no-console -- Development-only smoke output is consumed by CI and must remain visible in the job log.
-                console.log(
-                    `SMOKE ${all ? 'ok' : 'FAIL'} popup=${popupOk} settings=${settingsOk} create=${createOk} availability=${availabilityOk} stats=${statsOk} calendar=${calendarOk} maximized=${calendarMaximized} tray-tooltip="${lastTooltip.replaceAll('\n', ' | ')}" events=${service.events.length}`,
-                );
-                app.exit(all ? 0 : 1);
-            } catch (e) {
-                // eslint-disable-next-line no-console -- Development-only smoke output is consumed by CI and must remain visible in the job log.
-                console.log(`SMOKE FAIL ${describeError(e)}`);
-                app.exit(1);
-            }
+        setTimeout(() => {
+            void smoke(out, {
+                showPopup,
+                openSettings,
+                openCreateMeeting,
+                openAvailability,
+                openStats,
+                openCalendar,
+                service,
+                popup: () => popup,
+                settingsWin: () => settingsWin,
+                createWin: () => createWin,
+                availabilityWin: () => availabilityWin,
+                statsWin: () => statsWin,
+                calendarWin: () => calendarWin,
+                lastTooltip: () => lastTooltip,
+            });
         }, 1500);
         return;
     }

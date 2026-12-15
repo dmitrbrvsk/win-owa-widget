@@ -1,3 +1,4 @@
+import { criticalList } from './attendance';
 import { isEmail } from './email';
 import { fold } from './search';
 import { clean } from './text';
@@ -22,6 +23,7 @@ export interface ExtraPreferences {
     mini: boolean;
 }
 export interface MeetingExtras {
+    trackReplies?: string[];
     favorite: boolean;
     important: boolean;
     category: string;
@@ -77,6 +79,7 @@ export function parseMeetingExtras(raw: unknown): MeetingExtras {
     });
     if (new Set(tasks.map((t) => t.id)).size !== tasks.length) throw new Error('Duplicate task');
     return {
+        ...(m.trackReplies === undefined ? {} : { trackReplies: criticalList(m.trackReplies) }),
         favorite: bool(m.favorite),
         important: bool(m.important),
         category: string(m.category, 40).trim(),
@@ -102,6 +105,7 @@ export function mergeMeetingExtras(
         return next[key];
     };
     return {
+        ...(field('trackReplies') ? { trackReplies: field('trackReplies') } : {}),
         favorite: field('favorite'),
         important: field('important'),
         category: field('category'),
