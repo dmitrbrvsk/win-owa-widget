@@ -5,6 +5,14 @@
     "description": "Exchange / OWA meetings in the Windows tray: timeline, one-click join, reminders, RSVP",
     "author": "Dmitry Borovskiy",
     "license": "MIT",
+    "homepage": "https://dmitrbrvsk.github.io/win-owa-widget/",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/dmitrbrvsk/win-owa-widget.git"
+    },
+    "bugs": {
+        "url": "https://github.com/dmitrbrvsk/win-owa-widget/issues"
+    },
     "private": true,
     "main": "dist/main/index.js",
     "scripts": {

@@ -1,0 +1,42 @@
+name: Feature request (English)
+description: Describe an idea or change that would make the widget more useful.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## This request is public
+        Do not include passwords, cookies, tokens, calendar or participant data, internal server addresses, or unredacted logs. Check all text and screenshots before submitting.
+
+        For open-ended ideas without a specific problem, use [GitHub Discussions](https://github.com/dmitrbrvsk/win-owa-widget/discussions). Report vulnerabilities privately through the [security policy](https://github.com/dmitrbrvsk/win-owa-widget/blob/master/SECURITY.en.md).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or inconvenience
+      description: Describe the situation where current behavior gets in the way. Use fictional names and meeting data.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How the improvement should work from a user's point of view.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other ways to solve the problem or workarounds, if any.
+  - type: input
+    id: app_version
+    attributes:
+      label: OWA Widget version
+      description: If the request concerns current behavior, enter the version shown at the bottom of the app window.
+      placeholder: For example, 1.11.1
+  - type: checkboxes
+    id: privacy_check
+    attributes:
+      label: Check before publishing
+      options:
+        - label: I reviewed the text and attachments and removed passwords, cookies, tokens, calendar and participant data, internal addresses, and unredacted logs.
+          required: true

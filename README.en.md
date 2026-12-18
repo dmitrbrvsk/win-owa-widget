@@ -186,6 +186,9 @@ All of the following documents are available in English:
 - **[Security and file verification](SECURITY.en.md)** — data handling, download checks, limitations and vulnerability reporting.
 - **[Manual test cases](docs/TEST-CASES.en.md)** — prerequisites, steps and expected results for 147 cases.
 - **[Linting and formatting](docs/LINTING.en.md)** — contributor commands and preset adaptations.
+- **[Contributing](CONTRIBUTING.en.md)** — local setup, checks, pull requests and commit conventions.
+- **[Code of Conduct](CODE_OF_CONDUCT.en.md)** — community standards.
+- **[Discussions](https://github.com/dmitrbrvsk/win-owa-widget/discussions)** — questions and ideas outside a bug report.
 - **[Release instructions](docs/releases/README.en.md)** and **[release notes template](docs/releases/TEMPLATE.en.md)** — the publishing process and English release notes.
 - **[Media notes](docs/media/README.en.md)** and **[dependency patch notes](.yarn/patches/README.en.md)** — how the demos were made and why the local patch exists.
 - **[MIT license](LICENSE)**.
@@ -222,4 +225,4 @@ yarn build
 
 If you do not use nvm, install the Node.js version pinned in `.nvmrc` before running Corepack. The demo uses fictional meetings and needs no Exchange account. `yarn dev` uses a real account. Run `yarn dist` on Windows with PowerShell 7 to build installers and the portable archive.
 
-See the [developer guide](docs/GUIDE.en.md#for-developers), [release instructions](docs/releases/README.en.md) and [linting guide](docs/LINTING.en.md) before contributing.
+See the [developer guide](docs/GUIDE.en.md#for-developers), [release instructions](docs/releases/README.en.md) and [linting guide](docs/LINTING.en.md) before contributing. See the [contributing guide](CONTRIBUTING.en.md) for local setup, checks and pull request expectations.
