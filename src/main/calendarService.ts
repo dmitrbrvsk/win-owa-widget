@@ -37,11 +37,20 @@ import { sanitizeUpdate } from '../shared/validate';
 import { OwaClient } from './owa/client';
 import { type MeetingField } from './owa/ewsMeeting';
 import { OwaError } from './owa/http';
+import { type OrgHierarchy, type PersonProfile } from './owa/people';
 import { AccountData } from './accountData';
 import { AttendeeSearch } from './attendeeSearch';
 import { describeSyncError, offlineSyncState, trustedFingerprintFor } from './calendarConnection';
 import { type CertificateApproval } from './certificateConsent';
-import { demoAvailability, demoDetails, demoEvents, demoPeople, demoStatsEvents } from './demo';
+import {
+    demoAvailability,
+    demoDetails,
+    demoEvents,
+    demoOrg,
+    demoPeople,
+    demoProfile,
+    demoStatsEvents,
+} from './demo';
 import { RequestGate } from './limits';
 import { describeError, log } from './log';
 import {
@@ -101,6 +110,7 @@ export class CalendarService extends EventEmitter {
     private readonly testGate = new RequestGate(1, 6, 60_000);
     /** Free/busy lookups: one at a time and 30 in ten minutes, whatever the window asks for. */
     private readonly availabilityGate = new RequestGate(1, 30, 10 * 60_000);
+    private readonly peopleGate = new RequestGate(1, 30, 10 * 60_000);
     /**
      * The statistics window: one calendar view per period, one at a time. A period costs the server
      * more than a day does, so fewer are allowed than free/busy lookups — switching the period a few
@@ -766,6 +776,30 @@ export class CalendarService extends EventEmitter {
     }
 
     // ---------- Meeting statistics ----------
+
+    // ---------- Address book beyond search ----------
+
+    /** Someone's place in the Exchange organization chart; undefined when the address book has nobody. */
+    async organizationHierarchy(email: string): Promise<OrgHierarchy | undefined> {
+        if (this.demo) return demoOrg();
+        return this.request((client) => client.organizationHierarchy(email), this.peopleGate);
+    }
+
+    async personProfile(email: string): Promise<PersonProfile | undefined> {
+        if (this.demo) return demoProfile(email);
+        return this.request((client) => client.personProfile(email), this.peopleGate);
+    }
+
+    /** The signed-in user's own SMTP address, when Exchange tells it. */
+    async ownAddress(): Promise<string | undefined> {
+        if (this.demo) return 'demo.me@example.com';
+        if (!this.client || this.authLatched) return undefined;
+        try {
+            return await this.request((client) => client.ownAddress());
+        } catch {
+            return undefined;
+        }
+    }
 
     /**
      * The meetings of one period (already validated: at most 60 days) for the statistics window.

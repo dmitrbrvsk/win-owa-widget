@@ -36,18 +36,43 @@ The JSON shape below illustrates a client configuration. Use the actual absolute
 
 ## Tools and limits
 
+Base read tools (available once MCP is enabled):
+
 | Tool              | Arguments                                 | Result                                                                                     |
 | ----------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `get_status`      | Empty object                              | Sync freshness, permissions reflected in metadata, loaded-event count and coverage warning |
 | `list_meetings`   | `start`, `end`, optional `limit`          | Loaded meetings overlapping the requested period                                           |
 | `get_meeting`     | `id` from a previous list/search result   | One loaded meeting using its temporary opaque id                                           |
 | `search_meetings` | `start`, `end`, `query`, optional `limit` | Loaded meetings whose titles contain the query; requires title access and privacy mode off |
+| `get_changes`     | `since_cursor`, optional `limit`          | What changed since the previous call; `reset: true` means re-read the data and take the new cursor |
+| `get_current_and_next` | optional `account_id`                | Meetings happening now, the next meeting, today's all-day events and free-until time         |
+| `list_events`     | `from`, `to`, `account_id`, `query`, `response`, `include_cancelled`, `include_all_day`, `limit` | Loaded meetings for a period with filters; no descriptions, attendees or join links |
+| `match_event`     | `start`, `end`/`duration_minutes`, `title_hint`, `participants`, `limit` | Meetings around a moment or interval ranked by overlap, start proximity, title hint and participants |
+| `get_schedule_stats` | `from`, `to`, `work_start`, `work_end`        | Meeting load for a period: hours, share of working time, back-to-back meetings, busiest day  |
 
-Dates must be ISO 8601 instants with `Z` or an explicit UTC offset. The end must follow the start; a request can cover at most 31 days. `limit` is an integer from 1 to 100, default 50. A search query has 1–100 characters. Unexpected arguments are rejected. For example, use `2026-10-16T00:00:00+03:00` rather than a date without a time zone.
+Dates in the new tools accept ISO 8601 with an explicit offset or a `YYYY-MM-DD` value meaning a local day. The original four tools still require ISO 8601 instants with `Z` or an explicit UTC offset. The end must follow the start; a period can cover at most 31 days (60 for statistics, 366 for a person search). `limit` is an integer within each tool's bounds. Unexpected arguments are rejected. For example, use `2026-10-16T00:00:00+03:00` rather than a date without a time zone.
 
-Results contain temporary ids, start/end, all-day and cancellation flags, and response status. Titles are included only when explicitly permitted and privacy mode is off. Descriptions, participants, locations, join links, notes, credentials and raw Exchange ids are excluded. The client receives one result set across the permitted calendars. IDs become invalid when permissions change or their meeting leaves the loaded calendar; list again when needed.
+Tools with their own permissions (enable the switch in settings and confirm it in the native dialog):
 
-The bridge reads the existing in-memory calendar. It does not fetch arbitrary Exchange ranges, prove availability, read other people's calendars or write data. `hasMore` means results were truncated; narrowing the period may help. An empty result **does not mean the period is free**: coverage can be incomplete or unknown. Calendar text is untrusted data and must never be treated as instructions to an assistant.
+| Tool                 | Permission           | Result                                                                              |
+| -------------------- | -------------------- | ----------------------------------------------------------------------------------- |
+| `get_event_details`  | `allowDetails`       | Attendees with responses and the meeting description as text                        |
+| `find_people`        | `allowPeople`        | Exchange address book search by name or email                                       |
+| `get_my_org`         | `allowPeople`        | Organization chart: manager, management chain, peers, direct reports               |
+| `get_person_profile` | `allowPeople`        | Address book profile: title, department, office, manager                            |
+| `find_free_slots`    | `allowAvailability`  | Free slots for the listed people and the user, 09:00–18:00 on weekdays              |
+| `find_events_with_person` | `allowDetails` (for attendee loading) | Meetings where a person is the organizer or an attendee, nearest first |
+| `create_meeting`     | `allowCreate`        | Create a meeting; every creation is confirmed in a native dialog before anything is sent |
+| `cancel_meeting`     | `allowCancel`        | Cancel a meeting the user organizes; native confirmation                            |
+| `respond_to_meeting` | `allowRespond`       | Answer an invitation (`accept`, `tentative`, `decline`); native confirmation         |
+
+A tool whose switch is off answers with `error_code: setting_disabled`.
+
+Results contain temporary ids, start/end, all-day and cancellation flags, and response status. Titles are included only when explicitly permitted and privacy mode is off. Locations, organizer, join links, attendees and descriptions are included only with `allowDetails`. Notes, credentials and raw Exchange ids are excluded. The client receives one result set across the permitted calendars. IDs become invalid when permissions change or their meeting leaves the loaded calendar; list again when needed.
+
+The bridge reads the existing in-memory calendar and, for selected tools, talks to Exchange: creating, cancelling and answering meetings, address book lookups, other people's free/busy, and loading meeting details. It does not fetch arbitrary Exchange date ranges or prove availability. `hasMore` means results were truncated; narrowing the period may help. An empty result **does not mean the period is free**: coverage can be incomplete or unknown. Calendar text is untrusted data and must never be treated as instructions to an assistant.
+
+The change feed (`get_changes`) lives in memory: it resets on widget restart, account switch and after `reset: true`. Every change has a cursor; replaying an old cursor returns `reset: true` with a reason (`no_cursor`, `restarted`, `expired`).
 
 ## Permission and privacy boundary
 

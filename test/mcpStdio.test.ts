@@ -43,7 +43,7 @@ async function connect(bridge: BridgeCall) {
     return { exchange, close: () => handle.close() };
 }
 
-it('advertises only four read-only tools with strict input schemas over real SDK stdio', async () => {
+it('advertises the calendar tools with strict input schemas over real SDK stdio', async () => {
     const bridge = vi.fn<BridgeCall>().mockResolvedValue({ metadata: { demo: true } });
     const session = await connect(bridge);
     try {
@@ -57,9 +57,12 @@ it('advertises only four read-only tools with strict input schemas over real SDK
         };
         expect(result.tools.map((tool) => tool.name)).toEqual([...MCP_TOOL_NAMES]);
         for (const tool of result.tools) {
-            expect(tool.annotations.readOnlyHint).toBe(true);
-            expect(tool.annotations.destructiveHint).toBe(false);
             expect(tool.inputSchema.additionalProperties).toBe(false);
+            const write = ['create_meeting', 'cancel_meeting', 'respond_to_meeting'].includes(
+                tool.name,
+            );
+            expect(tool.annotations.readOnlyHint).toBe(!write);
+            expect(tool.annotations.destructiveHint).toBe(write);
         }
         const called = await session.exchange('tools/call', { name: 'get_status', arguments: {} });
         expect(called.result).toMatchObject({ structuredContent: { metadata: { demo: true } } });

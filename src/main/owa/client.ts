@@ -80,6 +80,15 @@ import {
     rsvpFailureText,
     rsvpSoap,
 } from './payloads';
+import {
+    type OrgHierarchy,
+    orgHierarchyPayload,
+    parseOrgHierarchy,
+    parsePersonProfile,
+    parseResolveNamesContactJson,
+    type PersonProfile,
+    resolveNamesContactSoap,
+} from './people';
 import { parseBaseUrl } from './serverUrl';
 import { windowsTimezoneId } from './timezone';
 
@@ -749,6 +758,61 @@ export class OwaClient {
         if (!people.length && code && !RESOLVE_QUIET_CODES.includes(code))
             throw new OwaError('server', `Exchange: ${code}`);
         return people;
+    }
+
+    /** Someone's place in the Exchange organization chart; undefined when the address book has nobody. */
+    async organizationHierarchy(email: string): Promise<OrgHierarchy | undefined> {
+        let res: HttpResponse;
+        try {
+            res = await this.withSession(
+                () => this.service('GetOrganizationHierarchyForPersona', orgHierarchyPayload(email), 'header'),
+                'GetOrganizationHierarchyForPersona',
+            );
+        } catch (e) {
+            if (e instanceof OwaError && e.kind === 'server') return undefined;
+            throw e;
+        }
+        if (!res.text().trim()) return undefined;
+        return parseOrgHierarchy(parseOwaJson(res.text()));
+    }
+
+    /** Full address book profile: title, department, office, manager; OWA JSON first, EWS SOAP after. */
+    async personProfile(email: string): Promise<PersonProfile | undefined> {
+        try {
+            const res = await this.withSession(
+                () =>
+                    this.service(
+                        'ResolveNames',
+                        {
+                            __type: 'ResolveNamesJsonRequest:#Exchange',
+                            Header: {
+                                __type: 'JsonRequestHeaders:#Exchange',
+                                RequestServerVersion: 'Exchange2013',
+                            },
+                            Body: {
+                                __type: 'ResolveNamesRequest:#Exchange',
+                                UnresolvedEntry: email,
+                                ReturnFullContactData: true,
+                                SearchScope: 'ActiveDirectory',
+                                ContactDataShape: 'AllProperties',
+                            },
+                        },
+                        'header',
+                    ),
+                'ResolveNames',
+            );
+            const parsed = parseResolveNamesContactJson(parseOwaJson(res.text()), email);
+            if (parsed) return parsed;
+        } catch {
+            // Fall through to EWS: an OWA JSON shape this build does not use still answers in SOAP.
+        }
+        const res = await this.ews(
+            resolveNamesContactSoap(email),
+            RESOLVE_NAMES_ACTION,
+            'ResolveNames',
+            15_000,
+        );
+        return parsePersonProfile(res.text(), email);
     }
 
     // ---------- EWS ----------

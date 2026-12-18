@@ -4,9 +4,13 @@ import nodePath from 'node:path';
 
 import { readPrivateJson, writePrivateJson } from '../../mcp/privateFiles';
 import { isRecord } from '../../mcp/wire';
-import { type McpAccess, parseMcpAccess } from '../../shared/mcp';
+import { type McpAccess, NO_MCP_CAPABILITIES, parseMcpAccess } from '../../shared/mcp';
 
-export const NO_MCP_ACCESS: McpAccess = { enabled: false, allowTitles: false };
+export const NO_MCP_ACCESS: McpAccess = {
+    enabled: false,
+    allowTitles: false,
+    ...NO_MCP_CAPABILITIES,
+};
 
 export function accountBinding(account: string, demo: boolean): string {
     return createHash('sha256')

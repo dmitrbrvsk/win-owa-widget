@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { type McpAccess, type McpUiState } from '../shared/mcp';
+import { MCP_CAPABILITIES, type McpAccess, type McpCapability, type McpUiState } from '../shared/mcp';
 import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
@@ -13,8 +13,18 @@ const TEXT = {
         titles: 'Разрешить названия встреч (необязательно)',
         scope: 'Только чтение времени и занятости из уже загруженных встреч. Данные неполные: пустой список не означает, что время свободно. Нет изменения календаря, участников, описаний, ссылок и личных заметок.',
         consent:
-            'По умолчанию выключено. Изменения применяются сразу, без кнопки «Сохранить». Включение доступа и разрешение названий требуют системного подтверждения Windows. Выключение сразу прекращает доступ.',
+            'По умолчанию выключено. Изменения применяются сразу, без кнопки «Сохранить». Включение доступа и любое расширение прав требуют системного подтверждения Windows. Выключение сразу прекращает доступ.',
         privacy: 'Режим приватности скрывает названия, даже если доступ к ним разрешен.',
+        capabilities: {
+            allowDetails: 'Участники и описания встреч',
+            allowPeople: 'Поиск людей в адресной книге',
+            allowAvailability: 'Занятость других людей',
+            allowCreate: 'Создание встреч (с подтверждением)',
+            allowCancel: 'Отмена своих встреч (с подтверждением)',
+            allowRespond: 'Ответы на приглашения (с подтверждением)',
+        } as Record<McpCapability, string>,
+        capabilityHint:
+            'Каждое изменение календаря и каждое приглашение подтверждаются в системном окне OWA Widget. Приглашения и ответы уходят от вашего имени только после подтверждения.',
         provider:
             'AI-клиент может передать прочитанные данные своему провайдеру. Используйте подключение только в соответствии с политикой вашей компании.',
         prerequisite:
@@ -46,8 +56,18 @@ const TEXT = {
         titles: 'Allow meeting titles (optional)',
         scope: 'Read-only access to time and availability from already loaded meetings. Results are incomplete: an empty list does not mean a time is free. No calendar changes, attendees, descriptions, links, or personal notes.',
         consent:
-            'Off by default. Changes apply immediately, without the Save button. Enabling access or allowing titles requires a native Windows confirmation. Turning access off stops it immediately.',
+            'Off by default. Changes apply immediately, without the Save button. Enabling access or widening any permission requires a native Windows confirmation. Turning access off stops it immediately.',
         privacy: 'Privacy mode hides titles even when access to them is allowed.',
+        capabilities: {
+            allowDetails: 'Attendees and meeting descriptions',
+            allowPeople: 'Address book people search',
+            allowAvailability: 'Other people free/busy',
+            allowCreate: 'Create meetings (with confirmation)',
+            allowCancel: 'Cancel own meetings (with confirmation)',
+            allowRespond: 'Answer invitations (with confirmation)',
+        } as Record<McpCapability, string>,
+        capabilityHint:
+            'Every calendar change and every invitation is confirmed in a native OWA Widget dialog. Invitations and answers go out in your name only after you confirm.',
         provider:
             'The AI client may send the data it reads to its provider. Use this connection only in accordance with your company policy.',
         prerequisite:
@@ -98,6 +118,10 @@ function browserDemo(state: McpUiState | null) {
 
 function controlsLocked(state: McpUiState | null, loading: boolean, busy: boolean) {
     return loading || busy || !state || browserDemo(state);
+}
+
+function accessWith(state: McpUiState | null): McpAccess {
+    return { enabled: false, allowTitles: false, ...state?.access };
 }
 
 export function McpPanel({ snap }: { snap: Snapshot }) {
@@ -207,6 +231,7 @@ export function McpPanel({ snap }: { snap: Snapshot }) {
                         onClick={() => {
                             void changeAccess({ enabled: !enabled, allowTitles: false });
                         }}
+
                     />
                 </div>
                 <div className='setting-row'>
@@ -217,6 +242,7 @@ export function McpPanel({ snap }: { snap: Snapshot }) {
                             disabled={controlsDisabled || !enabled}
                             onChange={(event) => {
                                 void changeAccess({
+                                    ...accessWith(state),
                                     enabled: true,
                                     allowTitles: event.target.checked,
                                 });
@@ -224,6 +250,28 @@ export function McpPanel({ snap }: { snap: Snapshot }) {
                         />{' '}
                         {text.titles}
                     </label>
+                </div>
+                {MCP_CAPABILITIES.filter((name) => name !== 'allowTitles').map((name) => (
+                    <div className='setting-row' key={name}>
+                        <label>
+                            <input
+                                type='checkbox'
+                                checked={state?.access[name] ?? false}
+                                disabled={controlsDisabled || !enabled}
+                                onChange={(event) => {
+                                    void changeAccess({
+                                        ...accessWith(state),
+                                        enabled: true,
+                                        [name]: event.target.checked,
+                                    });
+                                }}
+                            />{' '}
+                            {text.capabilities[name]}
+                        </label>
+                    </div>
+                ))}
+                <div className='setting-row'>
+                    <div className='hint'>{text.capabilityHint}</div>
                 </div>
                 <div className='setting-row'>
                     <div className='hint'>{text.privacy}</div>

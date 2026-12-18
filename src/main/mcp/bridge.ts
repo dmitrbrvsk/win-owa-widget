@@ -32,15 +32,20 @@ function allowed(req: IncomingMessage, port: number): boolean {
     );
 }
 
-export async function startReadBridge(
-    read: (tool: string, args: unknown) => Record<string, unknown>,
-): Promise<ReadBridge> {
+export type BridgeHandler = (
+    tool: string,
+    args: unknown,
+) => Record<string, unknown> | Promise<Record<string, unknown>>;
+
+export async function startReadBridge(read: BridgeHandler): Promise<ReadBridge> {
     const key = randomBytes(32).toString('base64url');
     const gate = new RequestGate(4, 120, 60_000);
     const seen = new Set<string>();
     let pendingBodies = 0;
     let active = true;
     let port = 0;
+    // The anti-drip deadline guards reading the request only; a handler may wait on Exchange or the user.
+    const readingDeadlines = new WeakMap<import('node:net').Socket, NodeJS.Timeout>();
     const server = createServer({ maxHeaderSize: 4096 }, (req, res) => {
         res.setHeader('Cache-Control', 'no-store');
         res.setHeader('Content-Type', 'application/json');
@@ -69,12 +74,15 @@ export async function startReadBridge(
         });
         req.on('error', () => res.destroy());
         req.on('end', () => {
+            const timer = readingDeadlines.get(req.socket);
+            if (timer) clearTimeout(timer);
+            req.socket.setTimeout(0);
             if (!active || res.destroyed) return;
-            answer(Buffer.concat(chunks).toString('utf8'), res);
+            void answer(Buffer.concat(chunks).toString('utf8'), res);
         });
     });
 
-    function answer(body: string, res: ServerResponse) {
+    async function answer(body: string, res: ServerResponse) {
         let release: (() => void) | undefined;
         try {
             const raw = unseal(body, key, REQUEST_CONTEXT);
@@ -96,14 +104,16 @@ export async function startReadBridge(
                 return;
             }
             seen.add(raw.id);
-            // This is a read-only replay guard, not an unbounded history of client activity.
+            // A replay guard, not an unbounded history of client activity.
             if (seen.size > 256) seen.delete(seen.values().next().value!);
-            const result = read(raw.tool, raw.args);
+            const result = await read(raw.tool, raw.args);
+            if (!active || res.destroyed) return;
             const response = seal({ id: raw.id, result }, key, RESPONSE_CONTEXT + raw.id);
             if (Buffer.byteLength(response) > MAX_RESPONSE_BYTES) throw new Error('Result limit');
             res.end(response);
         } catch {
-            res.writeHead(400, { Connection: 'close' }).end('{}');
+            if (!res.destroyed && !res.headersSent) res.writeHead(400, { Connection: 'close' });
+            if (!res.destroyed) res.end('{}');
         } finally {
             release?.();
         }
@@ -117,6 +127,7 @@ export async function startReadBridge(
         // Activity resets the idle timeout; this independent deadline also stops header/body drips.
         const deadline = setTimeout(() => socket.destroy(), 3000);
         deadline.unref();
+        readingDeadlines.set(socket, deadline);
         socket.once('close', () => clearTimeout(deadline));
         socket.setTimeout(3000, () => socket.destroy());
     });

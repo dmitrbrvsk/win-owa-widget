@@ -3,8 +3,8 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 export const REQUEST_CONTEXT = 'OWA-MCP-REQUEST-v1';
 export const RESPONSE_CONTEXT = 'OWA-MCP-RESPONSE-v1:';
-export const MAX_REQUEST_BYTES = 16 * 1024;
-export const MAX_RESPONSE_BYTES = 192 * 1024;
+export const MAX_REQUEST_BYTES = 64 * 1024;
+export const MAX_RESPONSE_BYTES = 384 * 1024;
 export const BRIDGE_PATH = '/mcp-read-v1';
 export interface BridgeConnection {
     format: 1;

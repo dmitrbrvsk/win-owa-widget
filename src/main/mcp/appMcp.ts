@@ -6,6 +6,7 @@ import { oneLine } from '../../shared/text';
 import { type CalendarAccounts } from '../calendarAccounts';
 import { type CalendarService } from '../calendarService';
 
+import { createCalendarToolbox } from './calendarToolsFactory';
 import { mcpConsent } from './consent';
 import { McpController } from './controller';
 
@@ -58,6 +59,7 @@ export async function createAppMcp(
                     };
                 })),
         confirm: (access, label) => confirm(mcpConsent(access, english(), label)),
+        tools: () => createCalendarToolbox({ service, accounts, confirm, english }),
     });
     if (accounts) {
         const revoke = (id: string, owner: string) => {

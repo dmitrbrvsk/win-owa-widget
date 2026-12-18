@@ -2,13 +2,22 @@ import { statSync } from 'node:fs';
 import nodePath from 'node:path';
 
 import { writePrivateJson } from '../../mcp/privateFiles';
-import { type McpAccess, type McpUiState, parseMcpAccess } from '../../shared/mcp';
+import {
+    MCP_TOOL_NAMES,
+    MCP_CAPABILITIES,
+    type McpAccess,
+    type McpUiState,
+    parseMcpAccess,
+} from '../../shared/mcp';
 import { type SyncState } from '../../shared/types';
 import { RequestGate } from '../limits';
 
 import { accountBinding, McpAccessStore, NO_MCP_ACCESS } from './accessStore';
 import { type ReadBridge, startReadBridge } from './bridge';
 import { type McpCalendarView, McpCatalog } from './catalog';
+import { ChangeFeed } from './changeFeed';
+import { OpaqueIds } from './opaqueIds';
+import { type Toolbox, type ToolContext } from './toolbox';
 
 interface ControllerOptions {
     directory: string;
@@ -17,6 +26,8 @@ interface ControllerOptions {
     view(): McpCalendarView;
     confirm(access: McpAccess, label?: string): Promise<boolean>;
     sources?(): McpSource[];
+    /** Handles the tools beyond the original four. */
+    tools?(context: ToolContext, epoch: number): Toolbox | Promise<Toolbox>;
 }
 
 interface McpSource {
@@ -33,7 +44,12 @@ function sourceBinding(source: McpSource) {
 
 export class McpController {
     private readonly store: McpAccessStore;
-    private catalog = new McpCatalog();
+    private readonly ids = new OpaqueIds();
+    private catalog = new McpCatalog(this.ids);
+    private readonly feed = new ChangeFeed();
+    private feedAccount = '';
+    private feedRevision = -1;
+    private toolbox?: Toolbox;
     private readonly consentGate = new RequestGate(1, 3, 60_000);
     private access = { ...NO_MCP_ACCESS };
     private scopes = new Map<string, McpAccess>();
@@ -142,7 +158,8 @@ export class McpController {
         const { revision } = this.options.view();
         const widening =
             next.enabled &&
-            (!this.access.enabled || (next.allowTitles && !this.access.allowTitles));
+            (!this.access.enabled ||
+                MCP_CAPABILITIES.some((name) => next[name] && !this.access[name]));
         if (widening) {
             const release = this.consentGate.enter();
             try {
@@ -179,11 +196,17 @@ export class McpController {
         if (!source) throw new Error('Аккаунт не найден');
         const key = sourceBinding(source);
         const previous = this.scopes.get(key) ?? NO_MCP_ACCESS;
-        if (previous.enabled === next.enabled && previous.allowTitles === next.allowTitles) {
+        if (
+            MCP_CAPABILITIES.every((name) => previous[name] === next[name]) &&
+            previous.enabled === next.enabled
+        ) {
             if (!next.enabled) this.scopedConsentEpoch += 1;
             return this.state(id);
         }
-        if (next.enabled && (!previous.enabled || (next.allowTitles && !previous.allowTitles))) {
+        const widened =
+            next.enabled &&
+            (!previous.enabled || MCP_CAPABILITIES.some((name) => next[name] && !previous[name]));
+        if (widened) {
             const release = this.consentGate.enter();
             const { epoch, scopedConsentEpoch } = this;
             try {
@@ -214,10 +237,13 @@ export class McpController {
     }
 
     private updateScopedAccess() {
-        this.access = {
+        const merged: McpAccess = {
+            ...NO_MCP_ACCESS,
             enabled: this.scopes.size > 0,
-            allowTitles: [...this.scopes.values()].some((access) => access.allowTitles),
         };
+        for (const name of MCP_CAPABILITIES)
+            merged[name] = [...this.scopes.values()].some((access) => access[name]);
+        this.access = merged;
     }
 
     private async applyScopes() {
@@ -257,6 +283,7 @@ export class McpController {
             ...view,
             events: view.events.filter((event) => event.accountId && ids.has(event.accountId)),
             titleAccounts,
+            allowedAccounts: ids,
             sync: {
                 phase,
                 lastSuccess: last.every(Boolean) ? last.toSorted()[0] : undefined,
@@ -282,7 +309,12 @@ export class McpController {
         this.bridge?.close();
         this.bridge = undefined;
         this.access = { ...NO_MCP_ACCESS };
-        this.catalog = new McpCatalog();
+        this.ids.clear();
+        this.toolbox = undefined;
+        this.catalog = new McpCatalog(this.ids);
+        this.feed.reset();
+        this.feedAccount = '';
+        this.feedRevision = -1;
         try {
             this.store.removeConnection();
         } catch {
@@ -293,10 +325,39 @@ export class McpController {
     private async restart(): Promise<void> {
         const { epoch } = this;
         const { binding } = this;
-        const bridge = await startReadBridge((tool, args) => {
+        const accessFor = (accountId: string | undefined): McpAccess => {
+            if (!this.options.sources) return this.access;
+            const source = this.options.sources().find((entry) => entry.id === accountId);
+            return source ? (this.scopes.get(sourceBinding(source)) ?? NO_MCP_ACCESS) : NO_MCP_ACCESS;
+        };
+        const context: ToolContext = {
+            view: this.calendarView(),
+            access: this.access,
+            ids: this.ids,
+            feed: this.feed,
+            accessFor,
+        };
+        this.toolbox = this.options.tools ? await this.options.tools(context, epoch) : undefined;
+        const bridge = await startReadBridge(async (tool, args) => {
             if (epoch !== this.epoch || !this.access.enabled || binding !== this.currentBinding())
                 throw new Error('MCP access revoked');
-            return this.catalog.read(tool, args, this.calendarView(), this.access);
+            // Feed changes from the snapshot before serving get_changes in the same call.
+            const view = this.calendarView();
+            if (this.feedAccount !== view.account || this.feedRevision !== view.revision) {
+                this.feedAccount = view.account;
+                this.feedRevision = view.revision;
+                this.feed.reset();
+            }
+            this.ids.reconcile(view.account, view.revision, new Set(view.events.map((e) => e.id)));
+            this.feed.observe(view.events);
+            const current: ToolContext = { view, access: this.access, ids: this.ids, feed: this.feed, accessFor };
+            const known = MCP_TOOL_NAMES.includes(tool as (typeof MCP_TOOL_NAMES)[number]);
+            if (!known) throw new Error('Invalid MCP operation');
+            const legacy = ['get_status', 'list_meetings', 'get_meeting', 'search_meetings'];
+            if (legacy.includes(tool)) return this.catalog.read(tool, args, view, this.access);
+            const handled = await this.toolbox?.handle(tool, args, current);
+            if (handled === undefined) throw new Error('Invalid MCP operation');
+            return handled;
         });
         if (epoch !== this.epoch || binding !== this.currentBinding()) {
             bridge.close();

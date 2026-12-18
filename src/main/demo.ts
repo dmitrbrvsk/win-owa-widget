@@ -13,6 +13,8 @@ import {
     type StatsRequest,
 } from '../shared/types';
 
+import { type OrgHierarchy, type PersonProfile } from './owa/people';
+
 function at(dayOffset: number, hhmm: string): string {
     const [h, m] = hhmm.split(':').map(Number);
     const d = new Date();
@@ -215,6 +217,40 @@ export function demoPeople(
     return DEMO_PEOPLE.map((person) => ({ ...person, name: text(person.name) }))
         .filter((person) => `${person.name} ${person.email}`.toLowerCase().includes(q))
         .slice(0, 8);
+}
+
+/** A fictional organization chart around the signed-in demo user. */
+export function demoOrg(): OrgHierarchy {
+    return {
+        inDirectory: true,
+        manager: { name: 'Дмитрий Орлов', email: 'd.orlov@example.com', title: 'Руководитель направления' },
+        managementChain: [
+            { name: 'Ольга Васильева', email: 'o.vasilieva@example.com', title: 'Директор' },
+        ],
+        peers: [
+            { name: 'Мария Соколова', email: 'm.sokolova@example.com', title: 'Ведущий разработчик' },
+            { name: 'Алексей Петров', email: 'a.petrov@example.com', title: 'Разработчик' },
+        ],
+        directReports: [
+            { name: 'Никита Фролов', email: 'n.frolov@example.com', title: 'Разработчик' },
+        ],
+    };
+}
+
+/** A fictional address book profile for a demo email address. */
+export function demoProfile(email: string): PersonProfile | undefined {
+    const known = DEMO_PEOPLE.find((person) => person.email.toLowerCase() === email.toLowerCase());
+    if (!known) return undefined;
+    return {
+        name: known.name,
+        email: known.email,
+        inDirectory: true,
+        title: 'Сотрудник',
+        department: 'Разработка',
+        office: 'Москва',
+        city: 'Москва',
+        company: 'Example',
+    };
 }
 
 // ---------- Free time search ----------

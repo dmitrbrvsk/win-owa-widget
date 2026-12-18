@@ -48,8 +48,16 @@ function setup(confirm = vi.fn(async () => true), standalone = false) {
     const file = nodePath.join(directory, 'connection.json');
     return { controller, view, confirm, file, directory, options };
 }
-const readOnly = { enabled: true, allowTitles: false };
-const disabled = { enabled: false, allowTitles: false };
+const NONE = {
+    allowDetails: false,
+    allowPeople: false,
+    allowAvailability: false,
+    allowCreate: false,
+    allowCancel: false,
+    allowRespond: false,
+};
+const readOnly = { enabled: true, allowTitles: false, ...NONE };
+const disabled = { enabled: false, allowTitles: false, ...NONE };
 
 describe('MCP permission lifecycle', () => {
     it('starts disabled with no endpoint and requires native consent before exposing a key', async () => {
@@ -110,7 +118,7 @@ describe('MCP permission lifecycle', () => {
         const { controller, confirm, file } = setup();
         await controller.setAccess(readOnly);
         const old = readFileSync(file, 'utf8');
-        await controller.setAccess({ enabled: true, allowTitles: true });
+        await controller.setAccess({ enabled: true, allowTitles: true, ...NONE });
         expect(confirm).toHaveBeenCalledTimes(2);
         expect(readFileSync(file, 'utf8')).not.toBe(old);
         await controller.setAccess(readOnly);
@@ -193,7 +201,7 @@ describe('MCP permission lifecycle', () => {
         'does not restore a broader grant after a failed downgrade to %j',
         async (next) => {
             const { controller, directory, options } = setup();
-            await controller.setAccess({ enabled: true, allowTitles: true });
+            await controller.setAccess({ enabled: true, allowTitles: true, ...NONE });
             const rename = vi.mocked(fs.renameSync).mockImplementationOnce(() => {
                 throw new Error('Simulated atomic write failure');
             });
@@ -249,7 +257,7 @@ it.each([true, false])(
 
 it('reads only separately granted calendars and searches only titles authorized for that account', async () => {
     const { controller: old, options, directory, view, file, confirm } = setup();
-    const granted = { enabled: true, allowTitles: true };
+    const granted = { enabled: true, allowTitles: true, ...NONE };
     await old.setAccess(granted);
     old.close();
     const a = { id: 'a', label: 'Account A', owner: view.account, revision: 0, sync: view.sync };

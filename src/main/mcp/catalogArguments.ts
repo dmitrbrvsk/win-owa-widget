@@ -1,6 +1,6 @@
-import { MCP_TOOL_NAMES } from '../../shared/mcp';
 import { parseIsoInstant } from '../../shared/validate';
 
+const CATALOG_TOOLS = ['get_status', 'list_meetings', 'get_meeting', 'search_meetings'] as const;
 const MAX_PERIOD_MS = 31 * 86_400_000;
 const UUID = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i;
 
@@ -72,7 +72,7 @@ function searchQuery(value: unknown): string {
 
 /** Arguments cannot request extra fields or broaden the four read-only operations. */
 export function catalogRequest(tool: string, raw: unknown, titles: boolean): CatalogRequest {
-    const operation = MCP_TOOL_NAMES.find((name) => name === tool);
+    const operation = CATALOG_TOOLS.find((name) => name === tool);
     if (!operation) throw new Error('Invalid MCP operation');
     if (operation === 'search_meetings' && !titles)
         throw new Error('Title search is disabled by permissions or privacy mode');
