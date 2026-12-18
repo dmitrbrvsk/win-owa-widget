@@ -3,7 +3,7 @@ import { PassThrough } from 'node:stream';
 import { expect, it, vi } from 'vitest';
 
 import { type BridgeCall, createMcpServer } from '../src/mcp/server';
-import { MCP_TOOL_NAMES } from '../src/shared/mcp';
+import { MCP_TOOL_NAMES, MCP_WRITE_TOOLS } from '../src/shared/mcp';
 
 async function connect(bridge: BridgeCall) {
     const input = new PassThrough();
@@ -59,9 +59,7 @@ it('advertises the calendar tools with strict input schemas over real SDK stdio'
         expect(result.tools.map((tool) => tool.name)).toEqual([...MCP_TOOL_NAMES]);
         for (const tool of result.tools) {
             expect(tool.inputSchema.additionalProperties).toBe(false);
-            const write = ['create_meeting', 'cancel_meeting', 'respond_to_meeting'].includes(
-                tool.name,
-            );
+            const write = (MCP_WRITE_TOOLS as readonly string[]).includes(tool.name);
             expect(tool.annotations.readOnlyHint).toBe(!write);
             expect(tool.annotations.destructiveHint).toBe(write);
         }

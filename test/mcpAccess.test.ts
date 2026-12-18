@@ -9,6 +9,7 @@ import { type McpCalendarView } from '../src/main/mcp/catalog';
 import { McpController } from '../src/main/mcp/controller';
 import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
 import { callBridge } from '../src/mcp/bridgeClient';
+import { NO_MCP_CAPABILITIES } from '../src/shared/mcp';
 import { participantGroupAccount } from '../src/shared/participantGroups';
 import { sanitizeUpdate } from '../src/shared/validate';
 
@@ -52,12 +53,7 @@ function setup(confirm = vi.fn(async () => true), standalone = false) {
 const full = (enabled: boolean, allowTitles: boolean) => ({
     enabled,
     allowTitles,
-    allowDetails: false,
-    allowPeople: false,
-    allowAvailability: false,
-    allowCreate: false,
-    allowCancel: false,
-    allowRespond: false,
+    ...NO_MCP_CAPABILITIES,
 });
 const readOnly = full(true, false);
 const disabled = full(false, false);

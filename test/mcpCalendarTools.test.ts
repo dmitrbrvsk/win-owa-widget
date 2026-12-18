@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { findFreeSlots } from '../src/main/mcp/calendarTools';
+import { NO_MCP_CAPABILITIES } from '../src/shared/mcp';
 import { McpToolError, toolErrorOf, toolErrorPayload } from '../src/shared/mcpErrors';
 import { type AvailabilityResult } from '../src/shared/types';
 
@@ -60,16 +61,7 @@ describe('new calendar MCP read tools', () => {
     });
 
     it('requires explicit capability permissions and reports setting_disabled', async () => {
-        const locked = {
-            enabled: true,
-            allowTitles: true,
-            allowDetails: false,
-            allowPeople: false,
-            allowAvailability: false,
-            allowCreate: false,
-            allowCancel: false,
-            allowRespond: false,
-        };
+        const locked = { enabled: true, allowTitles: true, ...NO_MCP_CAPABILITIES };
         const env = setup({}, locked);
         await expect(call('find_people', { query: 'Al' }, env)).rejects.toMatchObject({
             code: 'setting_disabled',

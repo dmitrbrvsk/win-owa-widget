@@ -6,6 +6,11 @@ export const MCP_CAPABILITIES = [
     'allowCreate',
     'allowCancel',
     'allowRespond',
+    'allowMailRead',
+    'allowMailSend',
+    'allowMailMark',
+    'allowMailArrange',
+    'allowMailAttachments',
 ] as const;
 export type McpCapability = (typeof MCP_CAPABILITIES)[number];
 
@@ -24,6 +29,16 @@ export interface McpAccess {
     allowCancel?: boolean;
     /** Answering invitations. */
     allowRespond?: boolean;
+    /** Reading mail: folders, conversations, messages and search. */
+    allowMailRead?: boolean;
+    /** Preparing emails; nothing is sent without a native confirmation. */
+    allowMailSend?: boolean;
+    /** Marking conversations read or unread. */
+    allowMailMark?: boolean;
+    /** Moving conversations between folders and flagging them. */
+    allowMailArrange?: boolean;
+    /** Downloading email and meeting attachments. */
+    allowMailAttachments?: boolean;
 }
 export interface McpUiState {
     access: McpAccess;
@@ -59,8 +74,30 @@ export const MCP_TOOL_NAMES = [
     'create_meeting',
     'cancel_meeting',
     'respond_to_meeting',
+    'get_mail_digest',
+    'list_mail_folders',
+    'list_mail',
+    'search_mail',
+    'get_mail_thread',
+    'get_mail_message',
+    'get_mail_attachment',
+    'prepare_mail',
+    'set_mail_read',
+    'move_mail',
+    'set_mail_flag',
 ] as const;
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
+
+/** Tools that change the calendar or mailbox (every one is confirmed natively first). */
+export const MCP_WRITE_TOOLS = [
+    'create_meeting',
+    'cancel_meeting',
+    'respond_to_meeting',
+    'prepare_mail',
+    'set_mail_read',
+    'set_mail_flag',
+    'move_mail',
+] as const;
 
 export type McpOptionalCapability = Exclude<McpCapability, 'allowTitles'>;
 
@@ -71,6 +108,11 @@ export const NO_MCP_CAPABILITIES: Record<McpOptionalCapability, boolean> = {
     allowCreate: false,
     allowCancel: false,
     allowRespond: false,
+    allowMailRead: false,
+    allowMailSend: false,
+    allowMailMark: false,
+    allowMailArrange: false,
+    allowMailAttachments: false,
 };
 
 const ACCESS_KEYS = new Set(['enabled', ...MCP_CAPABILITIES]);
@@ -97,9 +139,4 @@ export function parseMcpAccess(raw: unknown): McpAccess {
         access[name] = value;
     }
     return access;
-}
-
-/** Capabilities that become available with `next` and were not with `previous`. */
-export function widenedCapabilities(previous: McpAccess, next: McpAccess): McpCapability[] {
-    return MCP_CAPABILITIES.filter((name) => next[name] && !previous[name]);
 }

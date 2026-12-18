@@ -54,6 +54,9 @@ import {
     sendRequest,
 } from './http';
 import { OwaJsonLimitError, parseOwaJson } from './json';
+import { createMailClient, type MailClient } from './mailClient';
+import { SEND_ITEM_ACTION } from './mailSendSoap';
+import { createMailTransport, type MailTransport } from './mailTransport';
 import { calendarItemSoap, GET_ITEM_ACTION, verifiedCalendarItem } from './occurrence';
 import {
     defaultCalendarFolder,
@@ -814,6 +817,25 @@ export class OwaClient {
         this.ownEmail = found ?? null;
         log.info(`own address: ${this.ownEmail ? 'known' : 'not available'}`);
         return this.ownEmail ?? undefined;
+    }
+
+    /** The mail client over the same OWA session. */
+    mail(): MailClient {
+        return createMailClient(this.mailTransport());
+    }
+
+    private mailTransport(): MailTransport {
+        return createMailTransport({
+            service: (action, payload) =>
+                this.withSession(() => this.service(action, payload, 'header'), action),
+            ensureCanary: () => this.ensureCanary(),
+            send: (req) => this.send(req),
+            withSession: (call, what) => this.withSession(call, what, { snippetChars: 3000 }),
+            ewsSend: (soap) => this.ews(soap, SEND_ITEM_ACTION, 'CreateItem', 30_000, true),
+            url: (path) => this.url(path),
+            base: this.base,
+            timeZone: async () => (await windowsTimezoneId()) ?? 'UTC',
+        });
     }
 
     /**

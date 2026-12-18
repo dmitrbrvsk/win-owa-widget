@@ -36,6 +36,7 @@ import { sanitizeUpdate } from '../shared/validate';
 import { OwaClient } from './owa/client';
 import { type MeetingField } from './owa/ewsMeeting';
 import { OwaError } from './owa/http';
+import { type MailClient } from './owa/mailClient';
 import { type OrgHierarchy, type PersonProfile } from './owa/people';
 import { AccountData } from './accountData';
 import { AttendeeSearch } from './attendeeSearch';
@@ -744,6 +745,11 @@ export class CalendarService extends EventEmitter {
     async personProfile(email: string): Promise<PersonProfile | undefined> {
         if (this.demo) return demoProfile(email);
         return this.request((client) => client.personProfile(email), this.peopleGate);
+    }
+
+    /** Runs one mail operation through the same account request gate as calendar operations. */
+    withMail<T>(call: (mail: MailClient) => Promise<T>): Promise<T> {
+        return this.request((client) => call(client.mail()), this.requestGate);
     }
 
     /** The signed-in user's own SMTP address, when Exchange tells it. */

@@ -15,6 +15,11 @@ export const MCP_PANEL_TEXT = {
             allowCreate: 'Создание встреч (с подтверждением)',
             allowCancel: 'Отмена своих встреч (с подтверждением)',
             allowRespond: 'Ответы на приглашения (с подтверждением)',
+            allowMailRead: 'Чтение почты: папки, переписки, письма, поиск',
+            allowMailSend: 'Подготовка писем (отправка с подтверждением)',
+            allowMailMark: 'Отметки прочитано / не прочитано',
+            allowMailArrange: 'Перемещение писем по папкам и флажки',
+            allowMailAttachments: 'Скачивание вложений писем и встреч',
         } as Record<McpCapability, string>,
         capabilityHint:
             'Каждое изменение календаря и каждое приглашение подтверждаются в системном окне OWA Widget. Приглашения и ответы уходят от вашего имени только после подтверждения.',
@@ -58,6 +63,11 @@ export const MCP_PANEL_TEXT = {
             allowCreate: 'Create meetings (with confirmation)',
             allowCancel: 'Cancel own meetings (with confirmation)',
             allowRespond: 'Answer invitations (with confirmation)',
+            allowMailRead: 'Read mail: folders, conversations, messages, search',
+            allowMailSend: 'Prepare emails (sending with confirmation)',
+            allowMailMark: 'Mark read / unread',
+            allowMailArrange: 'Move mail between folders and flag it',
+            allowMailAttachments: 'Download email and meeting attachments',
         } as Record<McpCapability, string>,
         capabilityHint:
             'Every calendar change and every invitation is confirmed in a native OWA Widget dialog. Invitations and answers go out in your name only after you confirm.',

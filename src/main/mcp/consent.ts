@@ -9,7 +9,60 @@ const CAPABILITY_LABELS: Record<McpCapability, { ru: string; en: string }> = {
     allowCreate: { ru: 'создание встреч', en: 'creating meetings' },
     allowCancel: { ru: 'отмена своих встреч', en: 'cancelling own meetings' },
     allowRespond: { ru: 'ответы на приглашения', en: 'answering invitations' },
+    allowMailRead: { ru: 'чтение почты', en: 'reading mail' },
+    allowMailSend: { ru: 'подготовка писем', en: 'preparing emails' },
+    allowMailMark: { ru: 'отметки прочитано/не прочитано', en: 'read/unread marks' },
+    allowMailArrange: { ru: 'перемещение и флажки писем', en: 'moving and flagging mail' },
+    allowMailAttachments: { ru: 'скачивание вложений', en: 'downloading attachments' },
 };
+
+interface ConsentText {
+    message: string;
+    base: string;
+    mailWarning: string;
+    mailWriteWarning: string;
+    calendarWarning: string;
+    privacy: string;
+    tail: string;
+    buttons: [string, string];
+}
+
+const TEXT: Record<ConfirmLang, ConsentText> = {
+    en: {
+        message: 'Allow local MCP clients to access this calendar and mail?',
+        base: 'Meeting times and status.',
+        mailWarning:
+            'A client with mail access can read your messages and send them to its provider.',
+        mailWriteWarning:
+            'Mail actions change the mailbox in your name; sending an email is always confirmed in a native dialog first.',
+        calendarWarning:
+            'Widening access lets a client create, cancel or answer meetings in your name: every such action is still confirmed in a native dialog first.',
+        privacy: 'Privacy mode hides titles even when allowed.',
+        tail: 'A connected AI client may send its data to its provider. Check your company policy and connect only trusted clients. Turn MCP off in Settings to revoke access.',
+        buttons: ['Cancel', 'Allow'],
+    },
+    ru: {
+        message: 'Разрешить локальным MCP-клиентам доступ к календарю и почте?',
+        base: 'Время и статус встреч.',
+        mailWarning:
+            'Клиент с доступом к почте может читать ваши письма и передать их своему провайдеру.',
+        mailWriteWarning:
+            'Почтовые действия меняют ящик от вашего имени; отправка письма всегда сначала подтверждается в системном окне.',
+        calendarWarning:
+            'Расширение доступа позволяет клиенту создавать, отменять встречи и отвечать на приглашения от вашего имени: каждое такое действие всё равно сначала подтверждается в системном окне.',
+        privacy: 'Режим приватности скрывает названия, даже если доступ к ним разрешен.',
+        tail: 'Подключенный ИИ-клиент может передать ваши данные своему провайдеру. Проверьте правила компании и подключайте только доверенные клиенты. Чтобы отозвать доступ, выключите MCP в настройках.',
+        buttons: ['Отмена', 'Разрешить'],
+    },
+};
+
+function isWritingMail(access: McpAccess): boolean {
+    return !!(access.allowMailSend || access.allowMailMark || access.allowMailArrange);
+}
+
+function isWritingCalendar(access: McpAccess): boolean {
+    return !!(access.allowCreate || access.allowCancel || access.allowRespond);
+}
 
 /** Native-only consent; no meeting text or renderer-supplied prose enters this dialog. */
 export function mcpConsent(
@@ -18,24 +71,25 @@ export function mcpConsent(
     label?: string,
 ): Electron.MessageBoxOptions {
     const lang: ConfirmLang = english ? 'en' : 'ru';
+    const text = TEXT[lang];
     const granted = MCP_CAPABILITIES.filter((name) => access[name]).map(
         (name) => CAPABILITY_LABELS[name][lang],
     );
-    const writing = access.allowCreate || access.allowCancel || access.allowRespond;
-    const base = english ? 'Meeting times and status.' : 'Время и статус встреч.';
-    const scope = granted.length ? `${base} ${granted.join(english ? ', ' : ', ')}.` : base;
+    const scope = granted.length ? `${text.base} ${granted.join(', ')}.` : text.base;
+    const warnings = [
+        isWritingCalendar(access) ? text.calendarWarning : '',
+        isWritingMail(access) ? text.mailWriteWarning : '',
+        access.allowMailRead || isWritingMail(access) || access.allowMailAttachments
+            ? text.mailWarning
+            : '',
+    ];
+    const paragraphs = [label, scope, ...warnings, text.privacy, text.tail];
     return {
         type: 'warning',
         title: 'OWA Widget — MCP',
-        message: english
-            ? 'Allow local MCP clients to access this calendar?'
-            : 'Разрешить локальным MCP-клиентам доступ к этому календарю?',
-        detail: `${[label, scope].filter(Boolean).join('\n\n')}\n\n${
-            english
-                ? `${writing ? 'Widening access lets a client create, cancel or answer meetings in your name: every such action is still confirmed in a native dialog first. ' : ''}Privacy mode hides titles even when allowed.\n\nA connected AI client may send this data to its provider. Check your company policy and connect only trusted clients. Turn MCP off in Settings to revoke access.`
-                : `${writing ? 'Расширение доступа позволяет клиенту создавать, отменять встречи и отвечать на приглашения от вашего имени: каждое такое действие всё равно сначала подтверждается в системном окне. ' : ''}Режим приватности скрывает названия, даже если доступ к ним разрешен.\n\nПодключенный ИИ-клиент может передать эти данные своему провайдеру. Проверьте правила компании и подключайте только доверенные клиенты. Чтобы отозвать доступ, выключите MCP в настройках.`
-        }`,
-        buttons: english ? ['Cancel', 'Allow'] : ['Отмена', 'Разрешить'],
+        message: text.message,
+        detail: paragraphs.filter((part): part is string => !!part).join('\n\n'),
+        buttons: text.buttons,
         defaultId: 0,
         cancelId: 0,
         noLink: true,

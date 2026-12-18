@@ -35,6 +35,8 @@ export interface HttpRequest {
     headers?: Record<string, string>;
     body?: string;
     timeoutMs?: number;
+    /** Allows a larger answer for a known big download (an email attachment). */
+    maxBytes?: number;
     signal?: AbortSignal;
     /** Response headers prove server reachability and TLS acceptance, even if the body later fails. */
     onResponse?: () => void;
@@ -176,8 +178,9 @@ export function sendRequest(
             let size = 0;
             res.on('data', (c: Buffer) => {
                 size += c.length;
-                if (size > MAX_RESPONSE_BYTES) {
-                    log.warn(`${tag}: response over ${MAX_RESPONSE_BYTES} bytes, aborted`);
+                const limit = req.maxBytes ?? MAX_RESPONSE_BYTES;
+                if (size > limit) {
+                    log.warn(`${tag}: response over ${limit} bytes, aborted`);
                     fail(new OwaResponseLimitError());
                     request.abort();
                     return;
@@ -224,7 +227,7 @@ export function sendRequest(
         });
 
         request.on('error', (err) => {
-            const msg = (err?.message ?? err);
+            const msg = err?.message ?? err;
             log.warn(`${tag}: ${msg}`);
             if (/ERR_CERT_|ERR_SSL_|ERR_BAD_SSL/i.test(msg)) {
                 const untrusted = cert.lastUntrusted;

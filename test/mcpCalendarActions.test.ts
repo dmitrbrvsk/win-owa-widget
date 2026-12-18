@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { type NewToolDeps } from '../src/main/mcp/toolTypes';
+import { NO_MCP_CAPABILITIES } from '../src/shared/mcp';
 import { McpToolError } from '../src/shared/mcpErrors';
 
 import { allAccess, call, PERIOD, setup } from './mcpCalendarEnv';
@@ -98,16 +99,7 @@ describe('new calendar MCP write tools', () => {
     });
 
     it('picks an allowed account that carries the capability in a multi-account setup', async () => {
-        const locked = {
-            enabled: true,
-            allowTitles: true,
-            allowDetails: false,
-            allowPeople: false,
-            allowAvailability: false,
-            allowCreate: false,
-            allowCancel: false,
-            allowRespond: false,
-        };
+        const locked = { enabled: true, allowTitles: true, ...NO_MCP_CAPABILITIES };
         const env = setup({ allowedAccounts: new Set(['a', 'b']) }, allAccess(), {
             scopes: { a: allAccess(), b: locked },
         });
