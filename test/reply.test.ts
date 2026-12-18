@@ -102,7 +102,7 @@ describe('parseMeetingReply', () => {
         expect(t('2027-12-01T08:00:00Z', '2027-12-01T09:00:00Z')).toThrow(/не дальше года/);
         expect(t('2026-10-14T08:00:00', '2026-10-14T09:00:00')).toThrow(); // no zone: another instant on another machine
         expect(t('вчера', 'завтра')).toThrow();
-         
+        // eslint-disable-next-line unicorn/no-useless-undefined -- The parameter is required by TypeScript; explicit undefined tests absent input.
         expect(t(undefined, undefined)).toThrow();
         expect(() => parseMeetingReply(ok({ proposal: 'tomorrow' }), NOW)).toThrow();
         // a slot that began a minute ago is still "now"

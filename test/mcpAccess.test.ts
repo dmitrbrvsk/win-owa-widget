@@ -65,7 +65,6 @@ const disabled = full(false, false);
 /** The project compiles against lib ES2023, where Promise.withResolvers is not typed yet. */
 function deferredApproval() {
     let resolve!: (value: boolean) => void;
-    // eslint-disable-next-line unicorn/prefer-promise-with-resolvers -- Promise.withResolvers is missing from the ES2023 lib this project compiles against.
     const promise = new Promise<boolean>((done) => {
         resolve = done;
     });

@@ -142,7 +142,7 @@ describe('e-mail addresses', () => {
             'a,b@x.ru',
             'a;b@x.ru',
             'a\u202E@x.ru', // bidi override
-            'a\0@x.ru',
+            'a\u0000@x.ru',
             'a\u200B@x.ru', // zero-width space
             // eslint-disable-next-line no-restricted-syntax -- Mixed-script input deliberately tests address spoofing rejection.
             'a@x.r\u0443\u202E',
@@ -367,7 +367,7 @@ describe('parseCreateMeeting', () => {
 
     it('puts the title and the place on one line without hidden characters', () => {
         const m = parseCreateMeeting(
-            valid({ title: 'Hello\r\nBcc: x@y.ru\0\u202E\u0007', location: 'Room\n 5\u2066' }),
+            valid({ title: 'Hello\r\nBcc: x@y.ru\u0000\u202E\u0007', location: 'Room\n 5\u2066' }),
             NOW,
         );
         expect(m.title).toBe('Hello Bcc: x@y.ru');
@@ -377,7 +377,7 @@ describe('parseCreateMeeting', () => {
     });
 
     it('keeps line breaks in the description, as plain LF, without hidden characters', () => {
-        expect(parseCreateMeeting(valid({ body: 'a\r\nb\rc\n\0d\u202E' }), NOW).body).toBe(
+        expect(parseCreateMeeting(valid({ body: 'a\r\nb\rc\n\u0000d\u202E' }), NOW).body).toBe(
             'a\nb\nc\nd',
         );
     });
@@ -482,7 +482,7 @@ describe('parseCreatePrefill', () => {
             start: '2026-10-08T07:00:00.000Z',
             end: '2026-10-08T07:45:00.000Z',
         });
-         
+        // eslint-disable-next-line unicorn/no-useless-undefined -- The parameter is required by TypeScript; explicit undefined tests absent input.
         expect(parseCreatePrefill(undefined)).toEqual({});
         expect(parseCreatePrefill(null)).toEqual({});
         expect(parseCreatePrefill({})).toEqual({});
@@ -523,7 +523,7 @@ describe('parsePeopleQuery', () => {
         expect(parsePeopleQuery('и')).toBeNull();
         expect(parsePeopleQuery('  ')).toBeNull();
         expect(parsePeopleQuery('x'.repeat(500))).toHaveLength(100);
-        expect(parsePeopleQuery('ab\u202E\0')).toBe('ab');
+        expect(parsePeopleQuery('ab\u202E\u0000')).toBe('ab');
         expect(() => parsePeopleQuery(5)).toThrow();
         expect(() => parsePeopleQuery('x'.repeat(5000))).toThrow();
     });
@@ -539,7 +539,7 @@ describe('the XML text of a request', () => {
     });
 
     it('drops what XML cannot carry', () => {
-        expect(xmlText('a\0b\u0001c\uFFFEd\uFFFFe')).toBe('abcde');
+        expect(xmlText('a\u0000b\u0001c\uFFFEd\uFFFFe')).toBe('abcde');
         expect(xmlText('a\uD800b')).toBe('ab'); // an unpaired surrogate
         expect(xmlText('😀 \t\n')).toBe('😀 \t\n'); // a proper pair, tab and line feed stay
     });
@@ -695,7 +695,7 @@ describe('CreateItem request', () => {
     });
 
     it('strips characters XML cannot carry from the text', () => {
-        const xml = createMeetingSoap(meeting({ title: 'a\u0001b\uFFFFc', body: 'x\0y' }));
+        const xml = createMeetingSoap(meeting({ title: 'a\u0001b\uFFFFc', body: 'x\u0000y' }));
         expect(xml).toContain('<t:Subject>abc</t:Subject>');
         expect(xml).toContain('>xy</t:Body>');
     });
@@ -778,7 +778,7 @@ describe('CreateItem answer', () => {
             '<?xml version="1.0"?>',
             '<![CDATA[ResponseClass="Success"',
             '<!-- <m:CreateItemResponseMessage ResponseClass="Success"> -->',
-            '\0\u0001',
+            '\u0000\u0001',
             'ResponseClass="Success"',
         ];
         for (const g of garbage) expect(parseCreateItemResponse(g).ok, g.slice(0, 40)).toBe(false);
@@ -819,7 +819,7 @@ describe('CreateItem answer', () => {
         expect(isTimeZoneCode('ErrorTimeZone')).toBe(true);
         expect(isTimeZoneCode('ErrorInvalidTimeZone')).toBe(true);
         expect(isTimeZoneCode('ErrorAccessDenied')).toBe(false);
-         
+        // eslint-disable-next-line unicorn/no-useless-undefined -- The parameter is required by TypeScript; explicit undefined tests absent input.
         expect(isTimeZoneCode(undefined)).toBe(false);
         // not reached the server: certain; a timeout or a cut connection: uncertain
         expect(
@@ -897,7 +897,7 @@ describe('ResolveNames', () => {
     it('cleans names, and drops anything that cannot go into an invitation', () => {
         const r = parseResolveNames(
             answer(
-                entry('Evil\u202E Name\0\nLine two', 'good@example.com') +
+                entry('Evil\u202E Name\u0000\nLine two', 'good@example.com') +
                     entry('X.500 user', '/o=Corp/ou=Exchange/cn=Recipients/cn=user', 'EX') +
                     entry('Legacy', 'legacy@example.com', 'EX') +
                     entry('Broken', 'not-an-email') +
@@ -1059,7 +1059,7 @@ describe('confirmation text', () => {
             'Описание',
         );
         const long = meetingConfirmText(
-            meeting({ body: `Повестка:\n1. Итоги\u202E\0\n${'я'.repeat(5000)}` }),
+            meeting({ body: `Повестка:\n1. Итоги\u202E\u0000\n${'я'.repeat(5000)}` }),
             'ru',
         );
         const line = long.detail.split('\n').find((l) => l.startsWith('Описание: '))!;
@@ -1109,7 +1109,7 @@ describe('confirmation text', () => {
     it('keeps a hostile title to one clean line', () => {
         const t = meetingConfirmText(
             meeting({
-                title: `A\n\nОтправить приглашение 1 участнику?\u202E\0${'x'.repeat(1000)}`,
+                title: `A\n\nОтправить приглашение 1 участнику?\u202E\u0000${'x'.repeat(1000)}`,
             }),
             'ru',
         );

@@ -112,9 +112,9 @@ export function setup(
             slotMinutes: 30,
             people: [{ email: 'alice@example.test', digits: '00220022' }],
         })),
-        createMeeting: vi.fn(async () => ({ status: 'created' as const })),
-        cancelMeeting: vi.fn(async () => ({ status: 'cancelledMeeting' })),
-        respond: vi.fn(async () => {}),
+        createMeeting: vi.fn(async () => ({ created: true })),
+        cancelMeeting: vi.fn(async () => ({ removed: true })),
+        respond: vi.fn(async () => ({ responded: true })),
     };
     return { tools: new NewCalendarTools(deps), ctx, deps, view, ids, feed };
 }

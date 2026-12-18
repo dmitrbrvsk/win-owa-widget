@@ -59,7 +59,9 @@ export function formFromPrefill(p: CreateMeetingPrefill, now = new Date()): Form
         lastDate:
             p.isAllDay && p.end
                 ? dateText(new Date(Date.parse(p.end) - 1))
-                : dateText(p.start ? new Date(p.start) : now),
+                : p.start
+                  ? dateText(new Date(p.start))
+                  : dateText(now),
         title: p.title ?? '',
         slot: slotFromPrefill(p, now),
         required: dedupeEmails(p.attendees ?? []),

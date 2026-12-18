@@ -98,8 +98,3 @@ export function parseMcpAccess(raw: unknown): McpAccess {
     }
     return access;
 }
-
-/** Capabilities that become available with `next` and were not with `previous`. */
-export function widenedCapabilities(previous: McpAccess, next: McpAccess): McpCapability[] {
-    return MCP_CAPABILITIES.filter((name) => next[name] && !previous[name]);
-}

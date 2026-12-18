@@ -35,11 +35,11 @@ export function useAvailabilityGrid({
     // Coverage changes at local midnight, not on every clock tick. Resolve the zone on each
     // render too: changing the system zone can affect the week even at the same UTC offset.
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
     const localDay = useMemo(() => ({ today, timeZone }), [today, timeZone]);
     const grid = useMemo(() => {
         const fallback = () => {
-            const date = new Date(fallbackSync || localDay.today);
+            const date = fallbackSync ? new Date(fallbackSync) : new Date(localDay.today);
             if (fallbackSync === null) return { email: 'me', digits: '', failed: true };
             return availabilityFromEvents(events, windowStart, windowEnd, date, 'me');
         };
@@ -90,7 +90,7 @@ export function useAvailabilityGridScroll(
     // recreates days too, so array identity must not replace a user's manual position.
     useEffect(() => {
         const el = scroller.current;
-         
+        // eslint-disable-next-line react-hooks/immutability -- The ref points to a mutable DOM scroller, not component data.
         if (el) el.scrollLeft = initialLeft;
     }, [scroller, grid.windowStart, grid.windowEnd, today, geometry, initialLeft, cellWidth]);
 }

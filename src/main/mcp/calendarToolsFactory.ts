@@ -120,9 +120,9 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
             if (!calendar) throw new Error('Аккаунт не настроен');
             const validated = parseCreateMeeting(input, new Date());
             const text = meetingConfirmText(validated, options.english() ? 'en' : 'ru');
-            if (!(await dialog(text, 'question', check))) return { status: 'cancelled' };
+            if (!(await dialog(text, 'question', check))) return { created: false };
             await calendar.createMeeting(validated);
-            return { status: 'created' };
+            return { created: true };
         },
         async cancelMeeting(target, check) {
             const resolved = resolve(target.event);
@@ -130,18 +130,18 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
             const before = await resolved.calendar.meetingBefore(resolved.rawId);
             const count = before.requiredAttendees.length + before.optionalAttendees.length;
             const text = meetingCancelText(before, count, options.english() ? 'en' : 'ru');
-            if (!(await dialog(text, 'warning', check))) return { status: 'cancelled' };
+            if (!(await dialog(text, 'warning', check))) return { removed: false };
             await resolved.calendar.cancelMeeting(before);
-            return { status: 'cancelledMeeting' };
+            return { removed: true };
         },
         async respond(target, action: RsvpAction, message?: string, check?: ActiveCheck) {
             const resolved = resolve(target.event);
             if (!resolved) throw new Error('Встреча не найдена');
             const event = resolved.calendar.replyTarget(resolved.rawId);
             const text = respondText(event, action, options.english());
-            if (!(await dialog(text, 'question', check)))
-                throw new Error('Пользователь отменил ответ');
+            if (!(await dialog(text, 'question', check))) return { responded: false };
             await resolved.calendar.respond(resolved.rawId, action, message);
+            return { responded: true };
         },
     };
     return new NewCalendarTools(deps);

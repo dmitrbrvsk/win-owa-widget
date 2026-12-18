@@ -93,7 +93,7 @@ describe('reminder notification', () => {
             NOW,
             'ru',
         );
-        const [titleLine] = def.body.split('\n', 1);
+        const [titleLine] = def.body.split('\n');
         // eslint-disable-next-line no-control-regex -- Control-character pattern checks sanitization of untrusted server text.
         expect(titleLine).not.toMatch(/[‮\u0007]/);
         expect(titleLine.length).toBeLessThanOrEqual(100);
@@ -120,7 +120,7 @@ describe('which button was pressed', () => {
     });
 
     it('a drop-down value out of range falls back to the first choice', () => {
-        for (const bad of [3, 99, -5, 1.5, NaN])
+        for (const bad of [3, 99, -5, 1.5, Number.NaN])
             expect(resolveAction(def, layout, 2, bad)?.minutes).toBe(5);
     });
 
@@ -128,7 +128,7 @@ describe('which button was pressed', () => {
         expect(resolveAction(def, layout, 0, 1)).toBeNull();
         expect(resolveAction(def, layout, 7, 0)).toBeNull();
         expect(resolveAction(def, layout, -1, 0)).toBeNull();
-        expect(resolveAction(def, layout, NaN, 0)).toBeNull();
+        expect(resolveAction(def, layout, Number.NaN, 0)).toBeNull();
     });
 
     it('without a drop-down the buttons start at zero', () => {

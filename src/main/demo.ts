@@ -192,7 +192,7 @@ export function demoDetails(
 }
 
 /** Fictional directory, organization chart and contact profile live in their own module. */
-export { DEMO_PEOPLE, demoOrg, demoProfile } from './demoDirectory';
+export { demoOrg, demoProfile } from './demoDirectory';
 
 /** The demo people whose name or address contains the query, at most 8. */
 export function demoPeople(

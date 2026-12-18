@@ -195,7 +195,7 @@ export class CalendarAccounts extends EventEmitter {
     }
 
     setVisible(id: unknown, visible: unknown) {
-        if (typeof visible !== 'boolean') throw new TypeError('Недопустимый фильтр');
+        if (typeof visible !== 'boolean') throw new Error('Недопустимый фильтр');
         this.replaceProfile({ ...this.profile(id), visible });
         this.changed();
     }

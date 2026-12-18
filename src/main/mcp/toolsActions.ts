@@ -101,7 +101,7 @@ export async function createMeeting(
     };
     const result = await deps.createMeeting(input, accountId, check);
     return {
-        created: result.status === 'created',
+        created: result.created,
         invited: required.length + optional.length,
         title,
         start: input.start,
@@ -150,7 +150,7 @@ export async function cancelMeeting(
     };
     const result = await deps.cancelMeeting(target, check);
     return {
-        removed: result.status !== 'cancelled',
+        removed: result.removed,
         title: displayedTitle(event, ctx),
         start: event.start,
         end: event.end,
@@ -199,7 +199,14 @@ export async function respondToMeeting(
             target.accountId,
         );
     };
-    await deps.respond(target, chosen.action, comment, check);
+    const result = await deps.respond(target, chosen.action, comment, check);
+    if (!result.responded)
+        return {
+            responded: false,
+            cancelled: true,
+            my_response: chosen.response,
+            metadata: toolMetadata(ctx),
+        };
     return {
         responded: true,
         my_response: chosen.response,

@@ -80,10 +80,10 @@ export function weeklyFocusSlots(
             : [snap.sync];
         if (
             date < startOfDay(now) ||
-            states.some(
+            !states.every(
                 (sync) =>
-                    !dateIsLoaded(date, sync, snap.demo) ||
-                    !canSuggestFocus(date, now, sync, snap.demo, snap.settings.syncIntervalMinutes),
+                    dateIsLoaded(date, sync, snap.demo) &&
+                    canSuggestFocus(date, now, sync, snap.demo, snap.settings.syncIntervalMinutes),
             )
         )
             continue;

@@ -109,7 +109,8 @@ export function periodRange(
     if (from === undefined && to !== undefined) from = to - 86_400_000;
     const start = from ?? defaults.from ?? 0;
     const end = to ?? defaults.to ?? start + 86_400_000;
-    if (end <= start || end - start > maxMs) throw new Error('Use a period of at most 31 days');
+    if (end <= start || end - start > maxMs)
+        throw new Error(`Use a period of at most ${Math.round(maxMs / 86_400_000)} days`);
     return {
         from: start,
         to: end,

@@ -309,7 +309,21 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                         : 'Drag your own meetings; resize using the bottom edge.'}
                 </span>
             </div>
-            {searching || mode === 'day' ? (
+            {!searching && mode !== 'day' ? (
+                <CalendarOverview
+                    snap={{ ...snap, events: shownEvents }}
+                    day={day}
+                    mode={mode}
+                    scale={scale}
+                    now={now}
+                    onEvent={open}
+                    onReschedule={planning.proposeTime}
+                    onDay={(date) => {
+                        chooseDay(date);
+                        setMode('day');
+                    }}
+                />
+            ) : (
                 <div className='calendar-columns'>
                     <section
                         className='calendar-schedule'
@@ -405,20 +419,6 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                         )}
                     </aside>
                 </div>
-            ) : (
-                <CalendarOverview
-                    snap={{ ...snap, events: shownEvents }}
-                    day={day}
-                    mode={mode}
-                    scale={scale}
-                    now={now}
-                    onEvent={open}
-                    onReschedule={planning.proposeTime}
-                    onDay={(date) => {
-                        chooseDay(date);
-                        setMode('day');
-                    }}
-                />
             )}
             <CalendarFooter snap={snap} setMessage={setMessage} />
             {planning.dialogs}

@@ -136,7 +136,7 @@ export function parseUrlArg(v: unknown): string | null {
 }
 
 export function parseClipboardText(v: unknown): string {
-    if (typeof v !== 'string') throw new TypeError('Нужна строка');
+    if (typeof v !== 'string') throw new Error('Нужна строка');
     return v.slice(0, MAX_CLIPBOARD);
 }
 
@@ -160,7 +160,7 @@ function instant(v: unknown, what: string): number {
     if (typeof v !== 'string' || v.length > 40 || !ISO_INSTANT_LOOSE.test(v))
         throw new Error(`Недопустимая дата (${what})`);
     const t = Date.parse(v);
-    if (Number.isNaN(t)) throw new TypeError(`Недопустимая дата (${what})`);
+    if (Number.isNaN(t)) throw new Error(`Недопустимая дата (${what})`);
     return t;
 }
 

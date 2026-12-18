@@ -66,7 +66,7 @@ function lastSync(value: unknown): string | null {
 export function catalogMetadata(view: McpCalendarView, titles: boolean): McpPayload {
     return {
         version: view.version,
-        timeZone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         lastSync: lastSync(view.sync.lastSuccess),
         syncPhase: PHASES.has(view.sync.phase) ? view.sync.phase : 'error',
         errorKind: ERROR_KINDS.has(view.sync.errorKind ?? '') ? view.sync.errorKind : null,

@@ -183,7 +183,7 @@ function parsePlace(item: unknown): RecentPlace | null {
 
 function trim<T extends { count: number; last: string }>(map: Map<string, T>, max: number) {
     if (map.size <= max) return;
-    const order = [...map].toSorted(
+    const order = [...map.entries()].toSorted(
         (a, b) => b[1].count - a[1].count || b[1].last.localeCompare(a[1].last),
     );
     for (const [k] of order.slice(max)) map.delete(k);

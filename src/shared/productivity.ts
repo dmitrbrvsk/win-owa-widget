@@ -14,7 +14,9 @@ export type CalendarMode = 'day' | 'week' | 'month';
 
 export function overviewDays(day: Date, mode: Exclude<CalendarMode, 'day'>): Date[] {
     const first =
-        weekStart(mode === 'week' ? day : new Date(day.getFullYear(), day.getMonth(), 1));
+        mode === 'week'
+            ? weekStart(day)
+            : weekStart(new Date(day.getFullYear(), day.getMonth(), 1));
     const end = new Date(day.getFullYear(), day.getMonth() + 1, 1);
     const count = mode === 'week' ? 7 : Math.ceil(calendarDaysBetween(first, end) / 7) * 7;
     return Array.from({ length: count }, (_, i) => addDays(first, i));

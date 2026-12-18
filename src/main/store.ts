@@ -19,8 +19,8 @@ export { loadRecent, removeRecent, saveRecent } from './recentStorage';
 /** On the very first launch, show the setup before any preferences or profiles have been saved. */
 export function isFirstRun(): boolean {
     const directory = dir();
-    return ['settings.json', 'accounts.json'].every((file) =>
-        !existsSync(nodePath.join(directory, file)),
+    return !['settings.json', 'accounts.json'].some((file) =>
+        existsSync(nodePath.join(directory, file)),
     );
 }
 

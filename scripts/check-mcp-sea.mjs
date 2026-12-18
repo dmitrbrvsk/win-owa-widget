@@ -54,5 +54,5 @@ const responses = result.stdout
     .trim()
     .split('\n')
     .map((line) => JSON.parse(line));
-if (responses.every((response) => response.id !== 1 || !response.result?.serverInfo?.name))
+if (!responses.some((response) => response.id === 1 && response.result?.serverInfo?.name))
     throw new Error('Standalone MCP returned no initialization response');

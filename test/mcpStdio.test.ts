@@ -23,11 +23,10 @@ async function connect(bridge: BridgeCall) {
                 buffered = lines.pop() ?? '';
                 for (const line of lines) {
                     const message = JSON.parse(line) as Record<string, unknown>;
-                    if (message.id !== id) continue;
-                    output.off('data', consume);
-                    // The listener is removed on the first matching message; resolve cannot run twice.
-                    resolve(message);
-                    return;
+                    if (message.id === id) {
+                        output.off('data', consume);
+                        resolve(message);
+                    }
                 }
             };
             output.on('data', consume);

@@ -53,8 +53,8 @@ it('minifies shipped Node bundles and emits only local external source maps', ()
         expect(map.sources.length).toBeGreaterThan(0);
         expect(map.sourcesContent.length).toBe(map.sources.length);
     }
-    // Baseline 388 KB plus calendar, metadata recovery, reminder and retry logic (399 KB combined).
-    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(402_000);
+    // Baseline 388 KB plus calendar MCP tools, metadata recovery, reminder and retry logic.
+    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(410_000);
     expect(Buffer.byteLength(read('preload/index.js'))).toBeLessThan(10_000);
     expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(530_000);
 });

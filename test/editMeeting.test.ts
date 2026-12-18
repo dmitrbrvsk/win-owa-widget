@@ -158,9 +158,9 @@ describe('the cancellation request', () => {
     });
 
     it('works without a change key and escapes a hostile id', () => {
-         
+        // eslint-disable-next-line unicorn/no-useless-undefined -- The parameter is required by TypeScript; explicit undefined tests absent input.
         expect(cancelMeetingSoap('AAMk1', undefined)).toContain('<t:ReferenceItemId Id="AAMk1"/>');
-         
+        // eslint-disable-next-line unicorn/no-useless-undefined -- The parameter is required by TypeScript; explicit undefined tests absent input.
         expect(cancelMeetingSoap('"/><t:Evil/>', undefined)).not.toContain('<t:Evil/>');
     });
 });

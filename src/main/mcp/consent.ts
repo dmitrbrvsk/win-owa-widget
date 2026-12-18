@@ -23,7 +23,7 @@ export function mcpConsent(
     );
     const writing = access.allowCreate || access.allowCancel || access.allowRespond;
     const base = english ? 'Meeting times and status.' : 'Время и статус встреч.';
-    const scope = granted.length ? `${base} ${granted.join(english ? ', ' : ', ')}.` : base;
+    const scope = granted.length ? `${base} ${granted.join(', ')}.` : base;
     return {
         type: 'warning',
         title: 'OWA Widget — MCP',

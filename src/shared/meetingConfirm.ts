@@ -247,17 +247,17 @@ export function meetingChangeText(
         .concat(after.optionalAttendees)
         .filter(
             (a) =>
-                before.requiredAttendees
+                !before.requiredAttendees
                     .concat(before.optionalAttendees)
-                    .every((b) => b.toLowerCase() !== a.toLowerCase()),
+                    .some((b) => b.toLowerCase() === a.toLowerCase()),
         );
     const removed = before.requiredAttendees
         .concat(before.optionalAttendees)
         .filter(
             (b) =>
-                after.requiredAttendees
+                !after.requiredAttendees
                     .concat(after.optionalAttendees)
-                    .every((a) => a.toLowerCase() !== b.toLowerCase()),
+                    .some((a) => a.toLowerCase() === b.toLowerCase()),
         );
     if (added.length)
         lines.push(

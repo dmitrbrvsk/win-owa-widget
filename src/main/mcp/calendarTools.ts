@@ -60,4 +60,3 @@ export class NewCalendarTools implements Toolbox {
 
 export type { NewToolDeps } from './toolTypes';
 export { findFreeSlots } from './freeSlots';
-export type { SlotResult } from './freeSlots';

@@ -74,6 +74,29 @@ describe('new calendar MCP write tools', () => {
         expect(again).toMatchObject({ responded: false, unchanged: true });
     });
 
+    it('reports a declined native dialog for create, cancel and respond without throwing', async () => {
+        const own = event({ id: 'own', isOrganizer: true, responseType: 'organizer' });
+        const invite = event({ id: 'inv', responseType: 'notResponded' });
+        const env = setup({ events: [own, invite] });
+        env.deps.createMeeting = vi.fn(async () => ({ created: false }));
+        env.deps.cancelMeeting = vi.fn(async () => ({ removed: false }));
+        env.deps.respond = vi.fn(async () => ({ responded: false }));
+        const created = await call(
+            'create_meeting',
+            { title: 'New', start: '2026-10-17T09:00:00Z', end: '2026-10-17T10:00:00Z' },
+            env,
+        );
+        expect(created).toMatchObject({ created: false });
+        const cancelled = await call('cancel_meeting', { event_id: env.ids.idFor('own') }, env);
+        expect(cancelled).toMatchObject({ removed: false });
+        const answered = await call(
+            'respond_to_meeting',
+            { event_id: env.ids.idFor('inv'), action: 'accept' },
+            env,
+        );
+        expect(answered).toMatchObject({ responded: false, cancelled: true });
+    });
+
     it('write tools re-check the session after the native dialog', async () => {
         let active = true;
         const env = setup({}, allAccess(), {
@@ -85,7 +108,7 @@ describe('new calendar MCP write tools', () => {
             async (_input, _account, check) => {
                 active = false;
                 check?.();
-                return { status: 'created' as const };
+                return { created: true };
             },
         );
         await expect(

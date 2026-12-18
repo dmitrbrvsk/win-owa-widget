@@ -45,12 +45,12 @@ export interface NewToolDeps {
         input: CreateMeetingInput,
         accountId?: string,
         check?: ActiveCheck,
-    ) => Promise<{ status: 'created' | 'cancelled' }>;
-    cancelMeeting: (target: McpEventTarget, check?: ActiveCheck) => Promise<{ status: string }>;
+    ) => Promise<{ created: boolean }>;
+    cancelMeeting: (target: McpEventTarget, check?: ActiveCheck) => Promise<{ removed: boolean }>;
     respond: (
         target: McpEventTarget,
         action: RsvpAction,
         message?: string,
         check?: ActiveCheck,
-    ) => Promise<void>;
+    ) => Promise<{ responded: boolean }>;
 }

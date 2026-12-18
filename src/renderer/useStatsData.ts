@@ -50,6 +50,7 @@ export function useStatsData(period: StatsPeriod, demoLocale?: string, source?: 
             queued.current = undefined;
         };
     }, []);
+    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- Stable callback drains a ref-backed queue recursively.
     const run = useCallback(async (req: Request) => {
         if (running.current) {
             queued.current = req;

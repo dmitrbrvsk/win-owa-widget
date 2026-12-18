@@ -184,7 +184,9 @@ describe('createMeeting: a time zone Exchange refuses', () => {
     it('repeats the request without the zone when the meeting mails nobody', async () => {
         const answers = [ewsAnswer('Error', 'ErrorTimeZone'), ewsAnswer('Success', 'NoError')];
         srv.reply = (c) =>
-            ({ status: 200, body: c.url.includes('/EWS/') ? answers.shift() ?? '' : '' });
+            c.url.includes('/EWS/')
+                ? { status: 200, body: answers.shift() ?? '' }
+                : { status: 200, body: '' };
 
         await client().createMeeting({ ...MEETING });
 
@@ -197,7 +199,9 @@ describe('createMeeting: a time zone Exchange refuses', () => {
 
     it('never repeats the request when the meeting has attendees: the invitations may be out', async () => {
         srv.reply = (c) =>
-            ({ status: 200, body: c.url.includes('/EWS/') ? ewsAnswer('Error', 'ErrorTimeZone') : '' });
+            c.url.includes('/EWS/')
+                ? { status: 200, body: ewsAnswer('Error', 'ErrorTimeZone') }
+                : { status: 200, body: '' };
 
         const e = await client()
             .createMeeting({ ...MEETING, requiredAttendees: ['a@example.com'] })
@@ -215,7 +219,9 @@ describe('createMeeting: a time zone Exchange refuses', () => {
 
     it('does not repeat for an optional attendee either, whatever the code looks like', async () => {
         srv.reply = (c) =>
-            ({ status: 200, body: c.url.includes('/EWS/') ? ewsAnswer('Error', 'ErrorInvalidTimeZoneValue') : '' });
+            c.url.includes('/EWS/')
+                ? { status: 200, body: ewsAnswer('Error', 'ErrorInvalidTimeZoneValue') }
+                : { status: 200, body: '' };
 
         await expect(
             client().createMeeting({ ...MEETING, optionalAttendees: ['b@example.com'] }),
@@ -279,7 +285,7 @@ describe('parseRsvpResponse', () => {
 
     it('names the code when there is one and warns about the calendar when there is not', () => {
         expect(rsvpFailureText('ErrorAccessDenied')).toBe('Exchange: ErrorAccessDenied');
-         
+        // eslint-disable-next-line unicorn/no-useless-undefined -- The parameter is required by TypeScript; explicit undefined tests absent input.
         expect(rsvpFailureText(undefined)).toMatch(/календар/i);
     });
 });
@@ -287,7 +293,9 @@ describe('parseRsvpResponse', () => {
 describe('respond', () => {
     it('reports an error answer written with another namespace prefix', async () => {
         srv.reply = (c) =>
-            ({ status: 200, body: c.url.includes('/EWS/') ? ewsAnswer('Error', 'ErrorAccessDenied', 'messages') : '' });
+            c.url.includes('/EWS/')
+                ? { status: 200, body: ewsAnswer('Error', 'ErrorAccessDenied', 'messages') }
+                : { status: 200, body: '' };
         await expect(client().respond('AAMk1', undefined, 'accept')).rejects.toThrow(
             'Exchange: ErrorAccessDenied',
         );
@@ -295,7 +303,9 @@ describe('respond', () => {
 
     it('reports an HTML error page instead of calling the invitation answered', async () => {
         srv.reply = (c) =>
-            ({ status: 200, body: c.url.includes('/EWS/') ? '<html><body>Access blocked by policy</body></html>' : '' });
+            c.url.includes('/EWS/')
+                ? { status: 200, body: '<html><body>Access blocked by policy</body></html>' }
+                : { status: 200, body: '' };
         await expect(client().respond('AAMk1', undefined, 'decline')).rejects.toThrow(
             /не подтвердил ответ/,
         );
@@ -303,7 +313,9 @@ describe('respond', () => {
 
     it('accepts an answer whose success is explicit, with any prefix', async () => {
         srv.reply = (c) =>
-            ({ status: 200, body: c.url.includes('/EWS/') ? ewsAnswer('Success', 'NoError', 'messages') : '' });
+            c.url.includes('/EWS/')
+                ? { status: 200, body: ewsAnswer('Success', 'NoError', 'messages') }
+                : { status: 200, body: '' };
         await expect(client().respond('AAMk1', 'CK1', 'tentative')).resolves.toBeUndefined();
         expect(ewsCalls()).toHaveLength(1);
     });
@@ -311,7 +323,9 @@ describe('respond', () => {
     it('still repeats a stale change key once, without the change key', async () => {
         const answers = [ewsAnswer('Error', 'ErrorStaleObject'), ewsAnswer('Success', 'NoError')];
         srv.reply = (c) =>
-            ({ status: 200, body: c.url.includes('/EWS/') ? answers.shift() ?? '' : '' });
+            c.url.includes('/EWS/')
+                ? { status: 200, body: answers.shift() ?? '' }
+                : { status: 200, body: '' };
 
         await client().respond('AAMk1', 'CK1', 'accept');
 
