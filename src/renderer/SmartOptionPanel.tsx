@@ -49,41 +49,43 @@ export function SmartOptionPanel({
         <aside className='av-side' aria-label={t.availBest}>
             <h2>{t.availBest}</h2>
             {!hasAttendees && <div className='hint sec av-hint'>{t.availNoPeople}</div>}
-            {!loaded && !failed ? (
+            {loaded || failed ? (
+                options.length === 0 ? (
+                    <div className='av-empty'>
+                        <div>{t.availNoBest}</div>
+                        <div className='hint sec'>{l.noOptions}</div>
+                    </div>
+                ) : (
+                    <ol className='av-opts'>
+                        {options.map((o) => (
+                            <li key={o.start}>
+                                <button
+                                    type='button'
+                                    className={`av-opt${selected?.start === o.start ? ' on' : ''}`}
+                                    aria-pressed={selected?.start === o.start}
+                                    onClick={() => onPick(o.start)}
+                                >
+                                    <span className='av-opt-heading'>
+                                        <span className='when tnum'>{formatOption(o)}</span>
+                                        <span
+                                            className='av-score'
+                                            aria-label={`${l.score}: ${o.score}/100`}
+                                        >
+                                            {o.score}/100
+                                        </span>
+                                    </span>
+                                    <span className={`why ${fullyAvailable(o) ? 'ok' : 'warn'}`}>
+                                        {smartOptionReasons(o, preferred, lang, names).join('; ')}
+                                    </span>
+                                </button>
+                            </li>
+                        ))}
+                    </ol>
+                )
+            ) : (
                 <div className='av-empty' role='status'>
                     {t.availLoading}
                 </div>
-            ) : options.length === 0 ? (
-                <div className='av-empty'>
-                    <div>{t.availNoBest}</div>
-                    <div className='hint sec'>{l.noOptions}</div>
-                </div>
-            ) : (
-                <ol className='av-opts'>
-                    {options.map((o) => (
-                        <li key={o.start}>
-                            <button
-                                type='button'
-                                className={`av-opt${selected?.start === o.start ? ' on' : ''}`}
-                                aria-pressed={selected?.start === o.start}
-                                onClick={() => onPick(o.start)}
-                            >
-                                <span className='av-opt-heading'>
-                                    <span className='when tnum'>{formatOption(o)}</span>
-                                    <span
-                                        className='av-score'
-                                        aria-label={`${l.score}: ${o.score}/100`}
-                                    >
-                                        {o.score}/100
-                                    </span>
-                                </span>
-                                <span className={`why ${fullyAvailable(o) ? 'ok' : 'warn'}`}>
-                                    {smartOptionReasons(o, preferred, lang, names).join('; ')}
-                                </span>
-                            </button>
-                        </li>
-                    ))}
-                </ol>
             )}
             <div className='av-create'>
                 {hasDraft && (

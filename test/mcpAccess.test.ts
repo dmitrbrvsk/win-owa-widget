@@ -62,15 +62,6 @@ const full = (enabled: boolean, allowTitles: boolean) => ({
 const readOnly = full(true, false);
 const disabled = full(false, false);
 
-/** The project compiles against lib ES2023, where Promise.withResolvers is not typed yet. */
-function deferredApproval() {
-    let resolve!: (value: boolean) => void;
-    const promise = new Promise<boolean>((done) => {
-        resolve = done;
-    });
-    return { promise, resolve };
-}
-
 describe('MCP permission lifecycle', () => {
     it('starts disabled with no endpoint and requires native consent before exposing a key', async () => {
         const { controller, file, confirm } = setup();
@@ -141,7 +132,7 @@ describe('MCP permission lifecycle', () => {
     });
 
     it('disabling while consent is pending cannot be undone by a late approval', async () => {
-        const approval = deferredApproval();
+        const approval = Promise.withResolvers<boolean>();
         const { controller, file } = setup(vi.fn(() => approval.promise));
         const pending = controller.setAccess(readOnly);
         await controller.setAccess(disabled);
@@ -152,7 +143,7 @@ describe('MCP permission lifecycle', () => {
     });
 
     it('rejects an approval for an obsolete account revision', async () => {
-        const approval = deferredApproval();
+        const approval = Promise.withResolvers<boolean>();
         const { controller, view } = setup(vi.fn(() => approval.promise));
         const pending = controller.setAccess(readOnly);
         view.revision += 1;
@@ -316,7 +307,7 @@ it('discards pending scoped approval if the account disappears', async () => {
         sync: view.sync,
     };
     let sources = [source];
-    const approval = deferredApproval();
+    const approval = Promise.withResolvers<boolean>();
     const controller = new McpController({
         ...options,
         sources: () => sources,

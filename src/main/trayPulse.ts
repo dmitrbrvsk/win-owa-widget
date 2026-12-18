@@ -63,6 +63,6 @@ export class TrayPulse {
     }
 
     private isAllowed(): boolean {
-        return this.host.allowed ? this.host.allowed() : true;
+        return this.host.allowed?.() ?? true;
     }
 }

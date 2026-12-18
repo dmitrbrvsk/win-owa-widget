@@ -123,7 +123,7 @@ export function TimelineMeeting({
                                 <span className='join-host'>{host}</span>
                             </React.Fragment>
                         )}
-                        {short ? '' : e.organizer ? ` · ${e.organizer}` : ''}
+                        {!short && e.organizer ? ` · ${e.organizer}` : ''}
                         {e.isOrganizer && !short && (dense || block.lanes === 1) && (
                             <React.Fragment>
                                 {' '}

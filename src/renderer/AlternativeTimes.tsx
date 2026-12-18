@@ -49,7 +49,7 @@ function Options({
         if (!found) return;
         const comment = [
             `${ru ? 'Предлагаю другое время' : 'Suggested times'} (${
-                Intl.DateTimeFormat().resolvedOptions().timeZone
+                new Intl.DateTimeFormat().resolvedOptions().timeZone
             })`,
             ...found.choices.map(label),
         ].join('\n');

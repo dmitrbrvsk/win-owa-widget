@@ -106,7 +106,7 @@ export function parseLoginForm(html: string, pageUrl: string, base: string): Log
                     resolved.protocol === 'https:' &&
                     resolved.host.toLowerCase() === page.host.toLowerCase()
                 )
-                    action = resolved.toString();
+                    action = resolved.href;
             } catch {
                 /* keep default */
             }

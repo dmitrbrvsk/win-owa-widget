@@ -211,14 +211,8 @@ it.each([false, true])(
         const first = service.syncNow();
         wire.jobs[0].resolve([event]);
         await first;
-        let resolve!: (value: unknown) => void;
-        let reject!: (error: unknown) => void;
-        wire.details.mockReturnValueOnce(
-            new Promise((yes, no) => {
-                resolve = yes;
-                reject = no;
-            }),
-        );
+        const details = Promise.withResolvers<unknown>();
+        wire.details.mockReturnValueOnce(details.promise);
         const pending = service.details(event.id);
         const checked = expect(pending).rejects.toThrow(/Аккаунт изменился/);
         await service.applySettings({
@@ -227,8 +221,8 @@ it.each([false, true])(
                 account: { ...service.settings.account, username: 'new-account' },
             },
         });
-        if (fail) reject(new OwaError('auth', 'Old password'));
-        else resolve({ attendees: [], bodyText: 'Old private details' });
+        if (fail) details.reject(new OwaError('auth', 'Old password'));
+        else details.resolve({ attendees: [], bodyText: 'Old private details' });
         await checked;
         wire.jobs[1].resolve([]);
         await service.syncNow();

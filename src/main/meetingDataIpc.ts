@@ -47,7 +47,7 @@ export function registerMeetingData({
     const extraEvent = (id: unknown) => {
         if (eventTarget) return eventTarget(id);
         const key = parseId(id);
-        if (!service.events.some((e) => e.id === key)) throw new Error('Meeting not loaded');
+        if (service.events.every((e) => e.id !== key)) throw new Error('Meeting not loaded');
         return { calendar: service, id: key };
     };
     const localRead = () => {

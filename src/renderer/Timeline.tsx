@@ -71,7 +71,7 @@ export function Timeline({
 
     // Scroll to an hour before the first meeting (or an hour before now).
     const scrollTarget = useMemo(() => {
-        const anchors = [...blocks.map((b) => b.startMin)];
+        const anchors = blocks.map((b) => b.startMin);
         const first = isToday
             ? Math.min(
                   nowMin,
@@ -79,21 +79,21 @@ export function Timeline({
               )
             : (anchors[0] ?? range0.startMin);
         return Math.max(0, y(first - 60));
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- Reposition only when the selected meeting changes, preserving manual scrolling.
+        // eslint-disable-next-line react-x/exhaustive-deps -- Reposition only when the selected meeting changes, preserving manual scrolling.
     }, [blocks, isToday, nowMin, range0.startMin, hourPx]);
 
     const dayKey = day.toDateString();
     useLayoutEffect(() => {
         if (ref.current) ref.current.scrollTop = scrollTarget;
         // Only when switching day or when the content first arrives, not on every tick.
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- Reposition only when the selected meeting changes, preserving manual scrolling.
+        // eslint-disable-next-line react-x/exhaustive-deps -- Reposition only when the selected meeting changes, preserving manual scrolling.
     }, [dayKey, blocks.length === 0, paged]);
 
     useLayoutEffect(() => {
         const block = blocks.find((item) => item.event.id === selectedId);
         if (block && ref.current) ref.current.scrollTop = Math.max(0, y(block.startMin - 60));
         // A selection scrolls once; background sync and clock ticks preserve the person's scroll position.
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- Reposition only when the selected meeting changes, preserving manual scrolling.
+        // eslint-disable-next-line react-x/exhaustive-deps -- Reposition only when the selected meeting changes, preserving manual scrolling.
     }, [selectedId, dayKey, paged]);
 
     if (paged) {

@@ -224,7 +224,7 @@ export function sendRequest(
         });
 
         request.on('error', (err) => {
-            const msg = String(err?.message ?? err);
+            const msg = err?.message ?? err;
             log.warn(`${tag}: ${msg}`);
             if (/ERR_CERT_|ERR_SSL_|ERR_BAD_SSL/i.test(msg)) {
                 const untrusted = cert.lastUntrusted;

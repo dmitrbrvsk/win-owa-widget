@@ -173,7 +173,7 @@ describe('search: order', () => {
         expect(searchEvents(many, 'стендап', NOW, 5)).toHaveLength(5);
         expect(searchEvents(many, 'стендап', NOW, 0)).toEqual([]);
         expect(searchEvents(many, 'стендап', NOW, -3)).toEqual([]);
-        expect(searchEvents(many, 'стендап', NOW, Number.NaN)).toHaveLength(50);
+        expect(searchEvents(many, 'стендап', NOW, NaN)).toHaveLength(50);
         expect(searchEvents(many, 'стендап', NOW, 1e9)).toHaveLength(80);
     });
 });
@@ -242,17 +242,10 @@ describe('search: hostile input', () => {
 
     it('survives control characters, lone surrogates and odd Unicode', () => {
         const events = [ev('Встреча')];
-        for (const q of [
-            '\u0000',
-            '‮‭',
-            '\uD800',
-            '😀'.repeat(300),
-            'İ'.repeat(200),
-            '\u0000встреча',
-        ]) {
+        for (const q of ['\0', '‮‭', '\uD800', '😀'.repeat(300), 'İ'.repeat(200), '\0встреча']) {
             expect(() => searchEvents(events, q, NOW)).not.toThrow();
         }
-        expect(find(events, '\u0000встреча')).toEqual([]);
+        expect(find(events, '\0встреча')).toEqual([]);
     });
 
     it('does not stall on huge fields either', () => {
