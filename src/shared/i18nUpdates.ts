@@ -17,7 +17,6 @@ export const ruUpdates = {
     updatesInstallConfirm: 'Установить обновление и перезапустить OWA Widget?',
     updatesInstallConfirmDetail:
         'Виджет закроется, установщик обновит его и снова запустит. Настройки и пароль сохранятся.',
-    updatesInstallVersion: (v: string) => `Установить версию ${v}?`,
     updatesVersion: (v: string) => `Установлена версия ${v}`,
     updatesAuto: 'Уведомлять о новых версиях',
     updatesAutoHint:
@@ -47,7 +46,6 @@ export const enUpdates = {
     updatesInstallConfirm: 'Install the update and restart OWA Widget?',
     updatesInstallConfirmDetail:
         'The widget closes, the installer updates it and starts it again. Settings and password are kept.',
-    updatesInstallVersion: (v: string) => `Install version ${v}?`,
     updatesVersion: (v: string) => `Installed version: ${v}`,
     updatesAuto: 'Notify about new versions',
     updatesAutoHint:
