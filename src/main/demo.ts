@@ -13,6 +13,8 @@ import {
     type StatsRequest,
 } from '../shared/types';
 
+import { DEMO_PEOPLE } from './demoDirectory';
+
 function at(dayOffset: number, hhmm: string): string {
     const [h, m] = hhmm.split(':').map(Number);
     const d = new Date();
@@ -189,21 +191,8 @@ export function demoDetails(
     };
 }
 
-/** A fictional directory for the recipients field in the demo. */
-const DEMO_PEOPLE: PersonSuggestion[] = [
-    { name: 'Иван Иванов', email: 'i.ivanov@example.com' },
-    { name: 'Иван Петров', email: 'ivan.petrov@example.com' },
-    { name: 'Мария Соколова', email: 'm.sokolova@example.com' },
-    { name: 'Алексей Петров', email: 'a.petrov@example.com' },
-    { name: 'Никита Фролов', email: 'n.frolov@example.com' },
-    { name: 'Ольга Васильева', email: 'o.vasilieva@example.com' },
-    { name: 'Екатерина Белова', email: 'e.belova@example.com' },
-    { name: 'Сергей Морозов', email: 's.morozov@example.com' },
-    { name: 'Павел Никитин', email: 'p.nikitin@example.com' },
-    { name: 'Анна Лебедева', email: 'a.lebedeva@example.com' },
-    { name: 'Дмитрий Орлов', email: 'd.orlov@example.com' },
-    { name: 'Игорь Иванченко', email: 'i.ivanchenko@example.com' },
-];
+/** Fictional directory, organization chart and contact profile live in their own module. */
+export { demoOrg, demoProfile } from './demoDirectory';
 
 /** The demo people whose name or address contains the query, at most 8. */
 export function demoPeople(

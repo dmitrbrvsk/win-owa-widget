@@ -6,7 +6,6 @@ import { diffEvents } from '../shared/changes';
 import { DIAGNOSTIC_STAGES, diagnosticCode, initialDiagnostics } from '../shared/diagnostics';
 import { dedupeEmails, isEmail, normalizeEmail } from '../shared/email';
 import { isEffectivelyCancelled } from '../shared/events';
-import { updatedMeeting } from '../shared/meetingEdit';
 import { NoteBook } from '../shared/notes';
 import { participantGroupAccount, ParticipantGroupBook } from '../shared/participantGroups';
 import { checkServerUrl, serverKey, serverUrlError } from '../shared/serverUrl';
@@ -37,11 +36,26 @@ import { sanitizeUpdate } from '../shared/validate';
 import { OwaClient } from './owa/client';
 import { type MeetingField } from './owa/ewsMeeting';
 import { OwaError } from './owa/http';
+import { type OrgHierarchy, type PersonProfile } from './owa/people';
 import { AccountData } from './accountData';
 import { AttendeeSearch } from './attendeeSearch';
 import { describeSyncError, offlineSyncState, trustedFingerprintFor } from './calendarConnection';
 import { type CertificateApproval } from './certificateConsent';
-import { demoAvailability, demoDetails, demoEvents, demoPeople, demoStatsEvents } from './demo';
+import {
+    demoAvailability,
+    demoDetails,
+    demoEvents,
+    demoOrg,
+    demoPeople,
+    demoProfile,
+    demoStatsEvents,
+} from './demo';
+import {
+    applyDemoEdit,
+    demoDetailsAfterCreate,
+    demoDetailsAfterEdit,
+    demoMeetingFromInput,
+} from './demoMeetings';
 import { RequestGate } from './limits';
 import { describeError, log } from './log';
 import {
@@ -101,6 +115,7 @@ export class CalendarService extends EventEmitter {
     private readonly testGate = new RequestGate(1, 6, 60_000);
     /** Free/busy lookups: one at a time and 30 in ten minutes, whatever the window asks for. */
     private readonly availabilityGate = new RequestGate(1, 30, 10 * 60_000);
+    private readonly peopleGate = new RequestGate(1, 30, 10 * 60_000);
     /**
      * The statistics window: one calendar view per period, one at a time. A period costs the server
      * more than a day does, so fewer are allowed than free/busy lookups — switching the period a few
@@ -657,26 +672,10 @@ export class CalendarService extends EventEmitter {
     }
 
     private updateDemoMeeting(before: MeetingBefore, after: EditMeetingInput) {
-        const apply = (event: CalendarEvent) => updatedMeeting(event, after);
-        this.events = this.events.map(apply).toSorted((a, b) => a.start.localeCompare(b.start));
-        this.demoCreated = this.demoCreated.map(apply);
-        this.demoCreatedDetails.set(before.id, {
-            attendees: [
-                ...after.requiredAttendees.map((a) => ({
-                    name: a,
-                    email: a,
-                    kind: 'required' as const,
-                    response: 'notResponded' as const,
-                })),
-                ...after.optionalAttendees.map((a) => ({
-                    name: a,
-                    email: a,
-                    kind: 'optional' as const,
-                    response: 'notResponded' as const,
-                })),
-            ],
-            bodyText: after.body || undefined,
-        });
+        const updated = applyDemoEdit(this.events, this.demoCreated, after);
+        this.events = updated.events;
+        this.demoCreated = updated.created;
+        this.demoCreatedDetails.set(before.id, demoDetailsAfterEdit(after));
         this.emit('changed');
     }
 
@@ -689,43 +688,10 @@ export class CalendarService extends EventEmitter {
 
     private addDemoMeeting(m: CreateMeetingInput) {
         const id = `demo-new-${this.demoCreated.length + 1}`;
-        const event: CalendarEvent = {
-            id,
-            changeKey: `ck-${id}`,
-            title: m.title,
-            start: m.start,
-            end: m.end,
-            isAllDay: m.isAllDay === true,
-            showAs: m.showAs,
-            isPrivate: m.isPrivate,
-            location: m.location || undefined,
-            bodyPreview: m.body ? m.body.replaceAll(/\s+/g, ' ').slice(0, 600) : undefined,
-            platform: 'generic',
-            isCancelled: false,
-            isOrganizer: true,
-            responseType: 'organizer',
-            categories: [],
-            isRecurring: false,
-        };
+        const event = demoMeetingFromInput(m, id);
         if (this.demoCreated.length >= 50) this.demoCreated.shift();
         this.demoCreated.push(event);
-        this.demoCreatedDetails.set(id, {
-            attendees: [
-                ...m.requiredAttendees.map((a) => ({
-                    name: a,
-                    email: a,
-                    kind: 'required' as const,
-                    response: 'notResponded' as const,
-                })),
-                ...m.optionalAttendees.map((a) => ({
-                    name: a,
-                    email: a,
-                    kind: 'optional' as const,
-                    response: 'notResponded' as const,
-                })),
-            ],
-            bodyText: m.body || undefined,
-        });
+        this.demoCreatedDetails.set(id, demoDetailsAfterCreate(m));
         this.events = [...this.events, event].toSorted((a, b) => a.start.localeCompare(b.start));
         this.emit('changed');
     }
@@ -766,6 +732,30 @@ export class CalendarService extends EventEmitter {
     }
 
     // ---------- Meeting statistics ----------
+
+    // ---------- Address book beyond search ----------
+
+    /** Someone's place in the Exchange organization chart; undefined when the address book has nobody. */
+    async organizationHierarchy(email: string): Promise<OrgHierarchy | undefined> {
+        if (this.demo) return demoOrg();
+        return this.request((client) => client.organizationHierarchy(email), this.peopleGate);
+    }
+
+    async personProfile(email: string): Promise<PersonProfile | undefined> {
+        if (this.demo) return demoProfile(email);
+        return this.request((client) => client.personProfile(email), this.peopleGate);
+    }
+
+    /** The signed-in user's own SMTP address, when Exchange tells it. */
+    async ownAddress(): Promise<string | undefined> {
+        if (this.demo) return 'demo.me@example.com';
+        if (!this.client || this.authLatched) return undefined;
+        try {
+            return await this.request((client) => client.ownAddress());
+        } catch {
+            return undefined;
+        }
+    }
 
     /**
      * The meetings of one period (already validated: at most 60 days) for the statistics window.
