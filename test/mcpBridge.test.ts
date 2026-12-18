@@ -110,7 +110,7 @@ describe('private read bridge', () => {
 
     it('rejects oversized input before reading calendar data and closes revoked connections', async () => {
         const { server, file, calls } = await bridge();
-        expect((await post(server.connection.port, 'x'.repeat(17 * 1024))).status).toBe(403);
+        expect((await post(server.connection.port, 'x'.repeat(65 * 1024))).status).toBe(403);
         expect(calls).toEqual([]);
         server.close();
         await expect(callBridge(file, 'get_status', {})).rejects.toThrow('MCP unavailable');

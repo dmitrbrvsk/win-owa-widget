@@ -130,6 +130,20 @@ it.each(['node', 'standalone'] as const)(
                 'list_meetings',
                 'get_meeting',
                 'search_meetings',
+                'get_changes',
+                'get_current_and_next',
+                'list_events',
+                'get_event_details',
+                'find_people',
+                'find_free_slots',
+                'match_event',
+                'get_schedule_stats',
+                'find_events_with_person',
+                'get_my_org',
+                'get_person_profile',
+                'create_meeting',
+                'cancel_meeting',
+                'respond_to_meeting',
             ]);
             const beforeInvalid = viewRead.mock.calls.length;
             for (const request of [

@@ -57,7 +57,7 @@ export async function callBridge(
                     res.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
                 },
             );
-            const timer = setTimeout(() => req.destroy(new Error('Bridge timeout')), 3000);
+            const timer = setTimeout(() => req.destroy(new Error('Bridge timeout')), 60_000);
             req.on('close', () => clearTimeout(timer));
             req.on('error', reject);
             req.end(body);

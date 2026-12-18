@@ -1,0 +1,24 @@
+import { type McpAccess } from '../../shared/mcp';
+
+import { type McpCalendarView } from './catalogProjection';
+import { type ChangeFeed } from './changeFeed';
+import { type OpaqueIds } from './opaqueIds';
+
+export interface ToolContext {
+    view: McpCalendarView;
+    access: McpAccess;
+    ids: OpaqueIds;
+    feed: ChangeFeed;
+    /** Effective permission for one account; falls back to `access` for a single-account setup. */
+    accessFor(accountId: string | undefined): McpAccess;
+}
+
+/** Handles the tools beyond the original four read-only ones. */
+export interface Toolbox {
+    handle(
+        tool: string,
+        args: unknown,
+        ctx: ToolContext,
+    ): Promise<Record<string, unknown> | undefined>;
+    reset(): void;
+}
