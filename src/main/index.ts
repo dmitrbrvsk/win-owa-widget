@@ -72,7 +72,7 @@ import { OwaError } from './owa/errors';
 import { changedFields } from './owa/ewsMeeting';
 import { MIGRATED_ACCOUNT_ID } from './accountProfiles';
 import { confirmAccountRecovery } from './accountRecovery';
-import { createAppUpdates } from './appUpdates';
+import { type AppUpdates, createAppUpdates, createWindowsInstaller } from './appUpdates';
 import { AttendanceChecks } from './attendanceChecks';
 import { CalendarAccounts } from './calendarAccounts';
 import { CalendarService, STALE_MEETING_MESSAGE } from './calendarService';
@@ -109,6 +109,7 @@ import {
 } from './toasts';
 import { TrayPulse } from './trayPulse';
 import { drawTrayBitmap, TRAY_ICON_SIZE } from './trayRaster';
+import { registerUpdateIpc } from './updateIpc';
 import { type UpdateNotifications } from './updateNotifications';
 import {
     createAvailability,
@@ -160,6 +161,7 @@ let meetingMenuOpenedAt = 0;
 /** A menu that never reports closing must not keep the popup from ever hiding again. */
 const MENU_GUARD_MS = 120_000;
 let service: CalendarService;
+let appUpdates: AppUpdates;
 let updateNotifications: UpdateNotifications;
 let mcp: McpController;
 let accounts: CalendarAccounts | undefined;
@@ -477,7 +479,7 @@ function snapshotState(): SnapshotState {
         extrasStorage: service.settings.privacyMode
             ? undefined
             : extras?.storageStatus(extrasOwner()),
-        updateNotice: updateNotifications?.state(),
+        updateNotice: appUpdates?.state() ?? updateNotifications?.state(),
     };
 }
 
@@ -1291,14 +1293,23 @@ async function confirmCancellation(before: MeetingBefore, count: number): Promis
 }
 
 function registerIpc() {
-    const updates = createAppUpdates({
+    const installer = createWindowsInstaller(
+        process.platform,
+        app.isPackaged,
+        process.execPath,
+        broadcast,
+    );
+    appUpdates = createAppUpdates({
         demo: service.demo,
         currentVersion: app.getVersion(),
         language: uiLang,
         changed: broadcast,
         openFailed: showPopup,
+        isSettingsSender: (sender) =>
+            settingsWin !== undefined && BrowserWindow.fromWebContents(sender) === settingsWin,
+        installer,
     });
-    updateNotifications = updates.notifications;
+    updateNotifications = appUpdates.notifications;
     const accountSettings = (e: Electron.IpcMainInvokeEvent) => {
         if (!accounts || !settingsWin || BrowserWindow.fromWebContents(e.sender) !== settingsWin)
             throw new Error('Откройте настройки аккаунтов');
@@ -1454,38 +1465,12 @@ function registerIpc() {
             calendarFor(e.sender).lastDiagnostics,
         ),
     );
-    handle(IPC.checkForUpdates, () => updateNotifications.check());
-    handle(IPC.openUpdatePage, (_e, version) => updates.open(version));
-    const updatePrompts = new SlidingWindow(3, 60_000);
-    handle(IPC.setUpdateNotifications, async (e, enabled) => {
-        if (!settingsWin || BrowserWindow.fromWebContents(e.sender) !== settingsWin)
-            throw new Error('Настройка доступна в окне настроек');
-        if (typeof enabled !== 'boolean') throw new TypeError('Invalid update preference');
-        if (enabled && !updateNotifications.state().enabled) {
-            const now = Date.now();
-            if (!updatePrompts.allows(now)) throw new Error('Повторите запрос позже');
-            updatePrompts.take(now);
-            const t = dict(uiLang());
-            if (
-                (await askNative(
-                    {
-                        type: 'question',
-                        title: 'OWA Widget',
-                        message: t.updatesAuto,
-                        detail: t.updatesAutoHint,
-                        buttons: [t.cancel, t.updatesEnable],
-                        defaultId: 0,
-                        cancelId: 0,
-                        noLink: true,
-                    },
-                    settingsWin,
-                )) !== 1
-            )
-                return;
-        }
-        updateNotifications.setEnabled(enabled);
+    registerUpdateIpc({
+        handle,
+        updates: appUpdates,
+        parent: (sender) => BrowserWindow.fromWebContents(sender) ?? undefined,
+        askNative,
     });
-    handle(IPC.deferUpdate, (_e, version, skip) => updateNotifications.defer(version, skip));
     // All calendar writes share the same native confirmation and rate limits.
     const meetingGate = new MeetingGate();
     registerCalendarPlanning({
@@ -2030,6 +2015,7 @@ app.on('before-quit', () => {
 app.on('will-quit', () => {
     trayPulse.stop();
     hotkeys.stop();
+    appUpdates?.stop();
     updateNotifications?.stop();
     reminders?.stop();
     (accounts ?? service)?.stop();

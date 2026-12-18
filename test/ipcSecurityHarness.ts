@@ -27,7 +27,8 @@ const bundle = buildSync({
     format: 'cjs',
     target: 'node24',
     write: false,
-    external: ['electron'],
+    // electron-updater uses Node's process internals; it is replaced by a stub in the sandbox below.
+    external: ['electron', 'electron-updater'],
     logLevel: 'silent',
 }).outputFiles[0].text;
 export function ipcHarness(demo: boolean, profiles = false) {
@@ -192,6 +193,17 @@ export function ipcHarness(demo: boolean, profiles = false) {
             require: (name: string): unknown => {
                 if (name === 'electron') return electron;
                 if (name === 'node:fs') return fs;
+                if (name === 'electron-updater') {
+                    // The real updater needs process internals the sandbox lacks; the tests never download.
+                    const NsisUpdater = function NsisUpdater() {
+                        return {
+                            on: () => {},
+                            off: () => {},
+                            checkForUpdates: () => Promise.resolve(null),
+                        };
+                    };
+                    return { NsisUpdater };
+                }
                 // eslint-disable-next-line import-x/no-dynamic-require -- VM delegates Node builtins to the real loader after replacing Electron and profile I/O.
                 return require(name) as unknown;
             },

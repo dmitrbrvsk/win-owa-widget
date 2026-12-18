@@ -223,7 +223,7 @@ The installer (`OWA-Widget-Setup-*.exe`) installs in your user profile without a
 <details>
 <summary><b>How do I update the app?</b></summary>
 
-There are no automatic updates. Download the new version and run its installer over the old one (settings and password are preserved), or extract the new portable archive: the running old version closes automatically.
+In the installed Windows copy (not portable) the widget downloads and installs the new version itself: click “Download update” in the update check window, confirm the native prompt, and the installer runs silently and starts the app again. Settings and password are preserved. For the portable archive and other builds, download the new version from the release page and extract the archive: the running old version closes automatically.
 </details>
 
 <details>

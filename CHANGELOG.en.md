@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Update from the widget (Windows, installed copy).** The update check window now offers **Download update** and **Install and restart**: the installer is downloaded from GitHub Releases with SHA-512 verification, a native confirmation appears before it starts, installation runs silently and the app restarts. The portable archive and other OSes still open the release page in the browser.
+
 ### Fixed
 
 - Exchange certificate trust now includes the server port. You may need to confirm trust again for a nonstandard port. Repeated certificate errors no longer create a network session for every check.

@@ -109,7 +109,7 @@ Click the lock at the bottom of the widget. Titles, names, addresses and notes a
 <details>
 <summary><strong>Connection checks, updates and support reports</strong></summary>
 
-Connection diagnostics show four stages: server → certificate → sign-in → calendar. Preview and copy a safe support report from Settings. New-version notifications are on by default. You can turn them off in Settings and check for updates manually. Scheduled checks run at most daily. Downloading and installing an update remain manual.
+Connection diagnostics show four stages: server → certificate → sign-in → calendar. Preview and copy a safe support report from Settings. New-version notifications are on by default. You can turn them off in Settings and check for updates manually. Scheduled checks run at most daily. In the installed Windows copy, a new version can be downloaded and installed from the widget: by click, with native confirmation and a restart. The portable archive and other builds open the release page in the browser.
 
 <p align="center">
   <img src="docs/media/settings-connection-light.png" width="390" alt="Connection settings and four diagnostic stages, marked Not checked in demo mode">
@@ -147,7 +147,7 @@ See how much time meetings take over a week or month, which days are busiest and
 4. In Settings, enter your company's OWA server, such as `mail.company.ru`, rather than your email address. Replace the default `owa.alfabank.ru` with your own server.
 5. Leave both username and password empty for Windows authentication, or enter your OWA credentials. Connect to your corporate VPN if needed.
 
-Updates are manual: download a newer release and run its installer over the existing copy. Portable mode uses an app reminder window by default because Windows notifications are not guaranteed without an installed shortcut. See the [installation and update FAQ](docs/GUIDE.en.md#installation-and-updates).
+In the installed Windows copy the widget can download and install a new version by itself: click the update button, confirm the native prompt, and the silent installer restarts the app. The release page stays the fallback, and the portable archive is updated by extracting it again. Portable mode uses an app reminder window by default because Windows notifications are not guaranteed without an installed shortcut. See the [installation and update FAQ](docs/GUIDE.en.md#installation-and-updates).
 
 ### WinGet
 
@@ -163,7 +163,7 @@ The release pipeline generates WinGet manifests for native x64 and ARM64 install
 | Meeting search | Runs locally over already loaded events |
 | Participant groups | Encrypted locally, separately for each account |
 | Optional Talk rooms | Creating a room sends a personal Talk token to the selected ktalk.ru subdomain after confirmation. No calendar data is sent to Talk |
-| Update checks | Manual or scheduled requests to GitHub without calendar data or credentials. Scheduled checks are on by default and run at most daily. Installation is manual |
+| Update checks | Manual or scheduled requests to GitHub without calendar data or credentials. Scheduled checks are on by default and run at most daily. In the installed Windows copy the installer is downloaded and started by click after native confirmation; portable copies and other OSes open the release page |
 | Telemetry | None |
 
 Changing the server, trusting an internal certificate and writing meetings require native confirmations. See the [security model and limitations](SECURITY.en.md).

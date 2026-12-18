@@ -2,10 +2,23 @@
 export interface UpdateNoticeState {
     enabled: boolean;
     availableVersion?: string;
+    /** True for an installed Windows copy that can download and install the update itself. */
+    canInstall?: boolean;
+    /** Download progress of the built-in updater; absent while it cannot replace the running copy. */
+    install?: UpdateInstallState;
+}
+/** Built-in download of the installer for the installed Windows copy only. */
+export interface UpdateInstallState {
+    phase: 'downloading' | 'downloaded' | 'error';
+    /** Download completion from 0 to 100. */
+    percent: number;
+    version: string;
 }
 export interface UpdateNoticeApi {
     setUpdateNotifications(enabled: boolean): Promise<void>;
     deferUpdate(version: string, skip: boolean): Promise<void>;
+    downloadUpdate(version: string): Promise<void>;
+    installUpdate(version: string): Promise<void>;
 }
 export const UPDATE_CHECK_INTERVAL = 24 * 60 * 60_000;
 const STABLE_VERSION = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;

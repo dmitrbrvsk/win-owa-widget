@@ -1,6 +1,10 @@
-import { dict, type Lang } from '../shared/i18n';
+import { type WebContents } from 'electron';
+
+import { type Dict, dict, type Lang } from '../shared/i18n';
 import { updatePreferences } from '../shared/updateNotice';
 
+import { createElectronUpdaterInstaller, isInstalledWindowsCopy } from './electronUpdaterDriver';
+import { SoftwareUpdater } from './softwareUpdate';
 import { dismissToastGroup, showToast } from './toasts';
 import { UpdateNotifications } from './updateNotifications';
 import { loadUpdatePreferences, saveUpdatePreferences } from './updatePreferenceStore';
@@ -12,9 +16,23 @@ interface Options {
     language: () => Lang;
     changed: () => void;
     openFailed: () => void;
+    /** Whether this window is the Settings window, the only one allowed to change update options. */
+    isSettingsSender: (sender: WebContents) => boolean;
+    /** Replaces the running Windows copy; null in the browser demo, portable and development builds. */
+    installer?: SoftwareUpdater;
 }
 
-export function createAppUpdates({ demo, currentVersion, language, changed, openFailed }: Options) {
+export type AppUpdates = ReturnType<typeof createAppUpdates>;
+
+export function createAppUpdates({
+    demo,
+    currentVersion,
+    language,
+    changed,
+    openFailed,
+    isSettingsSender,
+    installer,
+}: Options) {
     const checker = new UpdateChecker();
     const notifications = new UpdateNotifications(
         demo ? updatePreferences() : loadUpdatePreferences(),
@@ -61,12 +79,51 @@ export function createAppUpdates({ demo, currentVersion, language, changed, open
             },
         },
     );
+    const software = installer ?? new SoftwareUpdater(null, changed);
     return {
         notifications,
+        installer: software,
+        /** Why the built-in installer is unavailable, for the settings page. */
+        canInstall: software.supported,
+        state() {
+            const offered = notifications.state().availableVersion;
+            return {
+                ...notifications.state(),
+                canInstall: software.supported,
+                install: software.state(offered),
+            };
+        },
+        text(): Dict {
+            return dict(language());
+        },
+        isSettingsSender,
         open: (version?: unknown) => {
             if (version !== undefined && !notifications.matches(version))
                 throw new Error('Update changed; check again');
             return checker.open();
         },
+        download(version: unknown) {
+            if (!notifications.matches(version)) throw new Error('Update changed; check again');
+            return software.download(version);
+        },
+        ready: (version: unknown) => software.ready(version),
+        install(version: unknown) {
+            software.install(version);
+        },
+        stop() {
+            notifications.stop();
+            software.stop();
+        },
     };
+}
+
+/** The built-in installer is only for an NSIS-installed Windows copy. */
+export function createWindowsInstaller(
+    platform: NodeJS.Platform,
+    packaged: boolean,
+    execPath: string,
+    changed: () => void,
+): SoftwareUpdater {
+    const available = isInstalledWindowsCopy(platform, packaged, execPath);
+    return new SoftwareUpdater(available ? createElectronUpdaterInstaller() : null, changed);
 }

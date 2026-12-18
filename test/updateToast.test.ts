@@ -41,6 +41,7 @@ function launch() {
         language: () => 'ru',
         changed: vi.fn(),
         openFailed: vi.fn(),
+        isSettingsSender: () => false,
     });
     notifications.start();
     return notifications;
