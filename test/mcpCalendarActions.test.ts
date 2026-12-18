@@ -120,6 +120,27 @@ describe('new calendar MCP write tools', () => {
         ).rejects.toThrow('MCP access revoked');
     });
 
+    it('create_meeting passes the requested account to the calendar', async () => {
+        const env = setup({ allowedAccounts: new Set(['a', 'b']) }, allAccess(), {
+            scopes: { a: allAccess(), b: allAccess() },
+        });
+        await call(
+            'create_meeting',
+            {
+                title: 'New',
+                start: '2026-10-17T09:00:00Z',
+                end: '2026-10-17T10:00:00Z',
+                account_id: 'b',
+            },
+            env,
+        );
+        expect(env.deps.createMeeting).toHaveBeenCalledWith(
+            expect.objectContaining({ title: 'New' }),
+            'b',
+            expect.any(Function),
+        );
+    });
+
     it('picks an allowed account that carries the capability in a multi-account setup', async () => {
         const locked = {
             enabled: true,

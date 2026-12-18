@@ -23,10 +23,10 @@ async function connect(bridge: BridgeCall) {
                 buffered = lines.pop() ?? '';
                 for (const line of lines) {
                     const message = JSON.parse(line) as Record<string, unknown>;
-                    if (message.id === id) {
-                        output.off('data', consume);
-                        resolve(message);
-                    }
+                    if (message.id !== id) continue;
+                    output.off('data', consume);
+                    resolve(message);
+                    return;
                 }
             };
             output.on('data', consume);
@@ -135,6 +135,50 @@ it('passes a typed tool refusal through with its error_code and message', async 
             content: [{ type: 'text', text: 'tool error (setting_disabled)' }],
             structuredContent: { error_code: 'setting_disabled', message: 'off' },
         });
+    } finally {
+        await session.close();
+    }
+});
+
+it('passes account_id through the schemas of account-scoped tools', async () => {
+    const bridge = vi.fn<BridgeCall>().mockResolvedValue({ metadata: { demo: true } });
+    const session = await connect(bridge);
+    try {
+        const cases = [
+            { name: 'find_people', arguments: { query: 'Al', account_id: 'acct-2' } },
+            {
+                name: 'find_free_slots',
+                arguments: { emails: ['a@example.test'], account_id: 'acct-2' },
+            },
+            { name: 'get_my_org', arguments: { account_id: 'acct-2' } },
+            {
+                name: 'get_person_profile',
+                arguments: { email: 'a@example.test', account_id: 'acct-2' },
+            },
+            { name: 'find_events_with_person', arguments: { person: 'Al', account_id: 'acct-2' } },
+            {
+                name: 'create_meeting',
+                arguments: {
+                    title: 'X',
+                    start: '2026-10-17T09:00:00Z',
+                    end: '2026-10-17T10:00:00Z',
+                    account_id: 'acct-2',
+                },
+            },
+        ];
+        for (const args of cases) {
+            // eslint-disable-next-line no-await-in-loop -- Each exchange has a single response listener; these protocol probes intentionally run in order.
+            const response = await session.exchange('tools/call', args);
+            expect(response.result).toMatchObject({
+                structuredContent: { metadata: { demo: true } },
+            });
+        }
+        expect(
+            bridge.mock.calls.map(([, tool, args]) => [
+                tool,
+                (args as { account_id?: string }).account_id,
+            ]),
+        ).toEqual(cases.map((item) => [item.name, 'acct-2']));
     } finally {
         await session.close();
     }

@@ -205,4 +205,44 @@ describe('new calendar MCP read tools', () => {
         expect(findFreeSlots(failed, start.getTime(), end.getTime(), 60, 5)).toEqual([]);
         expect(findFreeSlots(short, start.getTime(), end.getTime(), 60, 5)).toEqual([]);
     });
+
+    it('free slots keep every minute inside business hours and weekdays', () => {
+        // Monday 19 October 2026: a 10-minute slot starting 17:55 ends after 18:00 and is rejected.
+        const lateStart = new Date(2026, 9, 19, 17, 55, 0, 0);
+        const lateEnd = new Date(2026, 9, 19, 19, 25, 0, 0);
+        const late: AvailabilityResult = {
+            start: lateStart.toISOString(),
+            end: lateEnd.toISOString(),
+            slotMinutes: 30,
+            people: [{ email: 'a@example.test', digits: '000000' }],
+        };
+        expect(findFreeSlots(late, lateStart.getTime(), lateEnd.getTime(), 10, 5)).toEqual([]);
+        // A 45-minute slot fully inside the window is still offered.
+        const okStart = new Date(2026, 9, 19, 17, 0, 0, 0);
+        const okEnd = new Date(2026, 9, 19, 18, 0, 0, 0);
+        const ok: AvailabilityResult = {
+            start: okStart.toISOString(),
+            end: okEnd.toISOString(),
+            slotMinutes: 30,
+            people: [{ email: 'a@example.test', digits: '00' }],
+        };
+        expect(findFreeSlots(ok, okStart.getTime(), okEnd.getTime(), 45, 5)).toEqual([
+            {
+                start: okStart.toISOString(),
+                end: new Date(2026, 9, 19, 17, 45, 0, 0).toISOString(),
+            },
+        ]);
+        // Saturday 10:00-11:00 is outside weekdays even though the hours are inside 09:00-18:00.
+        const weekendStart = new Date(2026, 9, 17, 10, 0, 0, 0);
+        const weekendEnd = new Date(2026, 9, 17, 11, 0, 0, 0);
+        const weekend: AvailabilityResult = {
+            start: weekendStart.toISOString(),
+            end: weekendEnd.toISOString(),
+            slotMinutes: 30,
+            people: [{ email: 'a@example.test', digits: '00' }],
+        };
+        expect(findFreeSlots(weekend, weekendStart.getTime(), weekendEnd.getTime(), 30, 5)).toEqual(
+            [],
+        );
+    });
 });
