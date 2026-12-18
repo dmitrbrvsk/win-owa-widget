@@ -54,7 +54,9 @@ export function mockApi(): OwaApi {
     const params = new URLSearchParams(location.search);
     const settings = demoSettings(params);
     const fixtureEvents = demo.demoEvents();
-    const availableVersion = params.get('update') === 'available' ? '1.12.1' : undefined;
+    const updateQuery = params.get('update');
+    const availableVersion =
+        updateQuery === 'available' || updateQuery === 'install' ? '1.12.1' : undefined;
     let snap: Snapshot = {
         events: fixtureEvents,
         sync: demoSync(params),
@@ -68,7 +70,7 @@ export function mockApi(): OwaApi {
         updateNotice: {
             enabled: updatePreferences().enabled,
             availableVersion,
-            canInstall: params.get('update') === 'install',
+            canInstall: updateQuery === 'install',
         },
         // `?hotkey=busy` rehearses a combination another program holds.
         hotkeyProblems: params.get('hotkey') === 'busy' ? ['create'] : [],

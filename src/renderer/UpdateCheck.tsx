@@ -191,7 +191,18 @@ export function UpdateCheck({
                                 ? t.updatesAvailable(result.latestVersion)
                                 : t.updatesCurrent(result.currentVersion)}
                         </div>
-                        {result.status === 'available' && (
+                        {result.status === 'available' &&
+                            notice?.canInstall &&
+                            !notice.availableVersion && (
+                                <UpdateActions
+                                    version={result.latestVersion}
+                                    notice={notice}
+                                    t={t}
+                                    disabled={busy}
+                                    onError={setError}
+                                />
+                            )}
+                        {result.status === 'available' && !notice?.canInstall && (
                             <button
                                 type='button'
                                 className='btn primary compact'
