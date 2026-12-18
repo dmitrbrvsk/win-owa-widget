@@ -202,7 +202,8 @@ export class SlotWatches {
                 this.entries.delete(row.id);
                 return;
             }
-            [row.found] = times;
+            const [first] = times;
+            row.found = first;
             if (row.found) host.notify({ ...row });
             if (open) throw new Error('Окно уже занято / Slot no longer available');
         } catch (error) {

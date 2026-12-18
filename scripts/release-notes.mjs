@@ -18,7 +18,9 @@ try {
         notes = readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
     } catch (error) {
         if (error.code !== 'ENOENT') throw error;
-        throw new Error(`Missing ${relative}: add the changes for this version before publishing`);
+        throw new Error(`Missing ${relative}: add the changes for this version before publishing`, {
+            cause: error,
+        });
     }
     if (!/^## (Что изменилось|Что вошло в релиз)\s*$/m.test(notes) || !/^- /m.test(notes)) {
         throw new Error(`${relative} must describe the changes in a heading and a bullet list`);

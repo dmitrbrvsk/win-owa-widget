@@ -41,8 +41,8 @@ export function mockScheduling(
                 load: async (request) => demoAvailability(request),
             });
         },
-        watchSlots: (action, source) =>
-            watches.run(source ?? '', action, {
+        watchSlots: (action, source = '') =>
+            watches.run(source, action, {
                 valid: () => !snapshot().settings.privacyMode,
                 load: async (request) => demoAvailability(request),
                 notify: () => {},

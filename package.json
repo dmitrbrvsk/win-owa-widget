@@ -37,7 +37,7 @@
         "lint:secrets": "arui-presets-lint secretlint",
         "format": "arui-presets-lint format",
         "format:check": "arui-presets-lint format:check",
-        "lint": "yarn lint:styles && yarn lint:scripts && yarn format:check && yarn lint:unused && yarn lint:secrets",
+        "lint": "arui-presets-lint lint",
         "lint:fix": "yarn lint:styles --fix && yarn lint:scripts --fix && yarn format && yarn lint:unused --fix && yarn lint:secrets",
         "build:mcp:standalone": "pwsh -NoProfile -File scripts/build-mcp-windows.ps1",
         "winget:manifest": "node scripts/generate-winget.mjs"
@@ -45,12 +45,12 @@
     "devDependencies": {
         "@electron/fuses": "1.8.0",
         "@modelcontextprotocol/server": "2.3.1",
-        "@types/node": "^24.19.2",
+        "@types/node": "^26.6.12",
         "@types/react": "^19.1.0",
         "@types/react-dom": "^19.1.0",
         "@vitejs/plugin-react": "^5.0.0",
         "@vitest/coverage-v8": "5.0.3",
-        "arui-presets-lint": "11.8.1",
+        "arui-presets-lint": "^12.0.0",
         "cross-env": "^7.0.3",
         "electron": "^44.12.1",
         "electron-builder": "^26.0.0",

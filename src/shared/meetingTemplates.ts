@@ -91,6 +91,6 @@ export function saveTemplate(
 
 export function deleteTemplate(templates: MeetingTemplate[], rawId: unknown): MeetingTemplate[] {
     const id = parseTemplateId(rawId);
-    if (!templates.some((t) => t.id === id)) throw new Error('Template not found');
+    if (templates.every((t) => t.id !== id)) throw new Error('Template not found');
     return templates.filter((t) => t.id !== id);
 }

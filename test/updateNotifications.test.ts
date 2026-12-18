@@ -113,18 +113,13 @@ describe('update notifications', () => {
 
     it('disabling while a request is pending suppresses notices and future checks', async () => {
         const { c, deps } = fixture({ enabled: true });
-        let complete!: (result: UpdateCheckResult) => void;
-        deps.check.mockImplementation(
-            () =>
-                new Promise((resolve) => {
-                    complete = resolve;
-                }),
-        );
+        const request = Promise.withResolvers<UpdateCheckResult>();
+        deps.check.mockImplementation(() => request.promise);
         c.start();
         const manual = c.check();
         expect(deps.check).toHaveBeenCalledOnce();
         c.setEnabled(false);
-        complete(release());
+        request.resolve(release());
         await manual;
         await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL * 2);
         expect(deps.notify).not.toHaveBeenCalled();

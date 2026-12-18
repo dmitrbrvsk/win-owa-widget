@@ -158,7 +158,7 @@ const FILLED: Record<string, React.ReactNode> = {
 export function Icon({
     name,
     size = 16,
-    color,
+    color = 'currentColor',
     weight = 1.8,
 }: {
     name: string;
@@ -174,8 +174,8 @@ export function Icon({
             width={size}
             height={size}
             viewBox='0 0 24 24'
-            fill={filled ? (color ?? 'currentColor') : 'none'}
-            stroke={filled ? undefined : (color ?? 'currentColor')}
+            fill={filled ? color : 'none'}
+            stroke={filled ? undefined : color}
             strokeWidth={weight}
             strokeLinecap='round'
             strokeLinejoin='round'

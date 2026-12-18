@@ -162,7 +162,7 @@ export function safeUrl(raw: string | undefined | null): string | null {
         if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
         if (u.username || u.password) return null; // https://trusted.example@evil.example/ looks right and is not
         if (!u.hostname) return null;
-        return u.toString();
+        return u.href;
     } catch {
         return null;
     }

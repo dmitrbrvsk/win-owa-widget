@@ -37,7 +37,7 @@ export function view(patch: Partial<McpCalendarView> = {}): McpCalendarView {
 }
 
 export function firstId(payload: Record<string, unknown>): string {
-    if (!Array.isArray(payload.meetings)) throw new Error('Missing meetings');
+    if (!Array.isArray(payload.meetings)) throw new TypeError('Missing meetings');
     const first: unknown = payload.meetings[0];
     if (!first || typeof first !== 'object' || !('id' in first) || typeof first.id !== 'string')
         throw new Error('Missing opaque id');

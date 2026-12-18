@@ -299,10 +299,10 @@ export function bestOptions(
         const tent: string[] = [];
         const unk: string[] = [];
         for (let k = 0; k < people.length && ok; k++) {
-            if (blocked[k][s + need] - blocked[k][s] > 0) ok = false;
+            if (blocked[k][s + need] > blocked[k][s]) ok = false;
             else {
-                if (tentative[k][s + need] - tentative[k][s] > 0) tent.push(people[k].email);
-                if (unknown[k][s + need] - unknown[k][s] > 0) unk.push(people[k].email);
+                if (tentative[k][s + need] > tentative[k][s]) tent.push(people[k].email);
+                if (unknown[k][s + need] > unknown[k][s]) unk.push(people[k].email);
             }
         }
         // Nobody's calendar could be read: there is nothing to base a suggestion on.

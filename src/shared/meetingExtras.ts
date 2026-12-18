@@ -42,7 +42,7 @@ function object(raw: unknown): Record<string, unknown> {
     return raw as Record<string, unknown>;
 }
 function bool(value: unknown): boolean {
-    if (typeof value !== 'boolean') throw new Error('Invalid boolean');
+    if (typeof value !== 'boolean') throw new TypeError('Invalid boolean');
     return value;
 }
 function string(value: unknown, max: number): string {
@@ -175,7 +175,7 @@ export interface ExtraHistory {
 export function parseHistory(raw: unknown): ExtraHistory {
     const h = object(raw);
     const at = string(h.at, 40);
-    if (!Number.isFinite(Date.parse(at))) throw new Error('Invalid date');
+    if (!Number.isFinite(Date.parse(at))) throw new TypeError('Invalid date');
     return {
         key: string(h.key, 4096),
         title: string(h.title, 500),

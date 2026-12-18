@@ -505,7 +505,7 @@ export class CalendarService extends EventEmitter {
         this.emit('changed');
     }
     setPrivacyMode(enabled: unknown) {
-        if (typeof enabled !== 'boolean') throw new Error('Недопустимый режим приватности');
+        if (typeof enabled !== 'boolean') throw new TypeError('Недопустимый режим приватности');
         const prev = this.settings;
         const next = { ...prev, privacyMode: enabled };
         if (!this.demo) this.persistSettings(next);
@@ -525,7 +525,7 @@ export class CalendarService extends EventEmitter {
     }
 
     getNote(id: string): string {
-        // eslint-disable-next-line unicorn/no-unused-array-method-return -- This custom lookup throws if the meeting is absent; it validates membership in the current account before proceeding.
+        // eslint-disable-next-line unicorn/no-unused-builtin-method-return -- This custom lookup throws if the meeting is absent; it validates membership in the current account before proceeding.
         this.find(id);
         return this.local.notes.get(id);
     }
@@ -629,7 +629,7 @@ export class CalendarService extends EventEmitter {
             this.updateDemoMeeting(before, after);
             return;
         }
-        // eslint-disable-next-line unicorn/no-unused-array-method-return -- This custom lookup throws if the meeting is absent; it validates membership in the current account before proceeding.
+        // eslint-disable-next-line unicorn/no-unused-builtin-method-return -- This custom lookup throws if the meeting is absent; it validates membership in the current account before proceeding.
         this.find(before.id);
         if (!this.client) throw new Error('Аккаунт не настроен: укажите сервер в настройках');
         if (this.authLatched)
@@ -654,7 +654,7 @@ export class CalendarService extends EventEmitter {
             this.emit('changed');
             return;
         }
-        // eslint-disable-next-line unicorn/no-unused-array-method-return -- This custom lookup throws if the meeting is absent; it validates membership in the current account before proceeding.
+        // eslint-disable-next-line unicorn/no-unused-builtin-method-return -- This custom lookup throws if the meeting is absent; it validates membership in the current account before proceeding.
         this.find(before.id);
         if (!this.client) throw new Error('Аккаунт не настроен: укажите сервер в настройках');
         if (this.authLatched)
