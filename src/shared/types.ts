@@ -127,8 +127,8 @@ export interface AccountSettings {
     /** Only whether a password is stored; the password itself never reaches the renderer. */
     hasPassword: boolean;
     /**
-     * A certificate the person chose to trust in the native dialog, bound to one host. Owned by the
-     * main process: the settings page can only ask to forget it.
+     * A certificate the person chose to trust in the native dialog, bound to one host and port
+     * (`host[:port]`). Owned by the main process: the settings page can only ask to forget it.
      */
     trustedCertFingerprint?: string;
     trustedCertHost?: string;

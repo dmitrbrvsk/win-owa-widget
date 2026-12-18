@@ -155,4 +155,27 @@ describe('security audit regressions through real main-process IPC', () => {
         await checked;
         expect(h.requests()).toBe(1);
     });
+    it('refuses privacy, certificate trust and alternative-times IPC from windows that do not own them', async () => {
+        const h = ipcHarness(true);
+        const fingerprint = `sha256/${'A'.repeat(43)}=`;
+        await expect(h.call('setPrivacyMode', true)).rejects.toThrow(/окнах приложения/);
+        await expect(h.call('trustCertificate', fingerprint)).rejects.toThrow(
+            /окне настроек или виджета/,
+        );
+        await h.call('saveExtraPreferences', h.service.participantGroupState().account, {
+            mini: true,
+        });
+        const mini = h.windows.find((win) => win.route.includes('/mini'))!;
+        await expect(h.callFrom(mini, 'setPrivacyMode', true)).rejects.toThrow(/окнах приложения/);
+        await h.call('openSettings');
+        const settings = h.windows.find((win) => win.route.includes('/settings'))!;
+        await expect(h.callFrom(settings, 'alternativeTimes', 'some-id')).rejects.toThrow(
+            /окнах календаря/,
+        );
+        await h.call('openCreateMeeting');
+        const create = h.windows.find((win) => win.route.includes('/create'))!;
+        await expect(h.callFrom(create, 'trustCertificate', fingerprint)).rejects.toThrow(
+            /окне настроек или виджета/,
+        );
+    });
 });

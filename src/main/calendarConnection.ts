@@ -16,7 +16,7 @@ export function describeSyncError(
     return { error: e instanceof Error ? e.message : String(e), errorKind: 'other' };
 }
 
-/** The pinned fingerprint applies to one host only. */
+/** The pinned fingerprint applies to one host and port only. */
 export function trustedFingerprintFor(a: AccountSettings, serverUrl: string): string | undefined {
     const host = hostOf(serverUrl);
     return a.trustedCertFingerprint && a.trustedCertHost?.toLowerCase() === host.toLowerCase()
@@ -26,8 +26,9 @@ export function trustedFingerprintFor(a: AccountSettings, serverUrl: string): st
 
 function hostOf(serverUrl: string): string {
     try {
-        return new URL(/^https?:\/\//i.test(serverUrl) ? serverUrl : `https://${serverUrl}`)
-            .hostname;
+        return new URL(
+            /^https?:\/\//i.test(serverUrl) ? serverUrl : `https://${serverUrl}`,
+        ).host.toLowerCase();
     } catch {
         return '';
     }

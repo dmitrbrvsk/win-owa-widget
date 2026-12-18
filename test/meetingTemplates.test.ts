@@ -83,7 +83,7 @@ it('isolates demo templates in memory and denies reads/writes in privacy mode th
     expect(saved).toHaveLength(1);
     expect(await h.call('getMeetingTemplates', account)).toEqual(saved);
     await expect(h.call('getMeetingTemplates', 'different-account')).rejects.toThrow();
-    await h.call('setPrivacyMode', true);
+    await h.setPrivacy(true);
     await expect(h.call('getMeetingTemplates', account)).rejects.toThrow();
     await expect(h.call('saveMeetingTemplate', account, draft)).rejects.toThrow();
     await expect(h.call('deleteMeetingTemplate', account, saved[0].id)).rejects.toThrow();
