@@ -44,11 +44,12 @@ export function dateIsLoaded(day: Date, sync: SyncState, demo: boolean): boolean
 }
 
 export function dayBriefing(events: CalendarEvent[], day: Date, workday: Workday, now: Date) {
-    const timed = relevantTimed(eventsOnDay(events, day)).toSorted(
+    const today = eventsOnDay(events, day);
+    const timed = relevantTimed(today).toSorted(
         (a, b) => Date.parse(a.start) - Date.parse(b.start),
     );
     const work = workdaySpan(day, workday);
-    const busy = busySpans(timed, day).reduce(
+    const busy = busySpans(today, day).reduce(
         (sum, span) =>
             sum + Math.max(0, Math.min(span.end, work.end) - Math.max(span.start, work.start)),
         0,
@@ -81,7 +82,11 @@ export function focusSlot(
     if (![30, 60, 90, 120].includes(minutes)) return undefined;
     if (
         eventsOnDay(events, day).some(
-            (e) => e.isAllDay && !isEffectivelyCancelled(e) && e.responseType !== 'declined',
+            (e) =>
+                e.isAllDay &&
+                e.showAs !== 'free' &&
+                !isEffectivelyCancelled(e) &&
+                e.responseType !== 'declined',
         )
     )
         return undefined;

@@ -5,6 +5,7 @@ import { MAX_PEOPLE, MAX_RANGE_DAYS } from './availability';
 import { dedupeEmails, emailKey, isEmail, normalizeEmail } from './email';
 import { sanitizeHotkeys } from './hotkeys';
 import { MAX_CALENDAR_EVENTS, MAX_REPLY_COMMENT } from './limits';
+import { allDayLength, parseMeetingOptions, readShowAs } from './meetingOptions';
 import { safeUrl } from './meetingUrl';
 import { MAX_STATS_DAYS } from './stats';
 import { clean, oneLine } from './text';
@@ -253,6 +254,9 @@ function sanitizeEvent(raw: unknown): CalendarEvent | null {
         start,
         end,
         isAllDay: raw.isAllDay === true,
+        showAs: readShowAs(raw.showAs),
+        isPrivate: raw.isPrivate === true,
+        seriesId: opt(raw.seriesId, 2048),
         location: opt(raw.location, 500),
         organizer: opt(raw.organizer, 200),
         organizerEmail: isEmail(raw.organizerEmail) ? raw.organizerEmail : undefined,
@@ -428,11 +432,34 @@ export function parseRecurrence(v: unknown, startMs: number, now: Date = new Dat
     return { kind, end };
 }
 
+export function parseMeetingRange(from: unknown, to: unknown, allDay = false, now = new Date()) {
+    const start = parseIsoInstant(from);
+    const end = parseIsoInstant(to);
+    if (start === null || end === null) return fail('Недопустимые дата или время встречи');
+    if (end <= start) fail('Встреча должна заканчиваться позже, чем начинается');
+    if (allDay) {
+        const midnight = (ms: number) => {
+            const d = new Date(ms);
+            return (
+                d.getHours() === 0 &&
+                d.getMinutes() === 0 &&
+                d.getSeconds() === 0 &&
+                d.getMilliseconds() === 0
+            );
+        };
+        if (!midnight(start) || !midnight(end))
+            fail('Событие на весь день должно начинаться и заканчиваться в полночь');
+        if (allDayLength(start, end) > 366) fail('Событие на весь день не может быть длиннее года');
+    } else if (end - start > MAX_MEETING_LENGTH_MS) fail('Встреча не может быть длиннее 7 суток');
+    if (Math.abs(start - now.getTime()) > MAX_START_DISTANCE_MS)
+        fail('Дата встречи должна быть не дальше двух лет от сегодняшней');
+
+    return { start, end };
+}
+
 /**
- * Checks and normalizes a meeting before it is confirmed and sent: text without hidden characters and
- * within its limits, addresses that are plain e-mail addresses (no repeats, 100 at most), and a start
- * and end that are real instants, in order, at most a week long and within two years of now.
- * Throws an Error with a message the person can read.
+ * Normalize text and recipients and validate the event range before confirmation.
+ * Time-only changes use parseMeetingRange without reprocessing Exchange content.
  */
 export function parseCreateMeeting(raw: unknown, now: Date = new Date()): CreateMeetingInput {
     if (!isObj(raw)) return fail('Недопустимые данные встречи');
@@ -451,13 +478,8 @@ export function parseCreateMeeting(raw: unknown, now: Date = new Date()): Create
     if (required.length + optional.length > MAX_MEETING_ATTENDEES)
         fail(`Слишком много получателей: не больше ${MAX_MEETING_ATTENDEES}`);
 
-    const start = parseIsoInstant(raw.start);
-    const end = parseIsoInstant(raw.end);
-    if (start === null || end === null) return fail('Недопустимые дата или время встречи');
-    if (end <= start) fail('Встреча должна заканчиваться позже, чем начинается');
-    if (end - start > MAX_MEETING_LENGTH_MS) fail('Встреча не может быть длиннее 7 суток');
-    if (Math.abs(start - now.getTime()) > MAX_START_DISTANCE_MS)
-        fail('Дата встречи должна быть не дальше двух лет от сегодняшней');
+    const options = parseMeetingOptions(raw);
+    const { start, end } = parseMeetingRange(raw.start, raw.end, options.isAllDay, now);
 
     return {
         title,
@@ -468,6 +490,7 @@ export function parseCreateMeeting(raw: unknown, now: Date = new Date()): Create
         location,
         body,
         recurrence: parseRecurrence(raw.recurrence, start, now),
+        ...options,
     };
 }
 
@@ -489,7 +512,7 @@ export function parseEditMeeting(raw: unknown, now: Date = new Date()): EditMeet
 export function parseCreatePrefill(raw: unknown): CreateMeetingPrefill {
     if (raw === undefined || raw === null) return {};
     if (!isObj(raw)) return fail('Недопустимые данные для новой встречи');
-    const out: CreateMeetingPrefill = {};
+    const out: CreateMeetingPrefill = { ...parseMeetingOptions(raw) };
     if (raw.title !== undefined) out.title = lineField(raw.title, MAX_MEETING_TITLE, 'Тема', false);
     if (raw.location !== undefined)
         out.location = lineField(raw.location, MAX_MEETING_LOCATION, 'Место', false);
@@ -515,7 +538,8 @@ export function parseCreatePrefill(raw: unknown): CreateMeetingPrefill {
         end = parseIsoInstant(raw.end) ?? fail('Недопустимое время окончания');
     if (start !== undefined && end !== undefined) {
         if (end <= start) fail('Встреча должна заканчиваться позже, чем начинается');
-        if (end - start >= MAX_PREFILL_LENGTH_MS) fail('Форма принимает встречу короче суток');
+        if (out.isAllDay ? end - start > 367 * 86_400_000 : end - start >= MAX_PREFILL_LENGTH_MS)
+            fail('Недопустимая длительность встречи');
     }
     if (start !== undefined) out.start = new Date(start).toISOString();
     if (end !== undefined) out.end = new Date(end).toISOString();

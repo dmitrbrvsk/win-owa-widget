@@ -32,7 +32,7 @@ export function createAppUpdates({ demo, currentVersion, language, changed, open
             },
             changed,
             dismiss: () => dismissToastGroup('update'),
-            notify: (version) => {
+            notify: (version, onShown) => {
                 if (demo) return;
                 const t = dict(language());
                 // The notification can sit in the Windows history until a newer version is known.
@@ -49,6 +49,7 @@ export function createAppUpdates({ demo, currentVersion, language, changed, open
                         ],
                     },
                     {
+                        onShown,
                         onClick: open,
                         onAction: (id) => {
                             if (id === 'open') open();

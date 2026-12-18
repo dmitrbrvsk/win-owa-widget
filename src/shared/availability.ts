@@ -397,13 +397,22 @@ export function availabilityFromEvents(
     }
     const out: AvailabilityEvent[] = [];
     for (const e of events) {
-        if (e.isAllDay || isEffectivelyCancelled(e) || e.responseType === 'declined') continue;
+        if (
+            (e.isAllDay && e.showAs === undefined) ||
+            e.showAs === 'free' ||
+            isEffectivelyCancelled(e) ||
+            e.responseType === 'declined'
+        )
+            continue;
         const s = Date.parse(e.start);
         const f = Date.parse(e.end);
         if (Number.isNaN(s) || Number.isNaN(f) || f <= s || f <= windowStart || s >= windowEnd)
             continue;
         const status: AvailabilityStatus =
-            e.responseType === 'accepted' || e.responseType === 'organizer' ? 'busy' : 'tentative';
+            e.showAs ??
+            (e.responseType === 'accepted' || e.responseType === 'organizer'
+                ? 'busy'
+                : 'tentative');
         const r = rank(status);
         const from = Math.max(0, Math.floor((s - windowStart) / SLOT_MS));
         const to = Math.min(n, Math.ceil((f - windowStart) / SLOT_MS));

@@ -6,6 +6,7 @@ import { diffEvents } from '../shared/changes';
 import { DIAGNOSTIC_STAGES, diagnosticCode, initialDiagnostics } from '../shared/diagnostics';
 import { dedupeEmails, isEmail, normalizeEmail } from '../shared/email';
 import { isEffectivelyCancelled } from '../shared/events';
+import { updatedMeeting } from '../shared/meetingEdit';
 import { NoteBook } from '../shared/notes';
 import { participantGroupAccount, ParticipantGroupBook } from '../shared/participantGroups';
 import { checkServerUrl, serverKey, serverUrlError } from '../shared/serverUrl';
@@ -555,7 +556,11 @@ export class CalendarService extends EventEmitter {
      * holds, the server for the description and the attendee lists. This is the "before" of a change —
      * it is never taken from the window, so a window cannot claim a change that was not made.
      */
-    async meetingBefore(id: string, verifyEdit = false): Promise<MeetingBefore> {
+    async meetingBefore(
+        id: string,
+        verifyEdit = false,
+        strictVersion = false,
+    ): Promise<MeetingBefore> {
         const { generation } = this;
         const e = this.find(id);
         if (!e.isOrganizer)
@@ -570,7 +575,10 @@ export class CalendarService extends EventEmitter {
                 this.requestGate,
             );
             // Attaching a fresh key to stale occurrence fields would defeat NeverOverwrite.
-            if (item.occurrence ? item.changeKey !== e.changeKey : occurrence)
+            if (
+                (strictVersion && item.changeKey !== e.changeKey) ||
+                (item.occurrence ? item.changeKey !== e.changeKey : occurrence)
+            )
                 throw new Error(STALE_MEETING_MESSAGE);
             occurrence = item.occurrence;
         }
@@ -583,6 +591,9 @@ export class CalendarService extends EventEmitter {
             id: e.id,
             changeKey: e.changeKey,
             occurrence,
+            isAllDay: e.isAllDay,
+            showAs: e.showAs,
+            isPrivate: e.isPrivate,
             title: e.title,
             start: e.start,
             end: e.end,
@@ -646,19 +657,7 @@ export class CalendarService extends EventEmitter {
     }
 
     private updateDemoMeeting(before: MeetingBefore, after: EditMeetingInput) {
-        const apply = (e: CalendarEvent): CalendarEvent =>
-            e.id === before.id
-                ? {
-                      ...e,
-                      title: after.title,
-                      start: after.start,
-                      end: after.end,
-                      location: after.location || undefined,
-                      bodyPreview: after.body
-                          ? after.body.replaceAll(/\s+/g, ' ').slice(0, 600)
-                          : undefined,
-                  }
-                : e;
+        const apply = (event: CalendarEvent) => updatedMeeting(event, after);
         this.events = this.events.map(apply).toSorted((a, b) => a.start.localeCompare(b.start));
         this.demoCreated = this.demoCreated.map(apply);
         this.demoCreatedDetails.set(before.id, {
@@ -696,7 +695,9 @@ export class CalendarService extends EventEmitter {
             title: m.title,
             start: m.start,
             end: m.end,
-            isAllDay: false,
+            isAllDay: m.isAllDay === true,
+            showAs: m.showAs,
+            isPrivate: m.isPrivate,
             location: m.location || undefined,
             bodyPreview: m.body ? m.body.replaceAll(/\s+/g, ' ').slice(0, 600) : undefined,
             platform: 'generic',

@@ -8,6 +8,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.11.1] — 2026-12-16
+
+### Fixed
+
+- The widget retries update notifications at the next daily check if Windows did not confirm that they appeared.
+
+## [1.11.0] — 2026-12-16
+
+### Added
+
+- Meeting cards bring together the agenda, personal notes, open tasks, pinned HTTPS links and context from the previous loaded occurrence.
+- All-day events support inclusive end dates. Added availability and privacy settings in Exchange and presets for time off and lunch.
+- Organizers can move and resize meetings in 15-minute steps in day and week views and review conflicts before confirming.
+- Weekly Focus Time checks availability across connected calendars before creating blocks and suggests replacements for conflicts. The widget reports partial results without automatic retries.
+
+[Planning guide](docs/PLANNING.en.md)
+
 ## [1.10.0] — 2026-12-09
 
 ### Added
@@ -223,7 +240,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - First-run introduction, light and dark themes, and Russian and English interfaces.
 - RSVP result confirmation and protection against automatic resending when meeting creation has an uncertain outcome.
 
-[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.10.0...master
+[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.11.1...master
+[1.11.1]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.11.1
+[1.11.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.11.0
 [1.10.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.10.0
 [1.9.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.9.0
 [1.8.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.8.0

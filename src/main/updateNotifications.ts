@@ -9,7 +9,7 @@ interface Dependencies {
     check: () => Promise<UpdateCheckResult>;
     save: (prefs: UpdatePreferences) => void;
     changed: () => void;
-    notify: (version: string) => void;
+    notify: (version: string, onShown: () => void) => void;
     dismiss: () => void;
 }
 const POLL_INTERVAL = 60_000;
@@ -19,6 +19,7 @@ export class UpdateNotifications {
     private timer?: ReturnType<typeof setInterval>;
     private pending?: Promise<UpdateCheckResult>;
     private available?: string;
+    private attempt?: { version: string; at: number };
 
     constructor(
         private prefs: UpdatePreferences,
@@ -46,6 +47,7 @@ export class UpdateNotifications {
         this.save({ ...this.prefs, enabled });
         if (!enabled) {
             this.available = undefined;
+            this.attempt = undefined;
             this.deps.dismiss();
         }
         this.deps.changed();
@@ -63,6 +65,7 @@ export class UpdateNotifications {
     stop() {
         if (this.timer) clearInterval(this.timer);
         this.timer = undefined;
+        this.attempt = undefined;
     }
 
     check(): Promise<UpdateCheckResult> {
@@ -100,9 +103,20 @@ export class UpdateNotifications {
             if (!this.timer || !this.prefs.enabled) return;
             const version = this.state(now).availableVersion;
             if (!version || version === this.prefs.notifiedVersion) return;
-            this.save({ ...this.prefs, notifiedVersion: version });
-            this.deps.changed();
-            this.deps.notify(version);
+            // The minute timer must not flood the OS when a toast fails or never reports a result.
+            const lastToast = this.attempt;
+            if (
+                lastToast?.version === version &&
+                now >= lastToast.at &&
+                now - lastToast.at < UPDATE_CHECK_INTERVAL
+            )
+                return;
+            const attempt = { version, at: now };
+            this.attempt = attempt;
+            this.deps.notify(version, () => {
+                if (this.attempt !== attempt || !this.matches(version)) return;
+                this.save({ ...this.prefs, notifiedVersion: version });
+            });
         } catch {
             // A failed scheduled check is silent. Manual checks retain their error UI.
         }
@@ -125,6 +139,7 @@ export class UpdateNotifications {
                       notifiedVersion: undefined,
                   }),
         });
+        this.attempt = undefined;
         this.deps.dismiss();
         this.deps.changed();
     }

@@ -36,7 +36,8 @@ function hasExtras(extras: MeetingExtras) {
         extras.important ||
         !!extras.category ||
         extras.color !== EMPTY_MEETING.color ||
-        extras.tasks.length > 0
+        extras.tasks.length > 0 ||
+        (extras.links?.length ?? 0) > 0
     );
 }
 

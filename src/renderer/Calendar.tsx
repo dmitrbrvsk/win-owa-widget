@@ -1,8 +1,14 @@
 import * as React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { calendarDateValue, calendarView, dateOfCalendarDay } from '../shared/calendar';
-import { displayTitle, eventsOnDay, joinUrlForActions, startOfDay } from '../shared/events';
+import {
+    type CalendarCardSelection,
+    calendarDateValue,
+    calendarDayView,
+    calendarView,
+    dateOfCalendarDay,
+} from '../shared/calendar';
+import { displayTitle, joinUrlForActions, startOfDay } from '../shared/events';
 import { dayTitle } from '../shared/format';
 import {
     type CalendarMode,
@@ -18,7 +24,8 @@ import { AccountFilters, useCalendarEvents } from './AccountControls';
 import { AdvancedSearch } from './AdvancedSearch';
 import { AllDayMeetings } from './AllDayMeetings';
 import { api } from './api';
-import { CacheWriteWarning } from './CacheWriteWarning';
+import { CalendarFooter } from './CalendarFooter';
+import { useCalendarPlanning } from './CalendarPlanning';
 import { CalendarScale } from './CalendarScale';
 import { CommandPalette } from './CommandPalette';
 import { Detail } from './Detail';
@@ -37,7 +44,8 @@ export function Calendar({ snap }: { snap: Snapshot }) {
     const [scale, setScale] = useState<WeekScale>('auto');
     const [palette, setPalette] = useState(false);
     const [day, setDay] = useState(() => startOfDay(new Date()));
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const planning = useCalendarPlanning(snap, day, now);
+    const [card, setCard] = useState<CalendarCardSelection | null>(null);
     const [query, setQuery] = useState('');
     const [advancedOpen, setAdvancedOpen] = useState(false);
     const [activeHit, setActiveHit] = useState(0);
@@ -55,7 +63,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
             const view = calendarView(selection, liveEvents.current, new Date());
             setDay(view.day);
             setMode('day');
-            setSelectedId(view.eventId);
+            setCard(view.eventId ? { id: view.eventId, direct: true } : null);
             setAdvancedOpen(false);
             setQuery('');
         };
@@ -93,7 +101,10 @@ export function Calendar({ snap }: { snap: Snapshot }) {
         return () => clearTimeout(timer);
     }, [message]);
 
-    const dayEvents = useMemo(() => eventsOnDay(shownEvents, day), [shownEvents, day]);
+    const { dayEvents, selected, selectedId } = useMemo(
+        () => calendarDayView(day, shownEvents, snap.events, card),
+        [day, shownEvents, snap.events, card],
+    );
     const workday = {
         startHour: snap.settings.workdayStartHour,
         endHour: snap.settings.workdayEndHour,
@@ -101,21 +112,20 @@ export function Calendar({ snap }: { snap: Snapshot }) {
     const freeTime = useFreeTime(snap.settings.showFreeTime, snap.events, day, workday, now);
     const today = day.toDateString() === now.toDateString();
     const allDay = dayEvents.filter((event) => event.isAllDay);
-    const selected = dayEvents.find((event) => event.id === selectedId);
     const results = useMemo(() => searchEvents(shownEvents, query, now), [shownEvents, query, now]);
     const activeIndex = Math.max(0, Math.min(activeHit, results.length - 1));
     const searchingText = !!query.trim();
     const searching = searchingText || advancedOpen;
     const chooseDay = (next: Date) => {
         setDay(next);
-        setSelectedId(null);
+        setCard(null);
         setQuery('');
         setAdvancedOpen(false);
     };
     const open = (event: CalendarEvent) => {
         setMode('day');
         setDay(startOfDay(new Date(event.start)));
-        setSelectedId(event.id);
+        setCard({ id: event.id, direct: false });
         setAdvancedOpen(false);
         setQuery('');
     };
@@ -248,7 +258,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                                 setMode(value);
                                 setAdvancedOpen(false);
                                 setQuery('');
-                                setSelectedId(null);
+                                setCard(null);
                             }}
                         >
                             {lang === 'ru'
@@ -289,6 +299,16 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                 )}
             </div>
             <AccountFilters snap={snap} />
+            <div className='calendar-planning-toolbar'>
+                <button type='button' className='btn compact' onClick={planning.openWeekly}>
+                    {lang === 'ru' ? 'План Focus Time на неделю' : 'Weekly Focus Time plan'}
+                </button>
+                <span className='hint'>
+                    {lang === 'ru'
+                        ? 'Свои встречи можно перетаскивать; нижний край меняет длительность.'
+                        : 'Drag your own meetings; resize using the bottom edge.'}
+                </span>
+            </div>
             {!searching && mode !== 'day' ? (
                 <CalendarOverview
                     snap={{ ...snap, events: shownEvents }}
@@ -297,6 +317,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                     scale={scale}
                     now={now}
                     onEvent={open}
+                    onReschedule={planning.proposeTime}
                     onDay={(date) => {
                         chooseDay(date);
                         setMode('day');
@@ -350,6 +371,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                                 />
                                 <Timeline
                                     events={dayEvents}
+                                    onReschedule={planning.proposeTime}
                                     day={day}
                                     now={now}
                                     workday={workday}
@@ -384,7 +406,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                                 events={snap.events}
                                 t={t}
                                 lang={lang}
-                                onClose={() => setSelectedId(null)}
+                                onClose={() => setCard(null)}
                                 onJoin={join}
                                 toast={setMessage}
                             />
@@ -398,34 +420,8 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                     </aside>
                 </div>
             )}
-            <footer className='calendar-footer'>
-                <span className='hint'>{t.calendarLoadedHint}</span>
-                <span className='grow' />
-                {snap.sync.phase === 'error' && (
-                    <span className='msg bad' role='status'>
-                        {snap.sync.error}
-                    </span>
-                )}
-                <CacheWriteWarning sync={snap.sync} t={t} />
-                {snap.sync.phase === 'syncing' && (
-                    <span className='hint' role='status'>
-                        {t.syncing}
-                    </span>
-                )}
-                <button
-                    type='button'
-                    className='icon-btn small'
-                    title={t.refresh}
-                    aria-label={t.refresh}
-                    disabled={snap.sync.phase === 'syncing'}
-                    onClick={() => {
-                        void api.syncNow().catch((e) => setMessage(ipcMessage(e)));
-                    }}
-                >
-                    <Icon name='refresh' />
-                </button>
-                <span className='ter'>v{snap.version}</span>
-            </footer>
+            <CalendarFooter snap={snap} setMessage={setMessage} />
+            {planning.dialogs}
             {palette && (
                 <CommandPalette
                     snap={snap}

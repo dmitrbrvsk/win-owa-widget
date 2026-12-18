@@ -1,3 +1,5 @@
+import * as React from 'react';
+
 import { calendarDateValue } from '../shared/calendar';
 import { displayTitle, eventsOnDay, isEffectivelyCancelled, sameDay } from '../shared/events';
 import { hm } from '../shared/format';
@@ -5,6 +7,12 @@ import { dateIsLoaded, overviewDays } from '../shared/productivity';
 import { layoutDay, visibleRange, type WeekScale } from '../shared/timeline';
 import { type CalendarEvent, type Snapshot } from '../shared/types';
 
+import {
+    calendarDragProps,
+    calendarDropProps,
+    ResizeHandle,
+    type TimeProposal,
+} from './CalendarDrag';
 import { eventColor, useI18n } from './hooks';
 import { useCalendarScale } from './useCalendarScale';
 
@@ -14,9 +22,11 @@ export function WeekOverview({
     now,
     onDay,
     onEvent,
+    onReschedule,
     scale = 'auto',
 }: {
     snap: Snapshot;
+    onReschedule?: TimeProposal;
     day: Date;
     now: Date;
     scale?: WeekScale;
@@ -103,6 +113,13 @@ export function WeekOverview({
                     <div
                         key={calendarDateValue(date)}
                         className={`week-track${loaded ? '' : ' unloaded'}`}
+                        {...calendarDropProps(
+                            snap.events,
+                            date,
+                            startMin,
+                            hourPx,
+                            loaded ? onReschedule : undefined,
+                        )}
                         style={{ height }}
                     >
                         {hours.map((hour) => (
@@ -117,30 +134,55 @@ export function WeekOverview({
                             // Two borders, two padding pixels, a 2px gap and a 14px time line.
                             const titleLines = Math.floor((eventHeight - 20) / 14);
                             return (
-                                <button
-                                    key={event.id}
-                                    type='button'
-                                    className={
-                                        titleLines < 1
-                                            ? 'week-event week-event-inline'
-                                            : 'week-event'
-                                    }
-                                    style={{
-                                        top: ((from - startMin) * hourPx) / 60,
-                                        height: eventHeight,
-                                        left: `${(lane * 100) / lanes}%`,
-                                        width: `${100 / lanes}%`,
-                                        borderInlineStartColor: eventColor(event),
-                                        ['--week-title-lines' as string]: Math.max(1, titleLines),
-                                    }}
-                                    title={`${hm(event.start, lang)}–${hm(event.end, lang)} · ${displayTitle(event)}`}
-                                    onClick={() => onEvent(event)}
-                                >
-                                    <span className='week-event-time tnum'>
-                                        {hm(event.start, lang)}
-                                    </span>
-                                    <span className='week-event-title'>{displayTitle(event)}</span>
-                                </button>
+                                <React.Fragment key={event.id}>
+                                    <button
+                                        {...calendarDragProps(
+                                            event,
+                                            date,
+                                            hourPx,
+                                            loaded && !!onReschedule,
+                                        )}
+                                        type='button'
+                                        className={
+                                            titleLines < 1
+                                                ? 'week-event week-event-inline'
+                                                : 'week-event'
+                                        }
+                                        style={{
+                                            top: ((from - startMin) * hourPx) / 60,
+                                            height: eventHeight,
+                                            left: `${(lane * 100) / lanes}%`,
+                                            width: `${100 / lanes}%`,
+                                            borderInlineStartColor: eventColor(event),
+                                            ['--week-title-lines' as string]: Math.max(
+                                                1,
+                                                titleLines,
+                                            ),
+                                        }}
+                                        title={`${hm(event.start, lang)}–${hm(event.end, lang)} · ${displayTitle(event)}`}
+                                        onClick={() => onEvent(event)}
+                                    >
+                                        <span className='week-event-time tnum'>
+                                            {hm(event.start, lang)}
+                                        </span>
+                                        <span className='week-event-title'>
+                                            {displayTitle(event)}
+                                        </span>
+                                    </button>
+                                    {onReschedule && loaded && (
+                                        <ResizeHandle
+                                            event={event}
+                                            hourPx={hourPx}
+                                            onProposal={onReschedule}
+                                            lang={lang}
+                                            style={{
+                                                top: ((to - startMin) * hourPx) / 60 - 9,
+                                                left: `${(lane * 100) / lanes}%`,
+                                                width: `${100 / lanes}%`,
+                                            }}
+                                        />
+                                    )}
+                                </React.Fragment>
                             );
                         })}
                         {sameDay(date, now) &&

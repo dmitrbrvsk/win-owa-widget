@@ -71,6 +71,22 @@ describe('daily briefing and focus', () => {
         responseType: 'notResponded',
         changeKey: 'key',
     });
+    it('counts leave as unavailable working hours without adding timed meetings', () => {
+        const leave = meeting('Vacation', day, new Date(2026, 11, 6), {
+            isAllDay: true,
+            showAs: 'oof',
+        });
+        expect(dayBriefing([leave], day, work, at(8))).toMatchObject({
+            count: 0,
+            busyMinutes: 540,
+            freeMinutes: 0,
+            nextFree: undefined,
+        });
+        expect(dayBriefing([{ ...leave, showAs: 'free' }], day, work, at(8))).toMatchObject({
+            busyMinutes: 0,
+            freeMinutes: 540,
+        });
+    });
     it('counts busy time once despite overlaps and clips to working hours', () => {
         const summary = dayBriefing([a, b, cancelled, invite], day, work, at(8));
         expect(summary).toMatchObject({

@@ -1,8 +1,13 @@
 import { dedupeEmails } from '../shared/email';
 import { dateText, defaultSlot, type Slot, slotFromPrefill } from '../shared/meetingForm';
+import { type ShowAs } from '../shared/meetingOptions';
 import { type CreateMeetingPrefill, type Recurrence, type RecurrenceKind } from '../shared/types';
 
 export interface Form {
+    isAllDay: boolean;
+    lastDate: string;
+    showAs: ShowAs;
+    isPrivate: boolean;
     title: string;
     slot: Slot;
     required: string[];
@@ -27,6 +32,10 @@ export function emptyForm(now = new Date()): Form {
     const slot = defaultSlot(now);
     return {
         title: '',
+        isAllDay: false,
+        lastDate: slot.date,
+        showAs: 'busy',
+        isPrivate: false,
         slot,
         required: [],
         optional: [],
@@ -44,6 +53,15 @@ export function emptyForm(now = new Date()): Form {
 export function formFromPrefill(p: CreateMeetingPrefill, now = new Date()): Form {
     return {
         ...emptyForm(now),
+        isAllDay: p.isAllDay === true,
+        showAs: p.showAs ?? 'busy',
+        isPrivate: p.isPrivate === true,
+        lastDate:
+            p.isAllDay && p.end
+                ? dateText(new Date(Date.parse(p.end) - 1))
+                : p.start
+                  ? dateText(new Date(p.start))
+                  : dateText(now),
         title: p.title ?? '',
         slot: slotFromPrefill(p, now),
         required: dedupeEmails(p.attendees ?? []),

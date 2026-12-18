@@ -1,9 +1,11 @@
 import { type AccountRecoveryApi } from './accountOwner';
 import { ACCOUNT_IPC, type AccountsApi } from './accounts';
+import { type CalendarPlanningApi, type CreateMeetingResult } from './calendarPlanning';
 import { type FrequentApi } from './frequent';
 import { type HotkeyApi, type Hotkeys } from './hotkeys';
 import { type McpApi } from './mcp';
 import { type COLORS, type ExtrasApi } from './meetingExtras';
+import { type MeetingOptions } from './meetingOptions';
 import { type TemplateApi } from './meetingTemplates';
 import { type PopupToolbarSettings } from './popupToolbar';
 import { SCHEDULE_IPC, type ScheduleApi } from './slotWatch';
@@ -21,7 +23,7 @@ export type ResponseType = 'accepted' | 'tentative' | 'declined' | 'organizer' |
 
 export type RsvpAction = 'accept' | 'tentative' | 'decline';
 
-export interface CalendarEvent {
+export interface CalendarEvent extends MeetingOptions {
     /** Exchange ItemId (stable per occurrence). */
     id: string;
     accountId?: string;
@@ -33,6 +35,8 @@ export interface CalendarEvent {
     start: string;
     end: string;
     isAllDay: boolean;
+    /** Stable server identity shared by occurrences, never inferred from the subject. */
+    seriesId?: string;
     location?: string;
     organizer?: string;
     /** The organizer's SMTP address when the server gave one: it feeds the suggestions of the "Create meeting" form. */
@@ -239,7 +243,7 @@ export interface Recurrence {
     end?: RecurrenceEnd;
 }
 
-export interface CreateMeetingInput {
+export interface CreateMeetingInput extends MeetingOptions {
     title: string;
     /** ISO 8601 instants (UTC). */
     start: string;
@@ -258,7 +262,7 @@ export interface EditMeetingInput extends CreateMeetingInput {
 }
 
 /** What the main process found the meeting to be before the change: the diff is computed there, not in the window. */
-export interface MeetingBefore {
+export interface MeetingBefore extends MeetingOptions {
     occurrence?: boolean;
     id: string;
     changeKey?: string;
@@ -271,20 +275,10 @@ export interface MeetingBefore {
     optionalAttendees: string[];
 }
 
-export type CreateMeetingResult =
-    /** `invited` is how many people got an invitation (0: the meeting was only saved to the calendar). */
-    | { status: 'created'; invited: number }
-    /** The meeting was changed; `invited` is how many people were told. */
-    | { status: 'updated'; invited: number }
-    /** The meeting was called off; `invited` is how many people were told. */
-    | { status: 'cancelledMeeting'; invited: number }
-    /** The organizer was sent the person's answer with a comment (and, maybe, another time). */
-    | { status: 'replied'; invited: number }
-    /** The person pressed "Cancel" in the native confirmation: nothing was sent. */
-    | { status: 'cancelled' };
+export { type CreateMeetingResult } from './calendarPlanning';
 
 /** What another window may ask the "Create meeting" form to start with. Everything is optional. */
-export interface CreateMeetingPrefill {
+export interface CreateMeetingPrefill extends MeetingOptions {
     /** ISO 8601 instants. */
     start?: string;
     end?: string;
@@ -375,6 +369,7 @@ export interface CalendarSelection {
 export interface OwaApi
     extends
         ScheduleApi,
+        CalendarPlanningApi,
         ExtrasApi,
         McpApi,
         AccountRecoveryApi,
@@ -469,6 +464,10 @@ export interface OwaApi
 
 export const IPC = {
     ...SCHEDULE_IPC,
+    reserveFocusPlan: 'owa:reserveFocusPlan',
+    rescheduleMeeting: 'owa:rescheduleMeeting',
+    getPreparation: 'owa:getPreparation',
+    openPreparationLink: 'owa:openPreparationLink',
     getMeetingExtras: 'owa:getMeetingExtras',
     saveMeetingExtras: 'owa:saveMeetingExtras',
     saveExtraPreferences: 'owa:saveExtraPreferences',

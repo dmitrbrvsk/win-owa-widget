@@ -6,6 +6,7 @@ import {
     parseCalendarView,
 } from '../src/main/owa/calendarRange';
 import { mapCalendarItem } from '../src/main/owa/parse';
+import { calendarViewPayload } from '../src/main/owa/payloads';
 
 const base = {
     ItemId: { Id: 'AAMk1', ChangeKey: 'DwAA' },
@@ -67,4 +68,15 @@ it('rejects a partial result when a later slice is malformed or cannot be narrow
             throw new CalendarViewLimitError();
         }),
     ).rejects.toThrow(CalendarViewLimitError);
+});
+
+it('keeps read boundaries and offsetless responses in UTC if the local zone is unsupported', () => {
+    const request = calendarViewPayload(new Date(base.Start), new Date(base.End), 'UTC');
+    expect(request.Body.RangeStart).toBe('2026-10-07T07:00:00');
+    const [item] = parseCalendarView(
+        { Body: { Items: [{ ...base, Start: '2026-10-07T07:00:00' }] } },
+        'UTC',
+    );
+    expect(item.start).toBe('2026-10-07T07:00:00.000Z');
+    expect(item.end).toBe('2026-10-07T07:30:00.000Z');
 });

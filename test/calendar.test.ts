@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     calendarDateValue,
+    calendarDayView,
     calendarView,
     dateOfCalendarDay,
     parseCalendarSelection,
@@ -68,4 +69,22 @@ describe('calendar window selection', () => {
             eventId: null,
         });
     });
+});
+
+it('opens only the requested hidden meeting from a reminder without changing the schedule', () => {
+    const hidden = { ...event, accountId: 'hidden' };
+    const visible = { ...event, id: 'visible', accountId: 'main' };
+    const events = [visible, hidden];
+    const { day, eventId } = calendarView({ eventId: hidden.id }, events, now);
+    const selection = { id: eventId!, direct: true };
+    expect(calendarDayView(day, [visible], events, selection)).toEqual({
+        dayEvents: [visible],
+        selected: hidden,
+        selectedId: hidden.id,
+    });
+    expect(calendarDayView(day, [visible], events, null).selected).toBeUndefined();
+    expect(
+        calendarDayView(day, [visible], events, { ...selection, direct: false }).selected,
+    ).toBeUndefined();
+    expect(calendarDayView(day, [visible], [visible], selection).selected).toBeUndefined();
 });

@@ -2,7 +2,6 @@ import * as React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { displayTitle, isEffectivelyCancelled, joinUrlForActions } from '../shared/events';
-import { duration, range, shortDay } from '../shared/format';
 import { type Dict, type Lang } from '../shared/i18n';
 import { meetingCopy } from '../shared/meetingMenu';
 import { isHttpLink, safeUrl, splitByLinks, urlHost } from '../shared/meetingUrl';
@@ -17,11 +16,13 @@ import {
 import { AlternativeTimes } from './AlternativeTimes';
 import { api, isBrowserDemo } from './api';
 import { ConflictNote } from './ConflictNote';
+import { EventOptionsHint, EventTimeFacts } from './EventTimeFacts';
 import { eventColor, ipcMessage, joinHost } from './hooks';
 import { Icon } from './icons';
 import { MeetingExtrasPanel } from './MeetingExtras';
 import { meetingMenuProps } from './meetingMenu';
 import { MeetingNote } from './MeetingNote';
+import { MeetingPreparation } from './MeetingPreparation';
 import { type ReplyMode, ReplyPanel } from './ReplyPanel';
 
 const RESP_COLOR: Record<ResponseType, string> = {
@@ -139,7 +140,6 @@ function EventDetail({ account, event, events, t, lang, onClose, onExpand, onJoi
         return () => window.removeEventListener('keydown', onKey);
     }, [onClose]);
 
-    const minutes = Math.round((Date.parse(event.end) - Date.parse(event.start)) / 60_000);
     const required = useMemo(
         () => keyedAttendees(details?.attendees.filter((a) => a.kind === 'required') ?? []),
         [details],
@@ -237,23 +237,9 @@ function EventDetail({ account, event, events, t, lang, onClose, onExpand, onJoi
 
             <div className='detail-body scroll'>
                 {event.accountLabel && <div className='hint'>{event.accountLabel}</div>}
+                <EventOptionsHint event={event} lang={lang} />
                 <div className='facts'>
-                    <Icon name='clock' size={16} color='var(--fg2)' />
-                    <div>
-                        <span className='tnum'>
-                            {shortDay(event.start, lang)}, {range(event.start, event.end, lang)}
-                        </span>
-                        <span className='sec'> · {duration(minutes, t)}</span>
-                        {event.isRecurring && (
-                            <span className='sec'>
-                                {' '}
-                                · <Icon name='repeat' size={12} /> {t.recurring}
-                            </span>
-                        )}
-                        {cancelled && (
-                            <span style={{ color: 'var(--danger)' }}> · {t.cancelled}</span>
-                        )}
-                    </div>
+                    <EventTimeFacts event={event} t={t} lang={lang} />
 
                     {event.organizer && (
                         <React.Fragment>
@@ -317,6 +303,13 @@ function EventDetail({ account, event, events, t, lang, onClose, onExpand, onJoi
                     </button>
                 </div>
 
+                <MeetingPreparation
+                    key={JSON.stringify(['preparation', account, event.id])}
+                    event={event}
+                    account={account}
+                    details={details}
+                    lang={lang}
+                />
                 <MeetingExtrasPanel
                     key={JSON.stringify([account, event.id])}
                     account={account}

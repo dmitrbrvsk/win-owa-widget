@@ -33,6 +33,8 @@ export function calendarViewPayload(
     timezoneId: string,
     folder?: FolderIdentifier,
 ) {
+    const stamp = (date: Date) =>
+        timezoneId === 'UTC' ? date.toISOString().slice(0, 19) : owaLocalDate(date);
     const baseFolderId = folder
         ? {
               __type: 'FolderId:#Exchange',
@@ -46,8 +48,8 @@ export function calendarViewPayload(
         Body: {
             __type: 'GetCalendarViewRequest:#Exchange',
             CalendarId: { __type: 'TargetFolderId:#Exchange', BaseFolderId: baseFolderId },
-            RangeStart: owaLocalDate(start),
-            RangeEnd: owaLocalDate(end),
+            RangeStart: stamp(start),
+            RangeEnd: stamp(end),
         },
     };
 }
