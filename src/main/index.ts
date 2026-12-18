@@ -362,7 +362,7 @@ function reminderMinutesForEvents() {
     const owners = registry
         ? registry.summaries().map(({ id }) => extrasOwner(registry.calendar(id)))
         : [extrasOwner()];
-    if (!owners.some((owner) => extras.preferences(owner).smart)) return reminderMinutes;
+    if (owners.every((owner) => !extras.preferences(owner).smart)) return reminderMinutes;
     return (event: CalendarEvent) => {
         const preferences = extras.preferences(eventOwner(event));
         return preferences.smart
@@ -1504,7 +1504,7 @@ function registerIpc() {
     handle(IPC.setUpdateNotifications, async (e, enabled) => {
         if (!settingsWin || BrowserWindow.fromWebContents(e.sender) !== settingsWin)
             throw new Error('Настройка доступна в окне настроек');
-        if (typeof enabled !== 'boolean') throw new Error('Invalid update preference');
+        if (typeof enabled !== 'boolean') throw new TypeError('Invalid update preference');
         if (enabled && !updateNotifications.state().enabled) {
             const now = Date.now();
             if (!updatePrompts.allows(now)) throw new Error('Повторите запрос позже');
@@ -1677,7 +1677,7 @@ function registerIpc() {
     handle(IPC.setNote, (_e, id, text) => {
         if (!noteWrites.allows(Date.now())) throw new Error('Слишком часто: подождите секунду');
         noteWrites.take(Date.now());
-        if (typeof text !== 'string') throw new Error('Заметка должна быть текстом');
+        if (typeof text !== 'string') throw new TypeError('Заметка должна быть текстом');
         const target = eventTarget(id);
         target.calendar.setNote(target.id, text);
     });
@@ -1919,7 +1919,7 @@ function registerIpc() {
     handle(IPC.openAvailability, () => openAvailability());
     handle(IPC.openCalendar, (_e, raw) => {
         const selection = parseCalendarSelection(raw);
-        if (selection.eventId && !calendarEvents().some((event) => event.id === selection.eventId))
+        if (selection.eventId && calendarEvents().every((event) => event.id !== selection.eventId))
             throw new Error('Встреча не найдена: обновите календарь');
         openCalendar(selection);
     });
@@ -2067,7 +2067,7 @@ void app.whenReady().then(async () => {
         if (
             !id ||
             (pendingCalendarSelection?.eventId &&
-                !calendarEvents().some((event) => event.id === pendingCalendarSelection?.eventId))
+                calendarEvents().every((event) => event.id !== pendingCalendarSelection?.eventId))
         )
             pendingCalendarSelection = null;
         if (id) dropAccountNotifications(id);

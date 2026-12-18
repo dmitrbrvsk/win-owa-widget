@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { type Socket } from 'node:net';
 
 import {
     BRIDGE_PATH,
@@ -45,7 +46,7 @@ export async function startReadBridge(read: BridgeHandler): Promise<ReadBridge> 
     let active = true;
     let port = 0;
     // The anti-drip deadline guards reading the request only; a handler may wait on Exchange or the user.
-    const readingDeadlines = new WeakMap<import('node:net').Socket, NodeJS.Timeout>();
+    const readingDeadlines = new WeakMap<Socket, NodeJS.Timeout>();
     const server = createServer({ maxHeaderSize: 4096 }, (req, res) => {
         res.setHeader('Cache-Control', 'no-store');
         res.setHeader('Content-Type', 'application/json');

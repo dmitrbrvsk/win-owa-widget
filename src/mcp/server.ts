@@ -2,6 +2,7 @@ import { type CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
 import { MCP_TOOL_NAMES, type McpToolName } from '../shared/mcp';
+import { toolErrorOf } from '../shared/mcpErrors';
 
 import { callBridge } from './bridgeClient';
 
@@ -155,6 +156,15 @@ export function createMcpServer(
     const invoke = async (tool: McpToolName, args: unknown): Promise<CallToolResult> => {
         try {
             const payload = await bridge(connectionFile, tool, args);
+            const failure = toolErrorOf(payload);
+            if (failure) {
+                // Typed tool refusal: the code and message come from the main process, not from user data.
+                return {
+                    isError: true,
+                    content: [{ type: 'text', text: `tool error (${failure.code})` }],
+                    structuredContent: { error_code: failure.code, message: failure.message },
+                };
+            }
             return {
                 content: [{ type: 'text', text: JSON.stringify(payload) }],
                 structuredContent: payload,

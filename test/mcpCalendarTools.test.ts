@@ -1,113 +1,28 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import {
-    findFreeSlots,
-    McpToolError,
-    NewCalendarTools,
-    type NewToolDeps,
-} from '../src/main/mcp/calendarTools';
-import { type McpCalendarView } from '../src/main/mcp/catalogProjection';
-import { ChangeFeed } from '../src/main/mcp/changeFeed';
-import { OpaqueIds } from '../src/main/mcp/opaqueIds';
-import { type ToolContext } from '../src/main/mcp/toolbox';
-import { type McpAccess } from '../src/shared/mcp';
+import { findFreeSlots } from '../src/main/mcp/calendarTools';
+import { McpToolError, toolErrorOf, toolErrorPayload } from '../src/shared/mcpErrors';
 import { type AvailabilityResult } from '../src/shared/types';
 
-import { event, RANGE } from './mcpCatalogFixtures';
+import { call, PERIOD, setup } from './mcpCalendarEnv';
+import { event } from './mcpCatalogFixtures';
 
-const PERIOD = { from: RANGE.start, to: RANGE.end };
-
-const ALL = {
-    allowDetails: true,
-    allowPeople: true,
-    allowAvailability: true,
-    allowCreate: true,
-    allowCancel: true,
-    allowRespond: true,
-};
-
-function setup(
-    patch: Partial<McpCalendarView> = {},
-    access: McpAccess = { enabled: true, allowTitles: true, ...ALL },
-) {
-    const view: McpCalendarView = {
-        account: 'acct',
-        revision: 1,
-        events: [event({ id: 'raw-1', title: 'Planning' })],
-        privacyMode: false,
-        sync: { phase: 'ok' },
-        version: '1',
-        demo: false,
-        ...patch,
-    };
-    const ids = new OpaqueIds();
-    ids.reconcile(view.account, view.revision, new Set(view.events.map((e) => e.id)));
-    const feed = new ChangeFeed();
-    feed.observe(view.events);
-    const ctx: ToolContext = {
-        view,
-        access,
-        ids,
-        feed,
-        accessFor: () => access,
-    };
-    const deps: NewToolDeps = {
-        ownEmail: vi.fn(async () => 'me@example.test'),
-        now: () => new Date('2026-10-16T09:15:00Z'),
-        findEvent: (handle) => {
-            const raw = ids.rawIdOf(handle);
-            const found = view.events.find((e) => e.id === raw);
-            return found ? { event: found, accountId: found.accountId, localId: found.id } : undefined;
-        },
-        project: (e, id, ctx) => ({
-            id,
-            start: e.start,
-            end: e.end,
-            ...(ctx.accessFor(e.accountId).allowTitles && !ctx.view.privacyMode
-                ? { title: e.title }
-                : {}),
-        }),
-        details: vi.fn(async () => ({
-            attendees: [{ name: 'Alice', email: 'alice@example.test', kind: 'required' as const, response: 'accepted' as const }],
-            bodyText: 'Agenda body',
-        })),
-        resolvePeople: vi.fn(async () => [{ name: 'Alice', email: 'alice@example.test' }]),
-        org: vi.fn(async () => ({
-            inDirectory: true,
-            manager: { name: 'Boss', email: 'boss@example.test' },
-            managementChain: [],
-            peers: [],
-            directReports: [],
-        })),
-        profile: vi.fn(async () => ({ name: 'Alice', email: 'alice@example.test', inDirectory: true })),
-        availability: vi.fn(async (): Promise<AvailabilityResult> => ({
-            start: '2026-10-16T00:00:00Z',
-            end: '2026-10-16T06:00:00Z',
-            slotMinutes: 30,
-            people: [{ email: 'alice@example.test', digits: '00220022' }],
-        })),
-        createMeeting: vi.fn(async () => ({ status: 'created' as const })),
-        cancelMeeting: vi.fn(async () => ({ status: 'cancelledMeeting' })),
-        respond: vi.fn(async () => {}),
-    };
-    return { tools: new NewCalendarTools(deps), ctx, deps, view, ids };
-}
-
-async function call(tool: string, args: Record<string, unknown>, env = setup()) {
-    return env.tools.handle(tool, args, env.ctx);
-}
-
-describe('new calendar MCP tools', () => {
-    it('returns only families listed per account and rejects unknown tools', async () => {
+describe('new calendar MCP read tools', () => {
+    it('rejects unknown tools', async () => {
         const env = setup();
         expect(await env.tools.handle('unknown_tool', {}, env.ctx)).toBeUndefined();
     });
 
     it('get_current_and_next separates current, next, all-day and free time', async () => {
         const events = [
-            event({ id: 'now', start: '2026-10-16T09:00:00Z', end: '2026-10-16T10:00:00Z' }),
-            event({ id: 'next', start: '2026-10-16T12:00:00Z', end: '2026-10-16T13:00:00Z' }),
-            event({ id: 'all', isAllDay: true, start: '2026-10-16T00:00:00Z', end: '2026-10-17T00:00:00Z' }),
+            event({ id: 'now', start: '2026-10-16T09:30:00Z', end: '2026-10-16T10:30:00Z' }),
+            event({ id: 'next', start: '2026-10-16T11:00:00Z', end: '2026-10-16T12:00:00Z' }),
+            event({
+                id: 'all',
+                isAllDay: true,
+                start: '2026-10-16T00:00:00Z',
+                end: '2026-10-17T00:00:00Z',
+            }),
         ];
         const env = setup({ events });
         const result = await call('get_current_and_next', {}, env);
@@ -117,18 +32,24 @@ describe('new calendar MCP tools', () => {
         expect(result?.free_until).toBeNull();
     });
 
-    it('list_events filters by text, response, cancellation and all-day flags', async () => {
+    it('list_events filters by visible text, response, cancellation and all-day flags', async () => {
         const events = [
             event({ id: 'a', title: 'Sprint review', responseType: 'accepted' }),
             event({ id: 'b', title: 'Sprint cancellation', isCancelled: true }),
             event({ id: 'c', title: 'Other', isAllDay: true }),
         ];
         const env = setup({ events });
-        const withQuery = await call('list_events', { ...PERIOD, query: 'sprint', include_cancelled: true }, env);
+        const withQuery = await call(
+            'list_events',
+            { ...PERIOD, query: 'sprint', include_cancelled: true },
+            env,
+        );
         expect(withQuery?.total).toBe(2);
-        const defaulted = await call('list_events', { ...PERIOD }, env);
-        expect(defaulted?.total).toBe(2);
-        const onlyAccepted = await call('list_events', { ...PERIOD, response: ['accepted'], include_all_day: false }, env);
+        const onlyAccepted = await call(
+            'list_events',
+            { ...PERIOD, response: ['accepted'], include_all_day: false },
+            env,
+        );
         expect(onlyAccepted?.total).toBe(1);
         const noAllDay = await call('list_events', { ...PERIOD, include_all_day: false }, env);
         expect(
@@ -139,31 +60,33 @@ describe('new calendar MCP tools', () => {
     });
 
     it('requires explicit capability permissions and reports setting_disabled', async () => {
-        const env = setup(
-            {},
-            {
-                enabled: true,
-                allowTitles: true,
-                allowDetails: false,
-                allowPeople: false,
-                allowAvailability: false,
-                allowCreate: false,
-                allowCancel: false,
-                allowRespond: false,
-            },
-        );
+        const locked = {
+            enabled: true,
+            allowTitles: true,
+            allowDetails: false,
+            allowPeople: false,
+            allowAvailability: false,
+            allowCreate: false,
+            allowCancel: false,
+            allowRespond: false,
+        };
+        const env = setup({}, locked);
         await expect(call('find_people', { query: 'Al' }, env)).rejects.toMatchObject({
             code: 'setting_disabled',
         });
-        await expect(call('create_meeting', { title: 'X', start: '2026-10-17T09:00:00Z', end: '2026-10-17T10:00:00Z' }, env)).rejects.toMatchObject({
-            code: 'setting_disabled',
-        });
+        await expect(
+            call(
+                'create_meeting',
+                { title: 'X', start: '2026-10-17T09:00:00Z', end: '2026-10-17T10:00:00Z' },
+                env,
+            ),
+        ).rejects.toMatchObject({ code: 'setting_disabled' });
     });
 
     it('get_event_details loads attendees and description with the details capability', async () => {
         const env = setup();
         const list = await call('list_events', { ...PERIOD }, env);
-        const id = (list?.meetings as Array<{ id: string }>)[0].id;
+        const [{ id }] = list?.meetings as Array<{ id: string }>;
         const details = await call('get_event_details', { event_id: id }, env);
         expect(details?.attendees).toEqual([
             { name: 'Alice', email: 'alice@example.test', kind: 'required', response: 'accepted' },
@@ -172,18 +95,30 @@ describe('new calendar MCP tools', () => {
         expect(env.deps.details).toHaveBeenCalledTimes(1);
     });
 
-    it('privacy mode hides titles everywhere', async () => {
+    it('privacy mode hides titles everywhere, including details, search and matching', async () => {
         const env = setup({ privacyMode: true });
         const list = await call('list_events', { ...PERIOD }, env);
         expect(list?.metadata).toMatchObject({ titlesIncluded: false });
         expect(JSON.stringify(list)).not.toContain('Planning');
+        const secret = await call('list_events', { ...PERIOD, query: 'secret organizer' }, env);
+        expect(secret?.total).toBe(0);
+        const [{ id }] = list?.meetings as Array<{ id: string }>;
+        await expect(call('get_event_details', { event_id: id }, env)).rejects.toMatchObject({
+            code: 'unavailable',
+        });
+        const matched = await call(
+            'match_event',
+            { start: '2026-10-16T10:10:00Z', duration_minutes: 30, title_hint: 'plan' },
+            env,
+        );
+        expect(matched?.total_candidates).toBe(0);
     });
 
-    it('matches meetings around a moment by overlap and hint', async () => {
+    it('matches meetings around a moment by overlap and visible hint', async () => {
         const env = setup();
         const result = await call(
             'match_event',
-            { start: '2026-10-16T09:10:00Z', duration_minutes: 30, title_hint: 'plan' },
+            { start: '2026-10-16T09:30:00Z', duration_minutes: 40, title_hint: 'plan' },
             env,
         );
         expect(result?.candidates).toHaveLength(1);
@@ -200,57 +135,33 @@ describe('new calendar MCP tools', () => {
         expect(result?.totals).toMatchObject({ meetings: 1 });
     });
 
-    it('create_meeting validates input and delegates creation after checks', async () => {
-        const env = setup();
-        const ok = await call(
-            'create_meeting',
-            { title: 'New', start: '2026-10-17T09:00:00Z', end: '2026-10-17T10:00:00Z', required: ['a@example.test'] },
-            env,
-        );
-        expect(ok).toMatchObject({ created: true, invited: 1 });
-        expect(env.deps.createMeeting).toHaveBeenCalledTimes(1);
-        await expect(
-            call('create_meeting', { title: 'Past', start: '2026-10-15T09:00:00Z', end: '2026-10-15T10:00:00Z' }, env),
-        ).rejects.toBeInstanceOf(McpToolError);
-        await expect(
-            call('create_meeting', { title: 'Bad', start: '2026-10-17T09:00:00Z', end: '2026-10-17T10:00:00Z', required: ['no-at'] }, env),
-        ).rejects.toMatchObject({ code: 'invalid_argument' });
-    });
-
-    it('cancel_meeting only cancels organizer meetings and respond_to_meeting answers invitations', async () => {
-        const own = event({ id: 'own', isOrganizer: true, responseType: 'organizer' });
-        const invite = event({ id: 'inv', responseType: 'notResponded' });
-        const env = setup({ events: [own, invite] });
-        const list = await call('list_events', { ...PERIOD }, env);
-        const meetings = list?.meetings as Array<{ id: string }>;
-        const ownId = env.ids.idFor('own');
-        const inviteId = env.ids.idFor('inv');
-        expect(meetings.map((m) => m.id)).toContain(ownId);
-        const cancelled = await call('cancel_meeting', { event_id: ownId }, env);
-        expect(cancelled).toMatchObject({ removed: true });
-        await expect(call('cancel_meeting', { event_id: inviteId }, env)).rejects.toMatchObject({
-            code: 'not_supported',
-        });
-        const answered = await call(
-            'respond_to_meeting',
-            { event_id: inviteId, action: 'accept' },
-            env,
-        );
-        expect(answered).toMatchObject({ responded: true, my_response: 'accepted' });
-        expect(env.deps.respond).toHaveBeenCalledTimes(1);
-        env.ctx.view.events = env.ctx.view.events.map((e) =>
-            e.id === 'inv' ? { ...e, responseType: 'accepted' } : e,
-        );
-        const again = await call('respond_to_meeting', { event_id: inviteId, action: 'accept' }, env);
-        expect(again).toMatchObject({ responded: false, unchanged: true });
-    });
-
-    it('find_events_with_person finds organizer matches and loads attendees when allowed', async () => {
+    it('find_events_with_person finds title and attendee matches only when visible', async () => {
         const env = setup();
         const result = await call('find_events_with_person', { person: 'alice' }, env);
         expect(result?.matches).toHaveLength(1);
-        const organizer = await call('find_events_with_person', { person: 'planning' }, env);
-        expect(organizer?.matches).toHaveLength(1);
+        const title = await call('find_events_with_person', { person: 'planning' }, env);
+        expect(title?.matches).toHaveLength(1);
+        // The organizer is visible only with details enabled; privacy mode hides it again.
+        expect(
+            (await call('find_events_with_person', { person: 'secret' }, env))?.matches,
+        ).toHaveLength(1);
+        const hidden = setup({ privacyMode: true });
+        expect(
+            (await call('find_events_with_person', { person: 'secret' }, hidden))?.matches,
+        ).toHaveLength(0);
+    });
+
+    it('get_changes returns the same opaque id for a removed meeting', async () => {
+        const env = setup();
+        const listed = await call('list_events', { ...PERIOD }, env);
+        const [{ id }] = listed?.meetings as Array<{ id: string }>;
+        const first = await call('get_changes', {}, env);
+        env.view.events = [];
+        env.feed.observe(env.view.events, 2000);
+        const feed = await call('get_changes', { since_cursor: first?.cursor }, env);
+        expect(feed?.changes).toEqual([
+            expect.objectContaining({ type: 'event_removed', event_id: id }),
+        ]);
     });
 
     it('org chart and profile tools require the people capability', async () => {
@@ -261,14 +172,37 @@ describe('new calendar MCP tools', () => {
         expect(profile).toMatchObject({ name: 'Alice', in_directory: true });
     });
 
-    it('free slots skip busy and non-business hours', () => {
-        const result: AvailabilityResult = {
-            start: '2026-10-16T00:00:00Z',
-            end: '2026-10-16T06:00:00Z',
-            slotMinutes: 30,
-            people: [{ email: 'a@example.test', digits: '00220022' }],
+    it('tool errors serialise to safe coded payloads', () => {
+        const failure = toolErrorPayload(new McpToolError('setting_disabled', 'off'));
+        expect(toolErrorOf(failure)).toEqual({ code: 'setting_disabled', message: 'off' });
+        expect(toolErrorOf({ toolError: { code: 'bogus', message: 'x' } })).toBeUndefined();
+    });
+
+    it('free slots respect busy time and never treat missing or failed data as free', () => {
+        // Monday 19 October 2026, 09:00-11:00 local: four 30-minute slots inside business hours.
+        const start = new Date(2026, 9, 19, 9, 0, 0, 0);
+        const end = new Date(2026, 9, 19, 11, 0, 0, 0);
+        const base = { start: start.toISOString(), end: end.toISOString(), slotMinutes: 30 };
+        const busy: AvailabilityResult = {
+            ...base,
+            people: [{ email: 'a@example.test', digits: '0022' }],
         };
-        const slots = findFreeSlots(result, Date.parse(result.start), Date.parse(result.end), 60, 5);
-        expect(Array.isArray(slots)).toBe(true);
+        const slots = findFreeSlots(busy, start.getTime(), end.getTime(), 60, 5);
+        expect(slots).toEqual([
+            {
+                start: start.toISOString(),
+                end: new Date(2026, 9, 19, 10, 0, 0, 0).toISOString(),
+            },
+        ]);
+        const failed: AvailabilityResult = {
+            ...base,
+            people: [{ email: 'a@example.test', digits: '0000', failed: true }],
+        };
+        const short: AvailabilityResult = {
+            ...base,
+            people: [{ email: 'a@example.test', digits: '00' }],
+        };
+        expect(findFreeSlots(failed, start.getTime(), end.getTime(), 60, 5)).toEqual([]);
+        expect(findFreeSlots(short, start.getTime(), end.getTime(), 60, 5)).toEqual([]);
     });
 });

@@ -11,6 +11,8 @@ export interface ToolContext {
     feed: ChangeFeed;
     /** Effective permission for one account; falls back to `access` for a single-account setup. */
     accessFor(accountId: string | undefined): McpAccess;
+    /** Throws when the session that authorized this call was revoked or rotated. */
+    assertActive(): void;
 }
 
 /** Handles the tools beyond the original four read-only ones. */
@@ -20,5 +22,4 @@ export interface Toolbox {
         args: unknown,
         ctx: ToolContext,
     ): Promise<Record<string, unknown> | undefined>;
-    reset(): void;
 }

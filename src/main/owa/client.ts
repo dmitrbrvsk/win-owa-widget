@@ -4,8 +4,6 @@ import { type Session, session as electronSession } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { SLOT_MINUTES } from '../../shared/availability';
-import { normalizeEmail } from '../../shared/email';
 import { oneLine } from '../../shared/text';
 import {
     type AvailabilityResult,
@@ -21,12 +19,12 @@ import {
 import { log, safeUrlForLog } from '../log';
 
 import {
-    availabilityTimeZone,
-    parseAvailabilityResponse,
-    parseOwnAddress,
-    soapFaultCode,
-    userAvailabilitySoap,
-} from './availability';
+    organizationHierarchy as readOrganizationHierarchy,
+    ownAddress as readOwnAddress,
+    type PeopleTransport,
+    personProfile as readPersonProfile,
+} from './addressBook';
+import { fetchAvailability } from './availabilityRequest';
 import { CalendarViewLimitError, loadCalendarRange, parseCalendarView } from './calendarRange';
 import { retryAfter } from './errors';
 import {
@@ -80,15 +78,7 @@ import {
     rsvpFailureText,
     rsvpSoap,
 } from './payloads';
-import {
-    type OrgHierarchy,
-    orgHierarchyPayload,
-    parseOrgHierarchy,
-    parsePersonProfile,
-    parseResolveNamesContactJson,
-    type PersonProfile,
-    resolveNamesContactSoap,
-} from './people';
+import { type OrgHierarchy, type PersonProfile } from './people';
 import { parseBaseUrl } from './serverUrl';
 import { windowsTimezoneId } from './timezone';
 
@@ -353,7 +343,7 @@ export class OwaClient {
         try {
             if (action)
                 target = safeUrlForLog(
-                    new URL(action.replaceAll('&amp;', '&'), res.url).toString(),
+                    new URL(action.replaceAll('&amp;', '&'), res.url).href,
                 );
         } catch {
             /* the raw (already cleaned) text is shown instead */
@@ -760,59 +750,23 @@ export class OwaClient {
         return people;
     }
 
+    private peopleTransport(): PeopleTransport {
+        return {
+            serviceJson: (action, payload) =>
+                this.withSession(() => this.service(action, payload, 'header'), action),
+            ewsResolve: (soap) =>
+                this.ews(soap, RESOLVE_NAMES_ACTION, 'ResolveNames', 15_000),
+        };
+    }
+
     /** Someone's place in the Exchange organization chart; undefined when the address book has nobody. */
-    async organizationHierarchy(email: string): Promise<OrgHierarchy | undefined> {
-        let res: HttpResponse;
-        try {
-            res = await this.withSession(
-                () => this.service('GetOrganizationHierarchyForPersona', orgHierarchyPayload(email), 'header'),
-                'GetOrganizationHierarchyForPersona',
-            );
-        } catch (e) {
-            if (e instanceof OwaError && e.kind === 'server') return undefined;
-            throw e;
-        }
-        if (!res.text().trim()) return undefined;
-        return parseOrgHierarchy(parseOwaJson(res.text()));
+    organizationHierarchy(email: string): Promise<OrgHierarchy | undefined> {
+        return readOrganizationHierarchy(email, this.peopleTransport());
     }
 
     /** Full address book profile: title, department, office, manager; OWA JSON first, EWS SOAP after. */
-    async personProfile(email: string): Promise<PersonProfile | undefined> {
-        try {
-            const res = await this.withSession(
-                () =>
-                    this.service(
-                        'ResolveNames',
-                        {
-                            __type: 'ResolveNamesJsonRequest:#Exchange',
-                            Header: {
-                                __type: 'JsonRequestHeaders:#Exchange',
-                                RequestServerVersion: 'Exchange2013',
-                            },
-                            Body: {
-                                __type: 'ResolveNamesRequest:#Exchange',
-                                UnresolvedEntry: email,
-                                ReturnFullContactData: true,
-                                SearchScope: 'ActiveDirectory',
-                                ContactDataShape: 'AllProperties',
-                            },
-                        },
-                        'header',
-                    ),
-                'ResolveNames',
-            );
-            const parsed = parseResolveNamesContactJson(parseOwaJson(res.text()), email);
-            if (parsed) return parsed;
-        } catch {
-            // Fall through to EWS: an OWA JSON shape this build does not use still answers in SOAP.
-        }
-        const res = await this.ews(
-            resolveNamesContactSoap(email),
-            RESOLVE_NAMES_ACTION,
-            'ResolveNames',
-            15_000,
-        );
-        return parsePersonProfile(res.text(), email);
+    personProfile(email: string): Promise<PersonProfile | undefined> {
+        return readPersonProfile(email, this.peopleTransport());
     }
 
     // ---------- EWS ----------
@@ -859,17 +813,8 @@ export class OwaClient {
      */
     async ownAddress(): Promise<string | undefined> {
         if (this.ownEmail !== undefined) return this.ownEmail ?? undefined;
-        try {
-            const res = await this.withSession(
-                () => this.service('GetOwaUserConfiguration', {}, 'header'),
-                'GetOwaUserConfiguration',
-            );
-            this.ownEmail = parseOwnAddress(parseOwaJson(res.text())) ?? null;
-        } catch (e) {
-            // A server-side refusal of this optional call only means "unknown"; login, network and certificate problems are reported.
-            if (e instanceof OwaError && e.kind !== 'server') throw e;
-            this.ownEmail = null;
-        }
+        const found = await readOwnAddress(this.peopleTransport());
+        this.ownEmail = found ?? null;
         log.info(`own address: ${this.ownEmail ? 'known' : 'not available'}`);
         return this.ownEmail ?? undefined;
     }
@@ -880,71 +825,30 @@ export class OwaClient {
      * known. A mailbox the server cannot answer for (no permission, not found) is "no data" for that
      * person; only a failure of the whole call is an error.
      */
-    async getAvailability(emails: string[], start: Date, end: Date): Promise<AvailabilityResult> {
-        const typed = emails.map(normalizeEmail);
-        if (!this.canary) await this.authenticate(); // a GET first, as for the other EWS call
-        const own = await this.ownAddress();
-        const asked = own ? [own, ...typed.filter((e) => e !== own)] : typed;
-        const base = {
-            start: start.toISOString(),
-            end: end.toISOString(),
-            slotMinutes: SLOT_MINUTES,
-        };
-        if (!asked.length) return { ...base, people: [] };
-
-        const body = userAvailabilitySoap(
-            asked,
-            start,
-            end,
-            availabilityTimeZone(start),
-            SLOT_MINUTES,
-        );
-        let res: HttpResponse;
-        try {
-            res = await this.withSession(
-                () =>
-                    this.send({
-                        method: 'POST',
-                        url: this.url('/EWS/Exchange.asmx'),
-                        headers: {
-                            'Content-Type': 'text/xml; charset=utf-8',
-                            SOAPAction:
-                                '"http://schemas.microsoft.com/exchange/services/2006/messages/GetUserAvailability"',
-                        },
-                        body,
-                        timeoutMs: 30_000,
-                    }),
-                'GetUserAvailability',
-                { snippetChars: 3000 }, // a SOAP fault names its ResponseCode after a long namespace preamble
-            );
-        } catch (e) {
-            // A SOAP fault is an HTTP 500 whose body names the reason.
-            const code =
-                e instanceof OwaError && e.kind === 'server'
-                    ? soapFaultCode(e.detail ?? '')
-                    : undefined;
-            if (code) throw new OwaError('server', `Exchange: ${code}`, (e as OwaError).status);
-            throw e;
-        }
-        const parsed = parseAvailabilityResponse(res.text(), asked, start.getTime(), end.getTime());
-        log.info(
-            `availability: ${asked.length} mailboxes asked, ${parsed.answered} answered, ${parsed.people.filter((p) => p.failed).length} without data`,
-        );
-        if (!parsed.answered)
-            throw new OwaError(
-                'server',
-                parsed.fault
-                    ? `Exchange: ${parsed.fault}`
-                    : 'Exchange не вернул данных о занятости',
-            );
-
-        const byEmail = new Map(parsed.people.map((p) => [p.email, p]));
-        const self = own ? byEmail.get(own) : undefined;
-        return {
-            ...base,
-            self: self && !self.failed ? self : undefined,
-            people: typed.map((e) => byEmail.get(e)!),
-        };
+    getAvailability(emails: string[], start: Date, end: Date): Promise<AvailabilityResult> {
+        return fetchAvailability(emails, start, end, {
+            ownAddress: () => this.ownAddress(),
+            ensureSession: async () => {
+                if (!this.canary) await this.authenticate(); // a GET first, as for the other EWS call
+            },
+            ewsAvailability: (body) =>
+                this.withSession(
+                    () =>
+                        this.send({
+                            method: 'POST',
+                            url: this.url('/EWS/Exchange.asmx'),
+                            headers: {
+                                'Content-Type': 'text/xml; charset=utf-8',
+                                SOAPAction:
+                                    '"http://schemas.microsoft.com/exchange/services/2006/messages/GetUserAvailability"',
+                            },
+                            body,
+                            timeoutMs: 30_000,
+                        }),
+                    'GetUserAvailability',
+                    { snippetChars: 3000 }, // a SOAP fault names its ResponseCode after a long namespace preamble
+                ),
+        });
     }
 
     dispose() {

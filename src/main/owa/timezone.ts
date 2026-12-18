@@ -115,6 +115,6 @@ export async function windowsTimezoneId(): Promise<string | undefined> {
             return cached;
         }
     }
-    cached = windowsTimezoneFromIana(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    cached = windowsTimezoneFromIana(new Intl.DateTimeFormat().resolvedOptions().timeZone);
     return cached;
 }

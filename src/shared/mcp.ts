@@ -93,7 +93,7 @@ export function parseMcpAccess(raw: unknown): McpAccess {
     for (const name of MCP_CAPABILITIES) {
         const value = r[name];
         if (value === undefined) continue;
-        if (typeof value !== 'boolean') throw new Error('Недопустимые разрешения MCP');
+        if (typeof value !== 'boolean') throw new TypeError('Недопустимые разрешения MCP');
         access[name] = value;
     }
     return access;

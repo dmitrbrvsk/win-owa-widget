@@ -49,11 +49,7 @@ export function SmartOptionPanel({
         <aside className='av-side' aria-label={t.availBest}>
             <h2>{t.availBest}</h2>
             {!hasAttendees && <div className='hint sec av-hint'>{t.availNoPeople}</div>}
-            {!loaded && !failed ? (
-                <div className='av-empty' role='status'>
-                    {t.availLoading}
-                </div>
-            ) : options.length === 0 ? (
+            {loaded || failed ? options.length === 0 ? (
                 <div className='av-empty'>
                     <div>{t.availNoBest}</div>
                     <div className='hint sec'>{l.noOptions}</div>
@@ -84,6 +80,10 @@ export function SmartOptionPanel({
                         </li>
                     ))}
                 </ol>
+            ) : (
+                <div className='av-empty' role='status'>
+                    {t.availLoading}
+                </div>
             )}
             <div className='av-create'>
                 {hasDraft && (

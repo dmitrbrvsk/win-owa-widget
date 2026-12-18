@@ -36,7 +36,7 @@ export function optionalString(
 
 export function optionalBoolean(args: Record<string, unknown>, key: string): boolean | undefined {
     if (!Object.hasOwn(args, key) || args[key] === undefined || args[key] === null) return undefined;
-    if (typeof args[key] !== 'boolean') throw new Error(`Invalid argument ${key}`);
+    if (typeof args[key] !== 'boolean') throw new TypeError(`Invalid argument ${key}`);
     return args[key];
 }
 

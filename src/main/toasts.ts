@@ -107,7 +107,7 @@ export function showToast(
     n.on('close', () => live.delete(n));
     n.on('failed', (_e, error) => {
         if (!live.delete(n)) return;
-        log.warn(`toast: Windows could not show it: ${oneLine(String(error), 200)}`);
+        log.warn(`toast: Windows could not show it: ${oneLine(error, 200)}`);
         guard('fallback', () => handlers.onFailed?.());
     });
     try {

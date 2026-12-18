@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ChangeFeed } from '../src/main/mcp/changeFeed';
+
 import { event } from './mcpCatalogFixtures';
 
 describe('MCP change feed', () => {
@@ -13,13 +14,13 @@ describe('MCP change feed', () => {
 
         const b = event({ id: 'b', title: 'Two', start: '2026-10-16T11:00:00Z', end: '2026-10-16T12:00:00Z' });
         const moved = { ...a, start: '2026-10-16T09:30:00Z', end: '2026-10-16T10:30:00Z' };
-        feed.observe([moved, b], 1_000);
+        feed.observe([moved, b], 1000);
         const second = feed.read(first.cursor, 50);
         expect(second.reset).toBe(false);
         expect(second.changes.map((c) => c.type)).toEqual(['event_updated', 'event_created']);
         expect(second.changes[0].changed).toEqual(['time']);
 
-        feed.observe([b], 2_000);
+        feed.observe([b], 2000);
         const third = feed.read(second.cursor, 50);
         expect(third.changes.map((c) => c.type)).toEqual(['event_removed']);
         expect(third.changes[0].eventId).toBe('a');
@@ -46,7 +47,7 @@ describe('MCP change feed', () => {
         const batch = Array.from({ length: 200 }, (_, i) =>
             event({ id: `e-${i}`, start: '2026-10-16T09:00:00Z', end: '2026-10-16T10:00:00Z' }),
         );
-        feed.observe(batch, 1_000);
+        feed.observe(batch, 1000);
         const page = feed.read(seed, 50);
         expect(page.reset).toBe(false);
         expect(page.changes).toHaveLength(50);
@@ -58,7 +59,7 @@ describe('MCP change feed', () => {
         feed.reset();
         feed.observe([]);
         const fresh = feed.read(undefined, 50).cursor;
-        feed.observe(batch, 1_000);
+        feed.observe(batch, 1000);
         expect(feed.read('other:0', 50)).toMatchObject({ reset: true, resetReason: 'restarted' });
         expect(feed.read(fresh, 50).changes).toHaveLength(50);
     });

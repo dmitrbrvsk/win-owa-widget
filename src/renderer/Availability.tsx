@@ -306,7 +306,6 @@ export function Availability({ snap }: { snap: Snapshot }) {
     // One request at a time (the main process allows no more); a newer one waits and replaces older ones in the queue.
     const running = useRef(false);
     const queued = useRef<CalendarRequest | null>(null);
-    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- This stable callback drains its ref-backed queue recursively; React Compiler is not used.
     const run = useCallback(async (req: CalendarRequest) => {
         if (JSON.stringify(req) !== latest.current) return;
         if (running.current) {

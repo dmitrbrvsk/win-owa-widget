@@ -12,6 +12,8 @@ export class OpaqueIds {
     private readonly ids = new Map<string, string>();
     private readonly rawIds = new Map<string, string>();
 
+    constructor(private readonly onIssue?: (rawId: string, id: string) => void) {}
+
     clear(): void {
         this.ids.clear();
         this.rawIds.clear();
@@ -40,6 +42,7 @@ export class OpaqueIds {
         const id = randomUUID();
         this.ids.set(rawId, id);
         this.rawIds.set(id, rawId);
+        this.onIssue?.(rawId, id);
         return id;
     }
 
