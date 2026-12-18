@@ -31,7 +31,7 @@ export function parseRules(raw: unknown): Rules {
     if (
         !Array.isArray(disabled) ||
         disabled.length > CHECKS.length ||
-        !disabled.every((x) => CHECKS.includes(x))
+        disabled.some((x) => !CHECKS.includes(x))
     )
         throw new Error('Invalid rules');
     return { domains: domains.toLowerCase(), disabled: CHECKS.filter((c) => disabled.includes(c)) };

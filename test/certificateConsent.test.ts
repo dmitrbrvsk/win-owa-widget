@@ -45,13 +45,8 @@ describe('certificate consent through the real main IPC and CalendarService', ()
     ])('rejects a changed pending %s while the native dialog is open', async (_field, changed) => {
         const h = await setup();
         const pin = vi.spyOn(h.service, 'trustCertificate');
-        let answer!: (value: { response: number }) => void;
-        h.confirm.mockImplementation(
-            () =>
-                new Promise((resolve) => {
-                    answer = resolve;
-                }),
-        );
+        const approval = Promise.withResolvers<{ response: number }>();
+        h.confirm.mockImplementation(() => approval.promise);
         const revision = h.service.accountRevision;
         const pending = h.callFrom(h.settingsWin, 'trustCertificate', first.fingerprint);
         const checked = expect(pending).rejects.toThrow(/Сертификат изменился/);
@@ -65,7 +60,7 @@ describe('certificate consent through the real main IPC and CalendarService', ()
         await h.call('testConnection', { settings: h.service.settings });
         expect(h.service.accountRevision).toBe(revision);
         expect(h.service.pendingCertificate()).toMatchObject(changed);
-        answer({ response: 1 });
+        approval.resolve({ response: 1 });
         await checked;
         expect(pin).not.toHaveBeenCalled();
         expect(h.service.settings.account.trustedCertFingerprint).toBeUndefined();

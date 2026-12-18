@@ -115,7 +115,7 @@ export class ParticipantGroupBook {
 
     remove(account: string, rawId: unknown): void {
         const id = parseParticipantGroupId(rawId);
-        if (!this.groups.some((g) => g.account === account && g.id === id))
+        if (this.groups.every((g) => g.account !== account || g.id !== id))
             throw new Error('Группа не найдена');
         this.groups = this.groups.filter((g) => g.account !== account || g.id !== id);
     }

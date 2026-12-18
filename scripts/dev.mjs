@@ -35,7 +35,7 @@ const env = { ...process.env, VITE_DEV_URL: url };
 if (demo) env.OWA_DEMO = '1';
 
 const child = spawn(electronPath, ['.'], { stdio: 'inherit', env });
-child.on('exit', async (code) => {
+child.on('exit', async (code = 0) => {
     await server.close();
-    process.exit(code ?? 0);
+    process.exit(code);
 });

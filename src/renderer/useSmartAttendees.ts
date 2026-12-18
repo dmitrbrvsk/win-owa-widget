@@ -23,7 +23,7 @@ export function useSmartAttendees(t: Dict, changed: () => void) {
     const taken = useMemo(() => new Set(emails.map(emailKey)), [emails]);
     const hasDraft = !!(drafts.required.trim() || drafts.optional.trim());
 
-    function add(
+    function addPeople(
         role: AttendeeRole,
         addresses: string[],
         picked?: Record<string, string>,
@@ -56,7 +56,7 @@ export function useSmartAttendees(t: Dict, changed: () => void) {
         taken,
         hasDraft,
         apply,
-        add,
+        addPeople,
         remove,
         setDraft: (role: AttendeeRole, value: string) =>
             setDrafts((current) => ({ ...current, [role]: value })),

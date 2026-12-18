@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useState } from 'react';
 
 import { duration } from '../shared/format';
 import { type Dict, type Lang } from '../shared/i18n';
@@ -30,6 +31,7 @@ export function CreateTimeFields({
     onSlot: (slot: Slot) => void;
     onChange: (patch: Partial<Form>) => void;
 }) {
+    const [minDate] = useState(() => dateText(new Date()));
     const range = form.isAllDay ? allDayRange(form.slot.date, form.lastDate) : slotRange(form.slot);
     const minutes = slotMinutes(form.slot);
     const lengthText = minutes ? duration(minutes, t) : '';
@@ -45,7 +47,7 @@ export function CreateTimeFields({
                             className='field date'
                             aria-label={t.fieldDate}
                             value={form.slot.date}
-                            min={dateText(new Date())}
+                            min={minDate}
                             onChange={(e) =>
                                 e.target.value &&
                                 onChange({

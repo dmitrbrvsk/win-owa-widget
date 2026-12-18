@@ -38,7 +38,7 @@ const folded = new WeakMap<CalendarEvent, Folded>();
 function foldedFields(e: CalendarEvent): Folded {
     let f = folded.get(e);
     if (!f) {
-        const cut = (s: string | undefined) => fold((s ?? '').slice(0, MAX_FIELD));
+        const cut = (s = '') => fold(s.slice(0, MAX_FIELD));
         f = {
             title: cut(e.title),
             organizer: cut(e.organizer),

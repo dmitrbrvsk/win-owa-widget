@@ -105,12 +105,9 @@ describe('saving a verified occurrence through IPC', () => {
 
     it('does not expose an edit draft if privacy mode starts while the meeting is loading', async () => {
         const h = fixture();
-        let finish!: () => void;
-        const loading = new Promise<void>((resolve) => {
-            finish = resolve;
-        });
+        const loading = Promise.withResolvers<void>();
         const fetchDetails = vi.fn(async () => {
-            await loading;
+            await loading.promise;
             return { attendees: [] };
         });
         Object.assign(h.service, {
@@ -122,7 +119,7 @@ describe('saving a verified occurrence through IPC', () => {
         const opening = h.call('openEditMeeting', h.draft.id);
         await vi.waitFor(() => expect(fetchDetails).toHaveBeenCalledOnce());
         h.service.setPrivacyMode(true);
-        finish();
+        loading.resolve();
         await opening;
         await h.call('openEditMeeting', h.draft.id);
         expect(fetchDetails).toHaveBeenCalledOnce();

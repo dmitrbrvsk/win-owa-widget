@@ -125,7 +125,7 @@ describe('e-mail addresses', () => {
         expect(
             time(() => parseEmailList(`${'a'.repeat(250)}@${'b.'.repeat(120)}`, 20)),
         ).toBeLessThan(300);
-        expect(time(() => parseEmailList(`${'a@b.ru,'.repeat(100_000)}`, 20))).toBeLessThan(1000);
+        expect(time(() => parseEmailList('a@b.ru,'.repeat(100_000), 20))).toBeLessThan(1000);
         expect(time(() => isEmail(`a@${`${'b'.repeat(61)}.`.repeat(3)}!`))).toBeLessThan(300);
     });
 });
@@ -177,7 +177,7 @@ describe('GetUserAvailability request', () => {
             '<![CDATA[x]]>@b.ru',
             'a&amp;b@c.ru',
             'a@b.ru\n<t:X/>',
-            "a'b@c.ru\u0000",
+            "a'b@c.ru\0",
             'x@y.ru]]>',
         ]) {
             expect(() => userAvailabilitySoap([evil], start, end, moscow), evil).toThrow();
@@ -203,7 +203,7 @@ describe('GetUserAvailability request', () => {
             '&lt;a href=&quot;x&quot;&gt;&amp;&apos;&lt;/a&gt;',
         );
         expect(xmlText('a<b>&"\'c')).toBe('a&lt;b&gt;&amp;&quot;&apos;c');
-        expect(xmlText('a\u0000b\u0001c\u001Fd￾e￿')).toBe('abcde');
+        expect(xmlText('a\0b\u0001c\u001Fd￾e￿')).toBe('abcde');
         expect(xmlText('tab\there\nnewline\r')).toBe('tab\there\nnewline\r');
         expect(xmlText('lone \uD800 high, lone \uDC00 low, pair 😀 ok')).toBe(
             'lone  high, lone  low, pair 😀 ok',
@@ -425,7 +425,7 @@ describe('GetUserAvailability response', () => {
         expect(r.people[0].digits).toHaveLength(n);
         expect(statusOfDigit('5')).toBe('nodata');
         expect(statusOfDigit('12')).toBe('nodata');
-        // eslint-disable-next-line unicorn/no-useless-undefined -- The parameter is required by TypeScript; explicit undefined tests absent input.
+
         expect(statusOfDigit(undefined)).toBe('nodata');
         expect(statusOfDigit('3')).toBe('oof');
     });
@@ -437,7 +437,7 @@ describe('GetUserAvailability response', () => {
                 '2026-10-05T10:00:00',
                 '2026-10-05T11:00:00',
                 'Busy',
-                `Plan‮\u0007\u0000 ${long}`,
+                `Plan‮\u0007\0 ${long}`,
             ) +
             calEvent(
                 '2026-10-05T12:00:00',
@@ -539,7 +539,7 @@ describe('GetUserAvailability response', () => {
             '<![CDATA[',
             '<?xml',
             '{"json": true}',
-            '\u0000\u0001',
+            '\0\u0001',
             '<FreeBusyResponse>',
             '<FreeBusyResponse><MergedFreeBusy>',
             envelope(response(free)).slice(0, 200),
@@ -1317,7 +1317,7 @@ describe('availability request from the renderer', () => {
             { ...good, emails: ['a@b.ru\r\nBcc: x@y.ru'] },
             { ...good, emails: ['<script>alert(1)</script>@x.ru'] },
             { ...good, emails: [`${'a'.repeat(300)}@b.ru`] },
-            { ...good, emails: ['\u0000@b.ru'] },
+            { ...good, emails: ['\0@b.ru'] },
             { ...good, emails: ['a@b.ru; c@d.ru'] },
             { ...good, emails: ['a@b.ru, c@d.ru'] },
             { ...good, emails: ['[::1]@x.ru'] },

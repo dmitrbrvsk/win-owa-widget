@@ -158,9 +158,8 @@ describe('the cancellation request', () => {
     });
 
     it('works without a change key and escapes a hostile id', () => {
-        // eslint-disable-next-line unicorn/no-useless-undefined -- The parameter is required by TypeScript; explicit undefined tests absent input.
         expect(cancelMeetingSoap('AAMk1', undefined)).toContain('<t:ReferenceItemId Id="AAMk1"/>');
-        // eslint-disable-next-line unicorn/no-useless-undefined -- The parameter is required by TypeScript; explicit undefined tests absent input.
+
         expect(cancelMeetingSoap('"/><t:Evil/>', undefined)).not.toContain('<t:Evil/>');
     });
 });
@@ -390,10 +389,11 @@ describe('the gate holds for changes and cancellations too', () => {
             recipients,
             confirm: () => {
                 calls.confirm += 1;
-                if (answer === 'pending')
-                    return new Promise<boolean>((r) => {
-                        release = r;
-                    });
+                if (answer === 'pending') {
+                    const pending = Promise.withResolvers<boolean>();
+                    release = pending.resolve;
+                    return pending.promise;
+                }
                 return Promise.resolve(answer);
             },
             deliver: async () => {

@@ -362,7 +362,8 @@ describe('where the meetings happen and what was answered', () => {
             ev(at(6, 10), at(6, 11), { isOrganizer: true, responseType: 'notResponded' }),
             ev(at(6, 12), at(6, 13), { responseType: 'notResponded' }),
         ]);
-        expect(s.responses.map((r) => [r.response, r.meetings]).toSorted()).toEqual([
+        const pairs = s.responses.map((r): [string, number] => [r.response, r.meetings]);
+        expect(pairs.toSorted((a, b) => a[0].localeCompare(b[0]))).toEqual([
             ['accepted', 1],
             ['notResponded', 1],
             ['organizer', 1],

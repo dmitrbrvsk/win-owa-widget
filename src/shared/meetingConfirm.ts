@@ -176,11 +176,7 @@ function timesRu(n: number): string {
  * The repetition in words, for the dialog: "Каждую неделю по вторникам, 10 повторений". A person must
  * be able to see that pressing Send puts the meeting in other people's calendars ten times, not once.
  */
-export function recurrenceText(
-    m: CreateMeetingInput,
-    lang: ConfirmLang,
-    timeZone?: string,
-): string {
+export function recurrenceText(m: CreateMeetingInput, lang: ConfirmLang, timeZone = 'UTC'): string {
     const ru = lang !== 'en';
     const r = m.recurrence;
     if (!r || r.kind === 'none' || !r.end) return '';
@@ -203,7 +199,7 @@ export function recurrenceText(
             ? ru
                 ? timesRu(r.end.count)
                 : `${r.end.count} ${r.end.count === 1 ? 'time' : 'times'}`
-            : `${ru ? 'до' : 'until'} ${new Date(`${r.end.date}T12:00:00Z`).toLocaleDateString(ru ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: timeZone ?? 'UTC' })}`;
+            : `${ru ? 'до' : 'until'} ${new Date(`${r.end.date}T12:00:00Z`).toLocaleDateString(ru ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone })}`;
     return `${how[r.kind]}, ${until}`;
 }
 
@@ -245,19 +241,17 @@ export function meetingChangeText(
         lines.push(ru ? 'Описание изменено' : 'The description has changed');
     const added = after.requiredAttendees
         .concat(after.optionalAttendees)
-        .filter(
-            (a) =>
-                !before.requiredAttendees
-                    .concat(before.optionalAttendees)
-                    .some((b) => b.toLowerCase() === a.toLowerCase()),
+        .filter((a) =>
+            before.requiredAttendees
+                .concat(before.optionalAttendees)
+                .every((b) => b.toLowerCase() !== a.toLowerCase()),
         );
     const removed = before.requiredAttendees
         .concat(before.optionalAttendees)
-        .filter(
-            (b) =>
-                !after.requiredAttendees
-                    .concat(after.optionalAttendees)
-                    .some((a) => a.toLowerCase() === b.toLowerCase()),
+        .filter((b) =>
+            after.requiredAttendees
+                .concat(after.optionalAttendees)
+                .every((a) => a.toLowerCase() !== b.toLowerCase()),
         );
     if (added.length)
         lines.push(

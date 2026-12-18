@@ -36,7 +36,7 @@ describe('redirects', () => {
 describe('settings from the renderer', () => {
     it('clamps numbers that could hammer the server', () => {
         const s = sanitizeSettings(
-            { syncIntervalMinutes: Number.NaN, reminderMinutes: 9999 },
+            { syncIntervalMinutes: NaN, reminderMinutes: 9999 },
             DEFAULT_SETTINGS,
         );
         expect(s.syncIntervalMinutes).toBe(DEFAULT_SETTINGS.syncIntervalMinutes);
@@ -168,7 +168,6 @@ describe('canary from the server', () => {
         expect(validCanary('abc\r\nX-Injected: 1')).toBeUndefined();
         expect(validCanary('with space')).toBeUndefined();
         expect(validCanary('x'.repeat(600))).toBeUndefined();
-        // eslint-disable-next-line unicorn/no-useless-undefined -- The parameter is required by TypeScript; explicit undefined tests absent input.
         expect(validCanary(undefined)).toBeUndefined();
     });
 });

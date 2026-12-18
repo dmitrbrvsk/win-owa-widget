@@ -52,7 +52,12 @@ export const dismissToastGroup = (group: string) => dismiss((options) => options
 export const closeAccountToasts = (accountId: string) =>
     dismiss((options) => options.accountId === accountId);
 export const closeReminderToast = () => dismiss((options) => options.group === 'reminder');
-export const hasReminderToast = () => [...live.values()].some(({ group }) => group === 'reminder');
+export const hasReminderToast = () => {
+    for (const options of live.values()) {
+        if (options.group === 'reminder') return true;
+    }
+    return false;
+};
 
 /** Returns false when nothing could be shown, so the caller can use something else. */
 export function showToast(
@@ -87,7 +92,7 @@ export function showToast(
     };
 
     n.on('click', () => guard('click', () => handlers.onClick?.()));
-    n.on('action', (details, positional, positionalSelection) => {
+    n.on('action', (details, positional, positionalSelection = -1) => {
         if (acted) return; // one press, one action
         // Electron 44 reports the pressed entry on the event; older builds pass it as an argument.
         const actionIndex =
@@ -95,7 +100,7 @@ export function showToast(
         const selectionIndex =
             typeof details?.selectionIndex === 'number'
                 ? details.selectionIndex
-                : (positionalSelection ?? -1);
+                : positionalSelection;
         const picked = resolveAction(def, layout, actionIndex, selectionIndex);
         if (!picked) return;
         acted = true;
@@ -107,7 +112,7 @@ export function showToast(
     n.on('close', () => live.delete(n));
     n.on('failed', (_e, error) => {
         if (!live.delete(n)) return;
-        log.warn(`toast: Windows could not show it: ${oneLine(String(error), 200)}`);
+        log.warn(`toast: Windows could not show it: ${oneLine(error, 200)}`);
         guard('fallback', () => handlers.onFailed?.());
     });
     try {

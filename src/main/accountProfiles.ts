@@ -177,7 +177,7 @@ export function writeAccountProfiles(profiles: AccountProfiles) {
 
 function parseProfile(input: unknown): SavedAccount {
     const value = record(input);
-    if (typeof value.id !== 'string') throw new Error('Недопустимый идентификатор аккаунта');
+    if (typeof value.id !== 'string') throw new TypeError('Недопустимый идентификатор аккаунта');
     accountFolder(value.id);
     const settings = record(value.settings);
     const address = checkServerUrl(

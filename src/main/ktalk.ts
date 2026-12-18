@@ -53,7 +53,11 @@ export async function newRoom(config: unknown, send: TalkSend = talkSend) {
         return `${base}/${slug}`;
     } catch (cause) {
         if (cause instanceof Error && cause.message === 'permission')
-            throw new Error('Толк отклонил ключ или доступ / Check Talk permissions');
-        throw new Error('Проверьте комнаты в Толке перед повтором / Check Talk before retrying');
+            throw new Error('Толк отклонил ключ или доступ / Check Talk permissions', {
+                cause,
+            });
+        throw new Error('Проверьте комнаты в Толке перед повтором / Check Talk before retrying', {
+            cause,
+        });
     }
 }

@@ -167,7 +167,7 @@ describe('preparation and calendar gestures', () => {
         });
         expect(droppedTime(event({ isOrganizer: false }), day, 600)).toBeUndefined();
         expect(droppedTime(event({ isAllDay: true }), day, 600)).toBeUndefined();
-        expect(droppedTime(event(), day, Number.NaN)).toBeUndefined();
+        expect(droppedTime(event(), day, NaN)).toBeUndefined();
         expect(droppedTime(event(), day, 1440)).toBeUndefined();
     });
     it('does not turn a nonexistent DST wall-clock position into a different time', () => {

@@ -41,15 +41,13 @@ export function ReplyPanel({ event, events, mode, t, lang, onClose, toast }: Pro
     const propose = mode === 'propose';
     const first = new Date(event.start);
     const last = new Date(event.end);
-    const [action, setAction] = useState<RsvpAction>(
-        propose
-            ? 'tentative'
-            : event.responseType === 'declined'
-              ? 'decline'
-              : event.responseType === 'tentative'
-                ? 'tentative'
-                : 'accept',
-    );
+    const initialAction = (): RsvpAction => {
+        if (propose) return 'tentative';
+        if (event.responseType === 'declined') return 'decline';
+        if (event.responseType === 'tentative') return 'tentative';
+        return 'accept';
+    };
+    const [action, setAction] = useState<RsvpAction>(initialAction);
     const [comment, setComment] = useState('');
     const [date, setDate] = useState(dateValue(first));
     const [from, setFrom] = useState(timeValue(first));
