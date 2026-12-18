@@ -27,9 +27,12 @@ import { ipcMessage, useI18n, useNow } from './hooks';
 import { Icon } from './icons';
 import { ParticipantGroups } from './ParticipantGroups';
 import { PeopleField } from './PeopleField';
+import { ShareTime } from './ShareTime';
 import { SmartAvailabilityControls, SmartDuration, smartLabels } from './SmartAvailabilityControls';
 import { SmartOptionPanel } from './SmartOptionPanel';
+import { TeamPanel } from './TeamPanel';
 import { useSmartAttendees } from './useSmartAttendees';
+import { WatchPanel } from './WatchPanel';
 
 /** Width of one 30-minute column and of the name column, in px (also written to the page as CSS variables). */
 const CELL = 14;
@@ -401,7 +404,37 @@ export function Availability({ snap }: { snap: Snapshot }) {
     return (
         <div className='avail'>
             <header className='av-head'>
-                <h1>{t.availTitle}</h1>
+                <div className='schedule-line'>
+                    <h1 className='grow'>{t.availTitle}</h1>
+                    <TeamPanel
+                        snap={snap}
+                        emails={attendees.emails}
+                        pick={(list) => {
+                            attendees.apply(list);
+                            setDuration(30);
+                            setWeek(weekStart(new Date()));
+                            setPrefs({ ...DEFAULT_SMART_PREFERENCES, strictRequired: true });
+                        }}
+                    />
+                    <ShareTime key={accountsKey} snap={snap} ru={lang === 'ru'} />
+                    <WatchPanel
+                        key={snap.selectedAccountId}
+                        source={snap.selectedAccountId}
+                        ru={lang === 'ru'}
+                        pending={attendees.hasDraft}
+                        input={{
+                            emails: request.emails,
+                            start: request.start,
+                            end: request.end,
+                            minutes: duration,
+                            from: snap.settings.workdayStartHour,
+                            until: snap.settings.workdayEndHour,
+                            weekends,
+                            skipLunch: prefs.avoidLunch,
+                            buffer: prefs.bufferMinutes,
+                        }}
+                    />
+                </div>
                 <AccountPicker snap={snap} />
                 <p className='sec'>{t.availLead}</p>
             </header>

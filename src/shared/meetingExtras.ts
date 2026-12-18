@@ -1,4 +1,6 @@
+import { criticalList } from './attendance';
 import { isEmail } from './email';
+import { parseRules, type Rules } from './invitationChecks';
 import { safeUrl } from './meetingUrl';
 import { fold } from './search';
 import { clean } from './text';
@@ -15,6 +17,7 @@ export const COLORS = {
 } as const;
 export const PROFILES = ['work', 'vacation', 'presentation', 'quiet'] as const;
 export interface ExtraPreferences {
+    checks?: Rules;
     focusMinutes?: number;
     focusCount?: number;
     smart: boolean;
@@ -25,6 +28,7 @@ export interface ExtraPreferences {
     mini: boolean;
 }
 export interface MeetingExtras {
+    trackReplies?: string[];
     favorite: boolean;
     important: boolean;
     category: string;
@@ -62,6 +66,7 @@ function numericChoice(value: unknown, values: readonly number[]): number {
 export function parsePreferences(raw: unknown): ExtraPreferences {
     const p = object(raw);
     return {
+        ...(p.checks === undefined ? {} : { checks: parseRules(p.checks) }),
         smart: bool(p.smart),
         normal: minutes(p.normal),
         important: minutes(p.important),
@@ -92,6 +97,7 @@ export function parseMeetingExtras(raw: unknown): MeetingExtras {
     });
     if (new Set(tasks.map((t) => t.id)).size !== tasks.length) throw new Error('Duplicate task');
     return {
+        ...(m.trackReplies === undefined ? {} : { trackReplies: criticalList(m.trackReplies) }),
         favorite: bool(m.favorite),
         important: bool(m.important),
         category: string(m.category, 40).trim(),
@@ -130,7 +136,9 @@ export function mergeMeetingExtras(
             throw new Error('Локальные данные встречи изменились. Откройте карточку заново.');
         return next[key];
     };
+    const trackReplies = field('trackReplies');
     return {
+        ...(trackReplies ? { trackReplies } : {}),
         favorite: field('favorite'),
         important: field('important'),
         category: field('category'),

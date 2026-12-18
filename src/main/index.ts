@@ -15,12 +15,13 @@ import {
     Tray,
 } from 'electron';
 import { execFile } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { rmSync } from 'node:fs';
 import nodePath from 'node:path';
 
 import { accountOwner } from '../shared/accountOwner';
 import { type AccountDraft, accountDraft } from '../shared/accounts';
-import { calendarDateValue, parseCalendarSelection } from '../shared/calendar';
+import { alternatives, checkedTime } from '../shared/alternatives';
+import { parseCalendarSelection } from '../shared/calendar';
 import { describeChanges, type EventChange } from '../shared/changes';
 import { supportReport } from '../shared/diagnostics';
 import { displayTitle, joinCandidates, joinUrlForActions } from '../shared/events';
@@ -73,10 +74,13 @@ import { changedFields } from './owa/ewsMeeting';
 import { MIGRATED_ACCOUNT_ID } from './accountProfiles';
 import { confirmAccountRecovery } from './accountRecovery';
 import { createAppUpdates } from './appUpdates';
+import { AttendanceChecks } from './attendanceChecks';
 import { CalendarAccounts } from './calendarAccounts';
 import { CalendarService, STALE_MEETING_MESSAGE } from './calendarService';
 import { confirmCertificateTrust } from './certificateConsent';
 import { confirmMeetingChange } from './changeConfirmation';
+import { conferenceCommand } from './conferenceSettings';
+import { connectionPrompts } from './connectionPrompts';
 import { exportStats } from './exportStats';
 import { checkFocusAvailability } from './focusAvailability';
 import { HotkeyController, hotkeyJoinUrl } from './hotkeys';
@@ -90,7 +94,10 @@ import { loadReminderState, saveReminderState } from './reminderStorage';
 import { reminderAsToast, ReminderWindow } from './reminderWindow';
 import { installRendererProtocol, registerRendererScheme } from './rendererProtocol';
 import { afterRendererReady } from './rendererReady';
+import { quickCopy, watchCommand, watches } from './scheduling';
 import { hardenSession, hardenWebContents, isTrustedSender } from './security';
+import { acquireSingleInstance, instanceFile } from './singleInstance';
+import { smoke } from './smoke';
 import { isFirstRun } from './store';
 import {
     closeAccountToasts,
@@ -131,49 +138,6 @@ app.disableHardwareAcceleration();
 app.commandLine.appendSwitch('in-process-gpu');
 
 const VERSION = app.getVersion();
-const sleep = (ms: number) =>
-    new Promise<void>((r) => {
-        setTimeout(r, ms);
-    });
-
-const instanceFile = () => nodePath.join(app.getPath('userData'), 'instance.json');
-
-/** The running instance leaves its version here, so a second launch knows whether to wait for a handover. */
-function runningVersion(): string | undefined {
-    try {
-        return (JSON.parse(readFileSync(instanceFile(), 'utf8')) as { version?: string }).version;
-    } catch {
-        return undefined;
-    }
-}
-
-/**
- * One instance at a time. The same build launched again just brings the running popup forward and
- * exits. A different build asks the running one to quit and waits for the lock (builds before 0.1.6
- * do not answer, so the wait ends in a dialog that says where to close them).
- */
-async function acquireSingleInstance(): Promise<'ok' | 'same' | 'busy'> {
-    const sameBuild = runningVersion() === VERSION;
-    for (let attempt = 0; attempt < 40; attempt++) {
-        if (app.requestSingleInstanceLock({ version: VERSION, attempt })) {
-            try {
-                mkdirSync(app.getPath('userData'), { recursive: true });
-                writeFileSync(
-                    instanceFile(),
-                    JSON.stringify({ version: VERSION, pid: process.pid }),
-                );
-            } catch (e) {
-                log.warn(`instance marker not written: ${describeError(e)}`);
-            }
-            return 'ok';
-        }
-        if (sameBuild) return 'same';
-        // eslint-disable-next-line no-await-in-loop -- Single-instance handover polls the native lock sequentially with a bounded delay.
-        await sleep(250);
-    }
-    return 'busy';
-}
-
 process.on('uncaughtException', (e) =>
     log.error(`uncaught: ${describeError(e)}\n${e.stack ?? ''}`),
 );
@@ -1052,6 +1016,19 @@ function notifyChanges(detected: EventChange[]) {
 
 // ---------- Tray ----------
 
+function copyFreeTime() {
+    const revision = calendarRevision();
+    return quickCopy(
+        service.settings,
+        uiLang() === 'ru',
+        () => !service.settings.privacyMode && revision === calendarRevision(),
+        (request) =>
+            accounts
+                ? accounts.availability(accounts.primary, request)
+                : service.availability(request),
+    );
+}
+
 function updateTrayMenu() {
     if (!tray) return;
     const join = service.settings.privacyMode ? [] : joinCandidates(calendarEvents(), new Date());
@@ -1081,6 +1058,16 @@ function updateTrayMenu() {
                 },
             },
             { label: 'Найти свободное время…', click: openAvailability },
+            {
+                label:
+                    uiLang() === 'ru'
+                        ? 'Скопировать окна на сегодня и завтра'
+                        : 'Copy availability for today and tomorrow',
+                enabled: !service.settings.privacyMode,
+                click: () => {
+                    void copyFreeTime();
+                },
+            },
             { label: 'Статистика встреч…', click: openStats },
             { type: 'separator' as const },
             {
@@ -1202,52 +1189,7 @@ async function askNative(
     }
 }
 
-/**
- * Pointing the app at another server sends it the password and the Windows identity, so a change of
- * server is confirmed in a native dialog the page cannot click. Returns false when the person declines.
- */
-async function confirmServerChange(host: string, parent?: BrowserWindow): Promise<boolean> {
-    const answer = await askNative(
-        {
-            type: 'warning',
-            title: 'OWA Widget',
-            message: `Подключиться к серверу ${host}?`,
-            detail:
-                'Приложение будет отправлять на этот сервер ваш логин и пароль (а если логин не указан — данные вашей учётной записи Windows) и читать с него календарь.\n\n' +
-                'Пароль, сохранённый для прежнего сервера, на новый не передаётся: его придётся ввести заново.\n\n' +
-                'Если вы не меняли адрес сервера сами, нажмите «Отмена».',
-            buttons: ['Отмена', 'Подключиться'],
-            defaultId: 0,
-            cancelId: 0,
-            noLink: true,
-        },
-        parent,
-    );
-    return answer === 1;
-}
-
-/** Recovery can spend another domain login attempt; only a native answer authorizes it. */
-async function confirmAuthenticationRetry(parent?: BrowserWindow): Promise<boolean> {
-    const ru = uiLang() !== 'en';
-    return (
-        (await askNative(
-            {
-                type: 'warning',
-                title: 'OWA Widget',
-                message: ru ? 'Повторить вход в Exchange?' : 'Retry signing in to Exchange?',
-                detail: ru
-                    ? 'Предыдущий вход завершился ошибкой. Проверьте логин и пароль: повторные ошибки могут заблокировать учетную запись компании. Если вы не запрашивали повторный вход, нажмите «Отмена».'
-                    : 'The previous sign-in failed. Check your credentials: repeated failures can lock your company account. If you did not request another sign-in, press Cancel.',
-                buttons: ru ? ['Отмена', 'Повторить вход'] : ['Cancel', 'Retry sign-in'],
-                defaultId: 0,
-                cancelId: 0,
-                noLink: true,
-            },
-            parent,
-        )) === 1
-    );
-}
-
+const { confirmServerChange, confirmAuthenticationRetry } = connectionPrompts(askNative, uiLang);
 /**
  * "Send the invitations?" in a native dialog built from the validated meeting. The window cannot
  * click it. The default (and Esc) is "Cancel". Returns true only when the person pressed "Send".
@@ -1785,7 +1727,34 @@ function registerIpc() {
             throw cause;
         }
     });
-    handle(IPC.openEditMeeting, async (_e, id) => {
+    handle(IPC.alternativeTimes, async (_e, raw) => {
+        const rev = calendarRevision();
+        const valid = () =>
+            !service.settings.privacyMode &&
+            rev === calendarRevision() &&
+            calendarEvents().find((item) => item.id === raw);
+        const event = valid();
+        if (!event) throw new Error(STALE_MEETING_MESSAGE);
+        const { id, calendar } = eventTarget(raw);
+        const details = await calendar.details(id);
+        if (!valid()) throw new Error(STALE_MEETING_MESSAGE);
+        const result = await alternatives({
+            event,
+            attendees: details.attendees,
+            events: calendarEvents(),
+            now: new Date(),
+            from: service.settings.workdayStartHour,
+            until: service.settings.workdayEndHour,
+            load: (request) =>
+                accounts
+                    ? accounts.availability(calendar, request)
+                    : calendar.availability(request),
+        });
+        const latest = valid();
+        if (!latest || latest.changeKey !== event.changeKey) throw new Error(STALE_MEETING_MESSAGE);
+        return result;
+    });
+    handle(IPC.openEditMeeting, async (_e, id, slot) => {
         if (service.settings.privacyMode) return;
         const target = eventTarget(id);
         const before = await target.calendar.meetingBefore(target.id, true);
@@ -1803,6 +1772,7 @@ function registerIpc() {
                 title: before.title,
                 start: before.start,
                 end: before.end,
+                ...(slot === undefined ? {} : checkedTime(slot)),
                 location: before.location,
                 body: before.body,
                 attendees: before.requiredAttendees,
@@ -1915,6 +1885,49 @@ function registerIpc() {
             );
             throw e;
         }
+    });
+    handle(IPC.conference, (e, action: Parameters<typeof conferenceCommand>[1], source) => {
+        if (createWin?.webContents !== e.sender) throw new Error('Open the meeting editor');
+        const { id, calendar, check } = calendarContext(e.sender, source);
+        return conferenceCommand(
+            {
+                id,
+                demo: DEMO,
+                owner: extrasOwner(calendar),
+                ru: uiLang() === 'ru',
+                ask: (options) => askNative(options, createWin),
+                check: () => {
+                    check();
+                    if (createWin?.webContents !== e.sender || service.settings.privacyMode)
+                        throw new Error('Unavailable');
+                },
+            },
+            action,
+        );
+    });
+    handle(IPC.watchSlots, async (e, action: Parameters<typeof watchCommand>[1], source) => {
+        if (availabilityWin?.webContents !== e.sender) throw new Error('Open availability');
+        const { id, calendar, check } = calendarContext(e.sender, source);
+        const revision = calendarRevision();
+        const valid = () =>
+            !quitting && !service.settings.privacyMode && revision === calendarRevision();
+        const rows = await watchCommand(
+            {
+                id,
+                valid,
+                ru: uiLang() === 'ru',
+                allowed: () =>
+                    service.settings.notifyChanges &&
+                    extras.preferences(extrasOwner(calendar)).profile === 'work',
+                load: (req) =>
+                    accounts ? accounts.availability(calendar, req) : calendar.availability(req),
+                draft: (input) => openCreateMeeting(input, id),
+                show: openAvailability,
+            },
+            action,
+        );
+        check();
+        return rows;
     });
     handle(IPC.openAvailability, () => openAvailability());
     handle(IPC.openCalendar, (_e, raw) => {
@@ -2056,10 +2069,14 @@ void app.whenReady().then(async () => {
     // The icon follows the clock: once the calendar is known, whenever it changes, and every few seconds.
     lifecycle.on('changed', () => refreshTray());
     setInterval(() => refreshTray(), 15_000);
+    setInterval(() => {
+        void watches.tick();
+    }, 30_000);
     refreshTray();
     lifecycle.on('changes', notifyChanges);
     lifecycle.on('cacheCleared', () => toldChanges.clear());
     const forgetOpenMeetings = (id?: string) => {
+        watches.clear();
         // No selected card, search result, reminder or draft from the previous identity stays on screen.
         cancelPopupRelease();
         if (!id || (createWin && windowAccounts.get(createWin.webContents)?.id === id))
@@ -2098,6 +2115,7 @@ void app.whenReady().then(async () => {
     nativeTheme.on('updated', readTaskbarTheme);
     lifecycle.on('settings', (prev: AppSettings, next: AppSettings) => {
         if (!prev.privacyMode && next.privacyMode) {
+            watches.clear();
             activeReminderToast = undefined;
             closeAllToasts();
         }
@@ -2133,6 +2151,52 @@ void app.whenReady().then(async () => {
               },
     });
     reminders.start();
+    const attendance = new AttendanceChecks();
+    setInterval(() => {
+        void attendance.tick({
+            events: calendarEvents,
+            ru: () => uiLang() === 'ru',
+            critical: (event) => {
+                if (
+                    service.settings.privacyMode ||
+                    service.settings.reminderMinutes < 0 ||
+                    !toastsSupported()
+                )
+                    return;
+                const owner = eventOwner(event);
+                const stored = extras.get(owner, accounts?.sourceId(event.id) ?? event.id);
+                return profileAllows(
+                    { ...event, important: stored.important },
+                    extras.preferences(owner),
+                )
+                    ? stored.trackReplies
+                    : undefined;
+            },
+            details: (event) => {
+                const target = eventTarget(event.id);
+                return target.calendar.details(target.id);
+            },
+            notify: (event, body) => {
+                const open = () => {
+                    if (!service.settings.privacyMode) openMeeting(event.id);
+                };
+                showToast(
+                    {
+                        title: oneLine(displayTitle(event), 90),
+                        body,
+                        buttons: [
+                            {
+                                id: 'open',
+                                text: uiLang() === 'ru' ? 'Открыть встречу' : 'View meeting',
+                            },
+                        ],
+                    },
+                    { onAction: open, onClick: open },
+                    { accountId: event.accountId },
+                );
+            },
+        });
+    }, 30_000);
 
     applyLoginItem();
 
@@ -2150,98 +2214,23 @@ void app.whenReady().then(async () => {
     // Smoke test for CI / local checks: render the popup through the real preload bridge, save a PNG, exit.
     if (!app.isPackaged && process.env.OWA_SMOKE_SHOT) {
         const out = process.env.OWA_SMOKE_SHOT;
-        setTimeout(async () => {
-            try {
-                showPopup();
-                await sleep(2500);
-                writeFileSync(out, (await popup!.webContents.capturePage()).toPNG());
-                const popupOk =
-                    ((await popup!.webContents.executeJavaScript(
-                        '!!document.querySelector(".popup")',
-                    )) as unknown) === true;
-                openSettings();
-                await sleep(2500);
-                writeFileSync(
-                    `${out.replace(/\.png$/i, '')}-settings.png`,
-                    (await settingsWin!.webContents.capturePage()).toPNG(),
-                );
-                const settingsOk =
-                    ((await settingsWin!.webContents.executeJavaScript(
-                        '!!document.querySelector(".settings")',
-                    )) as unknown) === true;
-                openCreateMeeting();
-                await sleep(2500);
-                writeFileSync(
-                    `${out.replace(/\.png$/i, '')}-create.png`,
-                    (await createWin!.webContents.capturePage()).toPNG(),
-                );
-                const createOk =
-                    ((await createWin!.webContents.executeJavaScript(
-                        '!!document.querySelector(".create")',
-                    )) as unknown) === true;
-                openAvailability();
-                await sleep(2500);
-                writeFileSync(
-                    `${out.replace(/\.png$/i, '')}-availability.png`,
-                    (await availabilityWin!.webContents.capturePage()).toPNG(),
-                );
-                const availabilityOk =
-                    ((await availabilityWin!.webContents.executeJavaScript(
-                        '!!document.querySelector(".avail")',
-                    )) as unknown) === true;
-                openStats();
-                await sleep(2500);
-                writeFileSync(
-                    `${out.replace(/\.png$/i, '')}-stats.png`,
-                    (await statsWin!.webContents.capturePage()).toPNG(),
-                );
-                const statsOk =
-                    ((await statsWin!.webContents.executeJavaScript(
-                        '!!document.querySelector(".stats")',
-                    )) as unknown) === true;
-                openCalendar({
-                    day: calendarDateValue(new Date()),
-                    eventId: service.events.find((event) => !event.isAllDay)?.id,
-                });
-                await sleep(2500);
-                writeFileSync(
-                    `${out.replace(/\.png$/i, '')}-calendar.png`,
-                    (await calendarWin!.webContents.capturePage()).toPNG(),
-                );
-                const calendarOk =
-                    ((await calendarWin!.webContents.executeJavaScript(
-                        '!!document.querySelector(".calendar-view") && !!document.querySelector(".calendar-inspector .detail")',
-                    )) as unknown) === true;
-                const calendarMaximized = calendarWin!.isMaximized();
-                const metrics = app
-                    .getAppMetrics()
-                    .map(
-                        (m) =>
-                            `${m.type}${m.name ? `(${m.name})` : ''}=${Math.round(m.memory.workingSetSize / 1024)}MB`,
-                    );
-                const total = Math.round(
-                    app.getAppMetrics().reduce((a, m) => a + m.memory.workingSetSize, 0) / 1024,
-                );
-                // eslint-disable-next-line no-console -- Development-only smoke output is consumed by CI and must remain visible in the job log.
-                console.log(`SMOKE memory total=${total}MB ${metrics.join(' ')}`);
-                const all =
-                    popupOk &&
-                    settingsOk &&
-                    createOk &&
-                    availabilityOk &&
-                    statsOk &&
-                    calendarOk &&
-                    calendarMaximized;
-                // eslint-disable-next-line no-console -- Development-only smoke output is consumed by CI and must remain visible in the job log.
-                console.log(
-                    `SMOKE ${all ? 'ok' : 'FAIL'} popup=${popupOk} settings=${settingsOk} create=${createOk} availability=${availabilityOk} stats=${statsOk} calendar=${calendarOk} maximized=${calendarMaximized} tray-tooltip="${lastTooltip.replaceAll('\n', ' | ')}" events=${service.events.length}`,
-                );
-                app.exit(all ? 0 : 1);
-            } catch (e) {
-                // eslint-disable-next-line no-console -- Development-only smoke output is consumed by CI and must remain visible in the job log.
-                console.log(`SMOKE FAIL ${describeError(e)}`);
-                app.exit(1);
-            }
+        setTimeout(() => {
+            void smoke(out, {
+                showPopup,
+                openSettings,
+                openCreateMeeting,
+                openAvailability,
+                openStats,
+                openCalendar,
+                service,
+                popup: () => popup,
+                settingsWin: () => settingsWin,
+                createWin: () => createWin,
+                availabilityWin: () => availabilityWin,
+                statsWin: () => statsWin,
+                calendarWin: () => calendarWin,
+                lastTooltip: () => lastTooltip,
+            });
         }, 1500);
         return;
     }

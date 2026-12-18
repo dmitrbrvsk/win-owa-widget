@@ -13,6 +13,7 @@ import {
     type RsvpAction,
 } from '../shared/types';
 
+import { AlternativeTimes } from './AlternativeTimes';
 import { api, isBrowserDemo } from './api';
 import { ConflictNote } from './ConflictNote';
 import { EventOptionsHint, EventTimeFacts } from './EventTimeFacts';
@@ -318,6 +319,7 @@ function EventDetail({ account, event, events, t, lang, onClose, onExpand, onJoi
                     toast={toast}
                 />
                 <ConflictNote event={event} events={events} t={t} lang={lang} toast={toast} />
+                <AlternativeTimes event={event} events={events} lang={lang} toast={toast} />
 
                 {/* Only the organizer can change or call a meeting off, and only one that is still standing;
             both ask in a Windows dialog first, because both put mail in other people's mailboxes. */}

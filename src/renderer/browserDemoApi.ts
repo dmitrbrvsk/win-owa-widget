@@ -38,7 +38,16 @@ import { mockReportsApi } from './browserDemoReports';
 import { mockMcpApi } from './mcpMock';
 import { connectPagesDemo, postPagesDemo } from './pagesDemoBridge';
 import { mockPlanningApi } from './planningMock';
+import { mockScheduling } from './schedulingMock';
 import { mockShortcutsApi } from './shortcutsMock';
+
+const go = (hash: string) => {
+    void (location.hash = hash);
+};
+const delay = (ms: number) =>
+    new Promise<void>((r) => {
+        setTimeout(r, ms);
+    });
 
 export function mockApi(): OwaApi {
     const params = new URLSearchParams(location.search);
@@ -137,6 +146,7 @@ export function mockApi(): OwaApi {
             },
         }),
         ...mockAccountsApi,
+        ...mockScheduling(() => snap, showDraft),
         getMeetingExtras: async (a, id) => {
             const key = templateAccount(a) + id;
             return displayExtras(key, extras.get(key) ?? EMPTY_MEETING);
@@ -326,17 +336,15 @@ export function mockApi(): OwaApi {
         forgetCertificate: async () => {},
         clearCache: async () => {},
         openLog: async () => {},
-        openSettings: async () => {
-            void (location.hash = '#/settings');
-        },
-        openEditMeeting: async (id) => {
+        openSettings: async () => go('#/settings'),
+        openEditMeeting: async (id, slot) => {
             const event = snap.events.find((e) => e.id === id && e.isOrganizer);
-            if (event && !snap.settings.privacyMode) {
+            if (event && !snap.settings.privacyMode)
                 showDraft({
                     ...demoEditPrefill(displayEvent(event), text),
+                    ...slot,
                     body: detailsFor(event).bodyText,
                 });
-            }
         },
         editMeeting: async (input) => {
             const previous = snap.events.find((event) => event.id === input.id);
@@ -349,15 +357,9 @@ export function mockApi(): OwaApi {
             return result;
         },
         cancelMeeting: async () => ({ status: 'cancelledMeeting', invited: 2 }),
-        openWelcome: async () => {
-            void (location.hash = '#/welcome');
-        },
-        finishWelcome: async (openSettings) => {
-            void (location.hash = openSettings ? '#/settings' : '#/popup');
-        },
-        openAvailability: async () => {
-            void (location.hash = '#/availability');
-        },
+        openWelcome: async () => go('#/welcome'),
+        finishWelcome: async (openSettings) => go(openSettings ? '#/settings' : '#/popup'),
+        openAvailability: async () => go('#/availability'),
         openCalendar: async (selection) => {
             calendarSelection = selection ?? null;
             if (selection) for (const cb of calendarListeners) cb(selection);
@@ -370,9 +372,7 @@ export function mockApi(): OwaApi {
                 calendarListeners.delete(cb);
             };
         },
-        openStats: async () => {
-            void (location.hash = '#/stats');
-        },
+        openStats: async () => go('#/stats'),
         closeWindow: async () => postPagesDemo('close'),
         quit: async () => {},
         onReminder: () => () => {},
@@ -399,15 +399,11 @@ export function mockApi(): OwaApi {
             };
         },
         resolvePeople: async (q) => {
-            await new Promise<void>((r) => {
-                setTimeout(r, 150);
-            });
+            await delay(150);
             return demo.demoPeople(q, text);
         },
         createMeeting: async (input) => {
-            await new Promise<void>((r) => {
-                setTimeout(r, 700);
-            });
+            await delay(700);
             if (params.get('error') === 'create')
                 throw new Error(text('Exchange не принял адреса получателей. Проверьте их'));
             if (params.get('cancel')) return { status: 'cancelled' };

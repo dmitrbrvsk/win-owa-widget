@@ -86,6 +86,8 @@ Comments and proposed times are sent to the organizer after a native confirmatio
 
 ### 03 / Find a time for your team
 
+**In development** · Use **My team** to check calendar availability and **Watch for a slot** to keep looking while the widget runs. Watch up to three groups, with checks every five minutes. **Share availability** copies only free intervals in your preferred time zone. Meeting details offer opt-in reply checks in the last hour, shorter meetings and up to three alternative times. The editor supports personal conference links and optional Kontur Talk rooms. Configure invitation checks and internal domains in Settings. [Scheduling guide in Russian](docs/SMART-SCHEDULING.md).
+
 Add colleagues from the Exchange address book or select a saved group such as **My team**. Set the duration and view everyone's free/busy grid. The widget suggests suitable slots; selecting one carries the time and participants into a new meeting form.
 
 In the new meeting form, the people and rooms you meet with most are one click away. That list is built and kept only on your computer, separately for each account.
@@ -160,6 +162,7 @@ The release pipeline generates WinGet manifests for native x64 and ARM64 install
 | Local cache and notes | Encrypted on disk; notes are not sent to Exchange |
 | Meeting search | Runs locally over already loaded events |
 | Participant groups | Encrypted locally, separately for each account |
+| Optional Talk rooms | Creating a room sends a personal Talk token to the selected ktalk.ru subdomain after confirmation. No calendar data is sent to Talk |
 | Update checks | Manual or scheduled requests to GitHub without calendar data or credentials. Scheduled checks are on by default and run at most daily. Installation is manual |
 | Telemetry | None |
 

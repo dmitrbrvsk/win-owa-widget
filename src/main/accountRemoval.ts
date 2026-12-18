@@ -22,7 +22,7 @@ export function removeProfileFiles(profile: SavedAccount, settings: AppSettings)
     const owner = accountOwner(profile.settings);
     const folder = accountFolder(profile.id);
     removeAccountPasswordFiles(profile.id);
-    for (const name of ['cache.bin', 'cache.bin.tmp']) {
+    for (const name of ['cache.bin', 'cache.bin.tmp', 'conference.bin', 'conference.bin.tmp']) {
         rmSync(nodePath.join(folder, name), { force: true });
     }
     if (profile.id === MIGRATED_ACCOUNT_ID) {
