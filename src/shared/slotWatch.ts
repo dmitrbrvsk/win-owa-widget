@@ -45,7 +45,6 @@ export function parseWatch(input: WatchInput, now = new Date()): WatchInput {
     if (
         !req.emails.length ||
         Date.parse(req.end) <= now.getTime() + minutes * 60_000 ||
-        Date.parse(req.end) > now.getTime() + 31 * 86_400_000 ||
         ![minutes, from, until, buffer].every(Number.isInteger) ||
         minutes < 15 ||
         minutes > 240 ||
@@ -56,7 +55,7 @@ export function parseWatch(input: WatchInput, now = new Date()): WatchInput {
         typeof skipLunch !== 'boolean' ||
         ![0, 5, 10, 15, 30].includes(buffer)
     )
-        throw new Error('Проверьте время, участников и период поиска (до 31 дня) / Invalid watch');
+        throw new Error('Проверьте время, участников и период поиска / Invalid watch');
     return { ...req, minutes, from, until, weekends, skipLunch, buffer };
 }
 

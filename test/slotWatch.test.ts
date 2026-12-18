@@ -36,6 +36,16 @@ it('requires known free intervals for every person and respects work hours', () 
     expect(() => parseWatch({ ...input, emails: [] }, now)).toThrow();
     expect(() => parseWatch({ ...input, until: 25 }, now)).toThrow();
 });
+it('keeps the watch window within the availability range accepted by the main process', () => {
+    const start = new Date(now);
+    const end = (days: number) => new Date(start.getTime() + days * 86_400_000).toISOString();
+    expect(() =>
+        parseWatch({ ...input, start: start.toISOString(), end: end(14) }, now),
+    ).not.toThrow();
+    expect(() => parseWatch({ ...input, start: start.toISOString(), end: end(15) }, now)).toThrow(
+        /14 дней/,
+    );
+});
 it('retries, notifies once, skips an offer and rechecks before creating a draft', async () => {
     vi.useFakeTimers().setSystemTime(now);
     const store = new SlotWatches();
