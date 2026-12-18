@@ -11,6 +11,7 @@ import { type Snapshot } from '../shared/types';
 
 import { api, isBrowserDemo } from './api';
 import { ipcMessage, useI18n } from './hooks';
+import { CheckControls } from './InvitationReview';
 
 const tr = (lang: Lang, ru: string, en: string) => (lang === 'ru' ? ru : en);
 
@@ -153,6 +154,11 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                 />{' '}
                 {tr(lang, 'Мини-виджет поверх окон', 'Always-on-top mini widget')}
             </label>
+            <CheckControls
+                value={prefs.checks}
+                ru={lang === 'ru'}
+                save={(checks) => setChanges((p) => ({ ...p, checks }))}
+            />
             <button
                 className='btn'
                 type='button'

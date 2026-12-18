@@ -115,6 +115,13 @@ export default defineConfig(eslintConfig, [
         },
     },
     {
+        files: ['.github/pull_request_template.md'],
+        rules: {
+            // GitHub task-list checkboxes (`- [ ] ...`) are not Markdown reference labels.
+            'markdown/no-missing-label-refs': 'off',
+        },
+    },
+    {
         files: ['src/shared/{i18n,meetingConfirm,replyText,toasts}.ts'],
         rules: {
             // Paired translations keep both languages adjacent inside conditional labels.

@@ -17,14 +17,20 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  # A push to master can publish a release; only superseded pull request runs are cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - name: Check version-specific release notes
@@ -38,7 +44,9 @@ jobs:
       - run: yarn install --immutable
       - run: yarn lint
       - run: yarn typecheck
-      - run: TZ=Europe/Moscow yarn test
+      - run: TZ=Europe/Moscow yarn test:coverage
+      - name: Check the committed browser demo is up to date
+        run: yarn check:pages-demo
       # Audit direct and transitive dependencies, including devDependencies: Electron is one.
       # Production-only auditing would miss the runtime that is packaged with the app.
       # High and critical advisories block the build.
@@ -53,6 +61,7 @@ jobs:
   windows:
     needs: test
     runs-on: windows-latest
+    timeout-minutes: 60
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
@@ -61,7 +70,7 @@ jobs:
           persist-credentials: false
       # No dependency cache here: this job produces the files that get published, so nothing a
       # cache could carry in from another run is allowed into it.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       # enableScripts: false keeps dependency install scripts off. Electron's installer is started by
@@ -175,6 +184,7 @@ jobs:
     needs: windows
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write # create the release and its tag
       id-token: write # sign the build provenance
@@ -226,7 +236,7 @@ jobs:
             release/SHA256SUMS.txt
       - name: Publish release
         if: steps.rel.outputs.exists == 'false'
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: v${{ needs.windows.outputs.version }}
           target_commitish: ${{ github.sha }} # the tag points at the commit that was built, not at the default branch

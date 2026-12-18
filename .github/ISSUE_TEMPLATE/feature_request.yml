@@ -1,0 +1,42 @@
+name: Предложить улучшение (Русский)
+description: Опишите идею или изменение, которое сделает виджет удобнее.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Это публичное обращение
+        Не отправляйте пароли, cookies, токены, данные календаря и участников, внутренние адреса серверов или необработанные журналы. Проверьте также текст и снимки экрана.
+
+        Для обсуждения идей без описания проблемы используйте [GitHub Discussions](https://github.com/dmitrbrvsk/win-owa-widget/discussions). Об уязвимостях сообщайте приватно по [политике безопасности](https://github.com/dmitrbrvsk/win-owa-widget/blob/master/SECURITY.md).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какая проблема или неудобство
+      description: Опишите ситуацию, в которой текущее поведение мешает. Используйте вымышленные имена и данные встреч.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Предлагаемое решение
+      description: Как должно работать улучшение с точки зрения пользователя.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Рассмотренные альтернативы
+      description: Другие способы решить задачу или обходные пути, если они есть.
+  - type: input
+    id: app_version
+    attributes:
+      label: Версия OWA Widget
+      description: Если предложение связано с текущим поведением, укажите версию из нижней части окна.
+      placeholder: Например, 1.11.1
+  - type: checkboxes
+    id: privacy_check
+    attributes:
+      label: Проверка перед публикацией
+      options:
+        - label: Я проверил текст и вложения и удалил пароли, cookies, токены, данные календаря и участников, внутренние адреса и необработанные журналы.
+          required: true

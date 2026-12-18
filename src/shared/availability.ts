@@ -12,7 +12,6 @@ import {
 
 export const SLOT_MINUTES = 30;
 const SLOT_MS = SLOT_MINUTES * 60_000;
-const DAY_MS = 86_400_000;
 
 export const MAX_PEOPLE = 20;
 /** A week at 30 minutes is 336 characters; this is the most a server answer may carry per person. */
@@ -21,7 +20,6 @@ export const MAX_RANGE_DAYS = 14;
 export const MAX_EVENTS_PER_PERSON = 500;
 export const MAX_SUBJECT = 120;
 export const DURATIONS = [15, 30, 45, 60, 75, 90, 120, 180] as const;
-export type MeetingDuration = (typeof DURATIONS)[number];
 
 const LOCAL_DAYS_BACK = 7;
 const LOCAL_DAYS_AHEAD = 30;
@@ -426,14 +424,4 @@ export function availabilityFromEvents(
             });
     }
     return { email, digits: Array.from(rankOf, String).join(''), events: out };
-}
-
-/** The window one request covers must stay within what the main process accepts. */
-export function windowIsSane(start: number, end: number): boolean {
-    return (
-        Number.isFinite(start) &&
-        Number.isFinite(end) &&
-        end > start &&
-        end - start <= MAX_RANGE_DAYS * DAY_MS
-    );
 }

@@ -9,7 +9,7 @@ import { log, safeUrlForLog } from '../log';
 import { certReason, OwaError } from './errors';
 import { redirectRefusal, requestRefusal } from './redirect';
 
-export { OwaError, type OwaErrorKind } from './errors';
+export { OwaError } from './errors';
 
 export class OwaResponseLimitError extends OwaError {
     constructor() {

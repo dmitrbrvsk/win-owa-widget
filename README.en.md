@@ -86,6 +86,8 @@ Comments and proposed times are sent to the organizer after a native confirmatio
 
 ### 03 / Find a time for your team
 
+**Meeting scheduling** · The **My team** panel shows selected attendees' availability, and **Watch for a slot** looks for a common slot in the background and sends a notification. Before sending an invitation the widget checks the agenda, location, working hours and external addresses. In meeting details you can resolve a conflict with an alternative time, shorten the meeting by 15 minutes or check key replies. The editor offers a permanent video conference link or a Kontur Talk room. [More details](docs/SMART-SCHEDULING.en.md)
+
 Add colleagues from the Exchange address book or select a saved group such as **My team**. Set the duration and view everyone's free/busy grid. The widget suggests suitable slots; selecting one carries the time and participants into a new meeting form.
 
 In the new meeting form, the people and rooms you meet with most are one click away. That list is built and kept only on your computer, separately for each account.
@@ -160,6 +162,7 @@ The release pipeline generates WinGet manifests for native x64 and ARM64 install
 | Local cache and notes | Encrypted on disk; notes are not sent to Exchange |
 | Meeting search | Runs locally over already loaded events |
 | Participant groups | Encrypted locally, separately for each account |
+| Optional Talk rooms | Creating a room sends a personal Talk token to the selected ktalk.ru subdomain after confirmation. No calendar data is sent to Talk |
 | Update checks | Manual or scheduled requests to GitHub without calendar data or credentials. Scheduled checks are on by default and run at most daily. Installation is manual |
 | Telemetry | None |
 
@@ -178,10 +181,14 @@ A client reads only already loaded meetings and cannot change the calendar. A co
 All of the following documents are available in English:
 
 - **[Guide and FAQ](docs/GUIDE.en.md)** — features, compatibility, setup, updates and troubleshooting.
+- **[Meeting scheduling](docs/SMART-SCHEDULING.en.md)** — team availability, slot watch, invitation checks and video conferences.
 - **[Changelog](CHANGELOG.en.md)** — changes in each released version.
 - **[Security and file verification](SECURITY.en.md)** — data handling, download checks, limitations and vulnerability reporting.
 - **[Manual test cases](docs/TEST-CASES.en.md)** — prerequisites, steps and expected results for 147 cases.
 - **[Linting and formatting](docs/LINTING.en.md)** — contributor commands and preset adaptations.
+- **[Contributing](CONTRIBUTING.en.md)** — local setup, checks, pull requests and commit conventions.
+- **[Code of Conduct](CODE_OF_CONDUCT.en.md)** — community standards.
+- **[Discussions](https://github.com/dmitrbrvsk/win-owa-widget/discussions)** — questions and ideas outside a bug report.
 - **[Release instructions](docs/releases/README.en.md)** and **[release notes template](docs/releases/TEMPLATE.en.md)** — the publishing process and English release notes.
 - **[Media notes](docs/media/README.en.md)** and **[dependency patch notes](.yarn/patches/README.en.md)** — how the demos were made and why the local patch exists.
 - **[MIT license](LICENSE)**.
@@ -218,4 +225,4 @@ yarn build
 
 If you do not use nvm, install the Node.js version pinned in `.nvmrc` before running Corepack. The demo uses fictional meetings and needs no Exchange account. `yarn dev` uses a real account. Run `yarn dist` on Windows with PowerShell 7 to build installers and the portable archive.
 
-See the [developer guide](docs/GUIDE.en.md#for-developers), [release instructions](docs/releases/README.en.md) and [linting guide](docs/LINTING.en.md) before contributing.
+See the [developer guide](docs/GUIDE.en.md#for-developers), [release instructions](docs/releases/README.en.md) and [linting guide](docs/LINTING.en.md) before contributing. See the [contributing guide](CONTRIBUTING.en.md) for local setup, checks and pull request expectations.

@@ -82,8 +82,6 @@ import { type OrgHierarchy, type PersonProfile } from './people';
 import { parseBaseUrl } from './serverUrl';
 import { windowsTimezoneId } from './timezone';
 
-export { parseBaseUrl } from './serverUrl';
-
 export interface OwaClientOptions {
     serverUrl: string;
     /** In-memory session partition; reused between clients so that rebuilding one does not grow memory. */

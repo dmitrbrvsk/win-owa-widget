@@ -11,6 +11,8 @@ function subscribe<T>(channel: string, cb: (payload: T) => void) {
 }
 
 const api: OwaApi = {
+    conference: (action, source) => ipcRenderer.invoke(IPC.conference, action, source),
+    watchSlots: (action, source) => ipcRenderer.invoke(IPC.watchSlots, action, source),
     reserveFocusPlan: (input, source) => ipcRenderer.invoke(IPC.reserveFocusPlan, input, source),
     rescheduleMeeting: (input) => ipcRenderer.invoke(IPC.rescheduleMeeting, input),
     getPreparation: (account, id) => ipcRenderer.invoke(IPC.getPreparation, account, id),
@@ -90,7 +92,8 @@ const api: OwaApi = {
     saveExtraPreferences: (a, p) => ipcRenderer.invoke(IPC.saveExtraPreferences, a, p),
     getExtraHistory: (a) => ipcRenderer.invoke(IPC.getExtraHistory, a),
     hideMini: () => ipcRenderer.invoke(IPC.hideMini),
-    openEditMeeting: (id) => ipcRenderer.invoke(IPC.openEditMeeting, id),
+    openEditMeeting: (id, slot) => ipcRenderer.invoke(IPC.openEditMeeting, id, slot),
+    alternativeTimes: (id) => ipcRenderer.invoke(IPC.alternativeTimes, id),
     editMeeting: (input, expectedChangeKey) =>
         ipcRenderer.invoke(IPC.editMeeting, input, expectedChangeKey),
     cancelMeeting: (id) => ipcRenderer.invoke(IPC.cancelMeeting, id),

@@ -6,6 +6,7 @@ import { COLORS, duplicateDraft, type MeetingExtras } from '../shared/meetingExt
 import { type CalendarEvent, type EventDetails } from '../shared/types';
 
 import { api, isBrowserDemo } from './api';
+import { AttendanceControls } from './AttendanceControls';
 import { ipcMessage } from './hooks';
 import { Icon } from './icons';
 import { type ExtrasEditor, refreshEditor } from './meetingExtrasEditor';
@@ -97,12 +98,20 @@ export function MeetingExtrasPanel({
                     <summary>
                         {tr(
                             lang,
-                            'Избранное, категория и чек-лист',
-                            'Favorites, category and checklist',
+                            'Избранное, ответы, категория и чек-лист',
+                            'Favorites, replies, category and checklist',
                         )}
                     </summary>
                     <fieldset className='meeting-extras-form' disabled={busy}>
                         <div className='extra-options'>
+                            {event.isOrganizer && details && !event.isAllDay && (
+                                <AttendanceControls
+                                    ru={lang === 'ru'}
+                                    people={details.attendees}
+                                    data={data}
+                                    patch={patch}
+                                />
+                            )}
                             <label className='extra-check'>
                                 <input
                                     type='checkbox'

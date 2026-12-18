@@ -31,6 +31,7 @@ interface Loaded {
 
 function hasExtras(extras: MeetingExtras) {
     return (
+        !!extras.trackReplies ||
         extras.favorite ||
         extras.important ||
         !!extras.category ||

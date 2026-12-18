@@ -8,6 +8,7 @@ import { type COLORS, type ExtrasApi } from './meetingExtras';
 import { type MeetingOptions } from './meetingOptions';
 import { type TemplateApi } from './meetingTemplates';
 import { type PopupToolbarSettings } from './popupToolbar';
+import { SCHEDULE_IPC, type ScheduleApi } from './slotWatch';
 import { type Snapshot, type SnapshotMessage } from './snapshotTypes';
 import { type StatsExportApi } from './statsCsv';
 import { type UpdateNoticeApi } from './updateNotice';
@@ -367,6 +368,7 @@ export interface CalendarSelection {
 
 export interface OwaApi
     extends
+        ScheduleApi,
         CalendarPlanningApi,
         ExtrasApi,
         McpApi,
@@ -449,7 +451,7 @@ export interface OwaApi
     /** The window is already open and is asked to start over with a new prefill. */
     onCreatePrefill(cb: (p: CreateMeetingPrefill) => void): () => void;
     /** Opens the "Create meeting" window filled with an existing meeting, to change it. */
-    openEditMeeting(eventId: string): Promise<void>;
+    openEditMeeting(eventId: string, slot?: ReplyProposal): Promise<void>;
     /** Saves a change to a meeting that exists; the main process asks the person first. */
     editMeeting(input: EditMeetingInput, expectedChangeKey?: string): Promise<CreateMeetingResult>;
     /** Calls a meeting off and tells everyone invited; the main process asks the person first. */
@@ -461,6 +463,7 @@ export interface OwaApi
 }
 
 export const IPC = {
+    ...SCHEDULE_IPC,
     reserveFocusPlan: 'owa:reserveFocusPlan',
     rescheduleMeeting: 'owa:rescheduleMeeting',
     getPreparation: 'owa:getPreparation',

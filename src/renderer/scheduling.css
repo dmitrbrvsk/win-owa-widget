@@ -1,0 +1,99 @@
+.schedule-dialog {
+    width: min(540px, 94vw);
+    max-height: 90vh;
+    overflow: auto;
+    margin: auto;
+    padding: 20px;
+    color: inherit;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 12px 48px rgb(0 0 0 / 22%);
+}
+
+.schedule-dialog::backdrop {
+    background: rgb(0 0 0 / 35%);
+}
+
+.schedule-dialog h2 {
+    font-size: 17px;
+}
+
+.schedule-dialog p {
+    margin: 10px 0;
+}
+
+.schedule-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.schedule-block {
+    margin-top: 12px;
+    padding-top: 12px;
+    overflow-wrap: anywhere;
+    border-top: 1px solid var(--line);
+}
+
+.schedule-dialog .field {
+    width: auto;
+    min-width: 0;
+}
+
+.schedule-dialog label {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.schedule-dialog .schedule-limit {
+    max-width: 76px;
+}
+
+.schedule-dialog .schedule-line + .schedule-line {
+    margin-top: 10px;
+}
+
+.share-preview {
+    padding: 12px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    user-select: text;
+}
+
+.team-scroll {
+    max-height: 45vh;
+    overflow-y: auto;
+    margin: 12px 0;
+}
+
+.schedule-dialog .team-member {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 108px 160px;
+    gap: 6px;
+    align-items: center;
+    padding: 10px 4px;
+    font-size: 12px;
+    border-bottom: 1px solid var(--line);
+}
+
+.team-member:hover {
+    background: var(--surface-2);
+}
+
+.team-free {
+    color: var(--ok);
+}
+
+.team-busy,
+.team-oof {
+    color: var(--danger);
+}
+
+.team-tentative {
+    color: var(--warn);
+}
