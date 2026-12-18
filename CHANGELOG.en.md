@@ -8,6 +8,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.12.0] — 2026-12-18
+
+### Added
+
+- **My team.** The Find free time window now shows attendees' calendar availability in 30-minute steps and refreshes every two minutes. Select the people you need and click **Shared 30 min**.
+- **Watch for a slot.** Run up to three background watches for a common slot: every five minutes the widget checks all your calendars and everyone selected, including optional attendees. The watch lives in the tray and sends a notification with **Create meeting** and **Skip** actions when a slot appears.
+- **Share availability.** Choose a period (1, 2, 5 or 7 days), a minimum interval and a time zone, or use the tray shortcut for today and tomorrow from 30 minutes.
+- **Invitation checks.** Before sending, the widget checks the agenda, location or link, working hours, external addresses and attendee availability. Configure internal domains and disable individual checks in Settings.
+- **Conflict resolution.** A meeting suggests up to three alternative times within seven days, shortening by 15 minutes, and sending the options to the organizer in a **Tentative** reply.
+- **Reply check before a meeting.** For your own meeting you can enable a check during the last hour and mark key attendees; the widget warns about declines and tentative replies.
+- **Video conferences.** The meeting editor can save a permanent HTTPS room link or create a Kontur Talk room on a `*.ktalk.ru` subdomain with a personal key after native confirmation.
+
+[Scheduling guide](docs/SMART-SCHEDULING.en.md)
+
 ## [1.11.1] — 2026-12-16
 
 ### Fixed
@@ -240,7 +254,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - First-run introduction, light and dark themes, and Russian and English interfaces.
 - RSVP result confirmation and protection against automatic resending when meeting creation has an uncertain outcome.
 
-[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.11.1...master
+[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.12.0...master
+[1.12.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.12.0
 [1.11.1]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.11.1
 [1.11.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.11.0
 [1.10.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.10.0
