@@ -54,7 +54,8 @@ function outsiders(input: CreateMeetingInput, domains: string, username: string)
     );
 }
 
-function outsideHours({ start, end }: CreateMeetingInput, { settings }: Snapshot) {
+function outsideHours({ isAllDay, start, end }: CreateMeetingInput, { settings }: Snapshot) {
+    if (isAllDay) return false;
     const from = startOfDay(new Date(start));
     const to = new Date(from);
     const weekend = from.getDay() === 0 || from.getDay() === 6;

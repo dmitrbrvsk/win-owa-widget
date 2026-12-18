@@ -58,3 +58,24 @@ it('batches large groups and treats missing results as unknown', async () => {
     expect(read).toHaveBeenCalledTimes(2);
     expect(read.mock.calls[0][0].emails).toHaveLength(20);
 });
+it('does not report work hours for an all-day meeting on a work day', async () => {
+    const free = async (r: AvailabilityRequest) => ({
+        ...r,
+        slotMinutes: 30,
+        people: r.emails.map((email) => ({ email, digits: '0'.repeat(48) })),
+    });
+    const allDay: CreateMeetingInput = {
+        ...input,
+        isAllDay: true,
+        start: new Date(2026, 11, 15, 0).toISOString(),
+        end: new Date(2026, 11, 16, 0).toISOString(),
+        body: 'Agenda',
+        location: 'Room',
+        requiredAttendees: ['b@corp.ru'],
+    };
+    expect(await invitationChecks(allDay, snap, free, false)).toEqual([]);
+    const timed = { ...allDay, isAllDay: false, start: input.start, end: input.end };
+    expect((await invitationChecks(timed, snap, free, false)).join(' ')).toContain(
+        'Outside work hours',
+    );
+});
