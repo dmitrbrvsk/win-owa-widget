@@ -21,11 +21,8 @@ export function mcpConsent(
     const granted = MCP_CAPABILITIES.filter((name) => access[name]).map(
         (name) => CAPABILITY_LABELS[name][lang],
     );
-    const writing =
-        access.allowCreate || access.allowCancel || access.allowRespond;
-    const base = english
-        ? 'Meeting times and status.'
-        : 'Время и статус встреч.';
+    const writing = access.allowCreate || access.allowCancel || access.allowRespond;
+    const base = english ? 'Meeting times and status.' : 'Время и статус встреч.';
     const scope = granted.length ? `${base} ${granted.join(english ? ', ' : ', ')}.` : base;
     return {
         type: 'warning',

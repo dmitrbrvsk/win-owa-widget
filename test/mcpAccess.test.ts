@@ -48,8 +48,29 @@ function setup(confirm = vi.fn(async () => true), standalone = false) {
     const file = nodePath.join(directory, 'connection.json');
     return { controller, view, confirm, file, directory, options };
 }
-const readOnly = { enabled: true, allowTitles: false };
-const disabled = { enabled: false, allowTitles: false };
+/** Expanded permissions as stored and returned: every capability present and false by default. */
+const full = (enabled: boolean, allowTitles: boolean) => ({
+    enabled,
+    allowTitles,
+    allowDetails: false,
+    allowPeople: false,
+    allowAvailability: false,
+    allowCreate: false,
+    allowCancel: false,
+    allowRespond: false,
+});
+const readOnly = full(true, false);
+const disabled = full(false, false);
+
+/** The project compiles against lib ES2023, where Promise.withResolvers is not typed yet. */
+function deferredApproval() {
+    let resolve!: (value: boolean) => void;
+    // eslint-disable-next-line unicorn/prefer-promise-with-resolvers -- Promise.withResolvers is missing from the ES2023 lib this project compiles against.
+    const promise = new Promise<boolean>((done) => {
+        resolve = done;
+    });
+    return { promise, resolve };
+}
 
 describe('MCP permission lifecycle', () => {
     it('starts disabled with no endpoint and requires native consent before exposing a key', async () => {
@@ -121,7 +142,7 @@ describe('MCP permission lifecycle', () => {
     });
 
     it('disabling while consent is pending cannot be undone by a late approval', async () => {
-        const approval = Promise.withResolvers<boolean>();
+        const approval = deferredApproval();
         const { controller, file } = setup(vi.fn(() => approval.promise));
         const pending = controller.setAccess(readOnly);
         await controller.setAccess(disabled);
@@ -132,7 +153,7 @@ describe('MCP permission lifecycle', () => {
     });
 
     it('rejects an approval for an obsolete account revision', async () => {
-        const approval = Promise.withResolvers<boolean>();
+        const approval = deferredApproval();
         const { controller, view } = setup(vi.fn(() => approval.promise));
         const pending = controller.setAccess(readOnly);
         view.revision += 1;
@@ -235,7 +256,7 @@ it.each([true, false])(
 
 it('reads only separately granted calendars and searches only titles authorized for that account', async () => {
     const { controller: old, options, directory, view, file, confirm } = setup();
-    const granted = { enabled: true, allowTitles: true };
+    const granted = full(true, true);
     await old.setAccess(granted);
     old.close();
     const a = { id: 'a', label: 'Account A', owner: view.account, revision: 0, sync: view.sync };
@@ -296,7 +317,7 @@ it('discards pending scoped approval if the account disappears', async () => {
         sync: view.sync,
     };
     let sources = [source];
-    const approval = Promise.withResolvers<boolean>();
+    const approval = deferredApproval();
     const controller = new McpController({
         ...options,
         sources: () => sources,

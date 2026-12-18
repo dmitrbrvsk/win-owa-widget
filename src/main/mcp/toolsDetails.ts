@@ -48,12 +48,7 @@ export async function eventDetails(
     // Privacy mode hides meeting text entirely, including details of meetings whose id is known.
     if (!detailsVisible(target.event, ctx))
         throw new McpToolError('unavailable', 'Meeting details are hidden in privacy mode.');
-    let details: EventDetails | undefined;
-    try {
-        details = await deps.details(target);
-    } catch {
-        details = undefined;
-    }
+    const details = await deps.details(target).catch((): EventDetails | undefined => undefined);
     const attendees = (details?.attendees ?? [])
         .slice(0, MAX_ATTENDEES)
         .map((attendee: EventAttendee) => ({
@@ -70,7 +65,11 @@ export async function eventDetails(
     };
 }
 
-export async function findPeople(args: Record<string, unknown>, ctx: ToolContext, deps: NewToolDeps) {
+export async function findPeople(
+    args: Record<string, unknown>,
+    ctx: ToolContext,
+    deps: NewToolDeps,
+) {
     checkKeys(args, ['query', 'limit', 'account_id']);
     const query = optionalString(args, 'query', 100)?.trim();
     if (!query || query.length < 2)
@@ -110,11 +109,7 @@ export async function findFreeSlotsTool(
         requested,
     );
     const now = deps.now().getTime();
-    const period = periodRange(
-        args,
-        { from: now, to: now + 7 * 86_400_000 },
-        14 * 86_400_000,
-    );
+    const period = periodRange(args, { from: now, to: now + 7 * 86_400_000 }, 14 * 86_400_000);
     const availability = await deps.availability(
         { emails, start: period.start, end: period.end },
         accountId,
@@ -187,15 +182,15 @@ function eventOwnMatch(
     words: readonly string[],
 ): string {
     if (textMatches(displayedTitle(event, ctx), needle, words)) return 'title';
-    if (detailsVisible(event, ctx) && textMatches(event.organizer, needle, words)) return 'organizer';
+    if (detailsVisible(event, ctx) && textMatches(event.organizer, needle, words))
+        return 'organizer';
     return '';
 }
 
 function attendeeMatch(details: EventDetails, needle: string, words: readonly string[]): boolean {
     return details.attendees.some(
         (attendee) =>
-            textMatches(attendee.name, needle, words) ||
-            textMatches(attendee.email, needle, words),
+            textMatches(attendee.name, needle, words) || textMatches(attendee.email, needle, words),
     );
 }
 
@@ -245,7 +240,14 @@ export async function findEventsWithPerson(
     ctx: ToolContext,
     deps: NewToolDeps,
 ) {
-    checkKeys(args, ['person', 'from', 'to', 'include_declined_and_cancelled', 'limit', 'account_id']);
+    checkKeys(args, [
+        'person',
+        'from',
+        'to',
+        'include_declined_and_cancelled',
+        'limit',
+        'account_id',
+    ]);
     const person = optionalString(args, 'person', 256)?.trim();
     if (!person || person.length < 2)
         throw new McpToolError('invalid_argument', 'person must be 2 to 256 characters');
@@ -253,8 +255,7 @@ export async function findEventsWithPerson(
     const allowed = ctx.view.allowedAccounts;
     if (requested && allowed && !allowed.has(requested))
         throw new McpToolError('not_found', 'Account not available.');
-    const includeCancelled =
-        optionalBoolean(args, 'include_declined_and_cancelled') ?? false;
+    const includeCancelled = optionalBoolean(args, 'include_declined_and_cancelled') ?? false;
     const limit = optionalInt(args, 'limit', 1, 100) ?? 20;
     const now = deps.now().getTime();
     const period = periodRange(

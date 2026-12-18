@@ -87,9 +87,7 @@ export class McpController {
             running,
             runtime: this.options.standalone ? 'standalone' : 'node',
             ...(adapter ? { adapter } : {}),
-            configuration: running
-                ? this.connectionText(adapter?.installed ?? true)
-                : '',
+            configuration: running ? this.connectionText(adapter?.installed ?? true) : '',
             ...(this.failed ? { error: 'unavailable' as const } : {}),
             demo: this.options.view().demo,
         };
@@ -139,7 +137,8 @@ export class McpController {
         const { revision } = this.options.view();
         const widening =
             next.enabled &&
-            (!this.access.enabled || MCP_CAPABILITIES.some((name) => next[name] && !this.access[name]));
+            (!this.access.enabled ||
+                MCP_CAPABILITIES.some((name) => next[name] && !this.access[name]));
         if (widening) {
             const release = this.consentGate.enter();
             try {
@@ -176,14 +175,18 @@ export class McpController {
         if (!source) throw new Error('Аккаунт не найден');
         const key = sourceBinding(source);
         const previous = this.scopes.get(key) ?? NO_MCP_ACCESS;
-        if (previous.enabled === next.enabled && MCP_CAPABILITIES.every((name) => previous[name] === next[name])) {
+        if (
+            previous.enabled === next.enabled &&
+            MCP_CAPABILITIES.every((name) => previous[name] === next[name])
+        ) {
             if (!next.enabled) this.scopedConsentEpoch += 1;
             return this.state(id);
         }
         const widened =
             next.enabled &&
             (!previous.enabled || MCP_CAPABILITIES.some((name) => next[name] && !previous[name]));
-        if (widened && !(await this.confirmScope(id, source, next, key, check))) return this.state(id);
+        if (widened && !(await this.confirmScope(id, source, next, key, check)))
+            return this.state(id);
         if (next.enabled) this.scopes.set(key, next);
         else this.scopes.delete(key);
         await this.applyScopes();
@@ -297,5 +300,3 @@ export class McpController {
         return source ? (this.scopes.get(sourceBinding(source)) ?? NO_MCP_ACCESS) : NO_MCP_ACCESS;
     }
 }
-
-

@@ -39,7 +39,11 @@ export function toolErrorOf(payload: unknown): McpToolFailure | undefined {
     const raw = (payload as Record<string, unknown>).toolError;
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
     const entry = raw as Record<string, unknown>;
-    if (!isMcpErrorCode(entry.code) || typeof entry.message !== 'string' || entry.message.length > 300)
+    if (
+        !isMcpErrorCode(entry.code) ||
+        typeof entry.message !== 'string' ||
+        entry.message.length > 300
+    )
         return undefined;
     return { code: entry.code, message: entry.message };
 }

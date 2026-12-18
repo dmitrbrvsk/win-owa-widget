@@ -29,7 +29,7 @@ export class McpSession {
     constructor(private readonly options: SessionOptions) {}
 
     async open(): Promise<ReadBridge> {
-        const {getTools} = this.options;
+        const { getTools } = this.options;
         this.toolbox = getTools ? await getTools(this.context(this.options.view())) : undefined;
         return startReadBridge((tool, args) => this.call(tool, args));
     }
@@ -61,7 +61,8 @@ export class McpSession {
         }
         this.ids.reconcile(view.account, view.revision, new Set(view.events.map((e) => e.id)));
         this.feed.observe(view.events);
-        if (LEGACY_TOOLS.has(tool)) return this.catalog.read(tool, args, view, this.options.access());
+        if (LEGACY_TOOLS.has(tool))
+            return this.catalog.read(tool, args, view, this.options.access());
         if (!this.toolbox) throw new Error('Invalid MCP operation');
         try {
             const handled = await this.toolbox.handle(tool, args, this.context(view));

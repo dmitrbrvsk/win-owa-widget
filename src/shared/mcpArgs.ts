@@ -28,14 +28,16 @@ export function optionalString(
     key: string,
     max = 2000,
 ): string | undefined {
-    if (!Object.hasOwn(args, key) || args[key] === undefined || args[key] === null) return undefined;
+    if (!Object.hasOwn(args, key) || args[key] === undefined || args[key] === null)
+        return undefined;
     const value = args[key];
     if (typeof value !== 'string' || value.length > max) throw new Error(`Invalid argument ${key}`);
     return value;
 }
 
 export function optionalBoolean(args: Record<string, unknown>, key: string): boolean | undefined {
-    if (!Object.hasOwn(args, key) || args[key] === undefined || args[key] === null) return undefined;
+    if (!Object.hasOwn(args, key) || args[key] === undefined || args[key] === null)
+        return undefined;
     if (typeof args[key] !== 'boolean') throw new TypeError(`Invalid argument ${key}`);
     return args[key];
 }
@@ -46,7 +48,8 @@ export function optionalInt(
     min: number,
     max: number,
 ): number | undefined {
-    if (!Object.hasOwn(args, key) || args[key] === undefined || args[key] === null) return undefined;
+    if (!Object.hasOwn(args, key) || args[key] === undefined || args[key] === null)
+        return undefined;
     const value = args[key];
     if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max)
         throw new Error(`Use ${key} between ${min} and ${max}`);
