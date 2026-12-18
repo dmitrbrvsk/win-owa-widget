@@ -8,11 +8,11 @@ import {
 // Existing protocol parsers and screen components remain cohesive during the style migration.
 // These explicit ceilings keep their current size/branching visible without weakening new modules.
 const existingLineLimits = {
-    'src/main/accountProfiles.ts': 360,
+    'src/main/accountProfiles.ts': 365,
     'src/main/calendarAccounts.ts': 365,
     'src/main/calendarService.ts': 1130,
     'src/main/demo.ts': 500,
-    'src/main/index.ts': 2270,
+    'src/main/index.ts': 2285,
     'src/main/mcp/controller.ts': 315,
     'src/main/owa/availability.ts': 500,
     'src/main/owa/client.ts': 900,
@@ -34,14 +34,14 @@ const existingLineLimits = {
     'src/shared/meetingConfirm.ts': 400,
     'src/shared/stats.ts': 400,
     'src/shared/types.ts': 545,
-    'src/shared/validate.ts': 600,
+    'src/shared/validate.ts': 605,
     'test/accountRequests.test.ts': 400,
     'test/availability.test.ts': 1500,
     'test/create.test.ts': 1600,
     'test/editMeeting.test.ts': 500,
     'test/ews.test.ts': 500,
     'test/mcpAccess.test.ts': 335,
-    'test/multipleAccounts.test.ts': 430,
+    'test/multipleAccounts.test.ts': 440,
     'test/security.test.ts': 600,
     'test/stats.test.ts': 600,
 };

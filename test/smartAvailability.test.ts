@@ -279,7 +279,7 @@ it('opens a draft preserving required and optional lists, with no duplicates', (
 
 it('rejects requests in privacy mode before contacting Exchange', async () => {
     const h = ipcHarness(true);
-    await h.call('setPrivacyMode', true);
+    await h.setPrivacy(true);
     await expect(
         h.call('getAvailability', {
             emails: ['a@example.com'],

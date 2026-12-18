@@ -1421,7 +1421,22 @@ function registerIpc() {
         const selected = windowAccounts.get(e.sender)?.id ?? accounts?.primaryId;
         return mcp.setAccess(access, selected, calendarContext(e.sender).check);
     });
-    handle(IPC.setPrivacyMode, (_e, enabled) => service.setPrivacyMode(enabled));
+    handle(IPC.setPrivacyMode, (e, enabled) => {
+        const win = BrowserWindow.fromWebContents(e.sender);
+        const known = [
+            popup,
+            calendarWin,
+            settingsWin,
+            createWin,
+            availabilityWin,
+            statsWin,
+            welcomeWin,
+            reminderWindow?.window,
+        ];
+        if (!win || !known.includes(win))
+            throw new Error('Режим приватности доступен только в окнах приложения');
+        service.setPrivacyMode(enabled);
+    });
     handle(IPC.saveParticipantGroup, (e, account, input) => {
         groupWrite();
         return calendarFor(e.sender).saveParticipantGroup(account, input);
@@ -1594,7 +1609,13 @@ function registerIpc() {
     });
     handle(IPC.trustCertificate, async (e, fp, accountId) => {
         if (!isFingerprint(fp)) throw new Error('Недопустимый отпечаток');
+        const win = BrowserWindow.fromWebContents(e.sender);
+        if (!win || (win !== popup && win !== settingsWin))
+            throw new Error('Доверить сертификат можно только в окне настроек или виджета');
         const registry = accounts;
+        const account = windowAccounts.get(e.sender)?.id ?? registry?.syncState.accountId;
+        if (registry && accountId !== undefined && accountId !== account)
+            throw new Error('Аккаунт изменился: повторите действие');
         const target =
             registry && accountId !== undefined
                 ? registry.calendar(registry.profile(accountId).id)
@@ -1727,7 +1748,10 @@ function registerIpc() {
             throw cause;
         }
     });
-    handle(IPC.alternativeTimes, async (_e, raw) => {
+    handle(IPC.alternativeTimes, async (e, raw) => {
+        const win = BrowserWindow.fromWebContents(e.sender);
+        if (!win || (win !== popup && win !== calendarWin))
+            throw new Error('Другое время доступно только в окнах календаря');
         const rev = calendarRevision();
         const valid = () =>
             !service.settings.privacyMode &&

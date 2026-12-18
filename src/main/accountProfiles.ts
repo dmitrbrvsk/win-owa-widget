@@ -87,6 +87,12 @@ function activePasswordFile(profile: SavedAccount) {
     return profile.passwordFile === undefined ? PASSWORD_FILES[0] : profile.passwordFile;
 }
 
+export function removeAccountConference(id: string) {
+    const folder = accountFolder(id);
+    for (const name of ['conference.bin', 'conference.bin.tmp'])
+        rmSync(nodePath.join(folder, name), { force: true });
+}
+
 export function removeAccountPasswordFiles(id: string, keep?: SavedAccount) {
     const folder = accountFolder(id);
     for (const file of PASSWORD_FILES) {
@@ -193,11 +199,11 @@ function parseProfile(input: unknown): SavedAccount {
     };
     if (
         typeof settings.trustedCertHost === 'string' &&
-        settings.trustedCertHost === new URL(address.url).hostname &&
+        settings.trustedCertHost.toLowerCase() === new URL(address.url).host.toLowerCase() &&
         typeof settings.trustedCertFingerprint === 'string' &&
         /^sha256\/[\dA-Za-z+/]{43}=$/.test(settings.trustedCertFingerprint)
     ) {
-        account.trustedCertHost = settings.trustedCertHost;
+        account.trustedCertHost = settings.trustedCertHost.toLowerCase();
         account.trustedCertFingerprint = settings.trustedCertFingerprint;
     }
     const { passwordFile } = value;

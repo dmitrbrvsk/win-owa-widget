@@ -7,6 +7,7 @@ import { sanitizeHotkeys } from './hotkeys';
 import { MAX_CALENDAR_EVENTS, MAX_REPLY_COMMENT } from './limits';
 import { allDayLength, parseMeetingOptions, readShowAs } from './meetingOptions';
 import { safeUrl } from './meetingUrl';
+import { serverKey } from './serverUrl';
 import { MAX_STATS_DAYS } from './stats';
 import { clean, oneLine } from './text';
 import {
@@ -97,7 +98,8 @@ export function readStoredPin(
 ): Pick<AppSettings['account'], 'trustedCertFingerprint' | 'trustedCertHost'> {
     const a = isObj(raw) && isObj(raw.account) ? raw.account : {};
     const host = text(a.trustedCertHost, 255).trim().toLowerCase();
-    return isFingerprint(a.trustedCertFingerprint) && host
+    // The pin is bound to the exact server origin (`host` or `host:port`), never a bare partial name.
+    return isFingerprint(a.trustedCertFingerprint) && host && serverKey(host) === host
         ? { trustedCertFingerprint: a.trustedCertFingerprint, trustedCertHost: host }
         : {};
 }

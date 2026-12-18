@@ -284,13 +284,19 @@ function networkMessage(chromiumError: string): string {
     return code ? `Нет связи с сервером Exchange (${code})` : 'Нет связи с сервером Exchange';
 }
 
-/** Configures a session for one Exchange host: SSO allow-list and certificate pinning. */
+/** Configures a session for one Exchange origin: SSO allow-list and certificate pinning. */
 export function configureSession(
     ses: Session,
-    host: string,
+    origin: string,
     opts: { useWindowsAuth: boolean; trustedFingerprint?: string },
     cert: CertState,
 ) {
+    // The certificate verifier sees only the hostname, so the port comes from the configured origin.
+    // Every request is checked against the full origin before it is sent, and the pin itself is
+    // stored bound to `host[:port]`.
+    const server = new URL(`https://${origin}`);
+    const host = server.hostname.toLowerCase();
+    const expected = server.host.toLowerCase();
     // Ambient Windows credentials (Kerberos / NTLM) only for the configured server.
     ses.allowNTLMCredentialsForDomains(opts.useWindowsAuth ? host : '');
     ses.setCertificateVerifyProc((request, callback) => {
@@ -301,17 +307,17 @@ export function configureSession(
         const fp = request.certificate.fingerprint;
         if (
             opts.trustedFingerprint &&
-            request.hostname.toLowerCase() === host.toLowerCase() &&
+            request.hostname.toLowerCase() === host &&
             fp === opts.trustedFingerprint
         ) {
             callback(0);
             return;
         }
-        if (request.hostname.toLowerCase() === host.toLowerCase()) {
+        if (request.hostname.toLowerCase() === host) {
             const c = request.certificate;
             // The names inside a certificate are written by whoever made it: shown and logged as one clean line.
             cert.lastUntrusted = {
-                host: oneLine(request.hostname, 255),
+                host: oneLine(expected, 255),
                 fingerprint: fp,
                 issuer: oneLine(c.issuerName || c.issuer?.commonName || '?', 200),
                 subject: oneLine(c.subjectName || c.subject?.commonName || '?', 200),
@@ -319,7 +325,7 @@ export function configureSession(
                 reason: certReason(request.verificationResult, request.errorCode),
             };
             log.warn(
-                `certificate for ${request.hostname} rejected: ${request.verificationResult} (${request.errorCode}); issuer "${cert.lastUntrusted.issuer}", fingerprint ${fp}`,
+                `certificate for ${expected} rejected: ${request.verificationResult} (${request.errorCode}); issuer "${cert.lastUntrusted.issuer}", fingerprint ${fp}`,
             );
         }
         callback(-3);

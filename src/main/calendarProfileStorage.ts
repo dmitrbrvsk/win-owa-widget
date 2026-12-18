@@ -5,6 +5,7 @@ import {
     discardLegacyArtifact,
     MIGRATED_ACCOUNT_ID,
     readAccountCache,
+    removeAccountConference,
     writeAccountCache,
 } from './accountProfiles';
 import { type CalendarProfileStorage } from './calendarService';
@@ -29,6 +30,9 @@ export function calendarProfileStorage(
         clearCache: () => {
             if (id) clearAccountCache(id);
             if (id === MIGRATED_ACCOUNT_ID && legacyPending()) discardLegacyArtifact('cache.bin');
+        },
+        clearConference: () => {
+            if (id) removeAccountConference(id);
         },
     };
 }
