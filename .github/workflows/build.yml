@@ -17,9 +17,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  # A push to master can publish a release; only superseded pull request runs are cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -38,7 +44,9 @@ jobs:
       - run: yarn install --immutable
       - run: yarn lint
       - run: yarn typecheck
-      - run: TZ=Europe/Moscow yarn test
+      - run: TZ=Europe/Moscow yarn test:coverage
+      - name: Check the committed browser demo is up to date
+        run: yarn check:pages-demo
       # Audit direct and transitive dependencies, including devDependencies: Electron is one.
       # Production-only auditing would miss the runtime that is packaged with the app.
       # High and critical advisories block the build.
@@ -53,6 +61,7 @@ jobs:
   windows:
     needs: test
     runs-on: windows-latest
+    timeout-minutes: 60
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
@@ -175,6 +184,7 @@ jobs:
     needs: windows
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write # create the release and its tag
       id-token: write # sign the build provenance
