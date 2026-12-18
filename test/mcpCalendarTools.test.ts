@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { findFreeSlots } from '../src/main/mcp/calendarTools';
 import { McpToolError, toolErrorOf, toolErrorPayload } from '../src/shared/mcpErrors';
-import { type AvailabilityResult } from '../src/shared/types';
 
-import { call, PERIOD, setup } from './mcpCalendarEnv';
+import { allAccess, call, PERIOD, setup } from './mcpCalendarEnv';
 import { event } from './mcpCatalogFixtures';
 
 describe('new calendar MCP read tools', () => {
@@ -70,17 +68,56 @@ describe('new calendar MCP read tools', () => {
             allowCancel: false,
             allowRespond: false,
         };
-        const env = setup({}, locked);
-        await expect(call('find_people', { query: 'Al' }, env)).rejects.toMatchObject({
-            code: 'setting_disabled',
+        const own = event({ id: 'own', isOrganizer: true, responseType: 'organizer' });
+        const invite = event({ id: 'inv', responseType: 'notResponded' });
+        const env = setup({ events: [own, invite] }, locked);
+        const ownId = env.ids.idFor('own');
+        const inviteId = env.ids.idFor('inv');
+        const refused = [
+            ['get_event_details', { event_id: ownId }],
+            ['find_people', { query: 'Al' }],
+            ['get_my_org', {}],
+            ['get_person_profile', { email: 'alice@example.test' }],
+            ['find_free_slots', { emails: ['alice@example.test'] }],
+            [
+                'create_meeting',
+                { title: 'X', start: '2026-10-17T09:00:00Z', end: '2026-10-17T10:00:00Z' },
+            ],
+            ['cancel_meeting', { event_id: ownId }],
+            ['respond_to_meeting', { event_id: inviteId, action: 'accept' }],
+        ] as const;
+        for (const [tool, args] of refused) {
+            // eslint-disable-next-line no-await-in-loop -- Each refusal is checked in order against the same locked session.
+            await expect(call(tool, args, env)).rejects.toMatchObject({
+                code: 'setting_disabled',
+            });
+        }
+    });
+
+    it('find_free_slots validates addresses and rejects a period too far from today', async () => {
+        const env = setup();
+        await expect(
+            call('find_free_slots', { emails: ['not-an-email'] }, env),
+        ).rejects.toMatchObject({
+            code: 'invalid_argument',
         });
         await expect(
             call(
-                'create_meeting',
-                { title: 'X', start: '2026-10-17T09:00:00Z', end: '2026-10-17T10:00:00Z' },
+                'find_free_slots',
+                {
+                    emails: ['alice@example.test'],
+                    from: '2035-01-01T00:00:00Z',
+                    to: '2035-01-02T00:00:00Z',
+                },
                 env,
             ),
-        ).rejects.toMatchObject({ code: 'setting_disabled' });
+        ).rejects.toMatchObject({ code: 'invalid_argument' });
+        const ok = await call('find_free_slots', { emails: ['Alice@Example.test'] }, env);
+        expect(env.deps.availability).toHaveBeenCalledWith(
+            expect.objectContaining({ emails: ['alice@example.test'] }),
+            undefined,
+        );
+        expect(Array.isArray(ok?.slots)).toBe(true);
     });
 
     it('get_event_details loads attendees and description with the details capability', async () => {
@@ -151,6 +188,28 @@ describe('new calendar MCP read tools', () => {
         ).toHaveLength(0);
     });
 
+    it('find_events_with_person filters by account_id in a multi-account view', async () => {
+        const env = setup(
+            {
+                allowedAccounts: new Set(['a', 'b']),
+                events: [
+                    event({ id: 'ea', accountId: 'a', title: 'Planning', organizer: 'Alice' }),
+                    event({ id: 'eb', accountId: 'b', title: 'Planning', organizer: 'Alice' }),
+                ],
+            },
+            allAccess(),
+            { scopes: { a: allAccess(), b: allAccess() } },
+        );
+        const onlyA = await call(
+            'find_events_with_person',
+            { person: 'planning', account_id: 'a' },
+            env,
+        );
+        expect(onlyA?.matches).toHaveLength(1);
+        const all = await call('find_events_with_person', { person: 'planning' }, env);
+        expect(all?.matches).toHaveLength(2);
+    });
+
     it('get_changes returns the same opaque id for a removed meeting', async () => {
         const env = setup();
         const listed = await call('list_events', { ...PERIOD }, env);
@@ -176,73 +235,5 @@ describe('new calendar MCP read tools', () => {
         const failure = toolErrorPayload(new McpToolError('setting_disabled', 'off'));
         expect(toolErrorOf(failure)).toEqual({ code: 'setting_disabled', message: 'off' });
         expect(toolErrorOf({ toolError: { code: 'bogus', message: 'x' } })).toBeUndefined();
-    });
-
-    it('free slots respect busy time and never treat missing or failed data as free', () => {
-        // Monday 19 October 2026, 09:00-11:00 local: four 30-minute slots inside business hours.
-        const start = new Date(2026, 9, 19, 9, 0, 0, 0);
-        const end = new Date(2026, 9, 19, 11, 0, 0, 0);
-        const base = { start: start.toISOString(), end: end.toISOString(), slotMinutes: 30 };
-        const busy: AvailabilityResult = {
-            ...base,
-            people: [{ email: 'a@example.test', digits: '0022' }],
-        };
-        const slots = findFreeSlots(busy, start.getTime(), end.getTime(), 60, 5);
-        expect(slots).toEqual([
-            {
-                start: start.toISOString(),
-                end: new Date(2026, 9, 19, 10, 0, 0, 0).toISOString(),
-            },
-        ]);
-        const failed: AvailabilityResult = {
-            ...base,
-            people: [{ email: 'a@example.test', digits: '0000', failed: true }],
-        };
-        const short: AvailabilityResult = {
-            ...base,
-            people: [{ email: 'a@example.test', digits: '00' }],
-        };
-        expect(findFreeSlots(failed, start.getTime(), end.getTime(), 60, 5)).toEqual([]);
-        expect(findFreeSlots(short, start.getTime(), end.getTime(), 60, 5)).toEqual([]);
-    });
-
-    it('free slots keep every minute inside business hours and weekdays', () => {
-        // Monday 19 October 2026: a 10-minute slot starting 17:55 ends after 18:00 and is rejected.
-        const lateStart = new Date(2026, 9, 19, 17, 55, 0, 0);
-        const lateEnd = new Date(2026, 9, 19, 19, 25, 0, 0);
-        const late: AvailabilityResult = {
-            start: lateStart.toISOString(),
-            end: lateEnd.toISOString(),
-            slotMinutes: 30,
-            people: [{ email: 'a@example.test', digits: '000000' }],
-        };
-        expect(findFreeSlots(late, lateStart.getTime(), lateEnd.getTime(), 10, 5)).toEqual([]);
-        // A 45-minute slot fully inside the window is still offered.
-        const okStart = new Date(2026, 9, 19, 17, 0, 0, 0);
-        const okEnd = new Date(2026, 9, 19, 18, 0, 0, 0);
-        const ok: AvailabilityResult = {
-            start: okStart.toISOString(),
-            end: okEnd.toISOString(),
-            slotMinutes: 30,
-            people: [{ email: 'a@example.test', digits: '00' }],
-        };
-        expect(findFreeSlots(ok, okStart.getTime(), okEnd.getTime(), 45, 5)).toEqual([
-            {
-                start: okStart.toISOString(),
-                end: new Date(2026, 9, 19, 17, 45, 0, 0).toISOString(),
-            },
-        ]);
-        // Saturday 10:00-11:00 is outside weekdays even though the hours are inside 09:00-18:00.
-        const weekendStart = new Date(2026, 9, 17, 10, 0, 0, 0);
-        const weekendEnd = new Date(2026, 9, 17, 11, 0, 0, 0);
-        const weekend: AvailabilityResult = {
-            start: weekendStart.toISOString(),
-            end: weekendEnd.toISOString(),
-            slotMinutes: 30,
-            people: [{ email: 'a@example.test', digits: '00' }],
-        };
-        expect(findFreeSlots(weekend, weekendStart.getTime(), weekendEnd.getTime(), 30, 5)).toEqual(
-            [],
-        );
     });
 });

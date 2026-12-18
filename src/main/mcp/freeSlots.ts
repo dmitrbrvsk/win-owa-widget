@@ -33,11 +33,17 @@ export function findFreeSlots(
     const end = Date.parse(result.end);
     const count = Math.ceil((end - start) / slotMs);
     const need = Math.ceil(durationMinutes / result.slotMinutes);
-    const busy = new Uint8Array(count).fill(1);
+    // A slot is free only when every asked mailbox is free: one busy person blocks it, and an
+    // incomplete answer from any person makes the whole window unsafe.
+    const busy = new Uint8Array(count);
     for (const person of [result.self, ...result.people]) {
-        if (!person || person.digits.length < count) continue;
+        if (!person) continue;
+        if (person.digits.length < count) {
+            busy.fill(1);
+            break;
+        }
         for (let i = 0; i < count; i++) {
-            if (!slotBusy(person.digits[i])) busy[i] = 0;
+            if (slotBusy(person.digits[i])) busy[i] = 1;
         }
     }
     const slots: SlotResult[] = [];

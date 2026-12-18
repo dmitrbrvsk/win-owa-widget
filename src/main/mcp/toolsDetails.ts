@@ -1,4 +1,5 @@
 // Directory and details tools: attendees, descriptions, people, free slots, org chart.
+import { isEmail, normalizeEmail } from '../../shared/email';
 import {
     checkKeys,
     optionalBoolean,
@@ -98,8 +99,14 @@ export async function findFreeSlotsTool(
     deps: NewToolDeps,
 ) {
     checkKeys(args, ['emails', 'from', 'to', 'duration_minutes', 'account_id']);
-    const emails = stringList(args, 'emails', 20);
-    if (!emails.length) throw new McpToolError('invalid_argument', 'emails is required');
+    const rawEmails = stringList(args, 'emails', 20);
+    if (!rawEmails.length) throw new McpToolError('invalid_argument', 'emails is required');
+    const emails = rawEmails.map((raw) => {
+        if (!isEmail(raw))
+            throw new McpToolError('invalid_argument', 'emails must be valid addresses');
+        return normalizeEmail(raw);
+    });
+    const uniqueEmails = [...new Set(emails)];
     const duration = optionalInt(args, 'duration_minutes', 5, 480) ?? 30;
     const requested = optionalString(args, 'account_id', 100);
     const accountId = chooseAccount(
@@ -110,8 +117,10 @@ export async function findFreeSlotsTool(
     );
     const now = deps.now().getTime();
     const period = periodRange(args, { from: now, to: now + 7 * 86_400_000 }, 14 * 86_400_000);
+    if (Math.abs(period.from - now) > 3 * 366 * 86_400_000)
+        throw new McpToolError('invalid_argument', 'The period is too far from today');
     const availability = await deps.availability(
-        { emails, start: period.start, end: period.end },
+        { emails: uniqueEmails, start: period.start, end: period.end },
         accountId,
     );
     // No calendar behind the account is not "everybody is free".
@@ -169,7 +178,7 @@ export async function profileOf(
     return { ...profile, in_directory: true, metadata: toolMetadata(ctx) };
 }
 
-function textMatches(text: string | undefined, needle: string, words: readonly string[]): boolean {
+function textMatches(text: string | undefined, needle: string, words: readonly string[]) {
     if (!text) return false;
     const hay = text.toLowerCase();
     return hay.includes(needle) || words.every((word) => hay.includes(word));
@@ -180,11 +189,11 @@ function eventOwnMatch(
     ctx: ToolContext,
     needle: string,
     words: readonly string[],
-): string {
+) {
     if (textMatches(displayedTitle(event, ctx), needle, words)) return 'title';
-    if (detailsVisible(event, ctx) && textMatches(event.organizer, needle, words))
-        return 'organizer';
-    return '';
+    return detailsVisible(event, ctx) && textMatches(event.organizer, needle, words)
+        ? 'organizer'
+        : '';
 }
 
 function attendeeMatch(details: EventDetails, needle: string, words: readonly string[]): boolean {
@@ -263,18 +272,12 @@ export async function findEventsWithPerson(
         { from: now - 30 * 86_400_000, to: now + 30 * 86_400_000 },
         366 * 86_400_000,
     );
-    const scoped =
-        requested || !allowed
-            ? ctx
-            : {
-                  ...ctx,
-                  view: {
-                      ...ctx.view,
-                      events: ctx.view.events.filter(
-                          (e) => e.accountId && allowed.has(e.accountId),
-                      ),
-                  },
-              };
+    const scopedEvents = ctx.view.events.filter((e) =>
+        requested
+            ? e.accountId === requested
+            : !allowed || (e.accountId && allowed.has(e.accountId)),
+    );
+    const scoped = { ...ctx, view: { ...ctx.view, events: scopedEvents } };
     const matches = await collectPersonMatches(
         person,
         { from: period.from, to: period.to },
