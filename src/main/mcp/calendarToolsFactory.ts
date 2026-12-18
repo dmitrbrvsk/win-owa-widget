@@ -1,9 +1,13 @@
 // Wires NewCalendarTools to the running calendars and native confirmations.
+import { displayTitle } from '../../shared/events';
+import { McpToolError } from '../../shared/mcpErrors';
 import { meetingCancelText, meetingConfirmText } from '../../shared/meetingConfirm';
+import { oneLine } from '../../shared/text';
 import { type CalendarEvent, type RsvpAction } from '../../shared/types';
 import { parseCreateMeeting } from '../../shared/validate';
 import { type CalendarAccounts } from '../calendarAccounts';
 import { type CalendarService } from '../calendarService';
+import { RequestGate } from '../limits';
 
 import { NewCalendarTools, type NewToolDeps } from './calendarTools';
 import { projectEvent } from './catalogProjection';
@@ -47,6 +51,8 @@ const ANSWER_LABELS: Record<
 
 export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools {
     const { service, accounts, confirm } = options;
+    // The MCP path shares the address-book cap with the other people tools, not just the bridge budget.
+    const peopleGate = new RequestGate(1, 30, 10 * 60_000);
 
     /** The calendar a tool acts for: the chosen account when allowed, otherwise the only one. */
     const calendarFor = (accountId?: string): CalendarService | undefined => {
@@ -110,8 +116,24 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
             if (!resolved) return { attendees: [] };
             return resolved.calendar.details(resolved.rawId);
         },
-        resolvePeople: async (query, accountId) =>
-            calendarFor(accountId)?.resolvePeople(query) ?? [],
+        resolvePeople: async (query, accountId) => {
+            const calendar = calendarFor(accountId);
+            if (!calendar) return [];
+            let release: () => void;
+            try {
+                release = peopleGate.enter();
+            } catch {
+                throw new McpToolError(
+                    'unavailable',
+                    'Too many address book lookups; try again later.',
+                );
+            }
+            try {
+                return await calendar.resolvePeople(query);
+            } finally {
+                release();
+            }
+        },
         org: async (email, accountId) => calendarFor(accountId)?.organizationHierarchy(email),
         profile: async (email, accountId) => calendarFor(accountId)?.personProfile(email),
         availability: async (req, accountId) => calendarFor(accountId)?.availability(req),
@@ -138,7 +160,11 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
             const resolved = resolve(target.event);
             if (!resolved) throw new Error('Встреча не найдена');
             const event = resolved.calendar.replyTarget(resolved.rawId);
-            const text = respondText(event, action, options.english());
+            const english = options.english();
+            const hidden = resolved.calendar.settings.privacyMode;
+            const busy = english ? 'Busy' : 'Занято';
+            const title = hidden ? busy : oneLine(displayTitle(event), 120);
+            const text = respondText(title, action, english);
             if (!(await dialog(text, 'question', check))) return { responded: false };
             await resolved.calendar.respond(resolved.rawId, action, message);
             return { responded: true };
@@ -148,7 +174,7 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
 }
 
 function respondText(
-    event: CalendarEvent,
+    title: string,
     action: RsvpAction,
     english: boolean,
 ): { message: string; detail: string; buttons: [string, string] } {
@@ -157,8 +183,8 @@ function respondText(
     return {
         message: english ? labels.messageEn : labels.messageRu,
         detail: english
-            ? `Meeting: ${event.title}\nThe organizer gets your answer by email.`
-            : `Встреча: ${event.title}\nОрганизатор получит ваш ответ по почте.`,
+            ? `Meeting: ${title}\nThe organizer gets your answer by email.`
+            : `Встреча: ${title}\nОрганизатор получит ваш ответ по почте.`,
         buttons: [english ? 'Cancel' : 'Отмена', answer],
     };
 }

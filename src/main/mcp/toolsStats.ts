@@ -14,18 +14,17 @@ function round(value: number, digits: number): number {
     return Math.round(value * factor) / factor;
 }
 
-/** People names come from organizers and attendees: only meetings whose details are visible count. */
-function peopleOf(
+/** People names and platforms come from details: only meetings whose details are visible count. */
+function visibleStats(
     events: readonly CalendarEvent[],
     ctx: ToolContext,
     period: { from: number; to: number },
     workday: StatsWorkday,
 ) {
-    if (ctx.view.privacyMode) return [];
+    if (ctx.view.privacyMode) return;
     const visible = events.filter((event) => detailsVisible(event, ctx));
-    if (!visible.length) return [];
-    return meetingStats(visible, { kind: 'thisWeek', start: period.from, end: period.to }, workday)
-        .people;
+    if (!visible.length) return;
+    return meetingStats(visible, { kind: 'thisWeek', start: period.from, end: period.to }, workday);
 }
 
 export function scheduleStats(args: Record<string, unknown>, ctx: ToolContext, deps: NewToolDeps) {
@@ -49,6 +48,7 @@ export function scheduleStats(args: Record<string, unknown>, ctx: ToolContext, d
         { kind: 'thisWeek', start: period.from, end: period.to },
         workday,
     );
+    const visible = visibleStats(ctx.view.events, ctx, period, workday);
     return {
         totals: {
             meetings: stats.meetings,
@@ -69,14 +69,12 @@ export function scheduleStats(args: Record<string, unknown>, ctx: ToolContext, d
                   meetings: stats.longestDay.meetings,
               }
             : null,
-        people: peopleOf(ctx.view.events, ctx, period, workday)
-            .slice(0, 10)
-            .map((p) => ({
-                name: oneLine(p.name, 120),
-                hours: round(p.hours, 2),
-                meetings: p.meetings,
-            })),
-        platforms: stats.platforms.map((p) => ({
+        people: (visible?.people ?? []).slice(0, 10).map((p) => ({
+            name: oneLine(p.name, 120),
+            hours: round(p.hours, 2),
+            meetings: p.meetings,
+        })),
+        platforms: (visible?.platforms ?? []).map((p) => ({
             platform: p.platform,
             hours: round(p.hours, 2),
             meetings: p.meetings,

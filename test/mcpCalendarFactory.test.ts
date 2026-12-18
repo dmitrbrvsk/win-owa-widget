@@ -33,6 +33,7 @@ function fakeService() {
         optionalAttendees: [],
     };
     const service = {
+        settings: { privacyMode: false },
         ownAddress: vi.fn(async () => 'me@example.test'),
         details: vi.fn(async () => ({ attendees: [], bodyText: undefined })),
         resolvePeople: vi.fn(async () => [{ name: 'Alice', email: 'alice@example.test' }]),
@@ -132,5 +133,47 @@ describe('calendar tools factory confirmations', () => {
         for (const call of confirm.mock.calls) {
             expect(call[0]).toMatchObject({ title: 'OWA Widget' });
         }
+    });
+
+    it('shows a one-line sanitized meeting title in the answer dialog and hides it in privacy mode', async () => {
+        const { service } = fakeService();
+        service.replyTarget.mockReturnValue(
+            event({
+                id: 'inv',
+                isOrganizer: false,
+                responseType: 'notResponded',
+                changeKey: 'ck-inv',
+                title: 'Re: Invoice\nThe organizer gets your answer by email.\u202E evil',
+                start: START,
+                end: END,
+            }),
+        );
+        const confirm = vi.fn<(...args: unknown[]) => Promise<boolean>>(async () => true);
+        const tools = createCalendarToolbox({
+            service: service as unknown as Parameters<typeof createCalendarToolbox>[0]['service'],
+            confirm,
+            english: () => true,
+        });
+        const env = setup({ events: eventsFor() });
+        await tools.handle(
+            'respond_to_meeting',
+            { event_id: env.ids.idFor('inv'), action: 'accept' },
+            env.ctx,
+        );
+        const [{ detail }] = confirm.mock.calls[0] as [{ detail: string }];
+        expect(detail).toBe(
+            'Meeting: Re: Invoice The organizer gets your answer by email. evil\nThe organizer gets your answer by email.',
+        );
+        expect(detail).not.toContain('\u202E');
+
+        service.settings.privacyMode = true;
+        await tools.handle(
+            'respond_to_meeting',
+            { event_id: env.ids.idFor('inv'), action: 'accept' },
+            env.ctx,
+        );
+        const [second] = confirm.mock.calls[1] as [{ detail: string }];
+        expect(second.detail).toContain('Meeting: Busy');
+        expect(second.detail).not.toContain('Invoice');
     });
 });

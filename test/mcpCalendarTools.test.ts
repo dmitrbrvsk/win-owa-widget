@@ -5,6 +5,15 @@ import { McpToolError, toolErrorOf, toolErrorPayload } from '../src/shared/mcpEr
 import { allAccess, call, PERIOD, setup } from './mcpCalendarEnv';
 import { event } from './mcpCatalogFixtures';
 
+const homoglyphAddress = `ivanov${String.fromCodePoint(1072)}@example.test`;
+const noCaps = {
+    allowPeople: false,
+    allowAvailability: false,
+    allowCreate: false,
+    allowCancel: false,
+    allowRespond: false,
+};
+
 describe('new calendar MCP read tools', () => {
     it('rejects unknown tools', async () => {
         const env = setup();
@@ -229,6 +238,57 @@ describe('new calendar MCP read tools', () => {
         expect(org?.in_directory).toBe(true);
         const profile = await call('get_person_profile', { email: 'alice@example.test' }, env);
         expect(profile).toMatchObject({ name: 'Alice', in_directory: true });
+        await expect(call('get_my_org', { email: 'not-an-email' }, env)).rejects.toMatchObject({
+            code: 'invalid_argument',
+        });
+        await expect(
+            call('get_person_profile', { email: 'not-an-email' }, env),
+        ).rejects.toMatchObject({ code: 'invalid_argument' });
+        await expect(
+            call('get_person_profile', { email: homoglyphAddress }, env),
+        ).rejects.toMatchObject({ code: 'invalid_argument' });
+    });
+
+    it('get_schedule_stats exposes people and platforms only when details are allowed', async () => {
+        const withPlatform = event({
+            id: 'linked',
+            title: 'Planning',
+            organizer: 'Secret Organizer',
+            joinUrl: 'https://teams.microsoft.com/l/meetup-join/x',
+            platform: 'teams',
+        });
+        const allowed = setup(
+            { events: [withPlatform] },
+            { enabled: true, allowTitles: true, allowDetails: true, ...noCaps },
+        );
+        const full = await call(
+            'get_schedule_stats',
+            { from: '2026-10-16T00:00:00Z', to: '2026-10-17T00:00:00Z' },
+            allowed,
+        );
+        expect(full?.platforms).toEqual([{ platform: 'teams', hours: 1, meetings: 1 }]);
+        expect(full?.people).toHaveLength(1);
+        const basic = setup(
+            { events: [withPlatform] },
+            {
+                enabled: true,
+                allowTitles: false,
+                allowDetails: false,
+                allowPeople: false,
+                allowAvailability: false,
+                allowCreate: false,
+                allowCancel: false,
+                allowRespond: false,
+            },
+        );
+        const plain = await call(
+            'get_schedule_stats',
+            { from: '2026-10-16T00:00:00Z', to: '2026-10-17T00:00:00Z' },
+            basic,
+        );
+        expect(plain?.totals).toMatchObject({ meetings: 1 });
+        expect(plain?.platforms).toEqual([]);
+        expect(plain?.people).toEqual([]);
     });
 
     it('tool errors serialise to safe coded payloads', () => {

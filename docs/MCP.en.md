@@ -4,7 +4,7 @@
 
 **Available since 1.5.0.** MCP is off by default and must be enabled separately in widget settings.
 
-OWA Widget can expose a small read-only view of its currently loaded calendar to a local MCP client. Access is off by default. The widget must already be running; the CLI does not launch Electron or connect to Exchange itself.
+OWA Widget can expose a small view of its currently loaded calendar to a local MCP client. The base access only reads time and availability; separate permissions for titles, attendees, the address book, other people free/busy and calendar actions are switched on one by one. Access is off by default. The widget must already be running; the CLI does not launch Electron or connect to Exchange itself.
 
 ## Install and connect
 

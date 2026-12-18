@@ -1,5 +1,6 @@
 // Write tools: create, cancel and answer meetings. The native dialog is in the factory; the
 // capability and session are checked again right before the Exchange call, after the dialog.
+import { isEmail, normalizeEmail } from '../../shared/email';
 import { checkKeys, optionalBoolean, optionalString, stringList } from '../../shared/mcpArgs';
 import { McpToolError } from '../../shared/mcpErrors';
 import { type CreateMeetingInput, type RsvpAction } from '../../shared/types';
@@ -32,9 +33,9 @@ const CREATE_KEYS = [
 function normalizeEmails(list: string[], field: string): string[] {
     const out: string[] = [];
     for (const item of list) {
-        const email = item.trim().toLowerCase();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+        if (!isEmail(item.trim()))
             throw new McpToolError('invalid_argument', `Invalid address in ${field}`);
+        const email = normalizeEmail(item);
         if (!out.includes(email)) out.push(email);
     }
     return out;

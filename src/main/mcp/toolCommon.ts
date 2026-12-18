@@ -1,4 +1,5 @@
 // Shared helpers for the calendar MCP tools: permission and visibility checks stay in one place.
+import { isEmail, normalizeEmail } from '../../shared/email';
 import { type McpAccess } from '../../shared/mcp';
 import { McpToolError } from '../../shared/mcpErrors';
 import { oneLine } from '../../shared/text';
@@ -12,6 +13,12 @@ import {
     type McpCalendarView,
 } from './catalogProjection';
 import { type ToolContext } from './toolbox';
+
+export function strictEmail(raw: string | undefined): string | undefined {
+    if (raw === undefined) return undefined;
+    if (!isEmail(raw)) throw new McpToolError('invalid_argument', 'email must be a valid address');
+    return normalizeEmail(raw);
+}
 
 export function titlesAllowed(access: McpAccess, view: McpCalendarView): boolean {
     return access.allowTitles === true && !view.privacyMode;

@@ -6,6 +6,8 @@ import { McpToolError } from '../src/shared/mcpErrors';
 import { allAccess, call, PERIOD, setup } from './mcpCalendarEnv';
 import { event } from './mcpCatalogFixtures';
 
+const homoglyphAddress = `ivanov${String.fromCodePoint(1072)}@example.test`;
+
 describe('new calendar MCP write tools', () => {
     it('create_meeting validates input and delegates creation after checks', async () => {
         const env = setup();
@@ -139,6 +141,23 @@ describe('new calendar MCP write tools', () => {
             'b',
             expect.any(Function),
         );
+    });
+
+    it('create_meeting rejects a look-alike address that is not plain ASCII', async () => {
+        const env = setup();
+        await expect(
+            call(
+                'create_meeting',
+                {
+                    title: 'New',
+                    start: '2026-10-17T09:00:00Z',
+                    end: '2026-10-17T10:00:00Z',
+                    required: [homoglyphAddress],
+                },
+                env,
+            ),
+        ).rejects.toMatchObject({ code: 'invalid_argument' });
+        expect(env.deps.createMeeting).not.toHaveBeenCalled();
     });
 
     it('picks an allowed account that carries the capability in a multi-account setup', async () => {

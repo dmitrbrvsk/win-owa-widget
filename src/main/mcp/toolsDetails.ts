@@ -19,6 +19,7 @@ import {
     detailsVisible,
     displayedTitle,
     requireCapability,
+    strictEmail,
     toolMetadata,
 } from './toolCommon';
 import { type NewToolDeps } from './toolTypes';
@@ -101,12 +102,15 @@ export async function findFreeSlotsTool(
     checkKeys(args, ['emails', 'from', 'to', 'duration_minutes', 'account_id']);
     const rawEmails = stringList(args, 'emails', 20);
     if (!rawEmails.length) throw new McpToolError('invalid_argument', 'emails is required');
-    const emails = rawEmails.map((raw) => {
-        if (!isEmail(raw))
-            throw new McpToolError('invalid_argument', 'emails must be valid addresses');
-        return normalizeEmail(raw);
-    });
-    const uniqueEmails = [...new Set(emails)];
+    const uniqueEmails = [
+        ...new Set(
+            rawEmails.map((raw) => {
+                if (!isEmail(raw))
+                    throw new McpToolError('invalid_argument', 'emails must be valid addresses');
+                return normalizeEmail(raw);
+            }),
+        ),
+    ];
     const duration = optionalInt(args, 'duration_minutes', 5, 480) ?? 30;
     const requested = optionalString(args, 'account_id', 100);
     const accountId = chooseAccount(
@@ -145,7 +149,8 @@ export async function orgChart(args: Record<string, unknown>, ctx: ToolContext, 
         'Address book lookups are turned off in OWA Widget MCP settings.',
         requested,
     );
-    const email = optionalString(args, 'email', 256)?.trim() ?? (await deps.ownEmail(accountId));
+    const email =
+        strictEmail(optionalString(args, 'email', 256)?.trim()) ?? (await deps.ownEmail(accountId));
     if (!email) throw new McpToolError('invalid_argument', 'email is required');
     const hierarchy = await deps.org(email, accountId);
     if (!hierarchy) return { in_directory: false, metadata: toolMetadata(ctx) };
@@ -165,7 +170,7 @@ export async function profileOf(
     deps: NewToolDeps,
 ) {
     checkKeys(args, ['email', 'account_id']);
-    const email = optionalString(args, 'email', 256)?.trim();
+    const email = strictEmail(optionalString(args, 'email', 256)?.trim());
     if (!email) throw new McpToolError('invalid_argument', 'email is required');
     const accountId = chooseAccount(
         ctx,
@@ -174,8 +179,9 @@ export async function profileOf(
         optionalString(args, 'account_id', 100),
     );
     const profile = await deps.profile(email, accountId);
-    if (!profile) return { in_directory: false, metadata: toolMetadata(ctx) };
-    return { ...profile, in_directory: true, metadata: toolMetadata(ctx) };
+    return profile
+        ? { ...profile, in_directory: true, metadata: toolMetadata(ctx) }
+        : { in_directory: false, metadata: toolMetadata(ctx) };
 }
 
 function textMatches(text: string | undefined, needle: string, words: readonly string[]) {
@@ -183,13 +189,7 @@ function textMatches(text: string | undefined, needle: string, words: readonly s
     const hay = text.toLowerCase();
     return hay.includes(needle) || words.every((word) => hay.includes(word));
 }
-
-function eventOwnMatch(
-    event: CalendarEvent,
-    ctx: ToolContext,
-    needle: string,
-    words: readonly string[],
-) {
+function eventOwnMatch(event: CalendarEvent, ctx: ToolContext, needle: string, words: string[]) {
     if (textMatches(displayedTitle(event, ctx), needle, words)) return 'title';
     return detailsVisible(event, ctx) && textMatches(event.organizer, needle, words)
         ? 'organizer'

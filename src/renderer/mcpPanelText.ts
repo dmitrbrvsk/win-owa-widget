@@ -4,7 +4,7 @@ export const MCP_PANEL_TEXT = {
     ru: {
         enable: 'Разрешить доступ через Local MCP',
         titles: 'Разрешить названия встреч (необязательно)',
-        scope: 'Только чтение времени и занятости из уже загруженных встреч. Данные неполные: пустой список не означает, что время свободно. Нет изменения календаря, участников, описаний, ссылок и личных заметок.',
+        scope: 'Доступ к времени и занятости уже загруженных встреч. Данные неполные: пустой список не означает, что время свободно. Участники, описания, адресная книга, занятость людей и изменения календаря включаются отдельными переключателями ниже и подтверждаются в системном окне.',
         consent:
             'По умолчанию выключено. Изменения применяются сразу, без кнопки «Сохранить». Включение доступа и любое расширение прав требуют системного подтверждения Windows. Выключение сразу прекращает доступ.',
         privacy: 'Режим приватности скрывает названия, даже если доступ к ним разрешен.',
@@ -47,7 +47,7 @@ export const MCP_PANEL_TEXT = {
     en: {
         enable: 'Allow access through Local MCP',
         titles: 'Allow meeting titles (optional)',
-        scope: 'Read-only access to time and availability from already loaded meetings. Results are incomplete: an empty list does not mean a time is free. No calendar changes, attendees, descriptions, links, or personal notes.',
+        scope: 'Access to time and availability of already loaded meetings. Results are incomplete: an empty list does not mean a time is free. Attendees, descriptions, the address book, other people free/busy and calendar changes require separate switches below and a native confirmation.',
         consent:
             'Off by default. Changes apply immediately, without the Save button. Enabling access or widening any permission requires a native Windows confirmation. Turning access off stops it immediately.',
         privacy: 'Privacy mode hides titles even when access to them is allowed.',
