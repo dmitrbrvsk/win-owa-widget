@@ -17,18 +17,17 @@ async function connect(bridge: BridgeCall) {
         const id = sequence;
         const response = new Promise<Record<string, unknown>>((resolve) => {
             let buffered = '';
-            let settled = false;
             const consume = (chunk: Buffer) => {
                 buffered += chunk.toString('utf8');
                 const lines = buffered.split('\n');
                 buffered = lines.pop() ?? '';
                 for (const line of lines) {
                     const message = JSON.parse(line) as Record<string, unknown>;
-                    if (!settled && message.id === id) {
-                        settled = true;
-                        output.off('data', consume);
-                        resolve(message);
-                    }
+                    if (message.id !== id) continue;
+                    output.off('data', consume);
+                    // The listener is removed on the first matching message; resolve cannot run twice.
+                    resolve(message);
+                    return;
                 }
             };
             output.on('data', consume);

@@ -342,9 +342,7 @@ export class OwaClient {
         let target = action ?? '';
         try {
             if (action)
-                target = safeUrlForLog(
-                    new URL(action.replaceAll('&amp;', '&'), res.url).href,
-                );
+                target = safeUrlForLog(new URL(action.replaceAll('&amp;', '&'), res.url).href);
         } catch {
             /* the raw (already cleaned) text is shown instead */
         }
@@ -754,8 +752,7 @@ export class OwaClient {
         return {
             serviceJson: (action, payload) =>
                 this.withSession(() => this.service(action, payload, 'header'), action),
-            ewsResolve: (soap) =>
-                this.ews(soap, RESOLVE_NAMES_ACTION, 'ResolveNames', 15_000),
+            ewsResolve: (soap) => this.ews(soap, RESOLVE_NAMES_ACTION, 'ResolveNames', 15_000),
         };
     }
 

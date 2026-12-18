@@ -1,6 +1,12 @@
 // Demo mode only: meetings "created" or edited in the form live in memory, without Exchange.
 import { updatedMeeting } from '../shared/meetingEdit';
-import { type CalendarEvent, type CreateMeetingInput, type EditMeetingInput, type EventAttendee, type EventDetails } from '../shared/types';
+import {
+    type CalendarEvent,
+    type CreateMeetingInput,
+    type EditMeetingInput,
+    type EventAttendee,
+    type EventDetails,
+} from '../shared/types';
 
 function attendeesOf(required: readonly string[], optional: readonly string[]): EventAttendee[] {
     return [

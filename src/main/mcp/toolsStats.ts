@@ -24,11 +24,8 @@ function peopleOf(
     if (ctx.view.privacyMode) return [];
     const visible = events.filter((event) => detailsVisible(event, ctx));
     if (!visible.length) return [];
-    return meetingStats(
-        visible,
-        { kind: 'thisWeek', start: period.from, end: period.to },
-        workday,
-    ).people;
+    return meetingStats(visible, { kind: 'thisWeek', start: period.from, end: period.to }, workday)
+        .people;
 }
 
 export function scheduleStats(args: Record<string, unknown>, ctx: ToolContext, deps: NewToolDeps) {

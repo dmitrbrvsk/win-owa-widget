@@ -133,7 +133,10 @@ export async function cancelMeeting(
         target.accountId,
     );
     if (!event.isOrganizer)
-        throw new McpToolError('not_supported', 'Only meetings you organize can be cancelled here.');
+        throw new McpToolError(
+            'not_supported',
+            'Only meetings you organize can be cancelled here.',
+        );
     if (Date.parse(event.end) <= deps.now().getTime())
         throw new McpToolError('past_event', 'This meeting is already over.');
     const check = () => {

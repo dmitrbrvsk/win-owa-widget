@@ -5,7 +5,7 @@ import { parseCreateMeeting } from '../../shared/validate';
 import { type CalendarAccounts } from '../calendarAccounts';
 import { type CalendarService } from '../calendarService';
 
-import { NewCalendarTools,type NewToolDeps } from './calendarTools';
+import { NewCalendarTools, type NewToolDeps } from './calendarTools';
 import { projectEvent } from './catalogProjection';
 import { type ActiveCheck } from './toolTypes';
 
@@ -21,7 +21,10 @@ interface Resolved {
     rawId: string;
 }
 
-const ANSWER_LABELS: Record<RsvpAction, { ru: string; en: string; messageRu: string; messageEn: string }> = {
+const ANSWER_LABELS: Record<
+    RsvpAction,
+    { ru: string; en: string; messageRu: string; messageEn: string }
+> = {
     accept: {
         ru: 'Принять',
         en: 'Accept',
@@ -107,7 +110,8 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
             if (!resolved) return { attendees: [] };
             return resolved.calendar.details(resolved.rawId);
         },
-        resolvePeople: async (query, accountId) => calendarFor(accountId)?.resolvePeople(query) ?? [],
+        resolvePeople: async (query, accountId) =>
+            calendarFor(accountId)?.resolvePeople(query) ?? [],
         org: async (email, accountId) => calendarFor(accountId)?.organizationHierarchy(email),
         profile: async (email, accountId) => calendarFor(accountId)?.personProfile(email),
         availability: async (req, accountId) => calendarFor(accountId)?.availability(req),
@@ -135,7 +139,8 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
             if (!resolved) throw new Error('Встреча не найдена');
             const event = resolved.calendar.replyTarget(resolved.rawId);
             const text = respondText(event, action, options.english());
-            if (!(await dialog(text, 'question', check))) throw new Error('Пользователь отменил ответ');
+            if (!(await dialog(text, 'question', check)))
+                throw new Error('Пользователь отменил ответ');
             await resolved.calendar.respond(resolved.rawId, action, message);
         },
     };

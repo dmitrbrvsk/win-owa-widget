@@ -24,7 +24,10 @@ describe('address book people requests', () => {
         expect(orgHierarchyPayload('alice@example.test')).toEqual({
             getOrganizationHierarchyForPersonaRequest: {
                 __type: 'GetOrganizationHierarchyForPersonaRequest:#Exchange',
-                EmailAddress: { __type: 'EmailAddress:#Exchange', EmailAddress: 'alice@example.test' },
+                EmailAddress: {
+                    __type: 'EmailAddress:#Exchange',
+                    EmailAddress: 'alice@example.test',
+                },
             },
         });
     });
@@ -32,7 +35,11 @@ describe('address book people requests', () => {
     it('parses top-level and Body-wrapped org hierarchy answers', () => {
         const direct = parseOrgHierarchy(orgJson) as OrgHierarchy;
         expect(direct.inDirectory).toBe(true);
-        expect(direct.manager).toEqual({ name: 'Boss One', email: 'boss@example.test', title: 'Director' });
+        expect(direct.manager).toEqual({
+            name: 'Boss One',
+            email: 'boss@example.test',
+            title: 'Director',
+        });
         expect(direct.peers).toEqual([]);
         expect(direct.directReports).toEqual([
             { name: 'Report', email: 'report@example.test', title: 'Dev' },
@@ -85,14 +92,25 @@ describe('address book people requests', () => {
                         ResolutionSet: {
                             Resolutions: [
                                 {
-                                    Mailbox: { EmailAddress: 'alice@example.test', Name: 'Alice Doe', MailboxType: 'Mailbox' },
+                                    Mailbox: {
+                                        EmailAddress: 'alice@example.test',
+                                        Name: 'Alice Doe',
+                                        MailboxType: 'Mailbox',
+                                    },
                                     Contact: {
                                         DisplayName: 'Alice Doe',
                                         JobTitle: 'Engineer',
                                         Department: 'IT',
                                         OfficeLocation: 'Moscow',
-                                        ManagerMailbox: { Mailbox: { Name: 'Boss', EmailAddress: 'boss@example.test' } },
-                                        DirectReports: [{ Mailbox: { EmailAddress: 'r1@example.test' } }],
+                                        ManagerMailbox: {
+                                            Mailbox: {
+                                                Name: 'Boss',
+                                                EmailAddress: 'boss@example.test',
+                                            },
+                                        },
+                                        DirectReports: [
+                                            { Mailbox: { EmailAddress: 'r1@example.test' } },
+                                        ],
                                     },
                                 },
                             ],

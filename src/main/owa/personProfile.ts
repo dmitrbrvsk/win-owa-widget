@@ -89,7 +89,13 @@ export function parsePersonProfile(xml: string, wantedEmail: string): PersonProf
             if (current) xmlOpen(current, tok.name, tok.attrs, path);
             if (!tok.selfClosing) path.push(tok.name);
             if (tok.name === 'Resolution')
-                current = { fields: {}, managerName: '', managerEmail: '', directReports: 0, entryKey: '' };
+                current = {
+                    fields: {},
+                    managerName: '',
+                    managerEmail: '',
+                    directReports: 0,
+                    entryKey: '',
+                };
             text = '';
             continue;
         }
@@ -113,7 +119,8 @@ function buildProfile(res: XmlResolution): PersonProfile {
     const { fields } = res;
     const email = normalizeEmail(fields['m.EmailAddress'] ?? '');
     const mailboxType = fields['m.MailboxType'] ?? '';
-    const optional = (key: string, max = 160) => (fields[key] ? clean(fields[key], max) : undefined);
+    const optional = (key: string, max = 160) =>
+        fields[key] ? clean(fields[key], max) : undefined;
     const profile: PersonProfile = {
         name: oneLine(fields['c.DisplayName'] ?? fields['m.Name'] ?? '', 120) || email,
         email,
@@ -133,7 +140,9 @@ function buildProfile(res: XmlResolution): PersonProfile {
     if (company) profile.company = company;
     if (res.managerEmail && isEmail(res.managerEmail))
         profile.manager = {
-            name: res.managerName ? oneLine(res.managerName, 120) : normalizeEmail(res.managerEmail),
+            name: res.managerName
+                ? oneLine(res.managerName, 120)
+                : normalizeEmail(res.managerEmail),
             email: normalizeEmail(res.managerEmail),
         };
     return profile;

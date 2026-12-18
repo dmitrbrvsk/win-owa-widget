@@ -254,5 +254,3 @@ export function matchEvent(args: Record<string, unknown>, ctx: ToolContext, deps
         metadata: toolMetadata(ctx),
     };
 }
-
-

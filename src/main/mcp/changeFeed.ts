@@ -26,12 +26,16 @@ const LIFETIME_MS = 24 * 3_600_000;
 
 function changedFields(before: CalendarEvent, after: CalendarEvent): string[] {
     const changed: string[] = [];
-    if (before.start !== after.start || before.end !== after.end || before.isAllDay !== after.isAllDay)
+    if (
+        before.start !== after.start ||
+        before.end !== after.end ||
+        before.isAllDay !== after.isAllDay
+    )
         changed.push('time');
     if (before.title !== after.title) changed.push('title');
     if ((before.location ?? '') !== (after.location ?? '')) changed.push('location');
     if (before.responseType !== after.responseType) changed.push('my_response');
-    if ((before.isCancelled) !== (after.isCancelled)) changed.push('cancelled');
+    if (before.isCancelled !== after.isCancelled) changed.push('cancelled');
     if (
         (before.showAs ?? '') !== (after.showAs ?? '') ||
         (before.isPrivate ?? false) !== (after.isPrivate ?? false)
@@ -94,7 +98,13 @@ export class ChangeFeed {
             }
             const fields = changedFields(before, event);
             if (fields.length)
-                this.push(now, { type: 'event_updated', eventId: id, event, was: before, changed: fields });
+                this.push(now, {
+                    type: 'event_updated',
+                    eventId: id,
+                    event,
+                    was: before,
+                    changed: fields,
+                });
         }
         for (const [id, event] of this.baseline) {
             if (!next.has(id)) this.push(now, { type: 'event_removed', eventId: id, was: event });

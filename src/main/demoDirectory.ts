@@ -31,7 +31,11 @@ export function demoOrg(): OrgHierarchy {
             { name: 'Ольга Васильева', email: 'o.vasilieva@example.com', title: 'Директор' },
         ],
         peers: [
-            { name: 'Мария Соколова', email: 'm.sokolova@example.com', title: 'Ведущий разработчик' },
+            {
+                name: 'Мария Соколова',
+                email: 'm.sokolova@example.com',
+                title: 'Ведущий разработчик',
+            },
             { name: 'Алексей Петров', email: 'a.petrov@example.com', title: 'Разработчик' },
         ],
         directReports: [

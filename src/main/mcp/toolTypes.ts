@@ -46,10 +46,7 @@ export interface NewToolDeps {
         accountId?: string,
         check?: ActiveCheck,
     ) => Promise<{ status: 'created' | 'cancelled' }>;
-    cancelMeeting: (
-        target: McpEventTarget,
-        check?: ActiveCheck,
-    ) => Promise<{ status: string }>;
+    cancelMeeting: (target: McpEventTarget, check?: ActiveCheck) => Promise<{ status: string }>;
     respond: (
         target: McpEventTarget,
         action: RsvpAction,

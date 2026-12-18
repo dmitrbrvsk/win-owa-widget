@@ -35,16 +35,19 @@ export function mergeScopes(scopes: ReadonlyMap<string, McpAccess>): McpAccess {
 
 function scopedSync(allowed: readonly McpSource[]): SyncState {
     const error = allowed.find((source) => source.sync.phase === 'error');
-    const last = allowed.map(({ sync }) => sync.lastSuccess);
+    const last = allowed
+        .map(({ sync }) => sync.lastSuccess)
+        .filter((value): value is string => typeof value === 'string' && value.length > 0);
     let phase: SyncState['phase'] = 'idle';
     if (error) phase = 'error';
     else if (allowed.some(({ sync }) => sync.phase === 'syncing')) phase = 'syncing';
     else if (allowed.length && allowed.every(({ sync }) => sync.phase === 'ok')) phase = 'ok';
     return {
         phase,
-        lastSuccess: last.every(Boolean)
-            ? last.toSorted((a, b) => (a ?? '').localeCompare(b ?? ''))[0]
-            : undefined,
+        lastSuccess:
+            last.length === allowed.length
+                ? last.toSorted((a, b) => a.localeCompare(b))[0]
+                : undefined,
         errorKind: error?.sync.errorKind,
     };
 }

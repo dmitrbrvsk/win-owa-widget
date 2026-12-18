@@ -106,14 +106,12 @@ export function setup(
             email: 'alice@example.test',
             inDirectory: true,
         })),
-        availability: vi.fn(
-            async (): Promise<AvailabilityResult> => ({
-                start: '2026-10-16T00:00:00Z',
-                end: '2026-10-16T06:00:00Z',
-                slotMinutes: 30,
-                people: [{ email: 'alice@example.test', digits: '00220022' }],
-            }),
-        ),
+        availability: vi.fn(async (): Promise<AvailabilityResult> => ({
+            start: '2026-10-16T00:00:00Z',
+            end: '2026-10-16T06:00:00Z',
+            slotMinutes: 30,
+            people: [{ email: 'alice@example.test', digits: '00220022' }],
+        })),
         createMeeting: vi.fn(async () => ({ status: 'created' as const })),
         cancelMeeting: vi.fn(async () => ({ status: 'cancelledMeeting' })),
         respond: vi.fn(async () => {}),
@@ -123,10 +121,6 @@ export function setup(
 
 export type Env = ReturnType<typeof setup>;
 
-export async function call(
-    tool: string,
-    args: Record<string, unknown>,
-    env: Env = setup(),
-) {
+export async function call(tool: string, args: Record<string, unknown>, env: Env = setup()) {
     return env.tools.handle(tool, args, env.ctx);
 }

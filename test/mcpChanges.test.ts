@@ -12,7 +12,12 @@ describe('MCP change feed', () => {
         const first = feed.read(undefined, 50);
         expect(first).toMatchObject({ reset: true, resetReason: 'no_cursor', changes: [] });
 
-        const b = event({ id: 'b', title: 'Two', start: '2026-10-16T11:00:00Z', end: '2026-10-16T12:00:00Z' });
+        const b = event({
+            id: 'b',
+            title: 'Two',
+            start: '2026-10-16T11:00:00Z',
+            end: '2026-10-16T12:00:00Z',
+        });
         const moved = { ...a, start: '2026-10-16T09:30:00Z', end: '2026-10-16T10:30:00Z' };
         feed.observe([moved, b], 1000);
         const second = feed.read(first.cursor, 50);

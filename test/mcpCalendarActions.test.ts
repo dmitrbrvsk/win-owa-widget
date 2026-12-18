@@ -66,7 +66,11 @@ describe('new calendar MCP write tools', () => {
         env.ctx.view.events = env.ctx.view.events.map((e) =>
             e.id === 'inv' ? { ...e, responseType: 'accepted' } : e,
         );
-        const again = await call('respond_to_meeting', { event_id: inviteId, action: 'accept' }, env);
+        const again = await call(
+            'respond_to_meeting',
+            { event_id: inviteId, action: 'accept' },
+            env,
+        );
         expect(again).toMatchObject({ responded: false, unchanged: true });
     });
 
@@ -77,11 +81,13 @@ describe('new calendar MCP write tools', () => {
                 if (!active) throw new Error('MCP access revoked');
             },
         });
-        env.deps.createMeeting = vi.fn<NewToolDeps['createMeeting']>(async (_input, _account, check) => {
-            active = false;
-            check?.();
-            return { status: 'created' as const };
-        });
+        env.deps.createMeeting = vi.fn<NewToolDeps['createMeeting']>(
+            async (_input, _account, check) => {
+                active = false;
+                check?.();
+                return { status: 'created' as const };
+            },
+        );
         await expect(
             call(
                 'create_meeting',
@@ -108,10 +114,14 @@ describe('new calendar MCP write tools', () => {
         const people = await call('find_people', { query: 'Al' }, env);
         expect(people?.people).toHaveLength(1);
         expect(env.deps.resolvePeople).toHaveBeenCalledWith('Al', 'a');
-        await expect(call('find_people', { query: 'Al', account_id: 'b' }, env)).rejects.toMatchObject({
+        await expect(
+            call('find_people', { query: 'Al', account_id: 'b' }, env),
+        ).rejects.toMatchObject({
             code: 'setting_disabled',
         });
-        await expect(call('find_people', { query: 'Al', account_id: 'c' }, env)).rejects.toMatchObject({
+        await expect(
+            call('find_people', { query: 'Al', account_id: 'c' }, env),
+        ).rejects.toMatchObject({
             code: 'not_found',
         });
     });

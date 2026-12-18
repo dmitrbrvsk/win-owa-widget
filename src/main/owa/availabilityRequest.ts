@@ -41,21 +41,22 @@ export async function fetchAvailability(
     };
     if (!asked.length) return { ...base, people: [] };
 
-    const body = userAvailabilitySoap(
-        asked,
-        start,
-        end,
-        availabilityTimeZone(start),
-        SLOT_MINUTES,
-    );
+    const body = userAvailabilitySoap(asked, start, end, availabilityTimeZone(start), SLOT_MINUTES);
     let res: HttpResponse;
     try {
         res = await transport.ewsAvailability(body);
     } catch (e) {
         // A SOAP fault is an HTTP 500 whose body names the reason.
         const code =
-            e instanceof OwaError && e.kind === 'server' ? soapFaultCode(e.detail ?? '') : undefined;
-        if (code) throw new OwaError('server', `Exchange: ${code}`, e instanceof OwaError ? e.status : undefined);
+            e instanceof OwaError && e.kind === 'server'
+                ? soapFaultCode(e.detail ?? '')
+                : undefined;
+        if (code)
+            throw new OwaError(
+                'server',
+                `Exchange: ${code}`,
+                e instanceof OwaError ? e.status : undefined,
+            );
         throw e;
     }
     const parsed = parseAvailabilityResponse(res.text(), asked, start.getTime(), end.getTime());

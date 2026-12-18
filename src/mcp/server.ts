@@ -20,7 +20,11 @@ const period = {
     limit: z.number().int().min(1).max(100).optional().describe('Default 50; maximum 100.'),
 };
 
-const WRITE_TOOLS = new Set<McpToolName>(['create_meeting', 'cancel_meeting', 'respond_to_meeting']);
+const WRITE_TOOLS = new Set<McpToolName>([
+    'create_meeting',
+    'cancel_meeting',
+    'respond_to_meeting',
+]);
 
 const empty = z.strictObject({});
 const schemas = {
@@ -42,9 +46,7 @@ const schemas = {
         account_id: z.string().max(100).optional(),
         query: z.string().max(200).optional(),
         response: z
-            .array(
-                z.enum(['accepted', 'tentative', 'notResponded', 'declined', 'organizer']),
-            )
+            .array(z.enum(['accepted', 'tentative', 'notResponded', 'declined', 'organizer']))
             .max(10)
             .optional(),
         include_cancelled: z.boolean().optional(),
