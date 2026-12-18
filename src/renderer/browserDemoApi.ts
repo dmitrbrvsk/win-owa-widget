@@ -104,13 +104,18 @@ export function mockApi(): OwaApi {
     const view = (): Snapshot => ({
         ...snap,
         sync: snap.sync.error ? { ...snap.sync, error: text(snap.sync.error) } : snap.sync,
-        events: snap.settings.privacyMode
-            ? snap.events.map((e) => privateEvent(e, lang()))
-            : snap.events.map((event) => {
-                  const key = participantGroupAccount(snap.settings.account) + event.id;
-                  const extra = extras.get(key);
-                  return decorateMeeting(displayEvent(event), extra && displayExtras(key, extra));
-              }),
+        events: snap.events.map(
+            snap.settings.privacyMode
+                ? (e) => privateEvent(e, lang())
+                : (event) => {
+                      const key = participantGroupAccount(snap.settings.account) + event.id;
+                      const extra = extras.get(key);
+                      return decorateMeeting(
+                          displayEvent(event),
+                          extra && displayExtras(key, extra),
+                      );
+                  },
+        ),
         noteIds: snap.settings.privacyMode ? [] : snap.noteIds,
         participantGroups: {
             account: participantGroupAccount(snap.settings.account),

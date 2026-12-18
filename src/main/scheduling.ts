@@ -81,7 +81,7 @@ export async function quickCopy(
                 ...settings,
                 ru,
                 minutes: 30,
-                zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                zone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
                 showWeekends: true,
             },
             new Date(),

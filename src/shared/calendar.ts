@@ -31,7 +31,7 @@ export function dateOfCalendarDay(raw: string): Date {
 export function parseCalendarSelection(raw: unknown): CalendarSelection {
     if (raw === undefined || raw === null) return {};
     if (typeof raw !== 'object' || Array.isArray(raw))
-        throw new Error('Недопустимый выбор в календаре');
+        throw new TypeError('Недопустимый выбор в календаре');
     const value = raw as Record<string, unknown>;
     return {
         day: value.day === undefined ? undefined : checkedDay(value.day),

@@ -88,7 +88,7 @@ export class SoftwareUpdater {
     download(version: unknown): Promise<void> {
         if (!this.installer)
             throw new Error('Автообновление доступно только для установленной версии');
-        if (typeof version !== 'string') throw new Error('Неизвестная версия обновления');
+        if (typeof version !== 'string') throw new TypeError('Неизвестная версия обновления');
         if (this.phase?.version === version && this.phase.phase === 'downloaded') {
             return Promise.resolve();
         }

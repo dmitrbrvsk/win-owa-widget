@@ -9,7 +9,7 @@ it('shares only consecutive future free slots, without metadata', () => {
         workdayStartHour: 9,
         workdayEndHour: 14,
         showWeekends: false,
-        zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        zone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
         ru: true,
     };
     const input = {

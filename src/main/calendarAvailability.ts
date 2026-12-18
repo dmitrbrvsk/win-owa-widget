@@ -26,7 +26,10 @@ export async function combinedAvailability(
         const service = services[index];
         if (service.accountRevision !== revisions[index]) return unknown;
         if (response.status === 'rejected') return unknown;
-        if (response.value.self) return response.value.self.digits;
+        if (response.status === 'fulfilled') {
+            const { self: busy } = response.value;
+            if (busy) return busy.digits;
+        }
         if (service.sync.phase !== 'ok' || !service.sync.lastSuccess) return unknown;
         return availabilityFromEvents(
             service.events,

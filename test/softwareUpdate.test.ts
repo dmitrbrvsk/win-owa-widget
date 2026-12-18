@@ -12,13 +12,12 @@ function fixture(opts: { supported?: boolean; now?: () => number } = {}) {
     const supported = opts.supported ?? true;
     let finish!: () => void;
     let fail!: (error: Error) => void;
-    const download = vi.fn(
-        () =>
-            new Promise<void>((resolve, reject) => {
-                finish = resolve;
-                fail = reject;
-            }),
-    );
+    const download = vi.fn(() => {
+        const deferred = Promise.withResolvers<void>();
+        finish = deferred.resolve;
+        fail = deferred.reject;
+        return deferred.promise;
+    });
     const install = vi.fn();
     const installer: UpdateInstaller = {
         download,
@@ -105,7 +104,7 @@ describe('download and install state', () => {
         expect(updater.state('1.13.0')).toBeUndefined();
         progress[0](250);
         expect(updater.state('1.12.1')?.percent).toBe(100);
-        progress[0](Number.NaN);
+        progress[0](NaN);
         expect(updater.state('1.12.1')?.percent).toBe(0);
         // A resolved download promise marks the update downloaded even without an event.
         const done = new SoftwareUpdater(

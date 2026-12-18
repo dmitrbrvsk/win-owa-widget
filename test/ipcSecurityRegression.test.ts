@@ -32,13 +32,8 @@ describe('security audit regressions through real main-process IPC', () => {
     it('rejects a create confirmation when its account was replaced while the dialog was open', async () => {
         const h = ipcHarness(true);
         const created = vi.spyOn(h.service, 'createMeeting').mockResolvedValue();
-        let approve!: (answer: { response: number }) => void;
-        h.confirm.mockImplementation(
-            () =>
-                new Promise((resolve) => {
-                    approve = resolve;
-                }),
-        );
+        const approval = Promise.withResolvers<{ response: number }>();
+        h.confirm.mockImplementation(() => approval.promise);
         const pending = h.call('createMeeting', meeting(''));
         await vi.waitFor(() => expect(h.confirm).toHaveBeenCalledOnce());
         await h.service.applySettings({
@@ -47,7 +42,7 @@ describe('security audit regressions through real main-process IPC', () => {
                 account: { ...h.service.settings.account, username: 'other' },
             },
         });
-        approve({ response: 1 });
+        approval.resolve({ response: 1 });
         await expect(pending).rejects.toThrow('Аккаунт изменился');
         expect(created).not.toHaveBeenCalled();
     });
@@ -150,18 +145,13 @@ describe('security audit regressions through real main-process IPC', () => {
     it('invalidates retry consent if cache recovery replaces the session while the dialog is open', async () => {
         const h = ipcHarness(false);
         await h.service.syncNow();
-        let answer!: (value: { response: number }) => void;
-        h.confirm.mockImplementation(
-            () =>
-                new Promise((resolve) => {
-                    answer = resolve;
-                }),
-        );
+        const approval = Promise.withResolvers<{ response: number }>();
+        h.confirm.mockImplementation(() => approval.promise);
         const pending = h.call('testConnection', { settings: h.service.settings });
         const checked = expect(pending).rejects.toThrow(/Аккаунт изменился/);
         await vi.waitFor(() => expect(h.confirm).toHaveBeenCalledOnce());
         await h.call('clearCache');
-        answer({ response: 1 });
+        approval.resolve({ response: 1 });
         await checked;
         expect(h.requests()).toBe(1);
     });

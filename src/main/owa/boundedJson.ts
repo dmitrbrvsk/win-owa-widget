@@ -41,6 +41,7 @@ export function walkJson(
         }
         let count = 0;
         // Keys alone are materialized (also done internally by V8's for-in); values/pairs are not.
+        // eslint-disable-next-line unicorn/prefer-object-iterable-methods -- Entries would allocate a pair for every key of a wide object while values are read lazily under the walk limit.
         for (const key of Object.keys(record)) {
             if (count >= MAX_PROPERTIES || remaining <= 0 || stopped) break;
             count += 1;

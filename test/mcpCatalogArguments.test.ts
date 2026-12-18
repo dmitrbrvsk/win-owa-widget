@@ -66,7 +66,7 @@ describe('MCP argument and query boundaries', () => {
         ).toHaveLength(1);
     });
 
-    it.each([null, undefined, 0, -1, 101, 1.5, Number.NaN, Infinity, '10'])(
+    it.each([null, undefined, 0, -1, 101, 1.5, NaN, Infinity, '10'])(
         'rejects invalid result limit %s',
         (limit) => {
             expect(() =>

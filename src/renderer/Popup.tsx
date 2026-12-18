@@ -119,7 +119,7 @@ export function Popup({ snap }: { snap: Snapshot }) {
 
     // A notification about a meeting was clicked: show that meeting.
     const { events } = snap;
-    if (snap.accounts && open && !events.some((event) => event.id === open.id)) setOpen(null);
+    if (snap.accounts && open && events.every((event) => event.id !== open.id)) setOpen(null);
     useEffect(
         () =>
             api.onOpenEvent((id) => {

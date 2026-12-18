@@ -13,7 +13,7 @@ export function ShareTime({ snap, ru }: { snap: Snapshot; ru: boolean }) {
     const [days, setDays] = useState(2);
     const [minutes, setMinutes] = useState(30);
     const [showWeekends, setWeekends] = useState(false);
-    const [zone, setZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const [zone, setZone] = useState(() => new Intl.DateTimeFormat().resolvedOptions().timeZone);
     const [data, setData] = useState<{ value: AvailabilityResult; now: Date; days: number } | null>(
         null,
     );

@@ -63,7 +63,7 @@ describe('copy text of a meeting', () => {
 
     it('cleans a title written by a stranger: one line, no control or bidi characters, bounded', () => {
         const t = meetingCopy(
-            ev({ title: 'Первая\nвторая\r\n\tтретья\u202E\u0000 конец' }),
+            ev({ title: 'Первая\nвторая\r\n\tтретья\u202E\0 конец' }),
             'ru',
         ).title;
         expect(t).toBe('Первая вторая третья конец');

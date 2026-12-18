@@ -960,7 +960,7 @@ export type Lang = 'ru' | 'en';
 
 /** The browser's language when there is a browser (a window); the main process has none and passes its own. */
 function systemLanguage(): string {
-    const nav = (globalThis as { navigator?: { language?: string } }).navigator;
+    const nav = navigator;
     return (nav?.language ?? '').toLowerCase();
 }
 

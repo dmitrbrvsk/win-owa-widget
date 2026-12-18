@@ -29,7 +29,7 @@ export function registerUpdateIpc({ handle, updates, parent, askNative }: Update
     handle(IPC.setUpdateNotifications, async (e, enabled) => {
         if (!updates.isSettingsSender(e.sender))
             throw new Error('Настройка доступна в окне настроек');
-        if (typeof enabled !== 'boolean') throw new Error('Invalid update preference');
+        if (typeof enabled !== 'boolean') throw new TypeError('Invalid update preference');
         if (enabled && !updates.notifications.state().enabled) {
             const now = Date.now();
             if (!prompts.allows(now)) throw new Error('Повторите запрос позже');

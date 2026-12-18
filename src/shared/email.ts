@@ -28,9 +28,10 @@ export function isEmail(v: unknown): v is string {
     const local = v.slice(0, at);
     const domain = v.slice(at + 1);
     if (local.length > MAX_LOCAL || !domain.includes('.')) return false;
-    if (!local.split('.').every((atom) => atom.length > 0 && LOCAL_ATOM.test(atom))) return false; // no leading, trailing or doubled dots
+    if (local.split('.').some((atom) => !(atom.length > 0) || !LOCAL_ATOM.test(atom))) return false; // no leading, trailing or doubled dots
     const labels = domain.split('.');
-    if (!labels.every((l) => l.length > 0 && l.length <= MAX_LABEL && LABEL.test(l))) return false;
+    if (labels.some((l) => !(l.length > 0) || !(l.length <= MAX_LABEL) || !LABEL.test(l)))
+        return false;
     return HAS_LETTER.test(labels.at(-1) ?? '');
 }
 
