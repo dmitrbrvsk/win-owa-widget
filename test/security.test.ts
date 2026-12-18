@@ -146,6 +146,7 @@ describe('server address', () => {
         const { parseBaseUrl } = await import('../src/main/owa/serverUrl');
         const { checkServerUrl } = await import('../src/shared/serverUrl');
         expect(() => parseBaseUrl('ivanov@company.ru')).toThrow(/адрес почты/);
+        // secretlint-disable-next-line @secretlint/secretlint-rule-basicauth
         expect(() => parseBaseUrl('https://user:pass@mail.company.ru')).toThrow(/адрес почты/);
         expect(checkServerUrl('ivanov@company.ru')).toEqual({ ok: false, problem: 'email' });
     });
