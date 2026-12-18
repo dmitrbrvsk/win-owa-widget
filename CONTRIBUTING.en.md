@@ -1,0 +1,89 @@
+# Contributing
+
+[Русский](CONTRIBUTING.md) | English
+
+Thank you for your interest in OWA Widget. The project is shaped by its community, and every contribution — a bug fix, a feature, documentation or a test — matters.
+
+## Before you start
+
+- Search existing issues and pull requests first.
+- Report bugs with the [bug report template](https://github.com/dmitrbrvsk/win-owa-widget/issues/new?template=bug_report_en.yml).
+- Share ideas with the [feature request template](https://github.com/dmitrbrvsk/win-owa-widget/issues/new?template=feature_request_en.yml) or in [GitHub Discussions](https://github.com/dmitrbrvsk/win-owa-widget/discussions).
+- Do not report vulnerabilities in public issues; follow the [security policy](SECURITY.en.md).
+- Never include passwords, cookies, tokens, calendar or participant data, internal server addresses or unredacted logs. Use only a reviewed support report in public reports.
+
+## Requirements
+
+You need:
+
+- Node.js **26.14.0 LTS**;
+- Yarn **4.18.1** through Corepack;
+- Windows 10/11 to build installers and test native notifications.
+
+Node.js versions are pinned in `.nvmrc`, `.node-version` and `package.json`. CI uses the same version.
+
+## Local setup
+
+```sh
+nvm install
+nvm use
+npm install --global --ignore-scripts corepack@0.36.0
+corepack enable
+yarn install --immutable
+yarn setup:electron
+yarn dev:demo
+```
+
+`yarn dev:demo` starts the app with fictional meetings and needs no Exchange account. `yarn dev` connects to a real account. Neither mode requires administrator rights.
+
+## Checks before sending
+
+Run these before opening a pull request:
+
+```sh
+yarn typecheck
+yarn lint
+yarn test
+yarn build
+```
+
+CI runs the same checks. Also:
+
+- after changing the browser demo, refresh `docs/demo/index.html` with `yarn build:pages-demo`;
+- on Windows with PowerShell 7, run `yarn dist` if packaging, icons or the native part changed;
+- tests must pass without warnings. CI rejects linter warnings and audits dependencies with `yarn npm audit`.
+
+Formatting rules and preset adaptations are described in [docs/LINTING.en.md](docs/LINTING.en.md).
+
+## Code style
+
+- Follow the style of neighboring files and the explicit size and complexity limits in `eslint.config.mjs`.
+- Electron-independent logic belongs in `src/shared/`, the interface in `src/renderer/`, and Exchange and windows work in `src/main/`.
+- Do not disable security or type checks just to get CI green.
+- Add tests for new logic. For interface changes, a screenshot and a description of the manual check are helpful.
+- When behavior changes, update the documentation and both `CHANGELOG.md` and `CHANGELOG.en.md` if the change is notable for users. The release process is described in [docs/releases/README.en.md](docs/releases/README.en.md).
+
+## Branches and commits
+
+- Branch from `master` and use a descriptive name: `fix/...`, `feat/...`, `docs/...`.
+- Keep each pull request focused on one task.
+- Follow the project's commit style: `fix(scope): ...`, `feat(scope): ...`, `docs: ...`, `chore: ...`.
+
+## Pull request
+
+Describe in the pull request:
+
+- the problem the change solves;
+- what changed and why this approach was chosen;
+- how it was checked and what remains unverified;
+- related issues, for example `Closes #123`.
+
+Make sure the diff, tests, screenshots and logs contain no secrets or personal data.
+
+## Code of Conduct
+
+By participating in the project, you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.en.md).
+
+## License
+
+By submitting a contribution, you confirm that it is distributed under the project's [MIT License](LICENSE).
