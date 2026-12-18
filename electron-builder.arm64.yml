@@ -2,5 +2,8 @@
 # installer, so the x64 installer does not carry a second copy of Electron. Run as
 # `electron-builder --win nsis --arm64 --config electron-builder.arm64.yml`.
 extends: electron-builder.yml
+# ARM64 builds write their own channel file (arm64.yml) so the x64 latest.yml is not overwritten.
+publish:
+  channel: arm64
 nsis:
   artifactName: OWA-Widget-Setup-${version}-arm64.${ext}

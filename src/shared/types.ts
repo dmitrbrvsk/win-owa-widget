@@ -484,6 +484,8 @@ export const IPC = {
     openUpdatePage: 'owa:openUpdatePage',
     setUpdateNotifications: 'owa:setUpdateNotifications',
     deferUpdate: 'owa:deferUpdate',
+    downloadUpdate: 'owa:downloadUpdate',
+    installUpdate: 'owa:installUpdate',
 
     ...ACCOUNT_IPC,
     recoverAccountData: 'owa:recoverAccountData',

@@ -1,0 +1,61 @@
+// Strings of the updates section (kept apart from i18n.ts).
+
+export const ruUpdates = {
+    updatesTitle: 'Обновления',
+    updatesHint:
+        'Проверка обращается к GitHub за номером последнего релиза. Календарь и учетные данные не передаются. В установленной копии можно скачать и установить обновление прямо из виджета.',
+    updatesCheck: 'Проверить обновления',
+    updatesChecking: 'Проверяем GitHub…',
+    updatesCurrent: (v: string) => `У вас актуальная версия ${v}`,
+    updatesAvailable: (v: string) => `Доступна версия ${v}`,
+    updatesDownload: 'Открыть релиз на GitHub',
+    updatesDownloadNow: 'Скачать обновление',
+    updatesDownloading: (p: number) => `Загрузка обновления… ${p}%`,
+    updatesDownloaded: 'Обновление загружено',
+    updatesDownloadFailed: 'Загрузка не удалась. Попробуйте еще раз',
+    updatesInstallNow: 'Установить и перезапустить',
+    updatesInstallConfirm: 'Установить обновление и перезапустить OWA Widget?',
+    updatesInstallConfirmDetail:
+        'Виджет закроется, установщик обновит его и снова запустит. Настройки и пароль сохранятся.',
+    updatesInstallVersion: (v: string) => `Установить версию ${v}?`,
+    updatesVersion: (v: string) => `Установлена версия ${v}`,
+    updatesAuto: 'Уведомлять о новых версиях',
+    updatesAutoHint:
+        'Проверка стабильных релизов на GitHub при запуске и не чаще раза в 24 часа. Данные календаря и учетные данные не передаются. Можно отключить в любой момент.',
+    updatesEnable: 'Разрешить',
+    updatesNoticeBody: 'Откройте страницу GitHub, чтобы скачать и установить новую версию.',
+    updatesNoticeBodyInstall: 'Скачайте обновление в виджете или откройте страницу GitHub.',
+    updatesInstall: 'Обновить',
+    updatesLater: 'Позже',
+    updatesSkip: 'Пропустить версию',
+};
+
+export const enUpdates = {
+    updatesTitle: 'Updates',
+    updatesHint:
+        'The check asks GitHub for the latest release version. Calendar data and credentials are never sent. An installed copy can download and install the update right from the widget.',
+    updatesCheck: 'Check for updates',
+    updatesChecking: 'Checking GitHub…',
+    updatesCurrent: (v: string) => `Your version ${v} is up to date`,
+    updatesAvailable: (v: string) => `Version ${v} is available`,
+    updatesDownload: 'Open release on GitHub',
+    updatesDownloadNow: 'Download update',
+    updatesDownloading: (p: number) => `Downloading update… ${p}%`,
+    updatesDownloaded: 'Update downloaded',
+    updatesDownloadFailed: 'Download failed. Try again',
+    updatesInstallNow: 'Install and restart',
+    updatesInstallConfirm: 'Install the update and restart OWA Widget?',
+    updatesInstallConfirmDetail:
+        'The widget closes, the installer updates it and starts it again. Settings and password are kept.',
+    updatesInstallVersion: (v: string) => `Install version ${v}?`,
+    updatesVersion: (v: string) => `Installed version: ${v}`,
+    updatesAuto: 'Notify about new versions',
+    updatesAutoHint:
+        'Checks for stable releases on GitHub at startup and no more than once every 24 hours. No calendar data or credentials are sent. You can disable checks at any time.',
+    updatesEnable: 'Allow',
+    updatesNoticeBody: 'Open the GitHub release to download and install the new version.',
+    updatesNoticeBodyInstall: 'Download the update in the widget or open the GitHub release.',
+    updatesInstall: 'Update',
+    updatesLater: 'Later',
+    updatesSkip: 'Skip version',
+};

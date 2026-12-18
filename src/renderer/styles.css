@@ -3501,7 +3501,29 @@ textarea.field {
 .update-banner-actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 6px;
+}
+
+.update-download {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 180px;
+}
+
+.update-progress {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+    overflow: hidden;
+}
+
+.update-progress i {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.2s ease;
 }
 
 .insights {

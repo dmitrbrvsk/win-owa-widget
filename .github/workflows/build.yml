@@ -120,6 +120,30 @@ jobs:
           Compress-Archive -Path release/winget/manifests -DestinationPath "release/OWA-Widget-WinGet-$version.zip" -Force
       - name: Verify the packaged Electron fuses
         run: node scripts/check-fuses.mjs "release/win-unpacked/OWA Widget.exe" "release/win-arm64-unpacked/OWA Widget.exe"
+      # The built-in updater reads app-update.yml inside the package and the channel file from the release:
+      # x64 latest.yml and ARM64 arm64.yml. A missing file would make every download fail after release.
+      - name: Verify update metadata for both architectures
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          foreach ($file in @('latest.yml', 'arm64.yml')) {
+            $path = "release/$file"
+            if (-not (Test-Path $path)) { Write-Error "Missing $path"; exit 1 }
+            $text = Get-Content $path -Raw
+            if ($text -notmatch "version: $([regex]::Escape($version))") { Write-Error "$path has no version $version"; exit 1 }
+            if ($text -notmatch 'sha512:') { Write-Error "$path has no sha512"; exit 1 }
+          }
+          if ((Get-Content 'release/latest.yml' -Raw) -notmatch 'OWA-Widget-Setup-') { Write-Error 'latest.yml points to no installer'; exit 1 }
+          if ((Get-Content 'release/arm64.yml' -Raw) -notmatch 'arm64') { Write-Error 'arm64.yml points to no ARM64 installer'; exit 1 }
+          foreach ($dir in @('release/win-unpacked', 'release/win-arm64-unpacked')) {
+            if (-not (Test-Path "$dir/resources/app-update.yml")) { Write-Error "Missing $dir/resources/app-update.yml"; exit 1 }
+          }
+          # x64 uses the default channel (electron-updater treats a missing channel as latest);
+          # ARM64 must carry its own channel so both builds never share one channel file.
+          if ((Get-Content 'release/win-unpacked/resources/app-update.yml' -Raw) -notmatch 'provider: github') { Write-Error 'x64 app-update.yml is not a GitHub feed'; exit 1 }
+          if ((Get-Content 'release/win-unpacked/resources/app-update.yml' -Raw) -match 'channel:') { Write-Error 'x64 app-update.yml must use the default channel'; exit 1 }
+          if ((Get-Content 'release/win-arm64-unpacked/resources/app-update.yml' -Raw) -notmatch 'channel: arm64') { Write-Error 'ARM64 app-update.yml has no arm64 channel'; exit 1 }
+          if (-not (Get-ChildItem 'release/*.blockmap')) { Write-Error 'No installer blockmap for differential updates'; exit 1 }
       # Opens the popup and all calendar, settings, creation, free-time and statistics windows on a real
       # Windows desktop and fails if any page did not render (including the private renderer origin and its IPC sender check).
       - name: Smoke test the windows on Windows
@@ -174,6 +198,8 @@ jobs:
           path: |
             release/*.exe
             release/*.zip
+            release/*.yml
+            release/*.blockmap
             release/SHA256SUMS.txt
             release/RELEASE-NOTES.md
 
@@ -233,6 +259,8 @@ jobs:
           subject-path: |
             release/*.exe
             release/*.zip
+            release/*.yml
+            release/*.blockmap
             release/SHA256SUMS.txt
       - name: Publish release
         if: steps.rel.outputs.exists == 'false'
@@ -246,4 +274,6 @@ jobs:
           files: |
             release/*.exe
             release/*.zip
+            release/*.yml
+            release/*.blockmap
             release/SHA256SUMS.txt
