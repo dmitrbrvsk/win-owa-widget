@@ -56,13 +56,13 @@ export function findFreeSlots(
 
 /** Every minute of the slot must fall on a weekday between 09:00 and 18:00 local time. */
 function coversBusinessHours(startMs: number, minutes: number): boolean {
-    const cursor = new Date(startMs);
-    for (let offset = 0; offset < minutes; offset += 30) {
-        const weekday = cursor.getDay();
+    const endMs = startMs + minutes * 60_000;
+    for (let at = startMs; at < endMs; at += 60_000) {
+        const date = new Date(at);
+        const weekday = date.getDay();
         if (weekday === 0 || weekday === 6) return false;
-        const time = cursor.getHours() * 60 + cursor.getMinutes();
+        const time = date.getHours() * 60 + date.getMinutes();
         if (time < 9 * 60 || time >= 18 * 60) return false;
-        cursor.setMinutes(cursor.getMinutes() + 30);
     }
     return true;
 }

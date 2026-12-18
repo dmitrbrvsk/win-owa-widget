@@ -57,12 +57,14 @@ const schemas = {
     find_people: z.strictObject({
         query: z.string().min(2).max(100),
         limit: z.number().int().min(1).max(20).optional(),
+        account_id: z.string().max(100).optional(),
     }),
     find_free_slots: z.strictObject({
         emails: z.array(z.string().max(256)).min(1).max(20),
         from: bound.optional(),
         to: bound.optional(),
         duration_minutes: z.number().int().min(5).max(480).optional(),
+        account_id: z.string().max(100).optional(),
     }),
     match_event: z.strictObject({
         start: instant,
@@ -78,14 +80,21 @@ const schemas = {
         work_start: z.number().int().min(0).max(23).optional(),
         work_end: z.number().int().min(1).max(24).optional(),
     }),
-    get_my_org: z.strictObject({ email: z.string().max(256).optional() }),
-    get_person_profile: z.strictObject({ email: z.string().min(3).max(256) }),
+    get_my_org: z.strictObject({
+        email: z.string().max(256).optional(),
+        account_id: z.string().max(100).optional(),
+    }),
+    get_person_profile: z.strictObject({
+        email: z.string().min(3).max(256),
+        account_id: z.string().max(100).optional(),
+    }),
     find_events_with_person: z.strictObject({
         person: z.string().min(2).max(256),
         from: bound.optional(),
         to: bound.optional(),
         include_declined_and_cancelled: z.boolean().optional(),
         limit: z.number().int().min(1).max(100).optional(),
+        account_id: z.string().max(100).optional(),
     }),
     create_meeting: z.strictObject({
         title: z.string().min(1).max(500),
@@ -97,6 +106,7 @@ const schemas = {
         agenda: z.string().max(20_000).optional(),
         is_all_day: z.boolean().optional(),
         show_as: z.enum(['free', 'tentative', 'busy', 'oof']).optional(),
+        account_id: z.string().max(100).optional(),
     }),
     cancel_meeting: z.strictObject({ event_id: z.string().min(1).max(200) }),
     respond_to_meeting: z.strictObject({

@@ -26,6 +26,7 @@ const CREATE_KEYS = [
     'agenda',
     'is_all_day',
     'show_as',
+    'account_id',
 ];
 
 function normalizeEmails(list: string[], field: string): string[] {
