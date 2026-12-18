@@ -1,5 +1,5 @@
 import * as fs from 'node:fs';
-import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -376,6 +376,21 @@ it('does not apply shared settings or credentials when the registry commit fails
     expect(restarted.primary.settings).toMatchObject({ account: previous, theme: 'dark' });
     expect(restarted.calendar(other).settings.theme).toBe('dark');
     expect(readAccountPassword(restarted.profile(id))).toBe('test-secret-A');
+});
+
+it('drops a stored Talk configuration when the account owner changes', async () => {
+    const registry = openRegistry();
+    const id = registry.add(draft('A'));
+    const calendar = registry.calendar(id);
+    const conference = nodePath.join(accountFolder(id), 'conference.bin');
+    writeFileSync(conference, 'previous-owner-talk-key');
+    await calendar.applySettings({
+        settings: {
+            ...calendar.settings,
+            account: { ...calendar.settings.account, username: 'B' },
+        },
+    });
+    expect(existsSync(conference)).toBe(false);
 });
 
 it('trusting a certificate changes only the account that presented it', async () => {

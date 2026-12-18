@@ -198,11 +198,22 @@ export function ipcHarness(demo: boolean) {
         )) as T;
     const call = <T = unknown>(key: string, ...args: unknown[]) =>
         callFrom<T>(undefined, key, ...args);
+    /** Enters or leaves privacy mode from a real app window (the settings window, opened once). */
+    const setPrivacy = async (enabled: boolean) => {
+        let settings = windows.find((win) => win.route.includes('#/settings'));
+        if (!settings) {
+            await call('openSettings');
+            settings = windows.find((win) => win.route.includes('#/settings'));
+        }
+        if (!settings) throw new Error('Settings window did not open');
+        return callFrom(settings, 'setPrivacyMode', enabled);
+    };
     return {
         service,
         windows,
         call,
         callFrom,
+        setPrivacy,
         opened,
         confirm,
         requests: () => requests,

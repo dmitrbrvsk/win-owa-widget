@@ -118,7 +118,7 @@ describe('saving a verified occurrence through IPC', () => {
         });
         const opening = h.call('openEditMeeting', h.draft.id);
         await vi.waitFor(() => expect(fetchDetails).toHaveBeenCalledOnce());
-        await h.call('setPrivacyMode', true);
+        h.service.setPrivacyMode(true);
         loading.resolve();
         await opening;
         await h.call('openEditMeeting', h.draft.id);

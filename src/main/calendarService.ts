@@ -84,6 +84,8 @@ export interface CalendarProfileStorage {
     loadCache(owner: string): CalendarEvent[];
     saveCache(events: CalendarEvent[], owner: string): void;
     clearCache(): void;
+    /** Drops account data tied to the previous owner (for example, a stored Talk personal key). */
+    clearConference?(): void;
     saveSettings(settings: AppSettings, password?: string): void;
     validateConnection?(account: AppSettings['account']): void;
 }
@@ -881,6 +883,13 @@ export class CalendarService extends EventEmitter {
                 log.warn(
                     'cache: could not remove the old account cache; owner check still applies',
                 );
+            }
+            if (ownerChanged) {
+                try {
+                    this.profile?.clearConference?.();
+                } catch {
+                    log.warn('conference: could not remove settings of the previous account');
+                }
             }
             this.sync = { phase: this.settings.account.serverUrl ? 'idle' : 'notConfigured' };
             this.emit('cacheCleared');

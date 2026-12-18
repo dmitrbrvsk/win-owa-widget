@@ -144,7 +144,7 @@ export class OwaClient {
         this.ses.setUserAgent(USER_AGENT, 'ru-RU,ru,en-US,en');
         configureSession(
             this.ses,
-            this.host,
+            this.origin,
             { useWindowsAuth: opts.useWindowsAuth, trustedFingerprint: opts.trustedFingerprint },
             this.cert,
         );
