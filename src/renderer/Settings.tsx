@@ -106,7 +106,7 @@ export function Settings({ snap }: { snap: Snapshot }) {
                                 value={acc.serverUrl}
                                 placeholder='mail.company.ru'
                                 spellCheck={false}
-                                // eslint-disable-next-line jsx-a11y/no-autofocus -- The dedicated first-run settings window focuses its only required empty connection field; existing configured accounts keep the normal focus order.
+                                 
                                 autoFocus={!snap.settings.account.serverUrl}
                                 onChange={(e) => setAcc({ serverUrl: e.target.value })}
                                 onKeyDown={(e) => {

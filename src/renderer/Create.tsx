@@ -155,7 +155,7 @@ export function Create({ snap }: { snap: Snapshot }) {
             return { error: bad.required ?? bad.optional, problems: bad };
         const { required } = lists;
         const optional = lists.optional.filter(
-            (e) => !required.some((r) => emailKey(r) === emailKey(e)),
+            (e) => required.every((r) => emailKey(r) !== emailKey(e)),
         );
         if (required.length + optional.length > MAX_MEETING_ATTENDEES)
             return { error: t.peopleTooMany(MAX_MEETING_ATTENDEES) };

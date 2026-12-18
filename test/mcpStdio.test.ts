@@ -17,13 +17,15 @@ async function connect(bridge: BridgeCall) {
         const id = sequence;
         const response = new Promise<Record<string, unknown>>((resolve) => {
             let buffered = '';
+            let settled = false;
             const consume = (chunk: Buffer) => {
                 buffered += chunk.toString('utf8');
                 const lines = buffered.split('\n');
                 buffered = lines.pop() ?? '';
                 for (const line of lines) {
                     const message = JSON.parse(line) as Record<string, unknown>;
-                    if (message.id === id) {
+                    if (!settled && message.id === id) {
+                        settled = true;
                         output.off('data', consume);
                         resolve(message);
                     }
@@ -111,6 +113,30 @@ it('rejects unknown operations, extra fields, invalid dates and excessive limits
             expect(JSON.stringify(response)).toMatch(/error|isError/);
         }
         expect(bridge).not.toHaveBeenCalled();
+    } finally {
+        await session.close();
+    }
+});
+
+it('passes a typed tool refusal through with its error_code and message', async () => {
+    const bridge = vi
+        .fn<BridgeCall>()
+        .mockResolvedValue({ toolError: { code: 'setting_disabled', message: 'off' } });
+    const session = await connect(bridge);
+    try {
+        const response = await session.exchange('tools/call', {
+            name: 'create_meeting',
+            arguments: {
+                title: 'X',
+                start: '2026-10-17T09:00:00Z',
+                end: '2026-10-17T10:00:00Z',
+            },
+        });
+        expect(response.result).toEqual({
+            isError: true,
+            content: [{ type: 'text', text: 'tool error (setting_disabled)' }],
+            structuredContent: { error_code: 'setting_disabled', message: 'off' },
+        });
     } finally {
         await session.close();
     }

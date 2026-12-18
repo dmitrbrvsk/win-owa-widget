@@ -1,0 +1,12 @@
+{
+    "version": "0.0.1",
+    "configurations": [
+        {
+            "name": "calendar-preview",
+            "runtimeExecutable": "corepack",
+            "runtimeArgs": ["yarn", "exec", "vite"],
+            "port": 5199,
+            "autoPort": false
+        }
+    ]
+}

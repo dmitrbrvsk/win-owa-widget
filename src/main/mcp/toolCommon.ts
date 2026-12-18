@@ -1,0 +1,108 @@
+// Shared helpers for the calendar MCP tools: permission and visibility checks stay in one place.
+import { type McpAccess } from '../../shared/mcp';
+import { McpToolError } from '../../shared/mcpErrors';
+import { oneLine } from '../../shared/text';
+import { type CalendarEvent } from '../../shared/types';
+
+import {
+    type CatalogEntry,
+    catalogEntry,
+    catalogMetadata,
+    catalogTitle,
+    type McpCalendarView,
+} from './catalogProjection';
+import { type ToolContext } from './toolbox';
+
+export function titlesAllowed(access: McpAccess, view: McpCalendarView): boolean {
+    return access.allowTitles === true && !view.privacyMode;
+}
+
+export function titleVisible(event: CalendarEvent, ctx: ToolContext): boolean {
+    const access = ctx.accessFor(event.accountId);
+    if (!titlesAllowed(access, ctx.view)) return false;
+    if (ctx.view.titleAccounts && event.accountId && !ctx.view.titleAccounts.has(event.accountId))
+        return false;
+    return true;
+}
+
+export function displayedTitle(event: CalendarEvent, ctx: ToolContext): string | undefined {
+    return titleVisible(event, ctx) ? catalogTitle(event) : undefined;
+}
+
+/** Attendees, descriptions, locations and organizer: only with details allowed and privacy off. */
+export function detailsVisible(event: CalendarEvent, ctx: ToolContext): boolean {
+    return !ctx.view.privacyMode && ctx.accessFor(event.accountId).allowDetails === true;
+}
+
+/** Fields a query may match and that the caller is allowed to see; never raw hidden text. */
+export function visibleText(event: CalendarEvent, ctx: ToolContext): string {
+    const parts: string[] = [];
+    const title = displayedTitle(event, ctx);
+    if (title) parts.push(title);
+    if (detailsVisible(event, ctx)) {
+        if (event.location) parts.push(oneLine(event.location, 300));
+        if (event.organizer) parts.push(oneLine(event.organizer, 120));
+    }
+    return parts.join(' ').toLowerCase();
+}
+
+export function matchesWords(text: string, query: string): boolean {
+    if (!text) return false;
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    return words.length > 0 && words.every((word) => text.includes(word));
+}
+
+export function toolMetadata(ctx: ToolContext) {
+    return catalogMetadata(ctx.view, titlesAllowed(ctx.access, ctx.view));
+}
+
+export function requireCapability(
+    ctx: ToolContext,
+    capability: keyof McpAccess,
+    message: string,
+    accountId?: string,
+): void {
+    if (ctx.accessFor(accountId)[capability] !== true)
+        throw new McpToolError('setting_disabled', message);
+}
+
+export function catalogEntries(ctx: ToolContext): CatalogEntry[] {
+    const out: CatalogEntry[] = [];
+    for (const event of ctx.view.events) {
+        const entry = catalogEntry(event);
+        if (entry) out.push(entry);
+    }
+    return out;
+}
+
+/**
+ * Picks the account a tool acts for. In a multi-account setup it must be allowed and carry the
+ * capability; in a single-account setup the account id is not part of the permission.
+ */
+export function chooseAccount(
+    ctx: ToolContext,
+    capability: keyof McpAccess,
+    deniedMessage: string,
+    requested?: string,
+): string | undefined {
+    const allowed = ctx.view.allowedAccounts;
+    if (!allowed) {
+        requireCapability(ctx, capability, deniedMessage, requested);
+        return requested ?? ctx.view.events[0]?.accountId;
+    }
+    if (requested && !allowed.has(requested))
+        throw new McpToolError('not_found', 'Account not available.');
+    const choices = requested ? [requested] : [...allowed];
+    const picked = choices.find((id) => ctx.accessFor(id)[capability] === true);
+    if (!picked) throw new McpToolError('setting_disabled', deniedMessage);
+    return picked;
+}
+
+/** Filters out a requested account that is not in the allowed set for scoped views. */
+export function selectAccount(ctx: ToolContext, requested?: string): string | undefined {
+    if (!requested) return undefined;
+    const allowed = ctx.view.allowedAccounts;
+    if (allowed && !allowed.has(requested))
+        throw new McpToolError('not_found', 'Account not available.');
+    return requested;
+}

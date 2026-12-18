@@ -48,16 +48,8 @@ function setup(confirm = vi.fn(async () => true), standalone = false) {
     const file = nodePath.join(directory, 'connection.json');
     return { controller, view, confirm, file, directory, options };
 }
-const NONE = {
-    allowDetails: false,
-    allowPeople: false,
-    allowAvailability: false,
-    allowCreate: false,
-    allowCancel: false,
-    allowRespond: false,
-};
-const readOnly = { enabled: true, allowTitles: false, ...NONE };
-const disabled = { enabled: false, allowTitles: false, ...NONE };
+const readOnly = { enabled: true, allowTitles: false };
+const disabled = { enabled: false, allowTitles: false };
 
 describe('MCP permission lifecycle', () => {
     it('starts disabled with no endpoint and requires native consent before exposing a key', async () => {
@@ -118,7 +110,7 @@ describe('MCP permission lifecycle', () => {
         const { controller, confirm, file } = setup();
         await controller.setAccess(readOnly);
         const old = readFileSync(file, 'utf8');
-        await controller.setAccess({ enabled: true, allowTitles: true, ...NONE });
+        await controller.setAccess({ enabled: true, allowTitles: true });
         expect(confirm).toHaveBeenCalledTimes(2);
         expect(readFileSync(file, 'utf8')).not.toBe(old);
         await controller.setAccess(readOnly);
@@ -129,36 +121,22 @@ describe('MCP permission lifecycle', () => {
     });
 
     it('disabling while consent is pending cannot be undone by a late approval', async () => {
-        let approve!: (value: boolean) => void;
-        const { controller, file } = setup(
-            vi.fn(
-                () =>
-                    new Promise<boolean>((resolve) => {
-                        approve = resolve;
-                    }),
-            ),
-        );
+        const approval = Promise.withResolvers<boolean>();
+        const { controller, file } = setup(vi.fn(() => approval.promise));
         const pending = controller.setAccess(readOnly);
         await controller.setAccess(disabled);
-        approve(true);
+        approval.resolve(true);
         await expect(pending).rejects.toThrow('expired');
         expect(controller.state().running).toBe(false);
         expect(existsSync(file)).toBe(false);
     });
 
     it('rejects an approval for an obsolete account revision', async () => {
-        let approve!: (value: boolean) => void;
-        const { controller, view } = setup(
-            vi.fn(
-                () =>
-                    new Promise<boolean>((resolve) => {
-                        approve = resolve;
-                    }),
-            ),
-        );
+        const approval = Promise.withResolvers<boolean>();
+        const { controller, view } = setup(vi.fn(() => approval.promise));
         const pending = controller.setAccess(readOnly);
         view.revision += 1;
-        approve(true);
+        approval.resolve(true);
         await expect(pending).rejects.toThrow('expired');
         expect(controller.state().running).toBe(false);
     });
@@ -201,7 +179,7 @@ describe('MCP permission lifecycle', () => {
         'does not restore a broader grant after a failed downgrade to %j',
         async (next) => {
             const { controller, directory, options } = setup();
-            await controller.setAccess({ enabled: true, allowTitles: true, ...NONE });
+            await controller.setAccess({ enabled: true, allowTitles: true });
             const rename = vi.mocked(fs.renameSync).mockImplementationOnce(() => {
                 throw new Error('Simulated atomic write failure');
             });
@@ -257,7 +235,7 @@ it.each([true, false])(
 
 it('reads only separately granted calendars and searches only titles authorized for that account', async () => {
     const { controller: old, options, directory, view, file, confirm } = setup();
-    const granted = { enabled: true, allowTitles: true, ...NONE };
+    const granted = { enabled: true, allowTitles: true };
     await old.setAccess(granted);
     old.close();
     const a = { id: 'a', label: 'Account A', owner: view.account, revision: 0, sync: view.sync };
@@ -318,21 +296,18 @@ it('discards pending scoped approval if the account disappears', async () => {
         sync: view.sync,
     };
     let sources = [source];
-    let approve!: (value: boolean) => void;
+    const approval = Promise.withResolvers<boolean>();
     const controller = new McpController({
         ...options,
         sources: () => sources,
-        confirm: () =>
-            new Promise((resolve) => {
-                approve = resolve;
-            }),
+        confirm: () => approval.promise,
     });
     closers.push(() => controller.close());
     await controller.initialize();
     const pending = controller.setAccess(readOnly, source.id);
     sources = [];
     await controller.removeSource(source.id, source.owner);
-    approve(true);
+    approval.resolve(true);
     await expect(pending).rejects.toThrow('expired');
     expect(existsSync(file)).toBe(false);
 });

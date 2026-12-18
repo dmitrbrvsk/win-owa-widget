@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OWA Widget 1.10.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* VOICE   короткий промо-ролик для коллег: дружелюбно, конкретно, без лозунгов
+   IDEA    «ближайшая встреча у часов»: всё вырастает из иконки в трее
+   PICTURE настоящие экраны OWA Widget 1.10.0 в окнах Windows, по ним ходит курсор
+   COLOUR  акцент продукта #0067C0 на светлом рабочем столе, белые карточки
+   TYPE    Unbounded для заголовков, Onest для текста, JetBrains Mono для времени и клавиш
+   LAYOUT  1920x1080: подпись слева, окно приложения справа; заставка и финал на том же светлом столе */
+:root{color-scheme:light;--acc:#0067C0;--acc-soft:rgba(0,103,192,.1);--ink:#141821;--mut:#566072;--line:#E2E6EE}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#06090F;overflow:hidden}
+body{font:16px/1.5 Onest,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+.m{font-family:'JetBrains Mono','SF Mono',Menlo,monospace}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:50% 50%;overflow:hidden;background:#EEF2F9;cursor:pointer}
+#scenes,.scene{position:absolute;inset:0}
+.scene.leave{z-index:2;pointer-events:none;animation:dissolve .45s ease-out both}
+@keyframes dissolve{to{opacity:0}}
+.ic{display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ic svg{width:1em;height:1em}
+
+@keyframes rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes fadeo{to{opacity:0}}
+@keyframes out{to{opacity:0;transform:translateY(-10px)}}
+@keyframes winin{from{opacity:0;transform:translateY(46px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes popup{from{opacity:0;transform:translateY(70px)}to{opacity:1;transform:none}}
+@keyframes slidein{from{opacity:0;transform:translateX(120px)}to{opacity:1;transform:none}}
+@keyframes ring{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}
+@keyframes rip{from{transform:scale(.2);opacity:1}to{transform:scale(1.8);opacity:0}}
+@keyframes press{50%{transform:scale(.9)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(0,103,192,.55)}100%{box-shadow:0 0 0 22px rgba(0,103,192,0)}}
+@keyframes wave{from{transform:scale(.6);opacity:.7}to{transform:scale(2.6);opacity:0}}
+@keyframes float{50%{transform:translateY(-10px)}}
+@keyframes strike{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.hid{opacity:0}
+.hid.on{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.pop.hid.on{animation-name:pop}
+.hid.on.gone{animation:out .35s both}
+.clk{animation:press .3s both}
+
+/* рабочий стол и панель задач */
+.desk{position:absolute;inset:0;background:radial-gradient(1100px 760px at 80% 24%,#C7D7FF 0%,rgba(199,215,255,0) 62%),radial-gradient(900px 700px at 14% 86%,#E3D9FF 0%,rgba(227,217,255,0) 60%),linear-gradient(135deg,#F1F4FB,#DCE5F6)}
+.tb{position:absolute;left:0;right:0;bottom:0;height:64px;background:rgba(246,248,252,.86);border-top:1px solid rgba(20,24,33,.08);backdrop-filter:blur(24px)}
+.tb .apps{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;gap:10px}
+.tb .apps i{width:40px;height:40px;border-radius:9px;background:rgba(20,24,33,.08)}
+.tb .apps i:nth-child(1){background:linear-gradient(135deg,#3C8CF0,#0067C0)}
+.tb .apps i:nth-child(3){background:linear-gradient(135deg,#FFC15A,#F08A24)}
+.tb .apps i:nth-child(4){background:linear-gradient(135deg,#6FD3A2,#1E8E4E)}
+.tray{position:absolute;left:1648px;top:12px;width:40px;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--acc);font-size:26px}
+.tray b{position:absolute;right:-4px;top:-3px;min-width:24px;height:20px;padding:0 5px;border-radius:10px;background:#E5484D;color:#fff;font:700 13px/20px 'JetBrains Mono',monospace;text-align:center}
+.tray .w{position:absolute;inset:0;border-radius:50%;border:2px solid var(--acc);animation:wave 1.6s ease-out infinite}
+.sys{position:absolute;left:1710px;top:0;height:64px;display:flex;align-items:center;gap:16px;color:#3a4252;font-size:20px}
+.clock{position:absolute;right:22px;top:0;height:64px;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;font-size:15px;line-height:1.3;color:#1f2633}
+
+/* окна */
+.win{position:absolute;background:#F3F3F3;border-radius:12px;overflow:hidden;box-shadow:0 40px 90px -30px rgba(16,24,40,.45),0 0 0 1px rgba(16,24,40,.1)}
+.win.hid.on{animation:winin .7s cubic-bezier(.2,.8,.2,1) both}
+.win.pp.hid.on{animation:popup .6s cubic-bezier(.2,.8,.2,1) both}
+.win.sl.hid.on{animation:slidein .6s cubic-bezier(.2,.8,.2,1) both}
+.wt{height:40px;display:flex;align-items:center;gap:10px;padding:0 0 0 16px;font-size:14px;color:#2b3240;background:#F3F3F3;border-bottom:1px solid rgba(0,0,0,.06)}
+.wt .ic{color:var(--acc);font-size:18px}
+.wt .ctl{margin-left:auto;display:flex;height:100%}
+.wt .ctl span{width:52px;display:flex;align-items:center;justify-content:center;color:#5d6676}
+.wt .ctl svg{width:12px;height:12px}
+.scr{position:relative;overflow:hidden}
+.lay{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.lay.hid.on{animation:fade .38s ease-out both}
+.lay.hid.on.gone{animation:fadeo .35s both}
+
+/* курсор, клики, подсветки, выноски */
+#cur{position:absolute;left:0;top:0;opacity:0;pointer-events:none;z-index:40;transform-origin:0 0;transition:opacity .3s}
+#cur.on{opacity:1}
+#cur svg{display:block;width:34px;height:44px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.3))}
+.rip{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(0,103,192,.35);pointer-events:none;z-index:39;animation:rip .6s ease-out both}
+.ring{position:absolute;border:3px solid var(--acc);border-radius:12px;box-shadow:0 0 0 6px rgba(0,103,192,.16),0 12px 30px -10px rgba(0,103,192,.5);pointer-events:none;z-index:30}
+.ring.hid.on{animation:ring .45s cubic-bezier(.2,.8,.2,1) both}
+.ring.hid.on.gone{animation:fadeo .3s both}
+.ring em{position:absolute;left:50%;top:calc(100% + 12px);transform:translateX(-50%);white-space:nowrap;font:600 18px/1 Onest,system-ui,sans-serif;font-style:normal;color:#fff;background:var(--acc);padding:9px 14px;border-radius:10px}
+.ring.up em{top:auto;bottom:calc(100% + 12px)}
+.ring.upr em{top:auto;bottom:calc(100% + 12px);left:auto;right:-6px;transform:none}
+.ring.lft em{left:auto;right:calc(100% + 14px);top:50%;transform:translateY(-50%)}
+.call{position:absolute;width:0;height:0;z-index:31}
+.call i{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 5px rgba(0,103,192,.22)}
+.call s{position:absolute;right:0;top:-1px;height:2px;background:var(--acc)}
+.call span{position:absolute;top:0;transform:translateY(-50%);white-space:nowrap;background:#fff;color:var(--ink);font:600 20px/1 Onest,system-ui,sans-serif;padding:14px 18px;border-radius:12px;box-shadow:0 14px 34px -14px rgba(16,24,40,.45),0 0 0 1px rgba(16,24,40,.06)}
+
+/* подписи */
+.cap{position:absolute;left:110px;top:190px;width:410px}
+.cap h2{font:600 44px/1.1 Unbounded,system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 26px}
+.cap p{font-size:25px;line-height:1.45;color:var(--mut);margin:0}
+.cap .k{margin-top:34px}
+.new{display:inline-flex;align-items:center;gap:10px;margin-bottom:26px;padding:10px 18px;border-radius:999px;background:var(--acc);color:#fff;font:600 20px/1 Onest,system-ui,sans-serif}
+.new .m{font-weight:700}
+.kc{display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:50px;padding:0 14px;border-radius:10px;background:#fff;border:1px solid #D3D9E4;border-bottom-width:4px;font:700 20px/1 'JetBrains Mono',monospace;color:var(--ink)}
+.keys{display:flex;align-items:center;gap:8px;font-size:22px;color:var(--mut)}
+.keys small{font-size:20px;margin-left:8px;line-height:1.3}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:#fff;border:1px solid var(--line);font:600 19px/1 Onest,system-ui,sans-serif;color:var(--ink)}
+.chip.ok{background:#E6F4EC;border-color:#BFE3CD;color:#146C3B}
+.chip.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+
+/* заставка */
+.hero{position:absolute;left:120px;top:250px;width:980px}
+.hero .q{position:relative;display:inline-block;font-size:30px;color:var(--mut);margin-bottom:34px}
+.hero .q::after{content:'';position:absolute;left:-4px;right:-4px;top:54%;height:3px;background:#E5484D;transform:scaleX(0);transform-origin:left}
+.hero .q.x::after{animation:strike .5s cubic-bezier(.6,0,.3,1) both}
+.hero h1{font:700 76px/1.06 Unbounded,system-ui,sans-serif;letter-spacing:-.025em;margin:0 0 34px}
+.hero h1 em{font-style:normal;color:var(--acc)}
+.hero p{font-size:30px;line-height:1.4;color:var(--mut);margin:0;display:flex;align-items:center;gap:18px}
+.ver{display:inline-flex;padding:8px 14px;border-radius:10px;background:var(--acc-soft);color:var(--acc);font:700 22px/1 'JetBrains Mono',monospace}
+.float{position:absolute;left:1240px;top:150px;perspective:1600px}
+.float .tilt{transform:rotateY(-14deg) rotateX(4deg);transform-style:preserve-3d;animation:float 6s ease-in-out infinite}
+.float img{display:block;width:470px;border-radius:14px;box-shadow:0 60px 120px -40px rgba(16,24,40,.5),0 0 0 1px rgba(16,24,40,.08)}
+
+/* «И ещё» */
+.more{position:absolute;left:110px;right:110px;top:250px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.more h2{position:absolute;left:0;top:-140px;margin:0;font:600 50px/1.1 Unbounded,system-ui,sans-serif;letter-spacing:-.02em}
+/* общий вид белых карточек */
+.card,.tr,.st,.lnk{background:#fff;box-shadow:0 26px 60px -34px rgba(16,24,40,.5),0 0 0 1px rgba(16,24,40,.06)}
+.card{border-radius:20px;overflow:hidden}
+.card .th{height:212px;background-color:#F3F3F3;background-repeat:no-repeat;border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+.card .th.dk{background-color:#202020}
+.card .th .cut{position:absolute;left:0;right:0;top:166px;bottom:0;background:linear-gradient(rgba(243,243,243,0),#F3F3F3 14px)}
+.card .tx{padding:20px 24px 24px}
+.card b{display:block;font:600 24px/1.2 Onest,system-ui,sans-serif;margin-bottom:6px}
+.card span{font-size:19px;line-height:1.35;color:var(--mut)}
+.ill{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:14px}
+.acct{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:14px;background:#fff;box-shadow:0 10px 24px -14px rgba(16,24,40,.5),0 0 0 1px rgba(16,24,40,.07);font:600 18px/1.2 Onest,system-ui,sans-serif}
+.acct i{width:14px;height:14px;border-radius:50%}
+.acct small{display:block;font:500 14px/1.2 'JetBrains Mono',monospace;color:var(--mut);margin-top:4px}
+
+/* доверие и финал */
+.trust{position:absolute;left:110px;right:110px;top:530px;display:grid;grid-template-columns:repeat(4,1fr);gap:26px}
+.tr{padding:30px 28px;border-radius:20px}
+.tr .ic{width:56px;height:56px;border-radius:14px;background:var(--acc-soft);color:var(--acc);font-size:30px;margin-bottom:22px}
+.tr b{display:block;font:600 25px/1.2 Onest,system-ui,sans-serif;margin-bottom:10px}
+.tr span{font-size:19px;line-height:1.4;color:var(--mut)}
+.ttl{position:absolute;left:110px;top:200px;width:1500px}
+.ttl.mid{top:310px}
+.ttl h2{font:700 62px/1.08 Unbounded,system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 20px}
+.ttl p{font-size:27px;color:var(--mut);margin:0}
+.steps{position:absolute;left:110px;right:110px;top:440px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.st{padding:32px 30px;border-radius:20px}
+.st em{display:inline-flex;width:52px;height:52px;border-radius:50%;align-items:center;justify-content:center;background:var(--acc);color:#fff;font:700 24px/1 Unbounded,system-ui,sans-serif;font-style:normal;margin-bottom:22px}
+.st b{display:block;font:600 28px/1.2 Onest,system-ui,sans-serif;margin-bottom:10px}
+.st span{font-size:20px;line-height:1.4;color:var(--mut)}
+.links{position:absolute;left:110px;right:110px;top:800px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.lnk{display:inline-flex;align-items:center;gap:12px;padding:16px 22px;border-radius:14px;color:var(--ink);font:600 22px/1 Onest,system-ui,sans-serif}
+.lnk .ic{color:var(--acc);font-size:24px}
+.lnk.gh{background:var(--acc);color:#fff}
+.lnk.gh .ic{color:#fff}
+.note{position:absolute;left:110px;bottom:100px;font-size:19px;color:var(--mut)}
+
+/* панель управления */
+#bar{position:absolute;left:0;right:0;bottom:0;padding:22px 24px 16px;background:linear-gradient(transparent,rgba(0,0,0,.55));color:#fff;z-index:60;transition:opacity .3s;font:500 14px Onest,system-ui,sans-serif}
+#bar.hide{opacity:0}
+#segs{display:flex;gap:4px;margin-bottom:12px}
+#segs button{flex:var(--g) 1 0;height:16px;padding:6px 0;border:0;background:none;cursor:pointer}
+#segs i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden}
+#segs b{display:block;height:100%;width:0;background:#fff}
+.row{display:flex;align-items:center;gap:10px}
+.row button{width:40px;height:40px;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.row button svg{width:20px;height:20px}
+#tm{margin-left:auto;font-family:'JetBrains Mono',monospace}
+body.render #bar{display:none}
+body.render #stage{cursor:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="scenes"></div>
+  <div id="cur"><svg viewBox="0 0 24 31"><path d="M2 1.5v24.2l6.2-5.9 4.1 9.4 4.1-1.8-4.1-9.2h8.6z" fill="#fff" stroke="#141821" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+  <div id="bar">
+    <div id="segs"></div>
+    <div class="row">
+      <button id="pv" aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button id="pp" aria-label="Пауза"></button>
+      <button id="nx" aria-label="Вперёд"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      <span id="nm"></span>
+      <span id="tm"></span>
+      <button id="fs" aria-label="Во весь экран"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $id = id => document.getElementById(id);
+const stage = $id('stage'), scenes = $id('scenes'), cur = $id('cur');
+let sc = null;
+const bar = $id('bar'), segs = $id('segs'), nm = $id('nm'), tm = $id('tm'), pp = $id('pp');
+
+/* координаты элементов на настоящих экранах, CSS-пиксели снимка */
+const BOX = {
+  p_main: { w: 400, h: 660, join: [232, 317, 146, 32], lock: [12, 630, 24, 24], next: [22, 268, 356, 70], free: [22, 410, 330, 22] },
+  p_priv: { w: 400, h: 660, show: [18, 102, 184, 32] },
+  c_day: { w: 1280, h: 820, review: [82, 454, 251, 46] },
+  c_day_sel: { w: 1280, h: 820, conflict: [896, 405, 340, 90], rsvp: [895, 529, 330, 32], accept: [895, 529, 104, 32], propose: [895, 573, 205, 56] },
+  c_week_compact: { w: 1280, h: 820, scale: [580, 82, 120, 32] },
+  c_week_large: { w: 1280, h: 820, month: [450, 86, 58, 24] },
+  c_month_large: { w: 1280, h: 820, day: [266, 86, 49, 24] },
+  c_day_large: { w: 1280, h: 820 },
+  a_empty: { w: 1180, h: 740, req: [27, 186, 403, 26] },
+  a_typing: { w: 1180, h: 740, opt: [24, 221, 409, 44] },
+  a_people: { w: 1180, h: 740, best: [884, 407, 262, 52], grid: [20, 440, 838, 84] },
+  a_pick: { w: 1180, h: 740, create: [884, 700, 262, 32] },
+  k_prefill: { w: 600, h: 780, send: [24, 734, 190, 32] },
+  k_saved: { w: 600, h: 780 },
+  x_reminder: { w: 380, h: 200 },
+};
+BOX.a_typing.w = BOX.a_people.w = BOX.a_pick.w = 1180;
+
+const SVG = (p, f = 'none') => `<svg viewBox="0 0 24 24" fill="${f}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const IC = {
+  cal: SVG('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+  check: SVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  lock: SVG('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  mail: SVG('<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/><path d="M4 20L20 4"/>'),
+  shield: SVG('<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12l2.3 2.3 4.2-4.4"/>'),
+  send: SVG('<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>'),
+  code: SVG('<path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/>'),
+  dl: SVG('<path d="M12 4v11M7 10.5l5 5 5-5M4.5 19.5h15"/>'),
+  play: SVG('<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/>'),
+  wifi: SVG('<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r=".8" fill="currentColor"/>'),
+  vol: SVG('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
+  up: SVG('<path d="M7 14l5-5 5 5"/>'),
+  min: SVG('<path d="M4 12h16"/>'), max: SVG('<rect x="5" y="5" width="14" height="14" rx="1"/>'), x: SVG('<path d="M5 5l14 14M19 5L5 19"/>'),
+};
+const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M8 5v14M16 5v14"/></svg>';
+
+/* часы ролика: шаги сцены идут по своему времени и останавливаются на паузе */
+let S = 1, idx = 0, t = 0, Q = [], playing = true, cx = 960, cy = 1240, G = {}, OFF = 0;
+const q = k => sc.querySelector(`[data-k="${k}"]`);
+const at = (time, fn) => { time += OFF; let i = Q.length; while (i > 0 && Q[i - 1][0] > time) i--; Q.splice(i, 0, [time, fn]); };
+const on = k => q(k)?.classList.add('on');
+const off = k => q(k)?.classList.add('gone');
+const set = (k, v) => { const e = q(k); if (e) e.textContent = v; };
+const show = (time, ...ks) => at(time, () => ks.forEach(on));
+const icons = root => root.querySelectorAll('[data-i]').forEach(e => { if (!e.firstChild) e.innerHTML = IC[e.dataset.i] || ''; });
+
+/* окно с настоящими экранами: геометрия задана явно, поэтому курсор не зависит от анимаций */
+function win({ k, x, y, s = 1, shots, title, tb = 40, cls = '' }) {
+  const b = BOX[shots[0]] || { w: 400, h: 660 };
+  const [w, h] = shots[0].startsWith('p_') ? [400, 660] : shots[0].startsWith('k_') ? [600, 780] : [b.w, b.h];
+  G[k] = { x, y, s, tb };
+  const head = tb ? `<div class="wt"><span class="ic" data-i="cal"></span>${title}<span class="ctl"><span data-i="min"></span><span data-i="max"></span><span data-i="x"></span></span></div>` : '';
+  const imgs = shots.map((f, i) => `<img class="lay${i ? ' hid' : ''}" data-k="${k}:${f}" src="shots/${f}.png" alt="">`).join('');
+  return `<div class="win hid ${cls}" data-k="${k}" style="left:${x}px;top:${y}px;width:${w * s}px">${head}<div class="scr" style="height:${h * s}px">${imgs}</div></div>`;
+}
+const rect = (k, shot, key) => { const g = G[k], b = Array.isArray(key) ? key : BOX[shot][key]; return [g.x + b[0] * g.s, g.y + g.tb + b[1] * g.s, b[2] * g.s, b[3] * g.s]; };
+const pt = (k, shot, key) => { const [x, y, w, h] = rect(k, shot, key); return [x + w / 2, y + h / 2]; };
+
+function move(t0, p, dur = .7) {
+  at(t0, () => {
+    const [x, y] = typeof p === 'function' ? p() : p;
+    cur.classList.add('on');
+    cur.getAnimations().forEach(a => a.cancel());
+    cur.animate([{ transform: `translate(${cx}px,${cy}px)` }, { transform: `translate(${x}px,${y}px)` }],
+      { duration: dur * 1000, easing: 'cubic-bezier(.6,0,.25,1)', fill: 'forwards' });
+    cx = x; cy = y;
+  });
+}
+function click(t0, fn) {
+  at(t0, () => {
+    cur.getAnimations().forEach(a => a.cancel());
+    cur.animate([1, .8, 1].map(s => ({ transform: `translate(${cx}px,${cy}px) scale(${s})` })), { duration: 260, fill: 'forwards' });
+    const r = document.createElement('div');
+    r.className = 'rip'; r.style.left = cx + 'px'; r.style.top = cy + 'px';
+    sc.appendChild(r);
+    if (fn) fn();
+  });
+}
+const tap = (t0, k, shot, key, fn, dur = .7) => { move(t0, pt(k, shot, key), dur); click(t0 + dur + .05, fn); };
+function ring(t0, t1, k, shot, key, label = '', cls = '', pad = 6) {
+  const id = 'rg' + Math.round(t0 * 100);
+  at(t0, () => {
+    const [x, y, w, h] = rect(k, shot, key);
+    sc.insertAdjacentHTML('beforeend', `<div class="ring hid ${cls}" data-k="${id}" style="left:${x - pad}px;top:${y - pad}px;width:${w + pad * 2}px;height:${h + pad * 2}px">${label ? `<em>${label}</em>` : ''}</div>`);
+    on(id);
+  });
+  if (t1) at(t1, () => off(id));
+}
+function callout(t0, text, p, len = 70, side = 'left') {
+  const id = 'cl' + Math.round(t0 * 100);
+  at(t0, () => {
+    const [x, y] = p;
+    const line = side === 'left' ? `<s style="width:${len}px"></s>` : `<s style="left:0;right:auto;width:${len}px"></s>`;
+    const span = side === 'left' ? `<span style="right:${len}px">${text}</span>` : `<span style="left:${len}px">${text}</span>`;
+    sc.insertAdjacentHTML('beforeend', `<div class="call pop hid" data-k="${id}" style="left:${x}px;top:${y}px"><i></i>${line}${span}</div>`);
+    on(id);
+  });
+}
+const layer = (t0, k, f) => at(t0, () => on(`${k}:${f}`));
+
+/* общие куски разметки */
+const taskbar = (badge = 12) => `<div class="tb"><div class="apps"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="tray" data-k="tray"><span class="ic" data-i="cal"></span><b class="m">${badge}</b></div>
+  <div class="sys"><span class="ic" data-i="up"></span><span class="ic" data-i="wifi"></span><span class="ic" data-i="vol"></span></div>
+  <div class="clock"><span class="m">11:14</span><span class="m">10.12.2026</span></div></div>`;
+const TRAY = [1668, 1048];
+const cap = (h, p, extra = '') => `<div class="cap"><h2 class="hid" data-k="h">${h}</h2><p class="hid" data-k="p">${p}</p>${extra}</div>`;
+const capIn = () => { show(.15, 'h'); show(.45, 'p'); };
+const keys = (k, list, note) => `<div class="keys k hid" data-k="${k}">${list.map(x => `<span class="kc">${x}</span>`).join('<span>+</span>')}<small>${note}</small></div>`;
+function thumb(file, [rx, ry, rw], shotW, cls = '') {
+  const tw = 540, s = tw / rw;
+  return `<div class="th ${cls}" style="background-image:url(shots/${file}.png);background-size:${shotW * s}px auto;background-position:${-rx * s}px ${-ry * s}px"></div>`;
+}
+
+/* сцены ролика */
+const SC = [
+  { id: 'intro', name: 'OWA Widget', d: 5.2, html: () => `<div class="desk">
+      <div class="hero"><div class="q hid" data-k="q">Опять ищете ссылку на звонок в Outlook?</div>
+        <h1 class="hid" data-k="h1">Ближайшая встреча <em>рядом с часами</em> Windows</h1>
+        <p class="hid" data-k="sub">OWA Widget: календарь Exchange в трее <span class="ver">v1.10.0</span></p></div>
+      <div class="float hid" data-k="fl"><div class="tilt"><img src="shots/p_main.png" alt=""></div></div>
+      ${taskbar()}</div>`,
+    run() {
+      show(.2, 'q'); at(1.25, () => q('q').classList.add('x'));
+      show(1.7, 'h1'); show(2.3, 'fl'); show(2.6, 'sub');
+      at(3.2, () => q('tray').insertAdjacentHTML('beforeend', '<i class="w"></i>'));
+    } },
+
+  { id: 'tray', name: 'Трей и звонок', d: 7.6, html: () => `<div class="desk">
+      ${cap('День как на&nbsp;ладони', 'Иконка считает минуты до встречи. Внутри: расписание, приглашения и свободные окна.',
+        keys('kj', ['Ctrl', 'Alt', 'J'], 'подключиться<br>из любой программы'))}
+      ${win({ k: 'pp', x: 1392, y: 175, s: 1.25, tb: 0, cls: 'pp', shots: ['p_main'] })}
+      ${taskbar()}</div>`,
+    run() {
+      capIn();
+      move(.3, TRAY, .75); click(1.1, () => on('pp'));
+      const edge = y => [G.pp.x + 4, pt('pp', 'p_main', [0, y, 1, 1])[1]];
+      callout(2.0, 'Обратный отсчёт до встречи', edge(279), 70);
+      callout(2.6, 'Свободное окно на таймлайне', edge(421), 70);
+      tap(3.4, 'pp', 'p_main', 'join', () => {}, .75);
+      ring(4.2, 0, 'pp', 'p_main', 'join', 'Звонок откроется в браузере', 'upr');
+      show(5.0, 'kj');
+    } },
+
+  { id: 'remind', name: 'Напоминания', d: 5.4, html: () => `<div class="desk">
+      ${cap('Не пропустите начало', 'Напоминание с кнопкой «Подключиться» и мини-таймер поверх всех окон.',
+        `<div class="chips hid" data-k="pr"><span class="chip">Обычный</span><span class="chip acc">Тихий</span><span class="chip">Презентация</span><span class="chip">Отпуск</span></div>`)}
+      <div class="win sl hid" data-k="mini" style="left:1450px;top:40px;width:430px;padding:16px 22px 18px;background:#F3F3F3">
+        <div style="display:flex;justify-content:space-between;font-size:19px;color:#1b1b1b">Следующая встреча<span style="color:#555">✕</span></div>
+        <div class="m" data-k="cd" style="font-size:44px;font-weight:700;line-height:1.25;margin-top:6px;color:#1b1b1b">00:11:59</div>
+        <div style="font-size:20px;color:#1b1b1b">Дизайн-ревью: новый онбординг</div></div>
+      ${win({ k: 'rm', x: 1394, y: 738, s: 1.3, tb: 0, cls: 'sl', shots: ['x_reminder'] })}
+      ${taskbar()}</div>`,
+    run() {
+      capIn();
+      show(.4, 'rm'); show(1.1, 'mini');
+      for (let i = 1; i <= 4; i++) at(1.1 + i, () => set('cd', `00:11:${59 - i}`));
+      show(2.4, 'pr');
+    } },
+
+  { id: 'scale', name: 'Новое в 1.10.0', d: 8.8, html: () => `<div class="desk">
+      ${cap('Масштаб, который запоминается', 'Авто, Компактно или Крупно. Один выбор для дня, недели и месяца.',
+        `<div class="chips"><span class="chip ok pop hid" data-k="ok1">✓ Неделя</span><span class="chip ok pop hid" data-k="ok2">✓ Месяц</span><span class="chip ok pop hid" data-k="ok3">✓ День</span></div>`)
+        .replace('<div class="cap">', '<div class="cap" style="top:150px"><div class="new hid" data-k="nw">Новое в <span class="m">1.10.0</span></div>')}
+      ${win({ k: 'cw', x: 560, y: 110, title: 'OWA Widget · календарь', shots: ['c_week_compact', 'c_week_large', 'c_month_large', 'c_day_large'] })}
+      <div class="hid" data-k="dd" style="position:absolute;left:${560 + 580}px;top:${150 + 116}px;width:120px;background:#fff;border:1px solid #C9CED8;border-radius:8px;box-shadow:0 12px 28px -10px rgba(0,0,0,.35);padding:4px;font-size:14px;z-index:20">
+        <div style="padding:6px 10px">Авто</div><div style="padding:6px 10px;border-radius:5px;background:#EEF2F8">Компактно</div><div data-k="o3" style="padding:6px 10px;border-radius:5px">Крупно</div></div>
+      </div>`,
+    run() {
+      show(0, 'nw'); capIn(); show(.1, 'cw');
+      tap(.8, 'cw', 'c_week_compact', 'scale', () => on('dd'), .65);
+      move(1.9, () => { const e = q('o3').getBoundingClientRect(), r = stage.getBoundingClientRect(); return [(e.left + e.width / 2 - r.left) / S, (e.top + e.height / 2 - r.top) / S]; }, .4);
+      at(2.15, () => { q('o3').style.background = '#0067C0'; q('o3').style.color = '#fff'; });
+      click(2.4, () => { q('dd').style.display = 'none'; on('cw:c_week_large'); });
+      show(2.7, 'ok1');
+      tap(3.3, 'cw', 'c_week_large', 'month', () => on('cw:c_month_large'), .65);
+      show(4.2, 'ok2');
+      tap(4.9, 'cw', 'c_month_large', 'day', () => on('cw:c_day_large'), .65);
+      show(5.8, 'ok3');
+    } },
+
+  { id: 'card', name: 'Карточка встречи', d: 6.6, html: () => `<div class="desk">
+      ${cap('Конфликты видно сразу', 'Участники, пересечения и ответ организатору прямо в карточке встречи, без похода в почту.')}
+      ${win({ k: 'cd', x: 560, y: 110, title: 'OWA Widget · календарь', shots: ['c_day', 'c_day_sel'] })}</div>`,
+    run() {
+      capIn(); show(.1, 'cd');
+      tap(.7, 'cd', 'c_day', 'review', () => on('cd:c_day_sel'), .65);
+      ring(1.9, 3.3, 'cd', 'c_day_sel', 'conflict', 'Пересечения с вашими встречами', 'lft');
+      tap(2.9, 'cd', 'c_day_sel', 'accept', null, .6);
+      ring(3.6, 0, 'cd', 'c_day_sel', 'rsvp', 'Принять · Под вопросом · Отклонить', 'lft');
+      ring(4.6, 0, 'cd', 'c_day_sel', 'propose', 'Или предложить другое время', 'lft');
+    } },
+
+  { id: 'find', name: 'Время для команды', d: 8.8, html: () => `<div class="desk">
+      ${cap('Время для всей команды', 'Добавьте коллег, и виджет покажет занятость и лучшие слоты. Время и участники перейдут в приглашение.')}
+      ${win({ k: 'av', x: 590, y: 120, s: 1.05, title: 'OWA Widget · поиск свободного времени', shots: ['a_empty', 'a_typing', 'a_people', 'a_pick'] })}
+      ${win({ k: 'mk', x: 1290, y: 236, s: .92, title: 'OWA Widget · создать встречу', cls: 'sl', shots: ['k_prefill', 'k_saved'] })}</div>`,
+    run() {
+      capIn(); show(.1, 'av');
+      tap(.6, 'av', 'a_empty', 'req', () => on('av:a_typing'), .6);
+      tap(1.6, 'av', 'a_typing', 'opt', () => on('av:a_people'), .5);
+      ring(2.4, 3.6, 'av', 'a_people', 'grid', 'Занятость каждого', 'up', 4);
+      tap(2.9, 'av', 'a_people', 'best', () => on('av:a_pick'), .6);
+      tap(4.0, 'av', 'a_pick', 'create', () => on('mk'), .55);
+      tap(5.4, 'mk', 'k_prefill', 'send', () => on('mk:k_saved'), .7);
+    } },
+
+  { id: 'privacy', name: 'Приватность', d: 5.2, html: () => `<div class="desk">
+      ${cap('Показываете экран? Щёлкните замок', 'Названия, имена и заметки скрыты во всех окнах. Время и занятость остаются видны.')}
+      ${win({ k: 'pp', x: 1392, y: 175, s: 1.25, tb: 0, cls: 'pp', shots: ['p_main', 'p_priv'] })}
+      ${taskbar()}</div>`,
+    run() {
+      capIn(); show(.05, 'pp');
+      tap(.7, 'pp', 'p_main', 'lock', () => on('pp:p_priv'), .75);
+      ring(2.1, 0, 'pp', 'p_priv', [8, 8, 384, 136], 'Режим приватности включён', '', 2);
+    } },
+
+  { id: 'more', name: 'И ещё', d: 7.2, html: () => `<div class="desk"><div class="more"><h2 class="hid" data-k="h">И это ещё не всё</h2>
+      <div class="card pop hid" data-k="m0">${thumb('c_palette_q', [300, 262, 680], 1280)}<div class="tx"><b>Палитра команд</b><span>Ctrl+K в календаре, Ctrl+Alt+P из любой программы</span></div></div>
+      <div class="card pop hid" data-k="m1"><div class="th" style="background:linear-gradient(135deg,#EAF1FC,#F4F0FE)"><div class="ill">
+        <div class="acct"><i style="background:#0067C0"></i><div>Основной<small>mail.example.ru</small></div></div>
+        <div class="acct"><i style="background:#1E8E4E"></i><div>Проект<small>mail.partner.ru</small></div></div></div></div>
+        <div class="tx"><b>Несколько аккаунтов Exchange</b><span>Встречи вместе или по календарям, выбор организатора</span></div></div>
+      <div class="card pop hid" data-k="m2">${thumb('s_top', [0, 100, 780], 980)}<div class="tx"><b>Meeting Insights</b><span>Время во встречах, тепловая карта, сравнение недель, CSV</span></div></div>
+      <div class="card pop hid" data-k="m3">${thumb('c_summary', [24, 92, 480], 1280).replace('</div>', '<i class="cut"></i></div>')}<div class="tx"><b>Сводка дня</b><span>Встречи, занятость, пересечения и ближайшее окно</span></div></div>
+      <div class="card pop hid" data-k="m4">${thumb('k_tpl', [0, 40, 600], 600)}<div class="tx"><b>Шаблоны встреч</b><span>Тема, участники, место и описание одним щелчком</span></div></div>
+      <div class="card pop hid" data-k="m5">${thumb('c_week_dark', [0, 0, 960], 1280, 'dk')}<div class="tx"><b>Тёмная тема и RU / EN</b><span>Интерфейс подстраивается под Windows</span></div></div>
+    </div></div>`,
+    run() { show(.1, 'h'); for (let i = 0; i < 6; i++) show(.45 + i * .3, 'm' + i); } },
+
+  { id: 'trust', name: 'Данные', d: 4.8, html: () => `<div class="desk">
+      <div class="ttl mid"><h2 class="hid" data-k="h">Ваши данные остаются у вас</h2><p class="hid" data-k="p">Виджет работает только с календарём и ничего не отправляет без вашего подтверждения.</p></div>
+      <div class="trust">
+        <div class="tr pop hid" data-k="t0"><span class="ic" data-i="mail"></span><b>Почту не читает</b><span>Только календарь Exchange через ваш OWA</span></div>
+        <div class="tr pop hid" data-k="t1"><span class="ic" data-i="lock"></span><b>Шифрование на ПК</b><span>Заметки, категории и шаблоны хранятся локально</span></div>
+        <div class="tr pop hid" data-k="t2"><span class="ic" data-i="send"></span><b>Сначала подтверждение</b><span>Приглашения уходят после системного окна с получателями</span></div>
+        <div class="tr pop hid" data-k="t3"><span class="ic" data-i="code"></span><b>Открытый код</b><span>Лицензия MIT, ставится без прав администратора</span></div>
+      </div></div>`,
+    run() { show(.1, 'h'); show(.4, 'p'); for (let i = 0; i < 4; i++) show(.8 + i * .25, 't' + i); } },
+
+  { id: 'cta', name: 'Как начать', d: 6.4, html: () => `<div class="desk">
+      <div class="ttl"><h2 class="hid" data-k="h">Попробуйте сегодня</h2><p class="hid" data-k="p">Три шага, и календарь всегда рядом с часами.</p></div>
+      <div class="steps">
+        <div class="st pop hid" data-k="s0"><em>1</em><b>Скачайте установщик</b><span>GitHub Releases · Windows 10/11 · x64 и ARM64</span></div>
+        <div class="st pop hid" data-k="s1"><em>2</em><b>Укажите адрес OWA</b><span>Тот же, что в браузере. Вход через Windows или по логину</span></div>
+        <div class="st pop hid" data-k="s2"><em>3</em><b>Щёлкните иконку в трее</b><span>Ближайшая встреча, напоминания и звонок в один клик</span></div>
+      </div>
+      <div class="links hid" data-k="ln"><span class="lnk gh"><span class="ic" data-i="dl"></span>github.com/dmitrbrvsk/win-owa-widget</span><span class="lnk"><span class="ic" data-i="play"></span>Демо в браузере: dmitrbrvsk.github.io/win-owa-widget</span></div>
+      <div class="note hid" data-k="nt">Для корпоративного Exchange on-premises с OWA · OWA Widget 1.10.0</div>
+      ${taskbar()}</div>`,
+    run() {
+      show(.1, 'h'); show(.4, 'p'); for (let i = 0; i < 3; i++) show(.8 + i * .3, 's' + i);
+      show(2.0, 'ln'); show(2.4, 'nt');
+      at(2.6, () => q('tray').insertAdjacentHTML('beforeend', '<i class="w"></i>'));
+    } },
+];
+const TOTAL = SC.reduce((s, x) => s + x.d, 0);
+const START = SC.map((_, i) => SC.slice(0, i).reduce((s, x) => s + x.d, 0));
+
+function pauseAll() { document.getAnimations().forEach(a => { if (a.playState === 'running') a.pause(); }); }
+function resumeAll() { document.getAnimations().forEach(a => { if (a.playState === 'paused') a.play(); }); }
+
+function go(n) {
+  idx = (n + SC.length) % SC.length; t = 0; Q = []; G = {};
+  const s = SC[idx];
+  /* курсор гаснет там, где был, а не прыгает в угол */
+  cur.style.transform = `translate(${cx}px,${cy}px)`;
+  cur.getAnimations().forEach(a => a.cancel());
+  cur.classList.remove('on'); cx = 960; cy = 1240;
+  /* мягкий переход: прошлая сцена растворяется поверх новой */
+  scenes.querySelectorAll('.leave').forEach(e => e.remove());
+  const prev = sc;
+  if (prev) { prev.className = 'scene leave'; at(.6, () => prev.remove()); }
+  sc = document.createElement('div');
+  sc.className = 'scene';
+  sc.innerHTML = s.html();
+  scenes.appendChild(sc);
+  /* новый текст появляется, когда прошлый уже почти ушёл */
+  OFF = prev ? .3 : 0;
+  s.run();
+  OFF = 0;
+  icons(sc);
+  nm.textContent = `${idx + 1}/${SC.length} · ${s.name}`;
+  [...segs.children].forEach((b, i) => { b.firstChild.firstChild.style.width = i < idx ? '100%' : '0'; });
+  if (!playing) pauseAll();
+}
+
+const fmt = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (playing) {
+    t += dt;
+    while (Q.length && Q[0][0] <= t) { try { Q.shift()[1](); } catch (e) { console.error(e); } }
+    if (t >= SC[idx].d) go(idx + 1);
+  }
+  segs.children[idx].firstChild.firstChild.style.width = Math.min(100, t / SC[idx].d * 100) + '%';
+  tm.textContent = `${fmt(START[idx] + t)} / ${fmt(TOTAL)}`;
+  requestAnimationFrame(frame);
+}
+
+function fit() { S = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `translate(-50%,-50%) scale(${S})`; }
+function setPlaying(v) {
+  playing = v;
+  v ? resumeAll() : pauseAll();
+  pp.innerHTML = v ? PAUSE : PLAY;
+  pp.setAttribute('aria-label', v ? 'Пауза' : 'Продолжить');
+  poke();
+}
+let hideT;
+function poke() {
+  bar.classList.remove('hide'); clearTimeout(hideT);
+  hideT = setTimeout(() => { if (playing) bar.classList.add('hide'); }, 2400);
+}
+async function fullscreen() {
+  try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch (e) { /* рамка может запретить полный экран */ }
+}
+
+segs.innerHTML = SC.map(s => `<button style="--g:${s.d}" aria-label="${s.name}" title="${s.name}"><i><b></b></i></button>`).join('');
+[...segs.children].forEach((b, i) => b.addEventListener('click', e => { e.stopPropagation(); go(i); poke(); }));
+pp.addEventListener('click', e => { e.stopPropagation(); setPlaying(!playing); });
+$id('pv').addEventListener('click', e => { e.stopPropagation(); go(t > 1.5 ? idx : idx - 1); poke(); });
+$id('nx').addEventListener('click', e => { e.stopPropagation(); go(idx + 1); poke(); });
+$id('fs').addEventListener('click', e => { e.stopPropagation(); fullscreen(); });
+stage.addEventListener('click', () => setPlaying(!playing));
+addEventListener('mousemove', poke);
+addEventListener('touchstart', poke, { passive: true });
+addEventListener('resize', fit);
+addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.key === 'k') { e.preventDefault(); setPlaying(!playing); }
+  else if (e.key === 'ArrowRight') { go(idx + 1); poke(); }
+  else if (e.key === 'ArrowLeft') { go(t > 1.5 ? idx : idx - 1); poke(); }
+  else if (e.key === 'f' || e.key === 'а') fullscreen();
+  else if (e.key === 'Home') { go(0); poke(); }
+});
+
+fit();
+pp.innerHTML = PAUSE;
+const startAt = Math.max(0, SC.findIndex(s => '#' + s.id === location.hash));
+const SHOTS = ['p_main', 'p_priv', 'x_reminder', 'c_week_compact', 'c_week_large', 'c_month_large', 'c_day_large', 'c_day', 'c_day_sel',
+  'a_empty', 'a_typing', 'a_people', 'a_pick', 'k_prefill', 'k_saved', 'c_palette_q', 's_top', 'c_summary', 'k_tpl', 'c_week_dark'];
+const imagesReady = Promise.all(SHOTS.map(f => { const i = new Image(); i.src = `shots/${f}.png`; return i.decode().catch(() => {}); }));
+const fontsReady = Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 2500))]);
+const ready = Promise.all([fontsReady, imagesReady]);
+
+/* ?render: покадровая запись видео. Время двигает запись через step(), а не часы браузера */
+if (new URLSearchParams(location.search).has('render')) {
+  document.body.classList.add('render');
+  const advance = ms => document.getAnimations().forEach(a => {
+    if (a.playState !== 'paused') a.pause();
+    a.currentTime = (a.currentTime || 0) + ms;
+  });
+  const tick = dt => {
+    t += dt;
+    while (Q.length && Q[0][0] <= t) { try { Q.shift()[1](); } catch (e) { console.error(e); } }
+    if (t >= SC[idx].d && idx < SC.length - 1) go(idx + 1);
+  };
+  const decoded = () => Promise.all([...sc.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+  window.__render = {
+    total: TOTAL,
+    ready,
+    async start(n = 0) { go(n); advance(0); await decoded(); },
+    async step(dt) {
+      const before = idx;
+      tick(dt);
+      advance(dt * 1000);
+      if (idx !== before) await decoded();
+    },
+    /* контрольный кадр: проигрываем от начала прошлой сцены, чтобы переход был как в видео */
+    seek(n, time) {
+      const from = Math.max(0, n - 1);
+      go(from);
+      const steps = Math.round((START[n] + time - START[from]) * 30);
+      for (let i = 0; i < steps; i++) { tick(1 / 30); advance(1000 / 30); }
+    },
+  };
+} else {
+  ready.then(() => { go(startAt); poke(); last = performance.now(); requestAnimationFrame(frame); });
+}
+}
+</script>
+</body>
+</html>
