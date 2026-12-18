@@ -86,7 +86,7 @@ Comments and proposed times are sent to the organizer after a native confirmatio
 
 ### 03 / Find a time for your team
 
-**In development** · Use **My team** to check calendar availability and **Watch for a slot** to keep looking while the widget runs. Watch up to three groups, with checks every five minutes. **Share availability** copies only free intervals in your preferred time zone. Meeting details offer opt-in reply checks in the last hour, shorter meetings and up to three alternative times. The editor supports personal conference links and optional Kontur Talk rooms. Configure invitation checks and internal domains in Settings. [Scheduling guide in Russian](docs/SMART-SCHEDULING.md).
+**Meeting scheduling** · The **My team** panel shows selected attendees' availability, and **Watch for a slot** looks for a common slot in the background and sends a notification. Before sending an invitation the widget checks the agenda, location, working hours and external addresses. In meeting details you can resolve a conflict with an alternative time, shorten the meeting by 15 minutes or check key replies. The editor offers a permanent video conference link or a Kontur Talk room. [More details](docs/SMART-SCHEDULING.en.md)
 
 Add colleagues from the Exchange address book or select a saved group such as **My team**. Set the duration and view everyone's free/busy grid. The widget suggests suitable slots; selecting one carries the time and participants into a new meeting form.
 
@@ -181,6 +181,7 @@ A client reads only already loaded meetings and cannot change the calendar. A co
 All of the following documents are available in English:
 
 - **[Guide and FAQ](docs/GUIDE.en.md)** — features, compatibility, setup, updates and troubleshooting.
+- **[Meeting scheduling](docs/SMART-SCHEDULING.en.md)** — team availability, slot watch, invitation checks and video conferences.
 - **[Changelog](CHANGELOG.en.md)** — changes in each released version.
 - **[Security and file verification](SECURITY.en.md)** — data handling, download checks, limitations and vulnerability reporting.
 - **[Manual test cases](docs/TEST-CASES.en.md)** — prerequisites, steps and expected results for 147 cases.

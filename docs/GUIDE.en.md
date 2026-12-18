@@ -8,6 +8,8 @@ Details about features, connection and diagnostics. New interface demos are in t
 
 [Meeting preparation, all-day appointments, drag/resize and weekly Focus Time](PLANNING.en.md)
 
+[Meeting scheduling: team, slot watch, invitation checks and video conferences](SMART-SCHEDULING.en.md)
+
 ## Contents
 
 - [Features](#features)
@@ -101,6 +103,18 @@ Open it using the calendar button in the tray window or “Find free time…” 
 **Smart scheduling.** Split attendees into required and optional; your own mailbox is always required. Optional attendees do not block a time but their availability affects the score. Choose a duration (15–240 minutes) and, if needed, a buffer before and after, preferred hours and constraints. Preferred hours are a soft preference; excluding lunch (12:00–13:00) and protecting local Focus Time are additional filters. Strict mode excludes unknown required availability rather than assuming it is free. The 0–100 score reflects required-availability confidence, optional attendees, preferences and proximity; it is not a probability of attendance. Option explanations include buffer conflicts.
 
 Buffers are checked at Exchange's 30-minute resolution; even a short buffer can touch an adjacent slot, so the check is conservative. Local Focus Time protects cached entries named Focus Time, even if Exchange reports free time. Turning that setting off never overrides actual Exchange busy status. Search preferences are not sent to the server: the request remains a list of addresses and dates. Applying a saved group treats its attendees as required. Creating a meeting fills the draft with the selected time and both roles; invitations are sent only after the normal confirmation.
+
+### Meeting scheduling (1.12.0)
+
+See [Meeting scheduling](SMART-SCHEDULING.en.md) for details. In short:
+
+- **My team.** In Find free time, the panel shows availability of a saved group or selected addresses in 30-minute steps and refreshes every two minutes. **Shared 30 min** carries the attendees into the search.
+- **Watch for a slot.** Up to three background watches for a common slot: every five minutes the widget checks all your calendars and everyone selected, including optional attendees. The result appears in the watch panel and in a native notification with **Create meeting** and **Skip** buttons. Notifications require the Work profile and change notifications. The search window is limited to 14 days; quitting, changing calendars or enabling Privacy mode stops a watch.
+- **Share availability.** Choose 1, 2, 5 or 7 days, a minimum interval and a time zone; only dates, times and the time zone are copied. A tray shortcut shares today and tomorrow from 30 minutes.
+- **Invitation checks.** The dialog warns about a missing agenda, location or link, a meeting outside working hours or on a weekend (the working-hours check is skipped for all-day events), external addresses or uncertain attendee availability. Configure internal domains and disabled checks in Settings → Invitation checks.
+- **Resolve a conflict.** Meeting details offer up to three alternative times within seven days, shortening by 15 minutes, and sending the options to the organizer in a **Tentative** reply comment.
+- **Reply check before a meeting.** For your own meeting, enable the last-hour check and mark key attendees.
+- **Video conferences.** The meeting editor saves a permanent HTTPS link or creates a Kontur Talk room on a `*.ktalk.ru` subdomain with a personal key. Creating a room requires native confirmation; the key is stored encrypted and never shown in the interface.
 
 ### Meeting statistics
 
