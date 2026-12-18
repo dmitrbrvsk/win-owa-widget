@@ -19,6 +19,7 @@ export class UpdateNotifications {
     private timer?: ReturnType<typeof setInterval>;
     private pending?: Promise<UpdateCheckResult>;
     private available?: string;
+    private checked?: string;
     private attempt?: { version: string; at: number };
 
     constructor(
@@ -73,6 +74,7 @@ export class UpdateNotifications {
         this.pending = this.deps
             .check()
             .then((result) => {
+                this.checked = result.status === 'available' ? result.latestVersion : undefined;
                 this.available =
                     result.status === 'available' && this.prefs.enabled
                         ? result.latestVersion
@@ -81,6 +83,7 @@ export class UpdateNotifications {
                 return result;
             })
             .catch((error: unknown) => {
+                this.checked = undefined;
                 this.available = undefined;
                 this.deps.changed();
                 throw error;
@@ -89,6 +92,11 @@ export class UpdateNotifications {
                 this.pending = undefined;
             });
         return this.pending;
+    }
+
+    /** Version found by the last check; kept for a manual check even when notifications are off. */
+    lastChecked(): string | undefined {
+        return this.checked;
     }
 
     async tick(now = Date.now()) {
@@ -145,6 +153,9 @@ export class UpdateNotifications {
     }
 
     matches(version: unknown): boolean {
-        return typeof version === 'string' && version === this.state().availableVersion;
+        return (
+            typeof version === 'string' &&
+            (version === this.state().availableVersion || version === this.checked)
+        );
     }
 }
