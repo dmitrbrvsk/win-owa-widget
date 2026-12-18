@@ -21,25 +21,22 @@ export function mockUpdatesApi({
     | 'downloadUpdate'
     | 'installUpdate'
 > {
-    const available = () => {
-        const current = notice();
-        return current.enabled ? current.availableVersion : undefined;
-    };
+    // Version found by the last check, kept for a manual check while notifications are off.
+    const checked = notice().availableVersion;
+    const state = (enabled: boolean): UpdateNoticeState => ({
+        enabled,
+        canInstall: notice().canInstall,
+        availableVersion: enabled ? checked : undefined,
+    });
     return {
         checkForUpdates: async () => ({
-            status: available() ? 'available' : 'current',
+            status: checked ? 'available' : 'current',
             currentVersion: version(),
-            latestVersion: available() ?? version(),
+            latestVersion: checked ?? version(),
         }),
         openUpdatePage: async () => {},
         setUpdateNotifications: async (enabled) => {
-            const current = notice();
-            update({
-                ...current,
-                enabled,
-                availableVersion: enabled ? current.availableVersion : undefined,
-                install: undefined,
-            });
+            update({ ...state(enabled), install: undefined });
         },
         deferUpdate: async (value) => {
             const current = notice();
@@ -49,7 +46,7 @@ export function mockUpdatesApi({
         },
         downloadUpdate: async (value) => {
             const current = notice();
-            if (current.availableVersion !== value) {
+            if (checked !== value) {
                 throw new Error('Update changed; check again');
             }
             if (current.canInstall !== true) return;

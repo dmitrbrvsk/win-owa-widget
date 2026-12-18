@@ -86,9 +86,10 @@ export function createAppUpdates({
         /** Why the built-in installer is unavailable, for the settings page. */
         canInstall: software.supported,
         state() {
-            const offered = notifications.state().availableVersion;
+            const notice = notifications.state();
+            const offered = notice.availableVersion ?? notifications.lastChecked();
             return {
-                ...notifications.state(),
+                ...notice,
                 canInstall: software.supported,
                 install: software.state(offered),
             };
