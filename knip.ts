@@ -9,6 +9,7 @@ export default {
         'scripts/build-mcp-sea.mjs',
         'scripts/check-mcp-sea.mjs',
         'test/electronCertificate.ts',
+        'test/electronUpdates.ts',
     ],
     ignoreDependencies: [
         ...baseConfig.ignoreDependencies,

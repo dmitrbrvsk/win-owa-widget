@@ -162,6 +162,19 @@ let meetingMenuOpenedAt = 0;
 const MENU_GUARD_MS = 120_000;
 let service: CalendarService;
 let appUpdates: AppUpdates;
+
+// Only the separate Electron test entry supplies a simulated installed copy before app.ready.
+interface UpdateDemo {
+    version: string;
+    installer: (changed: () => void) => AppUpdates['installer'];
+    confirm?: typeof askNative;
+}
+let updateDemo: UpdateDemo | undefined;
+export function configureUpdateDemo(demo: UpdateDemo) {
+    if (!DEMO || app.isReady()) throw new Error('Expected an unpackaged demo before app.ready');
+    updateDemo = demo;
+}
+
 let updateNotifications: UpdateNotifications;
 let mcp: McpController;
 let accounts: CalendarAccounts | undefined;
@@ -1293,14 +1306,12 @@ async function confirmCancellation(before: MeetingBefore, count: number): Promis
 }
 
 function registerIpc() {
-    const installer = createWindowsInstaller(
-        process.platform,
-        app.isPackaged,
-        process.execPath,
-        broadcast,
-    );
+    const installer =
+        updateDemo?.installer(broadcast) ??
+        createWindowsInstaller(process.platform, app.isPackaged, process.execPath, broadcast);
     appUpdates = createAppUpdates({
         demo: service.demo,
+        demoVersion: updateDemo?.version,
         currentVersion: app.getVersion(),
         language: uiLang,
         changed: broadcast,
@@ -1469,7 +1480,7 @@ function registerIpc() {
         handle,
         updates: appUpdates,
         parent: (sender) => BrowserWindow.fromWebContents(sender) ?? undefined,
-        askNative,
+        askNative: updateDemo?.confirm ?? askNative,
     });
     // All calendar writes share the same native confirmation and rate limits.
     const meetingGate = new MeetingGate();

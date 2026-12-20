@@ -12,6 +12,7 @@ import { UpdateChecker } from './updates';
 
 interface Options {
     demo: boolean;
+    demoVersion?: string;
     currentVersion: string;
     language: () => Lang;
     changed: () => void;
@@ -26,6 +27,7 @@ export type AppUpdates = ReturnType<typeof createAppUpdates>;
 
 export function createAppUpdates({
     demo,
+    demoVersion,
     currentVersion,
     language,
     changed,
@@ -40,9 +42,9 @@ export function createAppUpdates({
             check: () =>
                 demo
                     ? Promise.resolve({
-                          status: 'current',
+                          status: demoVersion ? 'available' : 'current',
                           currentVersion,
-                          latestVersion: currentVersion,
+                          latestVersion: demoVersion ?? currentVersion,
                       })
                     : checker.check(currentVersion),
             save: (prefs) => {
@@ -102,7 +104,7 @@ export function createAppUpdates({
         open: (version?: unknown) => {
             if (version !== undefined && !notifications.matches(version))
                 throw new Error(dict(language()).updatesChanged);
-            return checker.open();
+            return demo && demoVersion ? Promise.resolve() : checker.open();
         },
         download(version: unknown) {
             if (!notifications.matches(version)) throw new Error(dict(language()).updatesChanged);

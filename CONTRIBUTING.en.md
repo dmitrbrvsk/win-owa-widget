@@ -36,6 +36,10 @@ yarn dev:demo
 
 `yarn dev:demo` starts the app with fictional meetings and needs no Exchange account. `yarn dev` connects to a real account. Neither mode requires administrator rights.
 
+After `yarn build`, run `yarn demo:updates` to try an update in Electron. The widget offers the next patch version in a temporary profile. It simulates download and installation without contacting GitHub or launching an installer. Quit the app to end the demo.
+
+Run `yarn test:updates` after building to exercise updates in the popup and Settings, including an interrupted download, retry and cancelled installation. Screenshots are saved to `smoke/update-*.png` and included in the Windows CI artifact `smoke-screenshots`.
+
 ## Checks before sending
 
 Run these before opening a pull request:

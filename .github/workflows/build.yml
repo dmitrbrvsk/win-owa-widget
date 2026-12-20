@@ -190,6 +190,8 @@ jobs:
           # The app exits 0 only when all six pages rendered and the calendar is maximized (see OWA_SMOKE_SHOT in src/main/index.ts).
           yarn exec electron .
           if ($LASTEXITCODE -ne 0) { Write-Error "smoke failed with exit code $LASTEXITCODE"; exit 1 }
+      - name: Test update UI and capture screenshots in Electron
+        run: yarn test:updates
       # The built app, not the source tree: starts the unpacked .exe with a throwaway profile (no server
       # configured, so nothing is sent anywhere) and fails if it exits, or if the log shows a window that
       # did not load or a page the IPC check turned away (what a blank window looks like).

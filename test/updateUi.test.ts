@@ -103,6 +103,38 @@ it('restores a manually downloaded version with disabled notifications', async (
 const ready = { ...signed, install: { phase: 'downloaded', version, percent: 100 } } as const;
 const failed = { ...signed, install: { phase: 'signature', version, percent: 100 } } as const;
 
+it.each([true, false])(
+    'does not install a previously downloaded version after the offer changes (popup %s)',
+    async (popup) => {
+        const ui = makeRoot();
+        await ui.render(ready, popup);
+        const next = '1.13.1';
+        await ui.render({ ...ready, availableVersion: next }, popup);
+        expect(ui.labels()).not.toContain('Install and restart');
+        await ui.click('Download update');
+        expect(api.downloadUpdate).toHaveBeenCalledWith(next);
+        expect(api.installUpdate).not.toHaveBeenCalled();
+    },
+);
+
+it.each([true, false])(
+    'prevents a second install request until the prompt closes and allows retry (popup %s)',
+    async (popup) => {
+        const ui = makeRoot();
+        const prompt = Promise.withResolvers<void>();
+        api.installUpdate.mockReturnValueOnce(prompt.promise);
+        await ui.render(ready, popup);
+        await ui.click('Install and restart');
+        await ui.click('Install and restart');
+        expect(api.installUpdate).toHaveBeenCalledTimes(1);
+        await act(async () => {
+            prompt.resolve();
+        });
+        await ui.click('Install and restart');
+        expect(api.installUpdate).toHaveBeenCalledTimes(2);
+    },
+);
+
 it('offers a fresh check instead of a stale retry when a release changes', async () => {
     const ui = makeRoot();
     api.downloadUpdate.mockRejectedValueOnce(new Error(dict('en').updatesChanged));

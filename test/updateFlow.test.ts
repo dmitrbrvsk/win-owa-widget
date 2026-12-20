@@ -58,7 +58,7 @@ beforeEach(() => {
     feed.http = 200;
     feed.open.mockClear();
 });
-function fixture() {
+function fixture(demo = false, demoVersion?: string) {
     const started: number[] = [];
     let cached = 0;
     const download = vi.fn(async () => {
@@ -78,7 +78,8 @@ function fixture() {
         () => {},
     );
     const updates = createAppUpdates({
-        demo: false,
+        demo,
+        demoVersion,
         currentVersion: '1.12.0',
         language: () => 'en',
         changed: () => {},
@@ -99,6 +100,26 @@ function fixture() {
         handlers.get(name)!({} as IpcMainInvokeEvent, ...args);
     return { updates, started, verify, download, installer, confirm, invoke };
 }
+it.each([
+    [true, undefined, '1.12.0'],
+    [true, '1.12.1', '1.12.1'],
+    [false, '1.12.1', '1.13.0'],
+] as const)(
+    'isolates simulated releases (demo %s, fixture %s)',
+    async (demo, demoVersion, expected) => {
+        if (demo) feed.http = 503;
+        const { updates, invoke } = fixture(demo, demoVersion);
+        await expect(invoke(IPC.checkForUpdates)).resolves.toMatchObject({
+            latestVersion: expected,
+        });
+        const offered = demo && !demoVersion ? undefined : expected;
+        expect(updates.state().availableVersion).toBe(offered);
+        if (offered) await invoke(IPC.openUpdatePage, offered);
+        expect(feed.open).toHaveBeenCalledTimes(demo ? 0 : 1);
+        updates.stop();
+    },
+);
+
 it('blocks cached build A after GitHub republishes build B with the same tag', async () => {
     const f = fixture();
     await f.invoke(IPC.checkForUpdates);

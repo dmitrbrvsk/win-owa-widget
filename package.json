@@ -28,6 +28,8 @@
         "start:demo": "cross-env OWA_DEMO=1 electron .",
         "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
         "test": "vitest run",
+        "demo:updates": "node scripts/check-updates.mjs --interactive",
+        "test:updates": "node scripts/check-updates.mjs",
         "test:certificate": "node scripts/check-certificate.mjs",
         "test:coverage": "vitest run --coverage",
         "dist": "yarn build && yarn build:mcp:standalone && electron-builder --win nsis zip --x64 --publish never && electron-builder --win nsis --arm64 --config electron-builder.arm64.yml --publish never",
