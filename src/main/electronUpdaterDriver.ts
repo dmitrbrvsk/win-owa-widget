@@ -1,9 +1,12 @@
 // Only builds pinned to a Windows signing identity can run an installer.
 import { NsisUpdater } from 'electron-updater';
 import { execFile } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { createReadStream, existsSync } from 'node:fs';
 import nodePath from 'node:path';
 import { promisify } from 'node:util';
+
+import { UpdateFailure } from '../shared/updateNotice';
 
 import { log } from './log';
 import { canSelfUpdate, type UpdateInstaller } from './softwareUpdate';
@@ -20,16 +23,22 @@ class WidgetUpdater extends NsisUpdater {
             stagingPercentage === undefined || stagingPercentage === 100;
     }
 
-    async verifyInstaller() {
+    async verifyInstaller(release?: { sha256: string | undefined }) {
         const path = this.installerPath;
         if (!publisher || !path) throw new Error('Missing signed installer');
         try {
             await WidgetUpdater.verifyCachedPublisher(path);
+            // A release can be replaced under the same tag by the same publisher.
+            if (release) {
+                const hash = createHash('sha256');
+                for await (const chunk of createReadStream(path)) hash.update(chunk);
+                if (hash.digest('hex') !== release.sha256) throw new UpdateFailure('replaced');
+            }
         } catch (error) {
             // In one session the updater reuses a known file if it still exists.
             // Forget both the in-memory entry and the pending installer before retry.
             if (this.installerPath === path) await this.downloadedUpdateHelper?.clear();
-            throw error;
+            throw error instanceof UpdateFailure ? error : new UpdateFailure('signature');
         }
     }
 
@@ -94,14 +103,22 @@ export function createElectronUpdaterInstaller(): UpdateInstaller {
     return {
         async download(version: string) {
             const result = await updater.checkForUpdates();
-            if (!result?.isUpdateAvailable) throw new Error('Обновление не найдено');
-            if (result.updateInfo.version !== version) {
-                throw new Error('Вышла другая версия обновления. Проверьте обновления еще раз');
+            if (!result?.isUpdateAvailable || result.updateInfo.version !== version) {
+                throw new UpdateFailure('changed');
             }
-            await updater.downloadUpdate();
+            try {
+                await updater.downloadUpdate();
+            } catch (error) {
+                if (
+                    (error as NodeJS.ErrnoException | null)?.code ===
+                    'ERR_UPDATER_INVALID_SIGNATURE'
+                )
+                    throw new UpdateFailure('signature');
+                throw error;
+            }
             await updater.verifyInstaller();
         },
-        verify: () => updater.verifyInstaller(),
+        verify: (sha256) => updater.verifyInstaller({ sha256 }),
         install() {
             // Silent NSIS install, then start the new version again.
             updater.quitAndInstall(true, true);

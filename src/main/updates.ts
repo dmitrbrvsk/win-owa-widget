@@ -5,13 +5,30 @@ import { releaseInfo, RELEASES_API } from '../shared/updates';
 
 import { RequestGate } from './limits';
 
-/** Only explicit manual or opted-in scheduled checks call this transport. No Exchange cookies or credentials. */
+// GitHub reports the SHA-256 of each uploaded asset. Never expose asset metadata to the renderer.
+export function installerDigest(raw: unknown, version: string, arch: string): string | undefined {
+    if (arch !== 'x64' && arch !== 'arm64') return undefined;
+    const assets = (raw as { assets?: unknown } | null)?.assets;
+    if (!Array.isArray(assets)) return undefined;
+    const name = `OWA-Widget-Setup-${version}${arch === 'arm64' ? '-arm64' : ''}.exe`;
+    const matches = assets.filter((asset) => asset?.name === name);
+    if (matches.length !== 1) return undefined;
+    const { digest } = matches[0] as { digest?: unknown };
+    return typeof digest === 'string' ? /^sha256:([a-f0-9]{64})$/.exec(digest)?.[1] : undefined;
+}
+
+/** Manual and scheduled release checks and the final pre-install check use this transport. No Exchange cookies or credentials. */
 export class UpdateChecker {
     private readonly gate = new RequestGate(1, 6, 60_000);
     private verifiedUrl?: string;
+    private digest?: string;
+    get installerSha256() {
+        return this.digest;
+    }
     async check(current: string): Promise<UpdateCheckResult> {
         const release = this.gate.enter();
         this.verifiedUrl = undefined;
+        this.digest = undefined;
         try {
             const ses = session.fromPartition('updates', { cache: false });
             ses.allowNTLMCredentialsForDomains('');
@@ -83,7 +100,10 @@ export class UpdateChecker {
                 req.end();
             });
             const info = releaseInfo(raw, current);
-            if (info.result.status === 'available') this.verifiedUrl = info.url;
+            if (info.result.status === 'available') {
+                this.verifiedUrl = info.url;
+                this.digest = installerDigest(raw, info.result.latestVersion, process.arch);
+            }
             return info.result;
         } finally {
             release();

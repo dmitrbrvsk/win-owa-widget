@@ -23,6 +23,7 @@ interface UpdateIpc {
 
 /** Download and install of a new version: the window asks, the main process decides and confirms. */
 export function registerUpdateIpc({ handle, updates, parent, askNative }: UpdateIpc) {
+    let installing = false;
     const prompts = new SlidingWindow(3, 60_000);
     handle(IPC.checkForUpdates, () => updates.notifications.check());
     handle(IPC.openUpdatePage, (_e, version) => updates.open(version));
@@ -57,28 +58,34 @@ export function registerUpdateIpc({ handle, updates, parent, askNative }: Update
     handle(IPC.deferUpdate, (_e, version, skip) => updates.notifications.defer(version, skip));
     handle(IPC.downloadUpdate, (_e, version) => updates.download(version));
     handle(IPC.installUpdate, async (e, version) => {
+        // One confirmation across all windows, including the asynchronous checks after OK.
+        if (installing) return;
         if (typeof version !== 'string' || !updates.ready(version))
             throw new Error('Обновление еще не загружено');
         const now = Date.now();
         if (!prompts.allows(now)) throw new Error('Повторите запрос позже');
         prompts.take(now);
         const t = updates.text();
-        const answer = await askNative(
-            {
-                type: 'question',
-                title: 'OWA Widget',
-                message: t.updatesInstallConfirm(version),
-                detail: t.updatesInstallConfirmDetail,
-                buttons: [t.cancel, t.updatesInstallNow],
-                defaultId: 0,
-                cancelId: 0,
-                noLink: true,
-            },
-            parent(e.sender),
-        );
-        if (answer !== 1) return;
-        if (!updates.ready(version))
-            throw new Error('Обновление изменилось. Проверьте обновления еще раз');
-        await updates.install(version);
+        installing = true;
+        try {
+            const answer = await askNative(
+                {
+                    type: 'question',
+                    title: 'OWA Widget',
+                    message: t.updatesInstallConfirm(version),
+                    detail: t.updatesInstallConfirmDetail,
+                    buttons: [t.cancel, t.updatesInstallNow],
+                    defaultId: 0,
+                    cancelId: 0,
+                    noLink: true,
+                },
+                parent(e.sender),
+            );
+            if (answer !== 1) return;
+            if (!updates.ready(version)) throw new Error(t.updatesChanged);
+            await updates.install(version);
+        } finally {
+            installing = false;
+        }
     });
 }

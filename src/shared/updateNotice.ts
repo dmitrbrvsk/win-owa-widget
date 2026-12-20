@@ -11,7 +11,7 @@ export interface UpdateNoticeState {
 }
 /** Built-in download of the installer for the installed Windows copy only. */
 export interface UpdateInstallState {
-    phase: 'downloading' | 'downloaded' | 'error';
+    phase: 'downloading' | 'downloaded' | 'error' | 'signature' | 'replaced' | 'changed';
     /** Download completion from 0 to 100. */
     percent: number;
     version: string;
@@ -48,4 +48,16 @@ export function updatePreferences(raw?: unknown): UpdatePreferences {
     };
 }
 
-export const DOWNLOAD_FAILED = 'Не удалось скачать обновление. Попробуйте позже';
+// These failures are rendered from the shared state, including in other windows.
+export const UPDATE_FAILURES = {
+    error: 'Не удалось скачать обновление. Попробуйте позже',
+    signature: 'Не удалось подтвердить подпись обновления',
+    replaced: 'Не удалось подтвердить файл релиза. Скачайте обновление заново',
+    changed: 'Вышла другая версия обновления. Проверьте обновления еще раз',
+};
+
+export class UpdateFailure extends Error {
+    constructor(readonly phase: keyof typeof UPDATE_FAILURES) {
+        super(UPDATE_FAILURES[phase]);
+    }
+}

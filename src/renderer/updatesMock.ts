@@ -23,11 +23,7 @@ export function mockUpdatesApi({
 > {
     // Version found by the last check, kept for a manual check while notifications are off.
     const checked = notice().availableVersion;
-    const state = (enabled: boolean): UpdateNoticeState => ({
-        enabled,
-        canInstall: notice().canInstall,
-        availableVersion: enabled ? checked : undefined,
-    });
+    let deferred = false;
     return {
         checkForUpdates: async () => {
             if (!notice().availableVersion) update({ ...notice(), manualVersion: checked });
@@ -39,17 +35,27 @@ export function mockUpdatesApi({
         },
         openUpdatePage: async () => {},
         setUpdateNotifications: async (enabled) => {
-            update({ ...state(enabled), install: undefined });
+            const current = notice();
+            const availableVersion = enabled && !deferred ? checked : undefined;
+            update({
+                ...current,
+                enabled,
+                availableVersion,
+                manualVersion: availableVersion
+                    ? undefined
+                    : (current.install?.version ?? current.manualVersion),
+            });
         },
         deferUpdate: async (value) => {
             const current = notice();
             if (current.availableVersion === value) {
+                deferred = true;
                 update({ enabled: current.enabled, canInstall: current.canInstall });
             }
         },
         downloadUpdate: async (value) => {
             const current = notice();
-            if (checked !== value) {
+            if ((current.availableVersion ?? current.manualVersion) !== value) {
                 throw new Error('Update changed; check again');
             }
             if (current.canInstall !== true) return;
@@ -66,7 +72,7 @@ export function mockUpdatesApi({
         },
         installUpdate: async (value) => {
             const current = notice();
-            if (current.install?.version !== value) {
+            if (current.install?.phase !== 'downloaded' || current.install.version !== value) {
                 throw new Error('Обновление еще не загружено');
             }
             update({

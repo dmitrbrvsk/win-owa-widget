@@ -24,7 +24,7 @@ vi.mock('electron-updater', () => ({
 it('never enables the embedded installer without a pinned publisher', () => {
     expect(isInstalledWindowsCopy('win32', true, '/missing/widget.exe')).toBe(false);
     const installer = createElectronUpdaterInstaller();
-    return expect(installer.verify()).rejects.toThrow('Missing signed installer');
+    return expect(installer.verify(undefined)).rejects.toThrow('Missing signed installer');
 });
 
 it('replaces the persistent staging identifier and waits for full rollout', async () => {

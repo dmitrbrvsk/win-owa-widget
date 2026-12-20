@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { type Dict } from '../shared/i18n';
 import { type UpdateCheckResult } from '../shared/types';
-import { DOWNLOAD_FAILED, type UpdateNoticeState } from '../shared/updateNotice';
+import { UPDATE_FAILURES, type UpdateNoticeState } from '../shared/updateNotice';
 
 import { api } from './api';
 import { ipcMessage } from './hooks';
@@ -44,12 +44,19 @@ function UpdateActions({
         void action()
             .catch((e) => {
                 const message = ipcMessage(e);
-                if (message !== DOWNLOAD_FAILED) onError(message);
+                // The shared snapshot owns these errors, so a retry in either window clears them.
+                if (!Object.values(UPDATE_FAILURES).includes(message)) onError(message);
             })
             .finally(() => setBusy(false));
     };
     const blocked = busy || disabled;
     const install = notice.install?.version === version ? notice.install : undefined;
+    const failures = {
+        error: t.updatesDownloadFailed,
+        signature: t.updatesSignatureFailed,
+        replaced: t.updatesReplaced,
+        changed: t.updatesChanged,
+    };
     if (!notice.canInstall) {
         return (
             <button
@@ -99,9 +106,9 @@ function UpdateActions({
             >
                 {t.updatesDownloadNow}
             </button>
-            {install?.phase === 'error' && (
+            {install && (
                 <div className='hint msg bad' role='alert'>
-                    {t.updatesDownloadFailed}
+                    {failures[install.phase]}
                 </div>
             )}
             <button
@@ -131,6 +138,17 @@ export function UpdateCheck({
     const [result, setResult] = useState<UpdateCheckResult | null>(null);
     const manualVersion = notice?.manualVersion;
     const [error, setError] = useState('');
+    // Only a *new* offer supersedes a manual result. The IPC reply can arrive
+    // before the snapshot removing the previous offer.
+    const offered = notice?.availableVersion ?? manualVersion;
+    const [previousOffer, setPreviousOffer] = useState(offered);
+    if (previousOffer !== offered) {
+        setPreviousOffer(offered);
+        if (offered) {
+            setResult(null);
+            setError('');
+        }
+    }
     async function check() {
         if (busy) return;
         setBusy(true);

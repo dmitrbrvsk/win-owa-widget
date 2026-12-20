@@ -20,6 +20,7 @@ export class UpdateNotifications {
     private pending?: Promise<UpdateCheckResult>;
     private available?: string;
     private checked?: string;
+    private requested?: string;
     private manual = false;
     private attempt?: { version: string; at: number };
 
@@ -77,6 +78,7 @@ export class UpdateNotifications {
             .check()
             .then((result) => {
                 this.checked = result.status === 'available' ? result.latestVersion : undefined;
+                if (this.requested !== this.checked) this.requested = undefined;
                 this.available =
                     result.status === 'available' && this.prefs.enabled
                         ? result.latestVersion
@@ -85,9 +87,7 @@ export class UpdateNotifications {
                 return result;
             })
             .catch((error: unknown) => {
-                this.checked = undefined;
-                this.available = undefined;
-                this.deps.changed();
+                this.invalidate();
                 throw error;
             })
             .finally(() => {
@@ -102,9 +102,23 @@ export class UpdateNotifications {
         if (this.matches(version)) await this.check();
     }
 
-    /** Version found by the last check; kept for a manual check even when notifications are off. */
+    /** An explicit download remains in Settings even if automatic notices are switched off. */
+    keepDownload(version: string) {
+        this.requested = version;
+    }
+
+    invalidate() {
+        this.checked = undefined;
+        this.available = undefined;
+        this.requested = undefined;
+        this.attempt = undefined;
+        this.deps.dismiss();
+        this.deps.changed();
+    }
+
+    /** Retain only a user-requested offer when notifications are off. */
     lastChecked(): string | undefined {
-        return this.manual ? this.checked : undefined;
+        return this.manual ? this.checked : this.requested;
     }
 
     async tick(now = Date.now()) {
@@ -156,12 +170,13 @@ export class UpdateNotifications {
                   }),
         });
         this.manual = false;
+        this.requested = undefined;
         this.attempt = undefined;
         this.deps.dismiss();
         this.deps.changed();
     }
 
-    matches(version: unknown): boolean {
+    matches(version: unknown): version is string {
         return (
             typeof version === 'string' &&
             (version === this.state().availableVersion || version === this.lastChecked())

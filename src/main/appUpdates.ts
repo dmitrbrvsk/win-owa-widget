@@ -1,7 +1,7 @@
 import { type WebContents } from 'electron';
 
 import { type Dict, dict, type Lang } from '../shared/i18n';
-import { updatePreferences } from '../shared/updateNotice';
+import { UpdateFailure, updatePreferences } from '../shared/updateNotice';
 
 import { createElectronUpdaterInstaller, isInstalledWindowsCopy } from './electronUpdaterDriver';
 import { SoftwareUpdater } from './softwareUpdate';
@@ -101,24 +101,32 @@ export function createAppUpdates({
         isSettingsSender,
         open: (version?: unknown) => {
             if (version !== undefined && !notifications.matches(version))
-                throw new Error('Update changed; check again');
+                throw new Error(dict(language()).updatesChanged);
             return checker.open();
         },
         download(version: unknown) {
-            if (!notifications.matches(version)) throw new Error('Update changed; check again');
-            return software.download(version);
+            if (!notifications.matches(version)) throw new Error(dict(language()).updatesChanged);
+            const download = software.download(version);
+            notifications.keepDownload(version);
+            return download.catch((error: unknown) => {
+                if (error instanceof UpdateFailure && error.phase === 'changed') {
+                    if (notifications.matches(version)) notifications.invalidate();
+                    throw new Error(dict(language()).updatesChanged);
+                }
+                throw error;
+            });
         },
         ready: (version: unknown) => notifications.matches(version) && software.ready(version),
         async install(version: unknown) {
             const ensureCurrent = () => {
                 if (!notifications.matches(version) || !software.ready(version))
-                    throw new Error('Обновление изменилось. Проверьте обновления еще раз');
+                    throw new Error(dict(language()).updatesChanged);
             };
             ensureCurrent();
             // The release may have been withdrawn while the native prompt was open.
             await notifications.recheckForInstall(version);
             ensureCurrent();
-            await software.verify(version);
+            await software.verify(version, () => checker.installerSha256);
             ensureCurrent();
             software.install(version);
         },

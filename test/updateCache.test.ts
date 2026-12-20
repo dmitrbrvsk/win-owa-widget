@@ -83,9 +83,11 @@ it('downloads a fresh installer after a cached file fails the final signature ch
     await installer.download('1.13.0');
     const file = nodePath.join(fixture.dir, 'pending', 'installer.exe');
     writeFileSync(file, 'corrupt');
-    await expect(installer.verify()).rejects.toThrow();
+    await expect(
+        installer.verify('4a3cdfae6f291c8f544daea5b72905cf9e74c1ed427d831ad0d7ca00c73c794d'),
+    ).rejects.toThrow();
     expect(existsSync(file)).toBe(false);
     await installer.download('1.13.0');
-    await installer.verify();
+    await installer.verify('4a3cdfae6f291c8f544daea5b72905cf9e74c1ed427d831ad0d7ca00c73c794d');
     expect(fixture.downloads).toBe(2);
 });

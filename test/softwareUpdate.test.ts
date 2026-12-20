@@ -163,7 +163,7 @@ describe('download and install state', () => {
         const { updater, installer, finish, install } = fixture();
         await finishCycle(updater, finish, '1.13.0');
         installer.verify = vi.fn().mockRejectedValue(new Error('signature'));
-        await expect(updater.verify('1.13.0')).rejects.toThrow(/подпись/);
+        await expect(updater.verify('1.13.0', () => 'expected digest')).rejects.toThrow(/подпись/);
         expect(() => updater.install('1.13.0')).toThrow();
         expect(install).not.toHaveBeenCalled();
     });

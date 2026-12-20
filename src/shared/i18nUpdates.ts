@@ -12,6 +12,10 @@ export const ruUpdates = {
     updatesDownloadNow: 'Скачать обновление',
     updatesDownloading: (p: number) => `Загрузка обновления… ${p}%`,
     updatesDownloaded: 'Обновление загружено',
+    updatesChanged: 'Релиз изменился. Проверьте обновления в настройках еще раз',
+    updatesSignatureFailed: 'Не удалось подтвердить подпись обновления',
+    updatesReplaced:
+        'Файл не совпадает с текущим релизом или его не удалось проверить. Скачайте обновление заново',
     updatesDownloadFailed: 'Загрузка не удалась. Попробуйте еще раз',
     updatesInstallNow: 'Установить и перезапустить',
     updatesInstallConfirm: (v: string) => `Установить версию ${v} и перезапустить OWA Widget?`,
@@ -41,6 +45,10 @@ export const enUpdates = {
     updatesDownloadNow: 'Download update',
     updatesDownloading: (p: number) => `Downloading update… ${p}%`,
     updatesDownloaded: 'Update downloaded',
+    updatesChanged: 'The release changed. Check for updates again in Settings',
+    updatesSignatureFailed: 'Could not verify the update signature',
+    updatesReplaced:
+        'The file no longer matches the release or could not be verified. Download the update again',
     updatesDownloadFailed: 'Download failed. Try again',
     updatesInstallNow: 'Install and restart',
     updatesInstallConfirm: (v: string) => `Install version ${v} and restart OWA Widget?`,

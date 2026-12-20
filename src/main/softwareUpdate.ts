@@ -1,7 +1,7 @@
 // State machine around the built-in Windows installer: download only on an explicit click,
 // install only a file that was fully downloaded for the version the person confirmed.
 // It has no Electron imports: the installer and callbacks are handed in, so the order is tested.
-import { DOWNLOAD_FAILED, type UpdateInstallState } from '../shared/updateNotice';
+import { UpdateFailure, type UpdateInstallState } from '../shared/updateNotice';
 
 import { SlidingWindow } from './meetingGate';
 
@@ -12,7 +12,7 @@ export interface UpdateInstaller {
     /** Starts the downloaded installer in place of the running app. */
     install(): void;
     onProgress(listener: (percent: number) => void): () => void;
-    verify(): Promise<void>;
+    verify(sha256: string | undefined): Promise<void>;
     onError(listener: () => void): () => void;
 }
 
@@ -74,7 +74,8 @@ export class SoftwareUpdater {
     }
 
     private failed() {
-        if (!this.phase) return;
+        // Download failures are classified by the promise, including signature errors.
+        if (!this.phase || this.phase.phase === 'downloading') return;
         this.set({ ...this.phase, phase: 'error' });
     }
 
@@ -102,9 +103,15 @@ export class SoftwareUpdater {
                 if (this.phase?.version === version)
                     this.set({ ...this.phase, phase: 'downloaded', percent: 100 });
             })
-            .catch(() => {
-                if (this.phase?.version === version) this.set({ ...this.phase, phase: 'error' });
-                throw new Error(DOWNLOAD_FAILED);
+            .catch((error: unknown) => {
+                const failure = error instanceof UpdateFailure ? error : new UpdateFailure('error');
+                if (this.phase?.version === version)
+                    this.set(
+                        failure.phase === 'changed'
+                            ? undefined
+                            : { ...this.phase, phase: failure.phase },
+                    );
+                throw failure;
             })
             .finally(() => {
                 this.pending = undefined;
@@ -121,13 +128,18 @@ export class SoftwareUpdater {
         );
     }
 
-    async verify(version: unknown) {
+    async verify(version: unknown, currentDigest: () => string | undefined) {
         if (!this.installer || !this.ready(version)) throw new Error('Обновление еще не загружено');
         try {
-            await this.installer.verify();
-        } catch {
-            if (this.ready(version)) this.failed();
-            throw new Error('Не удалось подтвердить подпись обновления');
+            const sha256 = currentDigest();
+            await this.installer.verify(sha256);
+            // Another window can complete a check while the file is being read.
+            if (currentDigest() !== sha256) throw new UpdateFailure('replaced');
+        } catch (error) {
+            const failure = error instanceof UpdateFailure ? error : new UpdateFailure('signature');
+            if (this.phase && this.ready(version))
+                this.set({ ...this.phase, phase: failure.phase });
+            throw failure;
         }
     }
 
