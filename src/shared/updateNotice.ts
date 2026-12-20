@@ -6,6 +6,8 @@ export interface UpdateNoticeState {
     manualVersion?: string;
     /** True for an installed Windows copy that can download and install the update itself. */
     canInstall?: boolean;
+    /** A transient check failed during a requested download. Recheck before installation. */
+    needsRecheck?: boolean;
     /** Download progress of the built-in updater; absent while it cannot replace the running copy. */
     install?: UpdateInstallState;
 }
@@ -16,11 +18,13 @@ export interface UpdateInstallState {
     percent: number;
     version: string;
 }
+/** Known failures are rendered from the shared snapshot, not serialized Error messages. */
+export type UpdateActionResult = void | { phase: Exclude<keyof typeof UPDATE_FAILURES, 'changed'> };
 export interface UpdateNoticeApi {
     setUpdateNotifications(enabled: boolean): Promise<void>;
     deferUpdate(version: string, skip: boolean): Promise<void>;
-    downloadUpdate(version: string): Promise<void>;
-    installUpdate(version: string): Promise<void>;
+    downloadUpdate(version: string): Promise<UpdateActionResult>;
+    installUpdate(version: string): Promise<UpdateActionResult>;
 }
 export const UPDATE_CHECK_INTERVAL = 24 * 60 * 60_000;
 const STABLE_VERSION = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;

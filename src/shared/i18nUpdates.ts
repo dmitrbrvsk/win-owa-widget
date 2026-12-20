@@ -5,6 +5,8 @@ export const ruUpdates = {
     updatesHint:
         'Проверка обращается к GitHub за номером последнего релиза. Календарь и учетные данные не передаются. В подписанной установленной копии можно скачать и установить обновление прямо из виджета.',
     updatesCheck: 'Проверить обновления',
+    updatesRecheck: 'Повторить проверку',
+    updatesRecheckHint: 'Не удалось проверить релиз. Перед установкой повторите проверку.',
     updatesChecking: 'Проверяем GitHub…',
     updatesCurrent: (v: string) => `У вас актуальная версия ${v}`,
     updatesAvailable: (v: string) => `Доступна версия ${v}`,
@@ -30,7 +32,6 @@ export const ruUpdates = {
     updatesNoticeBodyInstall: 'Скачайте обновление в виджете или откройте страницу GitHub.',
     updatesInstall: 'Обновить',
     updatesLater: 'Позже',
-    updatesSkip: 'Пропустить версию',
 };
 
 export const enUpdates = {
@@ -38,6 +39,8 @@ export const enUpdates = {
     updatesHint:
         'The check asks GitHub for the latest release version. Calendar data and credentials are never sent. A signed, installed copy can download and install the update right from the widget.',
     updatesCheck: 'Check for updates',
+    updatesRecheck: 'Retry check',
+    updatesRecheckHint: 'Could not verify the release. Check again before installing.',
     updatesChecking: 'Checking GitHub…',
     updatesCurrent: (v: string) => `Your version ${v} is up to date`,
     updatesAvailable: (v: string) => `Version ${v} is available`,
@@ -63,5 +66,4 @@ export const enUpdates = {
     updatesNoticeBodyInstall: 'Download the update in the widget or open the GitHub release.',
     updatesInstall: 'Update',
     updatesLater: 'Later',
-    updatesSkip: 'Skip version',
 };

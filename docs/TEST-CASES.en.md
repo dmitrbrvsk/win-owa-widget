@@ -48,11 +48,11 @@ Choose one of the three application assets; each release also includes `SHA256SU
 3. **Portable x64 build:** `OWA-Widget-<version>-portable-x64.zip`. Extract it to any folder and run
    `OWA Widget.exe`. It creates no Start menu shortcut, so Windows notifications are not guaranteed.
 
-**Verify the checksum before running a downloaded file.** The installer has no signing certificate,
-so SmartScreen may warn about it. In PowerShell, run
+**Verify the checksum before running a downloaded file.** SmartScreen may flag an unsigned build.
+For signed builds, check the signature and publisher. In PowerShell, run
 `Get-FileHash .\OWA-Widget-Setup-<version>.exe -Algorithm SHA256` and compare the result with that
 file's entry in `SHA256SUMS.txt` on the release page. Use the corresponding filename for ARM64 or
-portable assets. Only after a match should you choose **More info → Run anyway**. For provenance
+portable assets. Do not run a file with a mismatched checksum or invalid signature. For provenance
 verification and its limits, see [SECURITY.en.md](../SECURITY.en.md#how-to-verify-a-downloaded-file).
 
 ## Reporting a bug
@@ -1731,7 +1731,8 @@ Start with these areas:
   Downloading and installation must not start automatically.
 - On signed Windows x64 and ARM64 installations, start a download from a scheduled offer and disable notifications. Progress and installation remain visible in Settings. Check cancellation, retry from another window and preservation of settings and the account after restart.
 - On a test channel, replace the installer under the same tag before confirmation. The old file must never launch. Download again and confirm separately. Repeat with a missing digest and an unexpected publisher. Both must block installation. Check for one localized error in each language and its removal after a successful retry.
-- Publish a newer version before download. The old request must not be offered for retry. Check again, then try Later and Skip version. An obsolete up-to-date status must not return. Two simultaneous installation requests must produce only one prompt.
+- During a slow download, open the GitHub release page from both the widget and Settings. Repeat in Settings after a manual check with notifications off. The download continues without restarting.
+- Publish a newer version before download. The old request must not be offered for retry. Check again, then select “Later”. The card disappears from the widget and Settings for a day. An obsolete up-to-date status must not return. Two simultaneous installation requests must produce only one prompt.
 
 ## Large calendar window
 

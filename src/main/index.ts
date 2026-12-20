@@ -110,7 +110,6 @@ import {
 import { TrayPulse } from './trayPulse';
 import { drawTrayBitmap, TRAY_ICON_SIZE } from './trayRaster';
 import { registerUpdateIpc } from './updateIpc';
-import { type UpdateNotifications } from './updateNotifications';
 import {
     createAvailability,
     createCalendarWindow,
@@ -175,7 +174,6 @@ export function configureUpdateDemo(demo: UpdateDemo) {
     updateDemo = demo;
 }
 
-let updateNotifications: UpdateNotifications;
 let mcp: McpController;
 let accounts: CalendarAccounts | undefined;
 const windowAccounts = new WeakMap<Electron.WebContents, { id: string }>();
@@ -492,7 +490,7 @@ function snapshotState(): SnapshotState {
         extrasStorage: service.settings.privacyMode
             ? undefined
             : extras?.storageStatus(extrasOwner()),
-        updateNotice: appUpdates?.state() ?? updateNotifications?.state(),
+        updateNotice: appUpdates?.state(),
     };
 }
 
@@ -1320,7 +1318,6 @@ function registerIpc() {
             settingsWin !== undefined && BrowserWindow.fromWebContents(sender) === settingsWin,
         installer,
     });
-    updateNotifications = appUpdates.notifications;
     const accountSettings = (e: Electron.IpcMainInvokeEvent) => {
         if (!accounts || !settingsWin || BrowserWindow.fromWebContents(e.sender) !== settingsWin)
             throw new Error('Откройте настройки аккаунтов');
@@ -2137,7 +2134,7 @@ void app.whenReady().then(async () => {
     });
     lifecycle.start();
     refreshMini();
-    updateNotifications.start();
+    appUpdates.notifications.start();
     hotkeys.apply(service.settings.hotkeys);
     mcp = await createAppMcp(
         service,
@@ -2211,7 +2208,7 @@ void app.whenReady().then(async () => {
         reminders.tick();
         setTimeout(() => {
             void syncCalendars('auto').then(() => reminders.tick());
-            void updateNotifications.tick();
+            void appUpdates.notifications.tick();
         }, 5000);
     });
     powerMonitor.on('unlock-screen', () => {

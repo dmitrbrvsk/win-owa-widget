@@ -4,9 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { UpdateCheck, UpdateNoticeBanner } from '../src/renderer/UpdateCheck';
-import { mockUpdatesApi } from '../src/renderer/updatesMock';
 import { dict } from '../src/shared/i18n';
-import { UPDATE_FAILURES, type UpdateNoticeState } from '../src/shared/updateNotice';
+import { type UpdateNoticeState } from '../src/shared/updateNotice';
 
 const api = vi.hoisted(() => ({
     downloadUpdate: vi.fn(),
@@ -82,6 +81,37 @@ it.each(['en', 'ru'] as const)(
         expect(api.installUpdate).toHaveBeenCalledWith(version);
     },
 );
+it.each(['popup', 'settings', 'manual'])(
+    'keeps GitHub accessible during a stalled download in %s',
+    async (surface) => {
+        const ui = makeRoot();
+        const popup = surface === 'popup';
+        const notice =
+            surface === 'manual'
+                ? { enabled: false, manualVersion: version, canInstall: true }
+                : signed;
+        const download = Promise.withResolvers<void>();
+        const open = Promise.withResolvers<void>();
+        api.downloadUpdate.mockReturnValueOnce(download.promise);
+        api.openUpdatePage.mockReturnValueOnce(open.promise);
+        await ui.render(notice, popup);
+        const t = dict('en');
+        await ui.click(t.updatesDownloadNow);
+        await ui.render(
+            { ...notice, install: { phase: 'downloading', version, percent: 45 } },
+            popup,
+        );
+        await ui.click(t.updatesDownload);
+        await ui.click(t.updatesDownload);
+        expect(api.openUpdatePage).toHaveBeenCalledExactlyOnceWith(version);
+        expect(api.downloadUpdate).toHaveBeenCalledTimes(1);
+        expect(ui.labels()).not.toContain(t.updatesInstallNow);
+        await act(async () => {
+            open.resolve();
+            download.resolve();
+        });
+    },
+);
 it('uses only GitHub for unsigned copies', async () => {
     const ui = makeRoot();
     await ui.render({ ...signed, canInstall: false });
@@ -151,7 +181,7 @@ it.each([true, false])(
     async (popupFirst) => {
         const first = makeRoot();
         const second = makeRoot();
-        api.installUpdate.mockRejectedValueOnce(new Error(UPDATE_FAILURES.signature));
+        api.installUpdate.mockResolvedValueOnce({ phase: 'signature' });
         await first.render(ready, popupFirst);
         await first.click('Install and restart');
         await first.render(failed, popupFirst);
@@ -178,38 +208,49 @@ it.each([
     const label = t[key];
     const ui = makeRoot();
     const action = phase === 'error' ? api.downloadUpdate : api.installUpdate;
-    action.mockRejectedValueOnce(
-        new Error(`Error invoking remote method 'owa:update': Error: ${UPDATE_FAILURES[phase]}`),
-    );
+    action.mockResolvedValueOnce({ phase });
     await ui.render(phase === 'error' ? signed : ready, false, lang);
     await ui.click(phase === 'error' ? t.updatesDownloadNow : t.updatesInstallNow);
     await ui.render({ ...signed, install: { phase, version, percent: 0 } }, false, lang);
     const alerts = Array.from(ui.div.querySelectorAll('[role=alert]'), (el) => el.textContent);
     expect(alerts).toEqual([label]);
 });
-it.each([true, false])(
-    'does not restore an outdated result after dismissing an offer (skip %s)',
-    async (skip) => {
-        const settings = makeRoot();
-        const idle = { enabled: true, canInstall: true };
-        await settings.render(idle);
-        api.checkForUpdates.mockResolvedValueOnce({
-            currentVersion: '1.12.0',
-            latestVersion: '1.12.0',
-            status: 'current',
-        });
-        await settings.click('Check for updates');
-        expect(settings.div.textContent).toContain('up to date');
-        await settings.render(signed);
-        await settings.click(skip ? 'Skip version' : 'Later');
-        expect(api.deferUpdate).toHaveBeenCalledWith(version, skip);
-        await settings.render(idle);
-        expect(settings.div.textContent).not.toContain('up to date');
-    },
-);
+it.each([
+    ['en', true],
+    ['en', false],
+    ['ru', true],
+    ['ru', false],
+] as const)('only offers a temporary deferral in %s (popup %s)', async (lang, popup) => {
+    const ui = makeRoot();
+    const t = dict(lang);
+    await ui.render(signed, popup, lang);
+    const actions = Array.from(
+        ui.div.querySelectorAll('.update-banner button'),
+        (b) => b.textContent,
+    );
+    expect(actions).toEqual([t.updatesDownloadNow, t.updatesDownload, t.updatesLater]);
+    await ui.click(t.updatesLater);
+    expect(api.deferUpdate).toHaveBeenCalledWith(version, false);
+});
+it('does not restore an outdated result after postponing an offer', async () => {
+    const settings = makeRoot();
+    const idle = { enabled: true, canInstall: true };
+    await settings.render(idle);
+    api.checkForUpdates.mockResolvedValueOnce({
+        currentVersion: '1.12.0',
+        latestVersion: '1.12.0',
+        status: 'current',
+    });
+    await settings.click('Check for updates');
+    expect(settings.div.textContent).toContain('up to date');
+    await settings.render(signed);
+    await settings.click('Later');
+    await settings.render(idle);
+    expect(settings.div.textContent).not.toContain('up to date');
+});
 it('the same settings window clears a transient error on a successful retry', async () => {
     const settings = makeRoot();
-    api.installUpdate.mockRejectedValueOnce(new Error(UPDATE_FAILURES.signature));
+    api.installUpdate.mockResolvedValueOnce({ phase: 'signature' });
     await settings.render(ready);
     await settings.click('Install and restart');
     await settings.render(failed);
@@ -219,27 +260,30 @@ it('the same settings window clears a transient error on a successful retry', as
     expect(settings.div.querySelector('[role=alert]')).toBeNull();
 });
 
-it('keeps the demo download in Settings until explicitly deferred', async () => {
-    let state: UpdateNoticeState = signed;
-    const demo = mockUpdatesApi({
-        version: () => '1.12.0',
-        notice: () => state,
-        update: (next) => {
-            state = next;
-        },
-    });
-    await demo.downloadUpdate(version);
-    await demo.setUpdateNotifications(false);
-    expect(state.manualVersion).toBe(version);
-    expect(state.install?.phase).toBe('downloaded');
-    await demo.installUpdate(version);
-    await demo.setUpdateNotifications(true);
-    await demo.deferUpdate(version, true);
-    expect(state.availableVersion).toBeUndefined();
-    await expect(demo.downloadUpdate(version)).rejects.toThrow();
-    await demo.checkForUpdates();
-    expect(state.manualVersion).toBe(version);
-});
+it.each([true, false])(
+    'keeps progress on a failed check and gates install (popup %s)',
+    async (popup) => {
+        const ui = makeRoot();
+        const t = dict('en');
+        const interrupted = { ...ready, needsRecheck: true };
+        await ui.render(
+            { ...interrupted, install: { phase: 'downloading', version, percent: 45 } },
+            popup,
+        );
+        expect(ui.div.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')).toBe(
+            '45',
+        );
+        expect(ui.div.textContent).toContain(t.updatesRecheckHint);
+        await ui.render(interrupted, popup);
+        expect(ui.labels()).not.toContain(t.updatesInstallNow);
+        expect(ui.labels()).not.toContain(t.updatesDownloadNow);
+        await ui.click(t.updatesRecheck);
+        expect(api.checkForUpdates).toHaveBeenCalledOnce();
+        await ui.render(ready, popup);
+        expect(ui.labels()).toContain(t.updatesInstallNow);
+        expect(ui.div.textContent).not.toContain(t.updatesRecheckHint);
+    },
+);
 
 it('can report a new manual result before the old offer disappears from the snapshot', async () => {
     const ui = makeRoot();

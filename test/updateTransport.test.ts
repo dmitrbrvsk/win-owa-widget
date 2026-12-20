@@ -1,8 +1,8 @@
 import { EventEmitter } from 'node:events';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { installerDigest, UpdateChecker } from '../src/main/updates';
-import { RELEASES_API, RELEASES_PAGE } from '../src/shared/updates';
+import { UpdateChecker } from '../src/main/updates';
+import { installerDigest, RELEASES_API, RELEASES_PAGE } from '../src/shared/updates';
 
 const state = vi.hoisted(() => ({
     requests: [] as EventEmitter[],

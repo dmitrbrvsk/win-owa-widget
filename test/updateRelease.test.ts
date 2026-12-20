@@ -13,7 +13,11 @@ const fake = vi.hoisted(() => ({
 
 vi.mock('electron-updater', () => ({
     NsisUpdater: class {
+        httpExecutor = { createRequest: vi.fn() };
         stagingUserIdPromise = fake.staging;
+        on = vi.fn();
+        off = vi.fn();
+        checkForUpdates = vi.fn().mockResolvedValue(null);
         private state = fake;
         set isUserWithinRollout(check: typeof fake.rollout) {
             this.state.rollout = check;
@@ -28,7 +32,7 @@ it('never enables the embedded installer without a pinned publisher', () => {
 });
 
 it('replaces the persistent staging identifier and waits for full rollout', async () => {
-    createElectronUpdaterInstaller();
+    await expect(createElectronUpdaterInstaller().download('1.13.0')).rejects.toThrow();
     await expect(fake.staging.value).resolves.toBe('');
     expect(fake.rollout({})).toBe(true);
     expect(fake.rollout({ stagingPercentage: 10 })).toBe(false);

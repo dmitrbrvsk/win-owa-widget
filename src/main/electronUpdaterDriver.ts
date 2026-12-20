@@ -1,5 +1,11 @@
 // Only builds pinned to a Windows signing identity can run an installer.
-import { NsisUpdater } from 'electron-updater';
+import {
+    type CancellationToken,
+    NsisUpdater,
+    type ProgressInfo,
+    type UpdateInfo,
+} from 'electron-updater';
+import { type ElectronHttpExecutor } from 'electron-updater/out/electronHttpExecutor';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync } from 'node:fs';
@@ -7,6 +13,7 @@ import nodePath from 'node:path';
 import { promisify } from 'node:util';
 
 import { UpdateFailure } from '../shared/updateNotice';
+import { installerName } from '../shared/updates';
 
 import { log } from './log';
 import { canSelfUpdate, type UpdateInstaller } from './softwareUpdate';
@@ -15,12 +22,29 @@ declare const OWA_UPDATE_PUBLISHER: string;
 const publisher = typeof OWA_UPDATE_PUBLISHER === 'string' ? OWA_UPDATE_PUBLISHER : '';
 
 class WidgetUpdater extends NsisUpdater {
+    // electron-updater 6.8.11 owns one executor per updater but omits it from the public declarations.
+    declare readonly httpExecutor: ElectronHttpExecutor;
+
     constructor() {
         super();
+        // Library diagnostics may include request URLs, headers and response bodies.
+        this.logger = null;
+        // Download and install only after an explicit click and a native confirmation in the main process.
+        this.autoDownload = false;
+        this.autoInstallOnAppQuit = false;
+        this.autoRunAppAfterInstall = true;
+        this.allowPrerelease = false;
+        this.allowDowngrade = false;
+        this.disableWebInstaller = true;
+
         // No per-installation UUID on disk or in requests. Wait for a full rollout.
         this.stagingUserIdPromise.value = Promise.resolve('');
         this.isUserWithinRollout = ({ stagingPercentage }) =>
             stagingPercentage === undefined || stagingPercentage === 100;
+    }
+
+    async discard() {
+        await this.downloadedUpdateHelper?.clear();
     }
 
     async verifyInstaller(release?: { sha256: string | undefined }) {
@@ -37,7 +61,7 @@ class WidgetUpdater extends NsisUpdater {
         } catch (error) {
             // In one session the updater reuses a known file if it still exists.
             // Forget both the in-memory entry and the pending installer before retry.
-            if (this.installerPath === path) await this.downloadedUpdateHelper?.clear();
+            if (this.installerPath === path) await this.discard();
             throw error instanceof UpdateFailure ? error : new UpdateFailure('signature');
         }
     }
@@ -89,53 +113,121 @@ export function isInstalledWindowsCopy(
     return existsSync(nodePath.join(nodePath.dirname(execPath), UNINSTALLER_NAME));
 }
 
-export function createElectronUpdaterInstaller(): UpdateInstaller {
-    const updater = new WidgetUpdater();
-    // Library diagnostics may include request URLs, headers and response bodies.
-    updater.logger = null;
-    // Download and install only after an explicit click and a native confirmation in the main process.
-    updater.autoDownload = false;
-    updater.autoInstallOnAppQuit = false;
-    updater.autoRunAppAfterInstall = true;
-    updater.allowPrerelease = false;
-    updater.allowDowngrade = false;
-    updater.disableWebInstaller = true;
-    return {
-        async download(version: string) {
-            const result = await updater.checkForUpdates();
-            if (!result?.isUpdateAvailable || result.updateInfo.version !== version) {
-                throw new UpdateFailure('changed');
+// The GitHub provider selects an EXE from files[] independently of the legacy top-level
+// path and digest. Require one unambiguous installer and its canonical base64 SHA-512.
+function checkInstaller(info: UpdateInfo, arch: string) {
+    const expected = installerName(info.version, arch);
+    if (!expected || !Array.isArray(info.files)) throw new UpdateFailure('replaced');
+    const installers = info.files.filter((file) => !/^[\w.-]+\.zip$/i.test(file?.url));
+    const file = installers[0];
+    if (
+        installers.length !== 1 ||
+        file?.url !== expected ||
+        typeof file.sha512 !== 'string' ||
+        !/^[a-zA-Z0-9+/]{85}[AQgw]==$/.test(file.sha512)
+    )
+        throw new UpdateFailure('replaced');
+}
+
+// Cancelling the updater promise alone leaves the underlying Chromium request open.
+// Track only this attempt, including redirects and differential block ranges.
+function trackRequests(executor: ElectronHttpExecutor, received: () => void) {
+    const pending = new Set<Electron.ClientRequest>();
+    const create = executor.createRequest.bind(executor);
+    let stopped = false;
+    executor.createRequest = (options, callback) => {
+        if (stopped) throw new UpdateFailure('error');
+        const request = create(options, callback);
+        pending.add(request);
+        const done = () => pending.delete(request);
+        request.once('abort', done);
+        request.once('error', done);
+        // Electron can emit request.close before the response body has finished.
+        request.once('response', (response) => {
+            // The updater registers its response callback first. Only observe streams it
+            // already consumes, so our listener never starts a paused response.
+            if (response.listenerCount('data') > 0) response.on('data', received);
+            response.once('end', done);
+            response.once('error', done);
+        });
+        return request;
+    };
+    return () => {
+        stopped = true;
+        for (const request of pending) request.abort();
+        pending.clear();
+    };
+}
+
+const IDLE_TIMEOUT = 60_000;
+
+async function fetchInstaller(
+    updater: WidgetUpdater,
+    version: string,
+    arch: string,
+    progress: (percent: number) => void,
+) {
+    const timeout = Promise.withResolvers<never>();
+    const timer = setTimeout(() => timeout.reject(new UpdateFailure('error')), IDLE_TIMEOUT);
+    const abort = trackRequests(updater.httpExecutor, () => timer.refresh());
+    const onProgress = (info: ProgressInfo) => {
+        if (info.delta > 0) timer.refresh();
+        progress(info.percent);
+    };
+    updater.on('download-progress', onProgress);
+    let token: CancellationToken | undefined;
+    let download: Promise<string[]> | undefined;
+    try {
+        const result = await Promise.race([updater.checkForUpdates(), timeout.promise]);
+        if (!result?.isUpdateAvailable || result.updateInfo.version !== version) {
+            throw new UpdateFailure('changed');
+        }
+        checkInstaller(result.updateInfo, arch);
+        token = result.cancellationToken;
+        timer.refresh();
+        download = updater.downloadUpdate(token);
+        await Promise.race([download, timeout.promise]);
+    } catch (error) {
+        if (error instanceof UpdateFailure && error.phase === 'error') {
+            token?.cancel();
+            abort();
+            if (download) {
+                // Let electron-updater finish clearing the shared pending cache before retry.
+                const cleanup = Promise.withResolvers<void>();
+                const deadline = setTimeout(cleanup.resolve, 2000);
+                await Promise.race([download.catch(() => {}), cleanup.promise]);
+                clearTimeout(deadline);
             }
+        }
+        if ((error as NodeJS.ErrnoException | null)?.code === 'ERR_UPDATER_INVALID_SIGNATURE')
+            throw new UpdateFailure('signature');
+        throw error;
+    } finally {
+        clearTimeout(timer);
+        updater.off('download-progress', onProgress);
+    }
+}
+
+export function createElectronUpdaterInstaller(arch: string = process.arch): UpdateInstaller {
+    const errors = new Set<() => void>();
+    const progress = new Set<(percent: number) => void>();
+    let active: WidgetUpdater | undefined;
+    const onProgress = (percent: number) => {
+        for (const listener of progress) {
             try {
-                await updater.downloadUpdate();
-            } catch (error) {
-                if (
-                    (error as NodeJS.ErrnoException | null)?.code ===
-                    'ERR_UPDATER_INVALID_SIGNATURE'
-                )
-                    throw new UpdateFailure('signature');
-                throw error;
+                listener(percent);
+            } catch {
+                log.warn('update: progress listener failed');
             }
-            await updater.verifyInstaller();
-        },
-        verify: (sha256) => updater.verifyInstaller({ sha256 }),
-        install() {
-            // Silent NSIS install, then start the new version again.
-            updater.quitAndInstall(true, true);
-        },
-        onProgress(listener) {
-            const handler = (info: { percent: number }) => {
-                try {
-                    listener(info.percent);
-                } catch {
-                    log.warn('update: progress listener failed');
-                }
-            };
-            updater.on('download-progress', handler);
-            return () => updater.off('download-progress', handler);
-        },
-        onError(listener) {
-            const handler = (error: Error & { statusCode?: number }) => {
+        }
+    };
+    return {
+        async download(version) {
+            // Never join an old driver's pending promise or forward late events to a retry.
+            const updater = new WidgetUpdater();
+            active = updater;
+            updater.on('error', (error: Error & { statusCode?: number }) => {
+                if (active !== updater) return;
                 const status = error.statusCode;
                 const http =
                     status !== undefined &&
@@ -143,14 +235,41 @@ export function createElectronUpdaterInstaller(): UpdateInstaller {
                     status >= 400 &&
                     status <= 599;
                 log.warn(http ? `update: HTTP ${status}` : 'update: updater failed');
-                try {
-                    listener();
-                } catch {
-                    log.warn('update: error listener failed');
+                for (const listener of errors) {
+                    try {
+                        listener();
+                    } catch {
+                        log.warn('update: error listener failed');
+                    }
                 }
-            };
-            updater.on('error', handler);
-            return () => updater.off('error', handler);
+            });
+            try {
+                await fetchInstaller(updater, version, arch, onProgress);
+                await updater.verifyInstaller();
+            } catch (error) {
+                if (active === updater) active = undefined;
+                throw error;
+            }
+        },
+        async discard() {
+            await active?.discard();
+        },
+        async verify(sha256) {
+            if (!active) throw new Error('Missing signed installer');
+            await active.verifyInstaller({ sha256 });
+        },
+        install() {
+            if (!active) throw new Error('Missing signed installer');
+            // Silent NSIS install, then start the new version again.
+            active.quitAndInstall(true, true);
+        },
+        onProgress(listener) {
+            progress.add(listener);
+            return () => progress.delete(listener);
+        },
+        onError(listener) {
+            errors.add(listener);
+            return () => errors.delete(listener);
         },
     };
 }

@@ -6,9 +6,16 @@ import {
 } from 'electron';
 
 import { IPC } from '../shared/types';
+import { type UpdateActionResult, UpdateFailure } from '../shared/updateNotice';
 
 import { type AppUpdates } from './appUpdates';
 import { SlidingWindow } from './meetingGate';
+
+// Electron discards custom Error fields. Report failures owned by the shared state as data.
+function reportedFailure(error: unknown): UpdateActionResult {
+    if (error instanceof UpdateFailure && error.phase !== 'changed') return { phase: error.phase };
+    throw error;
+}
 
 interface UpdateIpc {
     handle: <A extends unknown[]>(
@@ -56,7 +63,7 @@ export function registerUpdateIpc({ handle, updates, parent, askNative }: Update
         updates.notifications.setEnabled(enabled);
     });
     handle(IPC.deferUpdate, (_e, version, skip) => updates.notifications.defer(version, skip));
-    handle(IPC.downloadUpdate, (_e, version) => updates.download(version));
+    handle(IPC.downloadUpdate, (_e, version) => updates.download(version).catch(reportedFailure));
     handle(IPC.installUpdate, async (e, version) => {
         // One confirmation across all windows, including the asynchronous checks after OK.
         if (installing) return;
@@ -83,7 +90,7 @@ export function registerUpdateIpc({ handle, updates, parent, askNative }: Update
             );
             if (answer !== 1) return;
             if (!updates.ready(version)) throw new Error(t.updatesChanged);
-            await updates.install(version);
+            return await updates.install(version).catch(reportedFailure);
         } finally {
             installing = false;
         }

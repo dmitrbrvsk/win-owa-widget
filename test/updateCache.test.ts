@@ -4,6 +4,7 @@ import nodePath from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { createElectronUpdaterInstaller } from '../src/main/electronUpdaterDriver';
+import { installerName } from '../src/shared/updates';
 
 const fixture = vi.hoisted(() => {
     vi.stubGlobal('OWA_UPDATE_PUBLISHER', 'Test publisher');
@@ -31,7 +32,10 @@ vi.mock('electron-updater', async () => {
     const { DownloadedUpdateHelper } = await import('electron-updater/out/DownloadedUpdateHelper');
     return {
         NsisUpdater: class {
+            on = vi.fn();
+            off = vi.fn();
             private readonly version = '1.13.0';
+            httpExecutor = { createRequest: vi.fn() };
             stagingUserIdPromise = {};
             downloadedUpdateHelper = new DownloadedUpdateHelper(fixture.dir);
             get installerPath() {
@@ -39,7 +43,15 @@ vi.mock('electron-updater', async () => {
             }
             checkForUpdates = async () => ({
                 isUpdateAvailable: true,
-                updateInfo: { version: this.version },
+                updateInfo: {
+                    version: this.version,
+                    files: [
+                        {
+                            url: installerName(this.version, process.arch),
+                            sha512: Buffer.alloc(64).toString('base64'),
+                        },
+                    ],
+                },
             });
             async downloadUpdate() {
                 const helper = this.downloadedUpdateHelper;

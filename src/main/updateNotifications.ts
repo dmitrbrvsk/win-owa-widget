@@ -5,6 +5,8 @@ import {
     type UpdatePreferences,
 } from '../shared/updateNotice';
 
+import { ReleaseUnavailable } from './releaseUnavailable';
+
 interface Dependencies {
     check: () => Promise<UpdateCheckResult>;
     save: (prefs: UpdatePreferences) => void;
@@ -22,6 +24,8 @@ export class UpdateNotifications {
     private checked?: string;
     private requested?: string;
     private manual = false;
+    private pendingManual = false;
+    private needsRecheck = false;
     private attempt?: { version: string; at: number };
 
     constructor(
@@ -36,6 +40,7 @@ export class UpdateNotifications {
             (version === this.prefs.snoozedVersion && now < this.prefs.snoozeUntil);
         return {
             enabled: this.prefs.enabled,
+            ...(this.needsRecheck && this.requested ? { needsRecheck: true } : {}),
             availableVersion: this.prefs.enabled && !hidden ? version : undefined,
         };
     }
@@ -72,11 +77,13 @@ export class UpdateNotifications {
     }
 
     check(manual = true): Promise<UpdateCheckResult> {
-        if (!this.pending || manual) this.manual = manual;
+        if (!this.pending || manual) this.pendingManual = manual;
         if (this.pending) return this.pending;
         this.pending = this.deps
             .check()
             .then((result) => {
+                this.needsRecheck = false;
+                this.manual = this.pendingManual;
                 this.checked = result.status === 'available' ? result.latestVersion : undefined;
                 if (this.requested !== this.checked) this.requested = undefined;
                 this.available =
@@ -87,7 +94,14 @@ export class UpdateNotifications {
                 return result;
             })
             .catch((error: unknown) => {
-                this.invalidate();
+                // Keep only an explicit download visible while offline. The old offer can
+                // still open its known release page but cannot authorize a download or install.
+                if (error instanceof ReleaseUnavailable && this.requested) {
+                    this.needsRecheck = true;
+                    this.attempt = undefined;
+                    this.deps.dismiss();
+                    this.deps.changed();
+                } else this.invalidate();
                 throw error;
             })
             .finally(() => {
@@ -99,7 +113,20 @@ export class UpdateNotifications {
     /** An in-flight request may have read the release before the user confirmed. */
     async recheckForInstall(version: unknown) {
         if (this.pending) await this.pending;
-        if (this.matches(version)) await this.check();
+        if (this.confirmed(version)) await this.check();
+    }
+
+    /** Verification may overlap with another window refreshing the release. */
+    async settleCheck() {
+        // A failure has already revoked permission via confirmed() and reached its caller.
+        while (this.pending) {
+            // eslint-disable-next-line no-await-in-loop -- A second request can start as soon as the first one resolves.
+            await this.pending.catch(() => {});
+        }
+    }
+
+    confirmed(version: unknown): version is string {
+        return !this.needsRecheck && this.matches(version);
     }
 
     /** An explicit download remains in Settings even if automatic notices are switched off. */
@@ -108,6 +135,7 @@ export class UpdateNotifications {
     }
 
     invalidate() {
+        this.needsRecheck = false;
         this.checked = undefined;
         this.available = undefined;
         this.requested = undefined;
@@ -132,7 +160,7 @@ export class UpdateNotifications {
             }
             if (!this.timer || !this.prefs.enabled) return;
             const version = this.state(now).availableVersion;
-            if (!version || version === this.prefs.notifiedVersion) return;
+            if (!version || this.needsRecheck || version === this.prefs.notifiedVersion) return;
             // The minute timer must not flood the OS when a toast fails or never reports a result.
             const lastToast = this.attempt;
             if (
@@ -170,6 +198,11 @@ export class UpdateNotifications {
                   }),
         });
         this.manual = false;
+        this.pendingManual = false;
+        if (this.needsRecheck) {
+            this.invalidate();
+            return;
+        }
         this.requested = undefined;
         this.attempt = undefined;
         this.deps.dismiss();

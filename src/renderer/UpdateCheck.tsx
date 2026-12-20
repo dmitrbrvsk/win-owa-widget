@@ -3,125 +3,11 @@ import { useState } from 'react';
 
 import { type Dict } from '../shared/i18n';
 import { type UpdateCheckResult } from '../shared/types';
-import { UPDATE_FAILURES, type UpdateNoticeState } from '../shared/updateNotice';
+import { type UpdateNoticeState } from '../shared/updateNotice';
 
 import { api } from './api';
 import { ipcMessage } from './hooks';
-
-function Progress({ percent, label }: { percent: number; label: string }) {
-    return (
-        <div
-            className='update-progress'
-            role='progressbar'
-            aria-label={label}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-        >
-            <i style={{ width: `${percent}%` }} />
-        </div>
-    );
-}
-
-/** Buttons for a newer release: built-in download when this copy can replace itself, GitHub otherwise. */
-function UpdateActions({
-    version,
-    notice,
-    t,
-    disabled,
-    onError,
-}: {
-    version: string;
-    notice: UpdateNoticeState;
-    t: Dict;
-    disabled: boolean;
-    onError: (message: string) => void;
-}) {
-    const [busy, setBusy] = useState(false);
-    const run = (action: () => Promise<void>) => {
-        onError('');
-        setBusy(true);
-        void action()
-            .catch((e) => {
-                const message = ipcMessage(e);
-                // The shared snapshot owns these errors, so a retry in either window clears them.
-                if (!Object.values(UPDATE_FAILURES).includes(message)) onError(message);
-            })
-            .finally(() => setBusy(false));
-    };
-    const blocked = busy || disabled;
-    const install = notice.install?.version === version ? notice.install : undefined;
-    const failures = {
-        error: t.updatesDownloadFailed,
-        signature: t.updatesSignatureFailed,
-        replaced: t.updatesReplaced,
-        changed: t.updatesChanged,
-    };
-    if (!notice.canInstall) {
-        return (
-            <button
-                type='button'
-                className='btn primary compact'
-                disabled={blocked}
-                onClick={() => run(() => api.openUpdatePage(version))}
-            >
-                {t.updatesInstall}
-            </button>
-        );
-    }
-    if (install?.phase === 'downloading') {
-        return (
-            <div className='update-download'>
-                <div className='hint' role='status'>
-                    {t.updatesDownloading(install.percent)}
-                </div>
-                <Progress percent={install.percent} label={t.updatesTitle} />
-            </div>
-        );
-    }
-    if (install?.phase === 'downloaded') {
-        return (
-            <React.Fragment>
-                <button
-                    type='button'
-                    className='btn primary compact'
-                    disabled={blocked}
-                    onClick={() => run(() => api.installUpdate(version))}
-                >
-                    {t.updatesInstallNow}
-                </button>
-                <div className='hint' role='status'>
-                    {t.updatesDownloaded}
-                </div>
-            </React.Fragment>
-        );
-    }
-    return (
-        <React.Fragment>
-            <button
-                type='button'
-                className='btn primary compact'
-                disabled={blocked}
-                onClick={() => run(() => api.downloadUpdate(version))}
-            >
-                {t.updatesDownloadNow}
-            </button>
-            {install && (
-                <div className='hint msg bad' role='alert'>
-                    {failures[install.phase]}
-                </div>
-            )}
-            <button
-                type='button'
-                className='btn compact'
-                disabled={blocked}
-                onClick={() => run(() => api.openUpdatePage(version))}
-            >
-                {t.updatesDownload}
-            </button>
-        </React.Fragment>
-    );
-}
+import { UpdateActions } from './UpdateActions';
 
 export function UpdateCheck({
     version,
@@ -208,7 +94,7 @@ export function UpdateCheck({
                     <UpdateNoticeBanner notice={notice} t={t} onError={setError} />
                 )}
                 {notice && manualVersion && !notice.availableVersion && (
-                    <div className='setting-row'>
+                    <div className='setting-row update-banner-actions'>
                         <div className='msg ok' role='status'>
                             {t.updatesAvailable(manualVersion)}
                         </div>
@@ -252,10 +138,11 @@ export function UpdateNoticeBanner({
     const version = notice.availableVersion;
     const [busy, setBusy] = useState(false);
     if (!notice.enabled || !version) return null;
-    const run = (action: () => Promise<void>) => {
+    const postpone = () => {
         onError('');
         setBusy(true);
-        void action()
+        void api
+            .deferUpdate(version, false)
             .catch((e) => onError(ipcMessage(e)))
             .finally(() => setBusy(false));
     };
@@ -273,21 +160,8 @@ export function UpdateNoticeBanner({
                     disabled={busy}
                     onError={onError}
                 />
-                <button
-                    type='button'
-                    className='btn compact'
-                    disabled={busy}
-                    onClick={() => run(() => api.deferUpdate(version, false))}
-                >
+                <button type='button' className='btn compact' disabled={busy} onClick={postpone}>
                     {t.updatesLater}
-                </button>
-                <button
-                    type='button'
-                    className='btn compact'
-                    disabled={busy}
-                    onClick={() => run(() => api.deferUpdate(version, true))}
-                >
-                    {t.updatesSkip}
                 </button>
             </div>
         </section>

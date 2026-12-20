@@ -1,6 +1,6 @@
 // Feed and cache integration with the pinned electron-updater. All OS and network boundaries are fake.
 import type * as Updater from 'electron-updater';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -9,7 +9,9 @@ import {
     createElectronUpdaterInstaller,
     isInstalledWindowsCopy,
 } from '../src/main/electronUpdaterDriver';
+import { SoftwareUpdater } from '../src/main/softwareUpdate';
 
+const sum = Buffer.alloc(64).toString('base64');
 const fx = vi.hoisted(() => {
     vi.stubGlobal('OWA_UPDATE_PUBLISHER', 'Test subject');
     return {
@@ -21,6 +23,7 @@ const fx = vi.hoisted(() => {
         version: '1.13.0',
         badSignature: false,
         osCalls: 0,
+        files: undefined as Array<{ url: string; sha512?: string; sha2?: string }> | undefined,
     };
 });
 vi.mock('node:child_process', async () => {
@@ -54,6 +57,7 @@ vi.mock('electron-updater', async () => {
                 Object.assign(this, {
                     _testOnlyOptions: { platform: 'win32', isUseDifferentialDownload: false },
                     httpExecutor: {
+                        createRequest: vi.fn(),
                         request: async (o: { path: string; headers: Record<string, string> }) => {
                             fx.urls.push(o.path);
                             fx.headers.push(o.headers);
@@ -73,9 +77,9 @@ vi.mock('electron-updater', async () => {
                                 version: fx.version,
                                 stagingPercentage: fx.rollout,
                                 releaseDate: '2026-12-01',
-                                files: [{ url: file, sha512: 'fixture' }],
+                                files: fx.files ?? [{ url: file, sha512: sum }],
                                 path: file,
-                                sha512: 'fixture',
+                                sha512: sum,
                             });
                         },
                         download: async (url: URL, dest: string) => {
@@ -94,7 +98,9 @@ vi.mock('electron-updater', async () => {
         },
     };
 });
+
 beforeEach(() => {
+    fx.files = undefined;
     fx.dir = mkdtempSync(path.join(tmpdir(), 'owa-check-'));
     fx.urls = [];
     fx.headers = [];
@@ -112,7 +118,7 @@ function driver() {
             fx.channel === 'arm64' ? 'channel: arm64\n' : ''
         }`,
     );
-    return createElectronUpdaterInstaller();
+    return createElectronUpdaterInstaller(fx.channel === 'latest' ? 'x64' : 'arm64');
 }
 it.each(['latest', 'arm64'])(
     'resolves %s Windows channel, does not create persistent UUID, verifies on download and before install',
@@ -181,3 +187,55 @@ it.each([undefined, 'a'.repeat(64)])(
         expect(fx.urls.filter((url) => url.endsWith('.exe'))).toHaveLength(2);
     },
 );
+
+const exe = 'OWA-Widget-Setup-1.13.0.exe';
+it.each([
+    {
+        reason: 'wrong architecture',
+        files: [{ url: 'OWA-Widget-Setup-1.13.0-arm64.exe', sha512: sum }],
+    },
+    { reason: 'sha2 only', files: [{ url: exe, sha2: 'a'.repeat(64) }] },
+    { reason: 'malformed digest', files: [{ url: exe, sha512: 'A'.repeat(88) }] },
+    { reason: 'missing files', files: [] },
+    {
+        reason: 'duplicate installer',
+        files: [
+            { url: exe, sha512: sum },
+            { url: exe, sha512: sum },
+        ],
+    },
+    {
+        reason: 'other EXE preferred by provider',
+        files: [
+            { url: 'other-x64.exe', sha512: sum },
+            { url: exe, sha512: sum },
+        ],
+    },
+    { reason: 'digest only on ZIP', files: [{ url: 'portable.zip', sha512: sum }, { url: exe }] },
+])('ignores a valid top-level digest when the EXE is invalid ($reason)', async ({ files }) => {
+    fx.files = files;
+    await expect(driver().download('1.13.0')).rejects.toMatchObject({ phase: 'replaced' });
+    expect(fx.urls.at(-1)).toMatch(/latest.yml$/);
+});
+it('accepts an installer with a portable ZIP on the same channel', async () => {
+    fx.files = [
+        { url: 'portable.zip', sha512: sum },
+        { url: exe, sha512: sum },
+    ];
+    await driver().download('1.13.0');
+    expect(fx.urls.at(-1)).toMatch(/1.13.0.exe$/);
+});
+it('discards the pending file if fresh SHA-256 changes during verification', async () => {
+    const installer = driver();
+    const sw = new SoftwareUpdater(installer, () => {});
+    await sw.download('1.13.0');
+    const before = 'f0fce4c4b7a93190210cf71dfe9225a62d468b76a268df42f0447b12390802ae';
+    let digest = before;
+    const pending = sw.verify('1.13.0', () => digest);
+    digest = 'c'.repeat(64);
+    await expect(pending).rejects.toMatchObject({ phase: 'replaced' });
+    expect(sw.ready('1.13.0')).toBe(false);
+    expect(
+        readdirSync(path.join(fx.dir, 'test-cache', 'pending')).filter((f) => f.endsWith('.exe')),
+    ).toEqual([]);
+});

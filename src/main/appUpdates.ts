@@ -101,13 +101,15 @@ export function createAppUpdates({
             return dict(language());
         },
         isSettingsSender,
-        open: (version?: unknown) => {
-            if (version !== undefined && !notifications.matches(version))
-                throw new Error(dict(language()).updatesChanged);
+        open: (
+            version: unknown = notifications.state().availableVersion ??
+                notifications.lastChecked(),
+        ) => {
+            if (!notifications.matches(version)) throw new Error(dict(language()).updatesChanged);
             return demo && demoVersion ? Promise.resolve() : checker.open();
         },
         download(version: unknown) {
-            if (!notifications.matches(version)) throw new Error(dict(language()).updatesChanged);
+            if (!notifications.confirmed(version)) throw new Error(dict(language()).updatesChanged);
             const download = software.download(version);
             notifications.keepDownload(version);
             return download.catch((error: unknown) => {
@@ -118,17 +120,21 @@ export function createAppUpdates({
                 throw error;
             });
         },
-        ready: (version: unknown) => notifications.matches(version) && software.ready(version),
+        ready: (version: unknown) => notifications.confirmed(version) && software.ready(version),
         async install(version: unknown) {
             const ensureCurrent = () => {
-                if (!notifications.matches(version) || !software.ready(version))
+                if (!notifications.confirmed(version) || !software.ready(version))
                     throw new Error(dict(language()).updatesChanged);
             };
             ensureCurrent();
             // The release may have been withdrawn while the native prompt was open.
             await notifications.recheckForInstall(version);
             ensureCurrent();
-            await software.verify(version, () => checker.installerSha256);
+            await software.verify(
+                version,
+                () => checker.installerSha256,
+                () => notifications.settleCheck(),
+            );
             ensureCurrent();
             software.install(version);
         },

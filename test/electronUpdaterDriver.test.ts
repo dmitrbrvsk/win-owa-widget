@@ -12,6 +12,7 @@ vi.mock('electron-updater', async () => {
     return {
         // eslint-disable-next-line unicorn/prefer-event-target -- NsisUpdater emits Node events.
         NsisUpdater: class extends EventEmitter {
+            httpExecutor = { createRequest: vi.fn() };
             stagingUserIdPromise = {};
             logger?: Record<'info' | 'warn' | 'error', (value: unknown) => void>;
 

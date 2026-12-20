@@ -155,11 +155,13 @@ async function run() {
     const t = dict(offer.text.includes(dict('ru').updatesDownloadNow) ? 'ru' : 'en');
     assert(offer.text.includes(t.updatesDownloadNow));
     await click(popup, primary);
-    await capture(popup, 'downloading', bar);
+    const downloading = await capture(popup, 'downloading', bar);
+    assert(downloading.text.includes(t.updatesDownload));
     await checkProgress(popup);
     await click(popup, `button[aria-label="${t.settings}"]`);
     const settings = await windowFor('settings');
-    await capture(settings, 'settings', bar);
+    const inSettings = await capture(settings, 'settings', bar);
+    assert(inSettings.text.includes(t.updatesDownload));
     await checkProgress(settings);
     gate.resolve();
     const failure = await capture(settings, 'retry', `${banner} [role=alert]`);

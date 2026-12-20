@@ -13,6 +13,8 @@ export interface UpdateInstaller {
     install(): void;
     onProgress(listener: (percent: number) => void): () => void;
     verify(sha256: string | undefined): Promise<void>;
+    /** Evict both disk and memory entries if a check supersedes an already verified file. */
+    discard?(): Promise<void>;
     onError(listener: () => void): () => void;
 }
 
@@ -36,6 +38,7 @@ function percentOf(value: number): number {
 export class SoftwareUpdater {
     private phase?: UpdateInstallState;
     private pending?: Promise<void>;
+    private verifying = false;
     private readonly attempts = new SlidingWindow(MAX_DOWNLOADS_PER_10_MIN, TEN_MIN_MS);
     private readonly disposers: Array<() => void>;
 
@@ -83,6 +86,8 @@ export class SoftwareUpdater {
     download(version: unknown): Promise<void> {
         if (!this.installer)
             throw new Error('Автообновление доступно только для установленной версии');
+        if (this.verifying)
+            throw new Error('Проверяется загруженное обновление. Повторите попытку позже');
         if (typeof version !== 'string') throw new TypeError('Неизвестная версия обновления');
         if (this.phase?.version === version && this.phase.phase === 'downloaded') {
             return Promise.resolve();
@@ -128,23 +133,35 @@ export class SoftwareUpdater {
         );
     }
 
-    async verify(version: unknown, currentDigest: () => string | undefined) {
-        if (!this.installer || !this.ready(version)) throw new Error('Обновление еще не загружено');
+    async verify(
+        version: unknown,
+        currentDigest: () => string | undefined,
+        settleCheck?: () => Promise<void>,
+    ) {
+        if (this.verifying || !this.installer || !this.ready(version))
+            throw new Error('Обновление еще не загружено');
+        this.verifying = true;
         try {
             const sha256 = currentDigest();
             await this.installer.verify(sha256);
             // Another window can complete a check while the file is being read.
-            if (currentDigest() !== sha256) throw new UpdateFailure('replaced');
+            if (settleCheck) await settleCheck();
+            if (currentDigest() !== sha256) {
+                await this.installer.discard?.();
+                throw new UpdateFailure('replaced');
+            }
         } catch (error) {
             const failure = error instanceof UpdateFailure ? error : new UpdateFailure('signature');
             if (this.phase && this.ready(version))
                 this.set({ ...this.phase, phase: failure.phase });
             throw failure;
+        } finally {
+            this.verifying = false;
         }
     }
 
     install(version: unknown) {
-        if (!this.installer || !this.ready(version)) {
+        if (this.verifying || !this.installer || !this.ready(version)) {
             throw new Error('Обновление еще не загружено');
         }
         this.installer.install();

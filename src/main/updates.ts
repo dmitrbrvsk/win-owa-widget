@@ -1,34 +1,26 @@
 import { net, session, shell } from 'electron';
 
 import { type UpdateCheckResult } from '../shared/types';
-import { releaseInfo, RELEASES_API } from '../shared/updates';
+import { installerDigest, releaseInfo, RELEASES_API } from '../shared/updates';
 
 import { RequestGate } from './limits';
-
-// GitHub reports the SHA-256 of each uploaded asset. Never expose asset metadata to the renderer.
-export function installerDigest(raw: unknown, version: string, arch: string): string | undefined {
-    if (arch !== 'x64' && arch !== 'arm64') return undefined;
-    const assets = (raw as { assets?: unknown } | null)?.assets;
-    if (!Array.isArray(assets)) return undefined;
-    const name = `OWA-Widget-Setup-${version}${arch === 'arm64' ? '-arm64' : ''}.exe`;
-    const matches = assets.filter((asset) => asset?.name === name);
-    if (matches.length !== 1) return undefined;
-    const { digest } = matches[0] as { digest?: unknown };
-    return typeof digest === 'string' ? /^sha256:([a-f0-9]{64})$/.exec(digest)?.[1] : undefined;
-}
+import { ReleaseUnavailable } from './releaseUnavailable';
 
 /** Manual and scheduled release checks and the final pre-install check use this transport. No Exchange cookies or credentials. */
 export class UpdateChecker {
     private readonly gate = new RequestGate(1, 6, 60_000);
-    private verifiedUrl?: string;
-    private digest?: string;
+    // Publish the URL and digest together. Starting a request is not a change of installer.
+    private verified?: { url: string; digest?: string };
     get installerSha256() {
-        return this.digest;
+        return this.verified?.digest;
     }
     async check(current: string): Promise<UpdateCheckResult> {
-        const release = this.gate.enter();
-        this.verifiedUrl = undefined;
-        this.digest = undefined;
+        let release: () => void;
+        try {
+            release = this.gate.enter();
+        } catch (error) {
+            throw new ReleaseUnavailable((error as Error).message);
+        }
         try {
             const ses = session.fromPartition('updates', { cache: false });
             ses.allowNTLMCredentialsForDomains('');
@@ -55,7 +47,12 @@ export class UpdateChecker {
                     } else resolve(value);
                 };
                 const timer = setTimeout(
-                    () => finish(new Error('GitHub не ответил вовремя. Повторите проверку позже')),
+                    () =>
+                        finish(
+                            new ReleaseUnavailable(
+                                'GitHub не ответил вовремя. Повторите проверку позже',
+                            ),
+                        ),
                     10_000,
                 );
                 req.on('login', (_info, callback) => callback());
@@ -64,17 +61,22 @@ export class UpdateChecker {
                 );
                 req.on('error', () =>
                     finish(
-                        new Error('Не удалось связаться с GitHub. Проверьте интернет или прокси'),
+                        new ReleaseUnavailable(
+                            'Не удалось связаться с GitHub. Проверьте интернет или прокси',
+                        ),
                     ),
                 );
                 req.on('response', (response) => {
                     if (response.statusCode !== 200) {
+                        const code = response.statusCode;
+                        const limited = code === 403 || code === 429;
+                        const message = limited
+                            ? 'GitHub временно ограничил запросы. Повторите позже'
+                            : `GitHub: HTTP ${code}`;
                         finish(
-                            new Error(
-                                response.statusCode === 403 || response.statusCode === 429
-                                    ? 'GitHub временно ограничил запросы. Повторите позже'
-                                    : `GitHub: HTTP ${response.statusCode}`,
-                            ),
+                            limited || code === 408 || code >= 500
+                                ? new ReleaseUnavailable(message)
+                                : new Error(message),
                         );
                         return;
                     }
@@ -86,7 +88,9 @@ export class UpdateChecker {
                         else if (!settled) chunks.push(Buffer.from(chunk));
                     });
                     response.on('error', () =>
-                        finish(new Error('Ответ GitHub не удалось получить полностью')),
+                        finish(
+                            new ReleaseUnavailable('Ответ GitHub не удалось получить полностью'),
+                        ),
                     );
                     response.on('end', () => {
                         if (settled) return;
@@ -100,17 +104,23 @@ export class UpdateChecker {
                 req.end();
             });
             const info = releaseInfo(raw, current);
-            if (info.result.status === 'available') {
-                this.verifiedUrl = info.url;
-                this.digest = installerDigest(raw, info.result.latestVersion, process.arch);
-            }
+            this.verified =
+                info.result.status === 'available'
+                    ? {
+                          url: info.url,
+                          digest: installerDigest(raw, info.result.latestVersion, process.arch),
+                      }
+                    : undefined;
             return info.result;
+        } catch (error) {
+            if (!(error instanceof ReleaseUnavailable)) this.verified = undefined;
+            throw error;
         } finally {
             release();
         }
     }
     async open(): Promise<void> {
-        if (!this.verifiedUrl) throw new Error('Сначала проверьте наличие новой версии');
-        await shell.openExternal(this.verifiedUrl);
+        if (!this.verified) throw new Error('Сначала проверьте наличие новой версии');
+        await shell.openExternal(this.verified.url);
     }
 }
