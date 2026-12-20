@@ -39,7 +39,7 @@ import { OwaError } from './owa/http';
 import { type OrgHierarchy, type PersonProfile } from './owa/people';
 import { AccountData } from './accountData';
 import { AttendeeSearch } from './attendeeSearch';
-import { describeSyncError, offlineSyncState, trustedFingerprintFor } from './calendarConnection';
+import { CalendarSessions, describeSyncError, offlineSyncState } from './calendarConnection';
 import { type CertificateApproval } from './certificateConsent';
 import {
     demoAvailability,
@@ -95,6 +95,7 @@ export class CalendarService extends EventEmitter {
     sync: SyncState = { phase: 'idle' };
     readonly demo: boolean;
 
+    private readonly sessions: CalendarSessions;
     private client?: OwaClient;
     private probe?: OwaClient;
     private generation = 0;
@@ -137,6 +138,7 @@ export class CalendarService extends EventEmitter {
     ) {
         super();
         this.demo = demo;
+        this.sessions = new CalendarSessions(profile?.partition ?? 'owa');
         this.settings = profile?.settings ?? loadSettings();
         this.local = new AccountData(participantGroupAccount(this.settings.account), demo);
         if (!demo && this.settings.account.serverUrl) {
@@ -212,11 +214,10 @@ export class CalendarService extends EventEmitter {
                 );
             this.client = new OwaClient({
                 serverUrl: a.serverUrl,
-                partition: this.profile?.partition ?? 'owa',
+                ...this.sessions.options(a, a.serverUrl, 'sync'),
                 useWindowsAuth: a.useWindowsAuth,
                 username: a.useWindowsAuth ? undefined : a.username,
                 password,
-                trustedFingerprint: trustedFingerprintFor(a, a.serverUrl),
             });
         } catch (e) {
             log.warn(`account: ${describeError(e)}`);
@@ -338,7 +339,7 @@ export class CalendarService extends EventEmitter {
             events = await this.request(syncCalendar);
         } catch (e) {
             if (generation !== this.generation) return;
-            if (e instanceof OwaError && e.cert) this.untrusted = e.cert;
+            this.untrusted = e instanceof OwaError ? e.cert : undefined;
             log.warn(`sync: failed: ${describeError(e)}`);
             this.setSync({
                 phase: 'error',
@@ -349,6 +350,7 @@ export class CalendarService extends EventEmitter {
         }
         if (generation !== this.generation || this.authLatched) return;
 
+        this.untrusted = undefined;
         const before = this.events;
         this.events = events.toSorted((a, b) => a.start.localeCompare(b.start));
         let cacheWriteFailed = false;
@@ -989,12 +991,11 @@ export class CalendarService extends EventEmitter {
             if (!useWindowsAuth && !password) throw new Error('Введите пароль для ручного входа');
             client = new OwaClient({
                 serverUrl: a.serverUrl,
-                partition: this.profile ? `${this.profile.partition}-test` : 'owa-test',
+                ...this.sessions.options(this.settings.account, a.serverUrl, 'test'),
                 onConnectionStage: passed,
                 useWindowsAuth,
                 username: useWindowsAuth ? undefined : a.username,
                 password: useWindowsAuth ? undefined : password,
-                trustedFingerprint: trustedFingerprintFor(this.settings.account, a.serverUrl),
             });
             this.probe = client;
             log.info(`test: connecting to ${client.host}`);
@@ -1004,6 +1005,7 @@ export class CalendarService extends EventEmitter {
                 new Date(now.getTime() + 7 * 86_400_000),
             );
             this.assertGeneration(generation);
+            this.untrusted = undefined;
             passed('calendar');
             log.info(`test: ok, ${events.length} events`);
             // A successful probe using saved credentials can resume sync. Unsaved credentials cannot:
@@ -1026,7 +1028,7 @@ export class CalendarService extends EventEmitter {
         } catch (e) {
             if (generation !== this.generation)
                 return { ok: false, message: 'Аккаунт изменился: повторите проверку' };
-            if (e instanceof OwaError && e.cert) this.untrusted = e.cert;
+            this.untrusted = e instanceof OwaError ? e.cert : undefined;
             if (e instanceof OwaError && e.kind === 'auth') {
                 this.authLatched = true;
                 this.setSync({
@@ -1085,36 +1087,31 @@ export class CalendarService extends EventEmitter {
             pending.fingerprint !== approval.fingerprint
         )
             throw new Error('Сертификат изменился — обновите календарь и повторите');
+        this.saveCertificate(pending);
         log.info(`certificate pinned for ${pending.host}: ${pending.fingerprint}`);
-        this.untrusted = undefined;
-        this.settings = {
+        void this.syncNow('manual');
+    }
+
+    private saveCertificate(cert?: CertInfo) {
+        const next = {
             ...this.settings,
             account: {
                 ...this.settings.account,
-                trustedCertFingerprint: pending.fingerprint,
-                trustedCertHost: pending.host,
+                trustedCertFingerprint: cert?.fingerprint,
+                trustedCertHost: cert?.host,
             },
         };
-        this.persistSettings(this.settings);
+        this.persistSettings(next);
+        this.settings = next;
         this.rebuildClient();
         this.emit('changed');
-        void this.syncNow('manual');
     }
 
     forgetCertificate() {
         if (!this.settings.account.trustedCertFingerprint) return;
-        log.info(`certificate pin removed for ${this.settings.account.trustedCertHost}`);
-        this.settings = {
-            ...this.settings,
-            account: {
-                ...this.settings.account,
-                trustedCertFingerprint: undefined,
-                trustedCertHost: undefined,
-            },
-        };
-        this.persistSettings(this.settings);
-        this.rebuildClient();
+        const { trustedCertHost } = this.settings.account;
+        this.saveCertificate();
+        log.info(`certificate pin removed for ${trustedCertHost}`);
         this.scheduler.schedule();
-        this.emit('changed');
     }
 }

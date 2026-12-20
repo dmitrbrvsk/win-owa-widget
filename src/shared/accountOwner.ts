@@ -1,4 +1,4 @@
-import { serverKey } from './serverUrl';
+import { storedServerKey } from './serverUrl';
 import { type AccountSettings } from './types';
 
 export interface AccountRecoveryApi {
@@ -11,7 +11,7 @@ export function accountOwner(
 ): string {
     return JSON.stringify([
         2,
-        serverKey(account.serverUrl),
+        storedServerKey(account.serverUrl),
         account.useWindowsAuth ? 'sso' : 'password',
         account.useWindowsAuth ? '' : account.username.trim().toLowerCase(),
     ]);
@@ -26,7 +26,7 @@ export function legacyAccountOwner(owner: string): { key: string; ambiguous: boo
         const principal: unknown = value[3];
         if (typeof server !== 'string' || typeof principal !== 'string') return undefined;
         if (mode !== 'sso' && mode !== 'password') return undefined;
-        if (server !== serverKey(server) || principal !== principal.trim().toLowerCase())
+        if (server !== storedServerKey(server) || principal !== principal.trim().toLowerCase())
             return undefined;
         if (mode === 'sso' && principal !== '') return undefined;
         const login = mode === 'sso' ? 'windows' : principal;

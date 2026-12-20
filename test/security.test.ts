@@ -150,6 +150,27 @@ describe('server address', () => {
         expect(() => parseBaseUrl('https://user:pass@mail.company.ru')).toThrow(/адрес почты/);
         expect(checkServerUrl('ivanov@company.ru')).toEqual({ ok: false, problem: 'email' });
     });
+    it('keeps the entire port after IDN conversion, even past 255 characters', async () => {
+        const { serverKey } = await import('../src/shared/serverUrl');
+        const { readStoredPin } = await import('../src/shared/validate');
+        const idn = [56, 56, 56, 51].map((n) => 'я'.repeat(n)).join('.');
+        const serverUrl = serverKey(`${idn}.test:33535`);
+        expect(serverUrl.length).toBeGreaterThan(255);
+        const account = { serverUrl, trustedCertHost: serverUrl, trustedCertFingerprint: FP };
+        expect(sanitizeSettings({ account }, DEFAULT_SETTINGS).account.serverUrl).toBe(serverUrl);
+        expect(readStoredPin({ account })).toEqual({
+            trustedCertHost: serverUrl,
+            trustedCertFingerprint: FP,
+        });
+    });
+    it('refuses an oversized hostname instead of turning its prefix into another server', async () => {
+        const { serverKey } = await import('../src/shared/serverUrl');
+        const label = 'a'.repeat(63);
+        const serverUrl = `${label}.${label}.${label}.${label}.test:8443`;
+        const clean = sanitizeSettings({ account: { serverUrl } }, DEFAULT_SETTINGS);
+        expect(serverKey(clean.account.serverUrl)).toBe('');
+        expect(serverKey(serverUrl)).toBe('');
+    });
     it('refuses http and bare words', async () => {
         const { parseBaseUrl } = await import('../src/main/owa/serverUrl');
         const { checkServerUrl } = await import('../src/shared/serverUrl');
@@ -183,17 +204,42 @@ describe('certificate wording', () => {
 });
 
 describe('certificate pin on disk', () => {
-    it('is read back only when well-formed and bound to a host', async () => {
+    it('is read back only when well-formed and bound to a host and port', async () => {
         const { readStoredPin } = await import('../src/shared/validate');
         expect(
             readStoredPin({
                 account: { trustedCertFingerprint: FP, trustedCertHost: 'Mail.Corp.ru' },
             }),
         ).toEqual({ trustedCertFingerprint: FP, trustedCertHost: 'mail.corp.ru' });
+        expect(
+            readStoredPin({
+                account: { trustedCertFingerprint: FP, trustedCertHost: 'Mail.Corp.ru:8443' },
+            }),
+        ).toEqual({ trustedCertFingerprint: FP, trustedCertHost: 'mail.corp.ru:8443' });
         expect(readStoredPin({ account: { trustedCertFingerprint: FP } })).toEqual({});
         expect(
             readStoredPin({ account: { trustedCertFingerprint: 'bad', trustedCertHost: 'x' } }),
         ).toEqual({});
+    });
+    it('does not transfer a pin to the same host on another port', async () => {
+        const { trustedFingerprintFor } = await import('../src/main/calendarConnection');
+        const account = {
+            serverUrl: 'mail.corp.ru:8443',
+            useWindowsAuth: true,
+            username: '',
+            hasPassword: false,
+            trustedCertFingerprint: FP,
+            trustedCertHost: 'mail.corp.ru:8443',
+        };
+        expect(trustedFingerprintFor(account, 'mail.corp.ru:8443')).toBe(FP);
+        expect(trustedFingerprintFor(account, 'mail.corp.ru')).toBeUndefined();
+        expect(trustedFingerprintFor(account, 'mail.corp.ru:9443')).toBeUndefined();
+        expect(
+            trustedFingerprintFor(
+                { ...account, trustedCertHost: 'mail.corp.ru' },
+                'mail.corp.ru:8443',
+            ),
+        ).toBeUndefined();
     });
 });
 

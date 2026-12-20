@@ -9,7 +9,7 @@ import {
     type AccountSummary,
 } from '../shared/accounts';
 import { openSecret, sealSecret } from '../shared/secret';
-import { checkServerUrl, serverKey } from '../shared/serverUrl';
+import { checkServerUrl, serverKey, storedServerKey } from '../shared/serverUrl';
 import {
     type AccountSettings,
     type AppSettings,
@@ -42,6 +42,7 @@ export interface SavedAccount {
     settings: AccountSettings;
     /** Existing profiles use secret.bin; null explicitly means no saved password. */
     passwordFile?: PasswordFile | null;
+    conferenceCleanupPending?: boolean;
 }
 
 export function profileLabel(profile: SavedAccount): string {
@@ -85,6 +86,12 @@ function profilesPath() {
 
 function activePasswordFile(profile: SavedAccount) {
     return profile.passwordFile === undefined ? PASSWORD_FILES[0] : profile.passwordFile;
+}
+
+export function removeAccountConference(id: string) {
+    const folder = accountFolder(id);
+    for (const name of ['conference.bin', 'conference.bin.tmp'])
+        rmSync(nodePath.join(folder, name), { force: true });
 }
 
 export function removeAccountPasswordFiles(id: string, keep?: SavedAccount) {
@@ -174,11 +181,11 @@ function parseProfile(input: unknown): SavedAccount {
     if (typeof value.id !== 'string') throw new TypeError('Недопустимый идентификатор аккаунта');
     accountFolder(value.id);
     const settings = record(value.settings);
-    const address = checkServerUrl(
+    const serverUrl = storedServerKey(
         typeof settings.serverUrl === 'string' ? settings.serverUrl : '',
     );
     if (
-        !address.ok ||
+        !serverUrl ||
         typeof settings.username !== 'string' ||
         settings.username.length > 256 ||
         typeof settings.useWindowsAuth !== 'boolean' ||
@@ -186,20 +193,13 @@ function parseProfile(input: unknown): SavedAccount {
     )
         throw new Error('Повреждены настройки аккаунта');
     const account: AccountSettings = {
-        serverUrl: address.url.replace(/^https:\/\//, ''),
+        serverUrl,
         username: settings.username.trim(),
         useWindowsAuth: settings.useWindowsAuth,
         hasPassword: false,
     };
-    if (
-        typeof settings.trustedCertHost === 'string' &&
-        settings.trustedCertHost === new URL(address.url).hostname &&
-        typeof settings.trustedCertFingerprint === 'string' &&
-        /^sha256\/[\dA-Za-z+/]{43}=$/.test(settings.trustedCertFingerprint)
-    ) {
-        account.trustedCertHost = settings.trustedCertHost;
-        account.trustedCertFingerprint = settings.trustedCertFingerprint;
-    }
+    const pin = readStoredPin({ account: settings });
+    if (pin.trustedCertHost === serverUrl) Object.assign(account, pin);
     const { passwordFile } = value;
     if (
         passwordFile !== undefined &&
@@ -215,6 +215,7 @@ function parseProfile(input: unknown): SavedAccount {
         visible: value.visible === true,
         settings: account,
         passwordFile,
+        conferenceCleanupPending: value.conferenceCleanupPending === true || undefined,
     };
     account.hasPassword = !!readAccountPassword(profile);
     return profile;

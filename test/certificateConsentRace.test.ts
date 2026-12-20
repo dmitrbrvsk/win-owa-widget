@@ -17,6 +17,8 @@ it('rejects a same-fingerprint host replacement between consent validation and p
     h.service.settings.account.serverUrl = first.host;
     h.certificate(first);
     await h.call('testConnection', { settings: h.service.settings });
+    await h.call('openSettings');
+    const [settingsWin] = h.windows;
     let probe: Promise<unknown> | undefined;
     h.confirm.mockImplementation(() => {
         // Let the helper validate its captured certificate, then complete another probe before
@@ -32,7 +34,7 @@ it('rejects a same-fingerprint host replacement between consent validation and p
         });
         return Promise.resolve({ response: 1 });
     });
-    await expect(h.call('trustCertificate', first.fingerprint)).rejects.toThrow(
+    await expect(h.callFrom(settingsWin, 'trustCertificate', first.fingerprint)).rejects.toThrow(
         /Сертификат изменился/,
     );
     await probe;

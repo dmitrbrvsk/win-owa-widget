@@ -127,8 +127,8 @@ export interface AccountSettings {
     /** Only whether a password is stored; the password itself never reaches the renderer. */
     hasPassword: boolean;
     /**
-     * A certificate the person chose to trust in the native dialog, bound to one host. Owned by the
-     * main process: the settings page can only ask to forget it.
+     * A certificate the person chose to trust in the native dialog, bound to one host and port
+     * (`host[:port]`). Owned by the main process: the settings page can only ask to forget it.
      */
     trustedCertFingerprint?: string;
     trustedCertHost?: string;
@@ -408,7 +408,7 @@ export interface OwaApi
     saveSettings(update: SettingsUpdate, source?: string): Promise<SaveResult>;
     testConnection(update: SettingsUpdate, source?: string): Promise<ConnectionTestResult>;
     trustCertificate(fingerprint: string, accountId?: string): Promise<void>;
-    forgetCertificate(): Promise<void>;
+    forgetCertificate(accountId?: string): Promise<void>;
     /** Forgets the cached meetings and the server session, then loads everything again. Password and settings stay. */
     clearCache(): Promise<void>;
     /** The person's own note on a meeting ('' when there is none). It never leaves this computer. */

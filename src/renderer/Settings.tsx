@@ -254,7 +254,9 @@ export function Settings({ snap }: { snap: Snapshot }) {
                                     type='button'
                                     className='btn compact'
                                     onClick={() => {
-                                        void api.forgetCertificate();
+                                        void api
+                                            .forgetCertificate(snap.selectedAccountId)
+                                            .catch((e) => setSaveError(ipcMessage(e)));
                                     }}
                                 >
                                     {t.forgetCert}
@@ -263,6 +265,7 @@ export function Settings({ snap }: { snap: Snapshot }) {
                         )}
                         <SettingsConnectionTest
                             key={diagnosticsOwner}
+                            accountId={snap.selectedAccountId}
                             t={t}
                             hint={
                                 editingConnection

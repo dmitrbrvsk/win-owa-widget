@@ -76,7 +76,7 @@ describe('reschedule IPC', () => {
     it('blocks a privacy change while the native confirmation is open', async () => {
         const h = rescheduleFixture();
         h.confirm.mockImplementation(async () => {
-            await h.call('setPrivacyMode', true);
+            await h.setPrivacy(true);
             return { response: 1 };
         });
         await expect(h.call('rescheduleMeeting', h.input)).rejects.toThrow();
@@ -113,7 +113,7 @@ describe('preparation data and pinned links', () => {
             extras: { links },
         });
         await expect(h.call('getPreparation', 'wrong-account', h.id)).rejects.toThrow();
-        await h.call('setPrivacyMode', true);
+        await h.setPrivacy(true);
         await expect(h.call('getPreparation', h.account, h.id)).rejects.toThrow();
     });
     it('requires native consent to open an explicitly saved HTTPS link', async () => {
@@ -193,7 +193,7 @@ describe('weekly focus native entry point', () => {
                 showAs: 'busy',
             }),
         );
-        await h.call('setPrivacyMode', true);
+        await h.setPrivacy(true);
         await expect(h.call('reserveFocusPlan', h.input)).rejects.toThrow();
     });
 });

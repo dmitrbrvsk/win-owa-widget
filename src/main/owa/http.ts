@@ -6,6 +6,7 @@ import { oneLine } from '../../shared/text';
 import { type CertInfo } from '../../shared/types';
 import { log, safeUrlForLog } from '../log';
 
+import { describeCertificate, inspectCertificate } from './certificateProbe';
 import { certReason, OwaError } from './errors';
 import { redirectRefusal, requestRefusal } from './redirect';
 
@@ -52,7 +53,8 @@ export interface CredentialPolicy {
 
 /** Shared state the session's certificate hook writes and requests read. */
 export interface CertState {
-    lastUntrusted?: CertInfo;
+    active?: number;
+    current?: { rejected?: CertInfo };
 }
 
 function cancellationError(signal: AbortSignal | undefined): OwaError {
@@ -100,7 +102,13 @@ export function sendRequest(
 
         for (const [k, v] of Object.entries(req.headers ?? {})) request.setHeader(k, v);
 
+        // A verifier callback belongs to the session. Only use it directly if the
+        // request ran alone and the verifier actually observed a new rejection.
+        cert.current = cert.active ? undefined : {};
+        cert.active = (cert.active ?? 0) + 1;
         const cleanup = () => {
+            cert.current = undefined;
+            cert.active = (cert.active ?? 1) - 1;
             // eslint-disable-next-line @typescript-eslint/no-use-before-define -- Cleanup runs only from callbacks after timer and abort handler initialization; the closures deliberately share one teardown path.
             clearTimeout(timer);
             // eslint-disable-next-line @typescript-eslint/no-use-before-define -- Cleanup runs only from callbacks after timer and abort handler initialization; the closures deliberately share one teardown path.
@@ -227,13 +235,18 @@ export function sendRequest(
             const msg = err?.message ?? err;
             log.warn(`${tag}: ${msg}`);
             if (/ERR_CERT_|ERR_SSL_|ERR_BAD_SSL/i.test(msg)) {
-                const untrusted = cert.lastUntrusted;
-                const text = untrusted
-                    ? `Сертификат сервера ${untrusted.host} ${untrusted.reason}. Выдан «${untrusted.issuer}» для «${untrusted.subject}»`
-                    : 'Защищённое соединение с сервером не удалось установить';
-                const e = new OwaError('certificate', text, undefined, untrusted?.fingerprint);
-                e.cert = untrusted;
-                fail(e);
+                if (settled) return;
+                if (cert.current?.rejected) {
+                    fail(certificateError(cert.current.rejected));
+                } else if (/ERR_CERT_/i.test(msg)) {
+                    // A cached denial has no fingerprint. Never replay the original request.
+                    void inspectCertificate(creds.origin, req.signal).then(
+                        (current) => fail(certificateError(current)),
+                        () => fail(certificateError()),
+                    );
+                } else {
+                    fail(certificateError());
+                }
                 return;
             }
             if (
@@ -284,13 +297,28 @@ function networkMessage(chromiumError: string): string {
     return code ? `Нет связи с сервером Exchange (${code})` : 'Нет связи с сервером Exchange';
 }
 
-/** Configures a session for one Exchange host: SSO allow-list and certificate pinning. */
+function certificateError(cert?: CertInfo) {
+    const message = cert
+        ? `Сертификат сервера ${cert.host} ${cert.reason}. Выдан «${cert.issuer}» для «${cert.subject}»`
+        : 'Защищённое соединение с сервером не удалось установить';
+    const error = new OwaError('certificate', message, undefined, cert?.fingerprint);
+    error.cert = cert;
+    return error;
+}
+
+/** Configures a session for one Exchange origin: SSO allow-list and certificate pinning. */
 export function configureSession(
     ses: Session,
-    host: string,
+    origin: string,
     opts: { useWindowsAuth: boolean; trustedFingerprint?: string },
     cert: CertState,
 ) {
+    // The certificate verifier sees only the hostname, so the port comes from the configured origin.
+    // Every request is checked against the full origin before it is sent, and the pin itself is
+    // stored bound to `host[:port]`.
+    const server = new URL(`https://${origin}`);
+    const host = server.hostname.toLowerCase();
+    const expected = server.host.toLowerCase();
     // Ambient Windows credentials (Kerberos / NTLM) only for the configured server.
     ses.allowNTLMCredentialsForDomains(opts.useWindowsAuth ? host : '');
     ses.setCertificateVerifyProc((request, callback) => {
@@ -301,25 +329,21 @@ export function configureSession(
         const fp = request.certificate.fingerprint;
         if (
             opts.trustedFingerprint &&
-            request.hostname.toLowerCase() === host.toLowerCase() &&
+            request.hostname.toLowerCase() === host &&
             fp === opts.trustedFingerprint
         ) {
             callback(0);
             return;
         }
-        if (request.hostname.toLowerCase() === host.toLowerCase()) {
-            const c = request.certificate;
-            // The names inside a certificate are written by whoever made it: shown and logged as one clean line.
-            cert.lastUntrusted = {
-                host: oneLine(request.hostname, 255),
-                fingerprint: fp,
-                issuer: oneLine(c.issuerName || c.issuer?.commonName || '?', 200),
-                subject: oneLine(c.subjectName || c.subject?.commonName || '?', 200),
-                validTo: new Date(c.validExpiry * 1000).toISOString(),
-                reason: certReason(request.verificationResult, request.errorCode),
-            };
+        if (request.hostname.toLowerCase() === host) {
+            const rejected = describeCertificate(
+                request.certificate,
+                expected,
+                certReason(request.verificationResult, request.errorCode),
+            );
+            if (cert.current) cert.current.rejected = rejected;
             log.warn(
-                `certificate for ${request.hostname} rejected: ${request.verificationResult} (${request.errorCode}); issuer "${cert.lastUntrusted.issuer}", fingerprint ${fp}`,
+                `certificate for ${expected} rejected: ${request.verificationResult} (${request.errorCode}); issuer "${rejected.issuer}", fingerprint ${fp}`,
             );
         }
         callback(-3);

@@ -21,7 +21,9 @@ async function setup() {
     h.certificate(first);
     await h.call('testConnection', { settings: h.service.settings });
     expect(h.service.pendingCertificate()?.fingerprint).toBe(first.fingerprint);
-    return h;
+    await h.call('openSettings');
+    const [settingsWin] = h.windows;
+    return { ...h, settingsWin };
 }
 
 describe('certificate consent through the real main IPC and CalendarService', () => {
@@ -29,9 +31,9 @@ describe('certificate consent through the real main IPC and CalendarService', ()
         const h = await setup();
         const pin = vi.spyOn(h.service, 'trustCertificate');
         h.confirm.mockResolvedValue({ response: 1 });
-        await expect(h.call('trustCertificate', second.fingerprint)).rejects.toThrow(
-            /Сертификат изменился/,
-        );
+        await expect(
+            h.callFrom(h.settingsWin, 'trustCertificate', second.fingerprint),
+        ).rejects.toThrow(/Сертификат изменился/);
         expect(h.confirm).not.toHaveBeenCalled();
         expect(pin).not.toHaveBeenCalled();
         expect(h.service.settings.account.trustedCertFingerprint).toBeUndefined();
@@ -46,10 +48,12 @@ describe('certificate consent through the real main IPC and CalendarService', ()
         const approval = Promise.withResolvers<{ response: number }>();
         h.confirm.mockImplementation(() => approval.promise);
         const revision = h.service.accountRevision;
-        const pending = h.call('trustCertificate', first.fingerprint);
+        const pending = h.callFrom(h.settingsWin, 'trustCertificate', first.fingerprint);
         const checked = expect(pending).rejects.toThrow(/Сертификат изменился/);
         await vi.waitFor(() => expect(h.confirm).toHaveBeenCalledOnce());
-        const options = h.confirm.mock.calls[0][0] as { detail: string };
+        const options = h.confirm.mock.calls[0].find(
+            (arg): arg is { detail: string } => !!arg && typeof arg === 'object' && 'detail' in arg,
+        )!;
         expect(options.detail).toContain(first.fingerprint);
         expect(options.detail).not.toContain(second.fingerprint);
         h.certificate(changed);
@@ -62,12 +66,24 @@ describe('certificate consent through the real main IPC and CalendarService', ()
         expect(h.service.settings.account.trustedCertFingerprint).toBeUndefined();
     });
 
+    it('refuses a rotated server certificate even if there was no intervening sync', async () => {
+        const h = await setup();
+        h.confirm.mockImplementation(async () => {
+            h.certificate(second);
+            return { response: 1 };
+        });
+        await expect(
+            h.callFrom(h.settingsWin, 'trustCertificate', first.fingerprint),
+        ).rejects.toThrow(/Сертификат изменился/);
+        expect(h.service.settings.account.trustedCertFingerprint).toBeUndefined();
+    });
+
     it('pins the exact certificate shown when the native approval is still current', async () => {
         const h = await setup();
         const pin = vi.spyOn(h.service, 'trustCertificate');
         h.confirm.mockResolvedValue({ response: 1 });
         const { accountRevision } = h.service;
-        await h.call('trustCertificate', first.fingerprint);
+        await h.callFrom(h.settingsWin, 'trustCertificate', first.fingerprint);
         expect(pin).toHaveBeenCalledExactlyOnceWith({
             fingerprint: first.fingerprint,
             host: first.host,

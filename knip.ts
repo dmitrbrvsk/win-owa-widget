@@ -8,11 +8,12 @@ export default {
         // Invoked from CI and tests by path, so knip cannot see these calls.
         'scripts/build-mcp-sea.mjs',
         'scripts/check-mcp-sea.mjs',
+        'test/electronCertificate.ts',
     ],
     ignoreDependencies: [
         ...baseConfig.ignoreDependencies,
         // Resolved from scripts/build-mcp-sea.mjs at runtime for the SEA postject step.
         'postject',
     ],
-    ignoreBinaries: ['pwsh'],
+    ignoreBinaries: ['pwsh', 'openssl'],
 } satisfies KnipConfig;

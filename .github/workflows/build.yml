@@ -83,6 +83,8 @@ jobs:
           printf '%s\n' "$corepack_dir/node_modules/.bin" >> "$GITHUB_PATH"
       - run: yarn install --immutable
       - run: yarn setup:electron
+      - name: Check certificate trust and port isolation in Electron
+        run: yarn test:certificate
       - run: yarn dist
       - name: Verify separate MCP downloads
         shell: pwsh
