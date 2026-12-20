@@ -1,7 +1,7 @@
 import { type WebContents } from 'electron';
 
 import { type Dict, dict, type Lang } from '../shared/i18n';
-import { UpdateFailure, updatePreferences } from '../shared/updateNotice';
+import { canPostponeUpdate, UpdateFailure, updatePreferences } from '../shared/updateNotice';
 
 import { createElectronUpdaterInstaller, isInstalledWindowsCopy } from './electronUpdaterDriver';
 import { SoftwareUpdater } from './softwareUpdate';
@@ -36,6 +36,8 @@ export function createAppUpdates({
     installer,
 }: Options) {
     const checker = new UpdateChecker();
+    const software = installer ?? new SoftwareUpdater(null, changed);
+    const canPostpone = (version: string) => canPostponeUpdate(version, software.state(version));
     const notifications = new UpdateNotifications(
         demo ? updatePreferences() : loadUpdatePreferences(),
         {
@@ -53,7 +55,7 @@ export function createAppUpdates({
             changed,
             dismiss: () => dismissToastGroup('update'),
             notify: (version, onShown) => {
-                if (demo) return;
+                if (demo || !canPostpone(version)) return;
                 const t = dict(language());
                 // The notification can sit in the Windows history until a newer version is known.
                 const open = () => {
@@ -73,7 +75,8 @@ export function createAppUpdates({
                         onClick: open,
                         onAction: (id) => {
                             if (id === 'open') open();
-                            else if (id === 'snooze') notifications.defer(version, false);
+                            else if (id === 'snooze' && canPostpone(version))
+                                notifications.defer(version, false);
                         },
                     },
                     { group: 'update' },
@@ -81,7 +84,6 @@ export function createAppUpdates({
             },
         },
     );
-    const software = installer ?? new SoftwareUpdater(null, changed);
     return {
         notifications,
         installer: software,
@@ -112,6 +114,8 @@ export function createAppUpdates({
             if (!notifications.confirmed(version)) throw new Error(dict(language()).updatesChanged);
             const download = software.download(version);
             notifications.keepDownload(version);
+            // Retire the native offer as soon as the user starts downloading.
+            dismissToastGroup('update');
             return download.catch((error: unknown) => {
                 if (error instanceof UpdateFailure && error.phase === 'changed') {
                     if (notifications.matches(version)) notifications.invalidate();

@@ -54,29 +54,31 @@ afterEach(async () => {
     vi.resetAllMocks();
     document.body.replaceChildren();
 });
-it.each(['en', 'ru'] as const)(
-    'shows download progress, manual fallback and install in %s',
-    async (lang) => {
+const surfaces = [
+    ['en', true],
+    ['en', false],
+    ['ru', true],
+    ['ru', false],
+] as const;
+const downloading = { ...signed, install: { phase: 'downloading', version, percent: 45 } } as const;
+const ready = { ...signed, install: { phase: 'downloaded', version, percent: 100 } } as const;
+it.each(surfaces)(
+    'hides Later during and after downloading in %s (popup %s)',
+    async (lang, popup) => {
         const t = dict(lang);
         const ui = makeRoot();
-        await ui.render(signed, false, lang);
+        await ui.render(signed, popup, lang);
         expect(ui.labels()).toContain(t.updatesDownload);
         await ui.click(t.updatesDownloadNow);
         expect(api.downloadUpdate).toHaveBeenCalledWith(version);
-        await ui.render(
-            { ...signed, install: { phase: 'downloading', version, percent: 45 } },
-            false,
-            lang,
-        );
+        await ui.render(downloading, popup, lang);
         expect(ui.div.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')).toBe(
             '45',
         );
         expect(ui.labels()).not.toContain(t.updatesInstallNow);
-        await ui.render(
-            { ...signed, install: { phase: 'downloaded', version, percent: 100 } },
-            false,
-            lang,
-        );
+        expect(ui.labels()).not.toContain(t.updatesLater);
+        await ui.render(ready, popup, lang);
+        expect(ui.labels()).not.toContain(t.updatesLater);
         await ui.click(t.updatesInstallNow);
         expect(api.installUpdate).toHaveBeenCalledWith(version);
     },
@@ -130,7 +132,6 @@ it('restores a manually downloaded version with disabled notifications', async (
     });
     expect(ui.labels()).toContain('Install and restart');
 });
-const ready = { ...signed, install: { phase: 'downloaded', version, percent: 100 } } as const;
 const failed = { ...signed, install: { phase: 'signature', version, percent: 100 } } as const;
 
 it.each([true, false])(
@@ -141,6 +142,7 @@ it.each([true, false])(
         const next = '1.13.1';
         await ui.render({ ...ready, availableVersion: next }, popup);
         expect(ui.labels()).not.toContain('Install and restart');
+        expect(ui.labels()).toContain(dict('en').updatesLater);
         await ui.click('Download update');
         expect(api.downloadUpdate).toHaveBeenCalledWith(next);
         expect(api.installUpdate).not.toHaveBeenCalled();
@@ -214,13 +216,9 @@ it.each([
     await ui.render({ ...signed, install: { phase, version, percent: 0 } }, false, lang);
     const alerts = Array.from(ui.div.querySelectorAll('[role=alert]'), (el) => el.textContent);
     expect(alerts).toEqual([label]);
+    expect(ui.labels()).toContain(t.updatesLater);
 });
-it.each([
-    ['en', true],
-    ['en', false],
-    ['ru', true],
-    ['ru', false],
-] as const)('only offers a temporary deferral in %s (popup %s)', async (lang, popup) => {
+it.each(surfaces)('only offers a temporary deferral in %s (popup %s)', async (lang, popup) => {
     const ui = makeRoot();
     const t = dict(lang);
     await ui.render(signed, popup, lang);
@@ -280,6 +278,7 @@ it.each([true, false])(
         await ui.render(interrupted, popup);
         expect(ui.labels()).not.toContain(t.updatesInstallNow);
         expect(ui.labels()).not.toContain(t.updatesDownloadNow);
+        expect(ui.labels()).not.toContain(t.updatesLater);
         await ui.click(t.updatesRecheck);
         expect(api.checkForUpdates).toHaveBeenCalledOnce();
         await ui.render(ready, popup);

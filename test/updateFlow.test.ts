@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { IPC } from '../src/shared/types';
 import { UpdateFailure } from '../src/shared/updateNotice';
@@ -189,4 +189,33 @@ it('revokes readiness if another check sees a replacement during verification', 
     await f.invoke(IPC.downloadUpdate, '1.13.0');
     await f.invoke(IPC.installUpdate, '1.13.0');
     expect(f.started).toEqual([2]);
+});
+
+it('retires the native Later action while downloading and after completion', async () => {
+    const { showToast, dismissToastGroup } = await import('../src/main/toasts');
+    const show = vi.mocked(showToast).mockClear();
+    const dismiss = vi.mocked(dismissToastGroup).mockClear();
+    const f = fixture();
+    const version = '1.13.0';
+    const gate = Promise.withResolvers<void>();
+    f.download.mockReturnValueOnce(gate.promise);
+    f.updates.notifications.start();
+    try {
+        await f.updates.notifications.settleCheck();
+        expect(show).toHaveBeenCalledOnce();
+        const oldAction = show.mock.calls[0][1].onAction;
+        const pending = f.invoke(IPC.downloadUpdate, version);
+        expect(dismiss).toHaveBeenCalledWith('update');
+        oldAction?.('snooze', 0);
+        expect(f.updates.state().install?.phase).toBe('downloading');
+        gate.resolve();
+        await pending;
+        oldAction?.('snooze', 0);
+        expect(f.updates.state().install?.phase).toBe('downloaded');
+        await f.updates.notifications.tick(Date.now() + 86_400_000);
+        expect(show).toHaveBeenCalledOnce();
+    } finally {
+        gate.resolve();
+        f.updates.stop();
+    }
 });

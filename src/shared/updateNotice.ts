@@ -18,6 +18,13 @@ export interface UpdateInstallState {
     percent: number;
     version: string;
 }
+export function canPostponeUpdate(version: string, install?: UpdateInstallState) {
+    return (
+        install?.version !== version ||
+        (install.phase !== 'downloading' && install.phase !== 'downloaded')
+    );
+}
+
 /** Known failures are rendered from the shared snapshot, not serialized Error messages. */
 export type UpdateActionResult = void | { phase: Exclude<keyof typeof UPDATE_FAILURES, 'changed'> };
 export interface UpdateNoticeApi {

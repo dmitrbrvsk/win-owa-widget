@@ -3550,7 +3550,6 @@ textarea.field {
 .update-download {
     display: flex;
     flex: 1;
-    margin-right: 6px;
     flex-direction: column;
     gap: 4px;
     min-width: 180px;

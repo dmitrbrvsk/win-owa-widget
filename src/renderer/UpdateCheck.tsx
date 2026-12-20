@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { type Dict } from '../shared/i18n';
 import { type UpdateCheckResult } from '../shared/types';
-import { type UpdateNoticeState } from '../shared/updateNotice';
+import { canPostponeUpdate, type UpdateNoticeState } from '../shared/updateNotice';
 
 import { api } from './api';
 import { ipcMessage } from './hooks';
@@ -153,9 +153,16 @@ export function UpdateNoticeBanner({
                     disabled={busy}
                     onError={onError}
                 />
-                <button type='button' className='btn compact' disabled={busy} onClick={postpone}>
-                    {t.updatesLater}
-                </button>
+                {canPostponeUpdate(version, notice.install) && (
+                    <button
+                        type='button'
+                        className='btn compact'
+                        disabled={busy}
+                        onClick={postpone}
+                    >
+                        {t.updatesLater}
+                    </button>
+                )}
             </div>
         </section>
     );
