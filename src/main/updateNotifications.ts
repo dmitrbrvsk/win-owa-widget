@@ -96,6 +96,12 @@ export class UpdateNotifications {
         return this.pending;
     }
 
+    /** An in-flight request may have read the release before the user confirmed. */
+    async recheckForInstall(version: unknown) {
+        if (this.pending) await this.pending;
+        if (this.matches(version)) await this.check();
+    }
+
     /** Version found by the last check; kept for a manual check even when notifications are off. */
     lastChecked(): string | undefined {
         return this.manual ? this.checked : undefined;

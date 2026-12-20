@@ -14,7 +14,7 @@ export const ruUpdates = {
     updatesDownloaded: 'Обновление загружено',
     updatesDownloadFailed: 'Загрузка не удалась. Попробуйте еще раз',
     updatesInstallNow: 'Установить и перезапустить',
-    updatesInstallConfirm: 'Установить обновление и перезапустить OWA Widget?',
+    updatesInstallConfirm: (v: string) => `Установить версию ${v} и перезапустить OWA Widget?`,
     updatesInstallConfirmDetail:
         'Виджет закроется, установщик обновит его и снова запустит. Настройки и пароль сохранятся.',
     updatesVersion: (v: string) => `Установлена версия ${v}`,
@@ -43,7 +43,7 @@ export const enUpdates = {
     updatesDownloaded: 'Update downloaded',
     updatesDownloadFailed: 'Download failed. Try again',
     updatesInstallNow: 'Install and restart',
-    updatesInstallConfirm: 'Install the update and restart OWA Widget?',
+    updatesInstallConfirm: (v: string) => `Install version ${v} and restart OWA Widget?`,
     updatesInstallConfirmDetail:
         'The widget closes, the installer updates it and starts it again. Settings and password are kept.',
     updatesVersion: (v: string) => `Installed version: ${v}`,

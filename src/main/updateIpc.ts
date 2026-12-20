@@ -57,7 +57,8 @@ export function registerUpdateIpc({ handle, updates, parent, askNative }: Update
     handle(IPC.deferUpdate, (_e, version, skip) => updates.notifications.defer(version, skip));
     handle(IPC.downloadUpdate, (_e, version) => updates.download(version));
     handle(IPC.installUpdate, async (e, version) => {
-        if (!updates.ready(version)) throw new Error('Обновление ещё не загружено');
+        if (typeof version !== 'string' || !updates.ready(version))
+            throw new Error('Обновление еще не загружено');
         const now = Date.now();
         if (!prompts.allows(now)) throw new Error('Повторите запрос позже');
         prompts.take(now);
@@ -66,7 +67,7 @@ export function registerUpdateIpc({ handle, updates, parent, askNative }: Update
             {
                 type: 'question',
                 title: 'OWA Widget',
-                message: t.updatesInstallConfirm,
+                message: t.updatesInstallConfirm(version),
                 detail: t.updatesInstallConfirmDetail,
                 buttons: [t.cancel, t.updatesInstallNow],
                 defaultId: 0,
@@ -77,7 +78,7 @@ export function registerUpdateIpc({ handle, updates, parent, askNative }: Update
         );
         if (answer !== 1) return;
         if (!updates.ready(version))
-            throw new Error('Обновление изменилось. Проверьте обновления ещё раз');
+            throw new Error('Обновление изменилось. Проверьте обновления еще раз');
         await updates.install(version);
     });
 }

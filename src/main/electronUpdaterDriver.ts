@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import nodePath from 'node:path';
 import { promisify } from 'node:util';
 
-import { describeError, log } from './log';
+import { log } from './log';
 import { canSelfUpdate, type UpdateInstaller } from './softwareUpdate';
 
 declare const OWA_UPDATE_PUBLISHER: string;
@@ -23,6 +23,17 @@ class WidgetUpdater extends NsisUpdater {
     async verifyInstaller() {
         const path = this.installerPath;
         if (!publisher || !path) throw new Error('Missing signed installer');
+        try {
+            await WidgetUpdater.verifyCachedPublisher(path);
+        } catch (error) {
+            // In one session the updater reuses a known file if it still exists.
+            // Forget both the in-memory entry and the pending installer before retry.
+            if (this.installerPath === path) await this.downloadedUpdateHelper?.clear();
+            throw error;
+        }
+    }
+
+    private static async verifyCachedPublisher(path: string) {
         // Check the actual cached file again immediately before installation. No shell
         // interpolation of the filename or certificate, and no fallback if verification fails.
         const powershell = nodePath.join(
@@ -71,16 +82,8 @@ export function isInstalledWindowsCopy(
 
 export function createElectronUpdaterInstaller(): UpdateInstaller {
     const updater = new WidgetUpdater();
-    const silentLogger = (write: (line: string) => void) => (message?: unknown) => {
-        if (typeof message === 'string') write(`update: ${message}`);
-        else if (message !== undefined && message !== null)
-            write(`update: ${describeError(message)}`);
-    };
-    updater.logger = {
-        info: silentLogger(log.info),
-        warn: silentLogger(log.warn),
-        error: silentLogger(log.error),
-    };
+    // Library diagnostics may include request URLs, headers and response bodies.
+    updater.logger = null;
     // Download and install only after an explicit click and a native confirmation in the main process.
     updater.autoDownload = false;
     updater.autoInstallOnAppQuit = false;
@@ -93,7 +96,7 @@ export function createElectronUpdaterInstaller(): UpdateInstaller {
             const result = await updater.checkForUpdates();
             if (!result?.isUpdateAvailable) throw new Error('Обновление не найдено');
             if (result.updateInfo.version !== version) {
-                throw new Error('Вышла другая версия обновления. Проверьте обновления ещё раз');
+                throw new Error('Вышла другая версия обновления. Проверьте обновления еще раз');
             }
             await updater.downloadUpdate();
             await updater.verifyInstaller();
@@ -107,20 +110,26 @@ export function createElectronUpdaterInstaller(): UpdateInstaller {
             const handler = (info: { percent: number }) => {
                 try {
                     listener(info.percent);
-                } catch (e) {
-                    log.warn(`update: progress listener failed: ${describeError(e)}`);
+                } catch {
+                    log.warn('update: progress listener failed');
                 }
             };
             updater.on('download-progress', handler);
             return () => updater.off('download-progress', handler);
         },
         onError(listener) {
-            const handler = (error: Error) => {
-                log.warn(`update: ${describeError(error)}`);
+            const handler = (error: Error & { statusCode?: number }) => {
+                const status = error.statusCode;
+                const http =
+                    status !== undefined &&
+                    Number.isInteger(status) &&
+                    status >= 400 &&
+                    status <= 599;
+                log.warn(http ? `update: HTTP ${status}` : 'update: updater failed');
                 try {
-                    listener(error.message);
-                } catch (e) {
-                    log.warn(`update: error listener failed: ${describeError(e)}`);
+                    listener();
+                } catch {
+                    log.warn('update: error listener failed');
                 }
             };
             updater.on('error', handler);

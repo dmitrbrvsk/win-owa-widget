@@ -67,7 +67,7 @@ export function mockUpdatesApi({
         installUpdate: async (value) => {
             const current = notice();
             if (current.install?.version !== value) {
-                throw new Error('Обновление ещё не загружено');
+                throw new Error('Обновление еще не загружено');
             }
             update({
                 ...current,

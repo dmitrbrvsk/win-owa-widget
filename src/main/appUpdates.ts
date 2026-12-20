@@ -112,11 +112,11 @@ export function createAppUpdates({
         async install(version: unknown) {
             const ensureCurrent = () => {
                 if (!notifications.matches(version) || !software.ready(version))
-                    throw new Error('Обновление изменилось. Проверьте обновления ещё раз');
+                    throw new Error('Обновление изменилось. Проверьте обновления еще раз');
             };
             ensureCurrent();
             // The release may have been withdrawn while the native prompt was open.
-            await notifications.check();
+            await notifications.recheckForInstall(version);
             ensureCurrent();
             await software.verify(version);
             ensureCurrent();

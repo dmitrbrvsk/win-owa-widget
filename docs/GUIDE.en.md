@@ -223,7 +223,7 @@ The installer (`OWA-Widget-Setup-*.exe`) installs in your user profile without a
 <details>
 <summary><b>How do I update the app?</b></summary>
 
-In a signed, installed Windows copy (not portable) the widget downloads and installs the new version itself: click “Download update” in the update check window, confirm the native prompt, and the installer runs silently and starts the app again. Settings and password are preserved. For unsigned builds, open the GitHub release and run the verified installer manually. For portable copies, download the new version from the release page and extract the archive: the running old version closes automatically.
+On a signed Windows installation, select “Download update”. When the download finishes, select “Install and restart” and check the version in the system dialog. After you confirm, the widget checks the latest release and the installer signature again. If both checks pass, the app updates and restarts, keeping your settings and password. For unsigned builds, download and verify the installer from GitHub and run it manually. For portable copies, download and extract the new archive from the release page.
 </details>
 
 <details>
@@ -376,7 +376,7 @@ Use the [bug report form](https://github.com/dmitrbrvsk/win-owa-widget/issues/ne
 
 **Support report.** Under “Diagnostics”, select “Copy support report”. Expand “Report contents” below to inspect it. The app version, OS, synchronization state and technical codes help locate the problem; server address, credentials and meeting contents are excluded. The report is never sent automatically. It is a separate safe report, not a copy of the full log.
 
-**Update check.** Select “Check for updates” in Settings. The app compares the latest stable release version with the installed one. To receive notifications, enable “Notify about new versions” and confirm consent: it checks at startup if the last attempt was at least 24 hours ago, then at most daily. A Windows notification and widget card offer Update (open the GitHub release) or Later (remind in 24 hours); the card can also skip a version. Download the installer and install manually. There are no background downloads; Exchange credentials and calendar data are not sent to GitHub.
+**Update check.** Select “Check for updates” in Settings to compare your version with the latest stable GitHub release. When notifications are enabled, checks run at startup if due and at most once a day. “Update” in a Windows notification opens the release page. In the widget card on a signed Windows installation, select “Download update” and then “Install and restart”. For other builds, open the release page and update manually. “Later” postpones the reminder for a day. You can also skip a version in the card. There are no background downloads. Exchange credentials and calendar data are never sent to GitHub.
 
 ## Local MCP (since 1.5.0)
 

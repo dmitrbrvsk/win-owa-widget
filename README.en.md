@@ -147,7 +147,7 @@ See how much time meetings take over a week or month, which days are busiest and
 4. In Settings, enter your company's OWA server, such as `mail.company.ru`, rather than your email address. Replace the default `owa.alfabank.ru` with your own server.
 5. Leave both username and password empty for Windows authentication, or enter your OWA credentials. Connect to your corporate VPN if needed.
 
-In a signed, installed Windows copy the widget can download and install a new version by itself: click the update button, confirm the native prompt, and the silent installer restarts the app. The release page stays the fallback, and the portable archive is updated by extracting it again. Portable mode uses an app reminder window by default because Windows notifications are not guaranteed without an installed shortcut. See the [installation and update FAQ](docs/GUIDE.en.md#installation-and-updates).
+In a signed, installed Windows copy the widget can download and install a new version by itself: select “Download update”, then “Install and restart”. Check the version in the system dialog and confirm to proceed. The release page stays the fallback, and the portable archive is updated by extracting it again. Portable mode uses an app reminder window by default because Windows notifications are not guaranteed without an installed shortcut. See the [installation and update FAQ](docs/GUIDE.en.md#installation-and-updates).
 
 ### WinGet
 

@@ -13,7 +13,7 @@ export interface UpdateInstaller {
     install(): void;
     onProgress(listener: (percent: number) => void): () => void;
     verify(): Promise<void>;
-    onError(listener: (message: string) => void): () => void;
+    onError(listener: () => void): () => void;
 }
 
 const TEN_MIN_MS = 600_000;
@@ -122,7 +122,7 @@ export class SoftwareUpdater {
     }
 
     async verify(version: unknown) {
-        if (!this.installer || !this.ready(version)) throw new Error('Обновление ещё не загружено');
+        if (!this.installer || !this.ready(version)) throw new Error('Обновление еще не загружено');
         try {
             await this.installer.verify();
         } catch {
@@ -133,7 +133,7 @@ export class SoftwareUpdater {
 
     install(version: unknown) {
         if (!this.installer || !this.ready(version)) {
-            throw new Error('Обновление ещё не загружено');
+            throw new Error('Обновление еще не загружено');
         }
         this.installer.install();
     }

@@ -186,7 +186,7 @@ describe('download and install state', () => {
     it('ignores installer events for another version or before any download', () => {
         const callbacks = {
             progress: [] as Array<(percent: number) => void>,
-            error: [] as Array<(message: string) => void>,
+            error: [] as Array<() => void>,
         };
         const installer: UpdateInstaller = {
             download: () => new Promise<void>(() => {}),
@@ -204,7 +204,7 @@ describe('download and install state', () => {
         const updater = new SoftwareUpdater(installer, vi.fn());
         // Events before any download are silently ignored.
         expect(() => callbacks.progress[0](10)).not.toThrow();
-        expect(() => callbacks.error[0]('boom')).not.toThrow();
+        expect(() => callbacks.error[0]()).not.toThrow();
         expect(updater.state('1.12.1')).toBeUndefined();
         void updater.download('1.12.1');
         callbacks.progress[0](10);

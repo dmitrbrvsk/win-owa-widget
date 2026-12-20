@@ -2016,7 +2016,6 @@ app.on('will-quit', () => {
     trayPulse.stop();
     hotkeys.stop();
     appUpdates?.stop();
-    updateNotifications?.stop();
     reminders?.stop();
     (accounts ?? service)?.stop();
     rmSync(instanceFile(), { force: true });
