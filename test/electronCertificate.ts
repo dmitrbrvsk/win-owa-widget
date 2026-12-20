@@ -2,26 +2,28 @@ import { app } from 'electron';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
-import { createServer } from 'node:https';
+import { createServer, type Server } from 'node:https';
 import nodePath from 'node:path';
 
 import { CalendarAccounts } from '../src/main/calendarAccounts';
 import { type CalendarService } from '../src/main/calendarService';
+import { confirmCertificateTrust } from '../src/main/certificateConsent';
+
+function credentials(name: string) {
+    return {
+        cert: readFileSync(nodePath.join(__dirname, `${name}.cert.pem`)),
+        key: readFileSync(nodePath.join(__dirname, `${name}.key.pem`)),
+    };
+}
 
 async function endpoint() {
     let requests = 0;
-    const server = createServer(
-        {
-            cert: readFileSync(nodePath.join(__dirname, 'cert.pem')),
-            key: readFileSync(nodePath.join(__dirname, 'key.pem')),
-        },
-        (_request, response) => {
-            requests += 1;
-            // The TLS handshake completed. No authentication or calendar data is needed.
-            response.writeHead(200, { 'Content-Type': 'text/plain' });
-            response.end('test');
-        },
-    );
+    const server = createServer(credentials('localhost'), (_request, response) => {
+        requests += 1;
+        // The TLS handshake completed. No authentication or calendar data is needed.
+        response.writeHead(200, { 'Content-Type': 'text/plain' });
+        response.end('test');
+    });
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
     const address = server.address();
@@ -33,8 +35,65 @@ async function approve(calendar: CalendarService) {
     const cert = calendar.pendingCertificate();
     assert(cert);
     assert.equal(cert.host, calendar.settings.account.serverUrl);
-    await calendar.trustCertificate({ ...cert, accountRevision: calendar.accountRevision });
+    const approval = await confirmCertificateTrust(calendar, cert.fingerprint, async (options) => {
+        assert(options.message.includes(cert.host));
+        assert(options.detail?.includes(cert.fingerprint));
+        return 1;
+    });
+    assert(approval);
+    await calendar.trustCertificate(approval);
     await calendar.syncNow();
+}
+
+async function checkRotation(calendar: CalendarService, server: Server) {
+    const original = calendar.sync.untrustedCert;
+    assert(original);
+    await assert.rejects(
+        confirmCertificateTrust(calendar, original.fingerprint, async () => {
+            server.setSecureContext(credentials('alternate'));
+            return 1;
+        }),
+        /Сертификат изменился/,
+    );
+    assert.equal(calendar.settings.account.trustedCertFingerprint, undefined);
+    await calendar.syncNow();
+    const other = calendar.sync.untrustedCert;
+    assert(other);
+    assert.notEqual(other.fingerprint, original.fingerprint);
+    server.setSecureContext(credentials('localhost'));
+    await calendar.syncNow();
+    assert.equal(
+        calendar.sync.untrustedCert?.fingerprint,
+        original.fingerprint,
+        'A → B → A must show A',
+    );
+    assert.equal(calendar.pendingCertificate()?.fingerprint, original.fingerprint);
+}
+
+async function checkLongAddress(registry: CalendarAccounts) {
+    const { host, server, requests } = await endpoint();
+    try {
+        const name = [56, 56, 56, 51].map((n) => 'я'.repeat(n)).join('.');
+        const serverUrl = `${name}.test:${new URL(`https://${host}`).port}`;
+        const origin = new URL(`https://${serverUrl}`).host;
+        assert(origin.length > 255);
+        const id = registry.add({ serverUrl, username: '', label: 'IDN' });
+        const calendar = registry.calendar(id);
+        await calendar.syncNow();
+        assert.equal(calendar.sync.untrustedCert?.host, origin);
+        assert.equal(
+            (await calendar.testConnection({ settings: calendar.settings })).untrustedCert?.host,
+            origin,
+        );
+        await approve(calendar);
+        assert.equal(calendar.settings.account.trustedCertHost, origin);
+        assert(requests() > 0);
+        const reloaded = new CalendarAccounts();
+        assert.equal(reloaded.calendar(id).settings.account.trustedCertHost, origin);
+        reloaded.stop();
+    } finally {
+        server.close();
+    }
 }
 
 async function check() {
@@ -47,7 +106,22 @@ async function check() {
         const probe = () => calendar.testConnection({ settings: calendar.settings });
         await calendar.syncNow();
         assert.equal(calendar.sync.errorKind, 'certificate');
-        assert.equal((await probe()).untrustedCert?.host, first.host);
+        await checkRotation(calendar, first.server);
+        const original = calendar.pendingCertificate();
+        assert(original);
+        assert.deepEqual((await probe()).untrustedCert, original);
+        assert.deepEqual(
+            (await probe()).untrustedCert,
+            original,
+            'A repeated probe lost the trust action',
+        );
+        await calendar.clearCache();
+        await calendar.syncNow();
+        assert.deepEqual(
+            calendar.sync.untrustedCert,
+            original,
+            'Clearing the cache lost the certificate',
+        );
         assert.equal(first.requests(), 0);
 
         await approve(calendar);
@@ -75,6 +149,7 @@ async function check() {
         assert.equal(calendar.pendingCertificate()?.host, second.host);
         assert.equal((await probe()).untrustedCert?.host, second.host);
         assert.equal(second.requests(), 0, 'A different port inherited trust');
+        await checkLongAddress(registry);
     } finally {
         registry.stop();
         first.server.close();
@@ -83,13 +158,15 @@ async function check() {
 }
 
 app.disableHardwareAcceleration();
+app.commandLine.appendSwitch('host-resolver-rules', 'MAP *.test 127.0.0.1');
+app.commandLine.appendSwitch('no-proxy-server');
 void app
     .whenReady()
     .then(check)
     .then(
         () => app.exit(0),
         (error: unknown) => {
-            process.stderr.write(`${String(error)}\n`);
+            process.stderr.write(`${error instanceof Error ? error.stack : String(error)}\n`);
             app.exit(1);
         },
     );

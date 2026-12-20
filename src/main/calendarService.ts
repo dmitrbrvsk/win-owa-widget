@@ -339,7 +339,7 @@ export class CalendarService extends EventEmitter {
             events = await this.request(syncCalendar);
         } catch (e) {
             if (generation !== this.generation) return;
-            if (e instanceof OwaError && e.cert) this.untrusted = e.cert;
+            this.untrusted = e instanceof OwaError ? e.cert : undefined;
             log.warn(`sync: failed: ${describeError(e)}`);
             this.setSync({
                 phase: 'error',
@@ -350,6 +350,7 @@ export class CalendarService extends EventEmitter {
         }
         if (generation !== this.generation || this.authLatched) return;
 
+        this.untrusted = undefined;
         const before = this.events;
         this.events = events.toSorted((a, b) => a.start.localeCompare(b.start));
         let cacheWriteFailed = false;
@@ -1004,6 +1005,7 @@ export class CalendarService extends EventEmitter {
                 new Date(now.getTime() + 7 * 86_400_000),
             );
             this.assertGeneration(generation);
+            this.untrusted = undefined;
             passed('calendar');
             log.info(`test: ok, ${events.length} events`);
             // A successful probe using saved credentials can resume sync. Unsaved credentials cannot:
@@ -1026,7 +1028,7 @@ export class CalendarService extends EventEmitter {
         } catch (e) {
             if (generation !== this.generation)
                 return { ok: false, message: 'Аккаунт изменился: повторите проверку' };
-            if (e instanceof OwaError && e.cert) this.untrusted = e.cert;
+            this.untrusted = e instanceof OwaError ? e.cert : undefined;
             if (e instanceof OwaError && e.kind === 'auth') {
                 this.authLatched = true;
                 this.setSync({

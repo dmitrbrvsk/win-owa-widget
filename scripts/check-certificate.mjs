@@ -16,27 +16,28 @@ try {
         external: ['electron'],
         outfile,
     });
-    execFileSync(
-        'openssl',
-        [
-            'req',
-            '-x509',
-            '-newkey',
-            'rsa:2048',
-            '-nodes',
-            '-days',
-            '1',
-            '-subj',
-            '/CN=localhost',
-            '-addext',
-            'subjectAltName=IP:127.0.0.1',
-            '-keyout',
-            'key.pem',
-            '-out',
-            'cert.pem',
-        ],
-        { cwd: dir, timeout: 30_000 },
-    );
+    for (const name of ['localhost', 'alternate'])
+        execFileSync(
+            'openssl',
+            [
+                'req',
+                '-x509',
+                '-newkey',
+                'rsa:2048',
+                '-nodes',
+                '-days',
+                '1',
+                '-subj',
+                `/CN=${name}`,
+                '-addext',
+                'subjectAltName=IP:127.0.0.1',
+                '-keyout',
+                `${name}.key.pem`,
+                '-out',
+                `${name}.cert.pem`,
+            ],
+            { cwd: dir, timeout: 30_000 },
+        );
     execFileSync(electron, [`--user-data-dir=${nodePath.join(dir, 'profile')}`, outfile], {
         cwd: dir,
         stdio: 'inherit',

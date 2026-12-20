@@ -1,5 +1,7 @@
 import { type CertInfo } from '../shared/types';
 
+import { inspectCertificate } from './owa/http';
+
 interface CertificateContext {
     readonly accountRevision: number;
     pendingCertificate(): CertInfo | undefined;
@@ -39,12 +41,19 @@ export async function confirmCertificateTrust(
         noLink: true,
     });
     if (response !== 1) return undefined;
-    const latest = source.pendingCertificate();
-    if (
-        revision !== source.accountRevision ||
-        latest?.host !== pending.host ||
-        latest.fingerprint !== pending.fingerprint
-    )
+    const unchanged = () => {
+        const latest = source.pendingCertificate();
+        return (
+            revision === source.accountRevision &&
+            latest?.host === pending.host &&
+            latest.fingerprint === pending.fingerprint
+        );
+    };
+    if (!unchanged()) throw new Error('Сертификат изменился — обновите календарь и повторите');
+    // The endpoint may have rotated certificates while the dialog was open, even
+    // when no other sync or settings probe updated the pending certificate.
+    const observed = await inspectCertificate(pending.host);
+    if (!unchanged() || observed?.fingerprint !== pending.fingerprint)
         throw new Error('Сертификат изменился — обновите календарь и повторите');
     return { fingerprint: pending.fingerprint, host: pending.host, accountRevision: revision };
 }

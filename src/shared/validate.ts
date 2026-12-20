@@ -7,7 +7,7 @@ import { sanitizeHotkeys } from './hotkeys';
 import { MAX_CALENDAR_EVENTS, MAX_REPLY_COMMENT } from './limits';
 import { allDayLength, parseMeetingOptions, readShowAs } from './meetingOptions';
 import { safeUrl } from './meetingUrl';
-import { serverKey } from './serverUrl';
+import { MAX_SERVER_URL_LENGTH, serverKey } from './serverUrl';
 import { MAX_STATS_DAYS } from './stats';
 import { clean, oneLine } from './text';
 import {
@@ -44,6 +44,9 @@ const isObj = (v: unknown): v is Record<string, unknown> =>
     !!v && typeof v === 'object' && !Array.isArray(v);
 const text = (v: unknown, max: number, fallback = ''): string =>
     typeof v === 'string' ? v.slice(0, max) : fallback;
+// A truncated server address could identify a different host or port.
+const serverText = (v: unknown) =>
+    typeof v === 'string' && v.length <= MAX_SERVER_URL_LENGTH ? v.trim() : '';
 const bool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback);
 const oneOf = <T extends string>(v: unknown, list: readonly T[], fallback: T): T =>
     list.includes(v as T) ? (v as T) : fallback;
@@ -62,7 +65,7 @@ export function sanitizeSettings(raw: unknown, base: AppSettings): AppSettings {
     const a = isObj(r.account) ? r.account : {};
     return {
         account: {
-            serverUrl: text(a.serverUrl, 255).trim(),
+            serverUrl: serverText(a.serverUrl),
             useWindowsAuth: true, // recomputed by the main process from login + password
             username: text(a.username, 256).trim(),
             // Decided by the main process, never by the renderer.
@@ -97,7 +100,7 @@ export function readStoredPin(
     raw: unknown,
 ): Pick<AppSettings['account'], 'trustedCertFingerprint' | 'trustedCertHost'> {
     const a = isObj(raw) && isObj(raw.account) ? raw.account : {};
-    const host = text(a.trustedCertHost, 255).trim().toLowerCase();
+    const host = serverText(a.trustedCertHost).toLowerCase();
     // The pin is bound to the exact server origin (`host` or `host:port`), never a bare partial name.
     return isFingerprint(a.trustedCertFingerprint) && host && serverKey(host) === host
         ? { trustedCertFingerprint: a.trustedCertFingerprint, trustedCertHost: host }

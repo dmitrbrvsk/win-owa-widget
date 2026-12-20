@@ -8,7 +8,6 @@ import { oneLine } from '../../shared/text';
 import {
     type AvailabilityResult,
     type CalendarEvent,
-    type CertInfo,
     type CreateMeetingInput,
     type EditMeetingInput,
     type EventDetails,
@@ -148,11 +147,6 @@ export class OwaClient {
             { useWindowsAuth: opts.useWindowsAuth, trustedFingerprint: opts.trustedFingerprint },
             this.cert,
         );
-    }
-
-    /** The certificate this server last presented and Windows rejected, if any. */
-    get untrustedCert(): CertInfo | undefined {
-        return this.cert.lastUntrusted;
     }
 
     private async send(req: HttpRequest): Promise<HttpResponse> {

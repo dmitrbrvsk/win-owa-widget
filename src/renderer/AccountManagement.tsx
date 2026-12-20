@@ -149,7 +149,6 @@ function AddAccountForm({
                     name='server'
                     placeholder='mail.company.ru'
                     defaultValue={snap.accounts?.length ? '' : DEFAULT_SERVER_URL}
-                    maxLength={254}
                     required={true}
                 />
             </label>

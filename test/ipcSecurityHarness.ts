@@ -88,6 +88,7 @@ export function ipcHarness(demo: boolean, profiles = false) {
             return sender.window;
         }
     }
+    const certificates = new Map<string, CertInfo>();
     const electron = {
         app: {
             isPackaged: true,
@@ -118,7 +119,30 @@ export function ipcHarness(demo: boolean, profiles = false) {
                 clearStorageData: async () => {},
                 setUserAgent: () => {},
                 allowNTLMCredentialsForDomains: () => {},
-                setCertificateVerifyProc: () => {},
+                verify: null as Parameters<Electron.Session['setCertificateVerifyProc']>[0],
+                setCertificateVerifyProc(
+                    proc: Parameters<Electron.Session['setCertificateVerifyProc']>[0],
+                ) {
+                    this.verify = proc;
+                },
+                async fetch(url: string) {
+                    const { host, hostname } = new URL(url);
+                    const cert = certificates.get(host);
+                    if (cert)
+                        this.verify?.(
+                            {
+                                hostname,
+                                errorCode: -202,
+                                verificationResult: 'net::ERR_CERT_AUTHORITY_INVALID',
+                                certificate: {
+                                    fingerprint: cert.fingerprint,
+                                    validExpiry: Date.parse(cert.validTo) / 1000,
+                                },
+                            } as Electron.Request,
+                            () => {},
+                        );
+                    throw new Error('Rejected handshake');
+                },
                 cookies: { get: async () => [] },
             }),
         },
@@ -231,7 +255,10 @@ export function ipcHarness(demo: boolean, profiles = false) {
         opened,
         confirm,
         requests: () => requests,
-        certificate: mod.exports.auditCertificate,
+        certificate(cert: CertInfo) {
+            certificates.set(cert.host, cert);
+            mod.exports.auditCertificate(cert);
+        },
         snapshotUpdate: mod.exports.auditSnapshotUpdate,
     };
 }

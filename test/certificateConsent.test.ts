@@ -66,6 +66,18 @@ describe('certificate consent through the real main IPC and CalendarService', ()
         expect(h.service.settings.account.trustedCertFingerprint).toBeUndefined();
     });
 
+    it('refuses a rotated server certificate even if there was no intervening sync', async () => {
+        const h = await setup();
+        h.confirm.mockImplementation(async () => {
+            h.certificate(second);
+            return { response: 1 };
+        });
+        await expect(
+            h.callFrom(h.settingsWin, 'trustCertificate', first.fingerprint),
+        ).rejects.toThrow(/Сертификат изменился/);
+        expect(h.service.settings.account.trustedCertFingerprint).toBeUndefined();
+    });
+
     it('pins the exact certificate shown when the native approval is still current', async () => {
         const h = await setup();
         const pin = vi.spyOn(h.service, 'trustCertificate');

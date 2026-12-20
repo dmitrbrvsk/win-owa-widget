@@ -1,6 +1,7 @@
 // HTTP on Chromium's network stack (Electron `net`): cookies, proxy settings, the Windows
 // certificate store and Integrated Windows Authentication (Kerberos / NTLM) come for free.
-import { net, type Session } from 'electron';
+import { net, type Session, session } from 'electron';
+import { randomUUID } from 'node:crypto';
 
 import { oneLine } from '../../shared/text';
 import { type CertInfo } from '../../shared/types';
@@ -52,7 +53,8 @@ export interface CredentialPolicy {
 
 /** Shared state the session's certificate hook writes and requests read. */
 export interface CertState {
-    lastUntrusted?: CertInfo;
+    active?: number;
+    current?: { rejected?: CertInfo };
 }
 
 function cancellationError(signal: AbortSignal | undefined): OwaError {
@@ -100,7 +102,13 @@ export function sendRequest(
 
         for (const [k, v] of Object.entries(req.headers ?? {})) request.setHeader(k, v);
 
+        // A verifier callback belongs to the session. Only use it directly if the
+        // request ran alone and the verifier actually observed a new rejection.
+        cert.current = cert.active ? undefined : {};
+        cert.active = (cert.active ?? 0) + 1;
         const cleanup = () => {
+            cert.current = undefined;
+            cert.active = (cert.active ?? 1) - 1;
             // eslint-disable-next-line @typescript-eslint/no-use-before-define -- Cleanup runs only from callbacks after timer and abort handler initialization; the closures deliberately share one teardown path.
             clearTimeout(timer);
             // eslint-disable-next-line @typescript-eslint/no-use-before-define -- Cleanup runs only from callbacks after timer and abort handler initialization; the closures deliberately share one teardown path.
@@ -227,13 +235,18 @@ export function sendRequest(
             const msg = err?.message ?? err;
             log.warn(`${tag}: ${msg}`);
             if (/ERR_CERT_|ERR_SSL_|ERR_BAD_SSL/i.test(msg)) {
-                const untrusted = cert.lastUntrusted;
-                const text = untrusted
-                    ? `Сертификат сервера ${untrusted.host} ${untrusted.reason}. Выдан «${untrusted.issuer}» для «${untrusted.subject}»`
-                    : 'Защищённое соединение с сервером не удалось установить';
-                const e = new OwaError('certificate', text, undefined, untrusted?.fingerprint);
-                e.cert = untrusted;
-                fail(e);
+                if (settled) return;
+                if (cert.current?.rejected) {
+                    fail(certificateError(cert.current.rejected));
+                } else if (/ERR_CERT_/i.test(msg)) {
+                    // A cached denial has no fingerprint. Never replay the original request.
+                    void inspectCertificate(creds.origin, req.signal).then(
+                        (current) => fail(certificateError(current)),
+                        () => fail(certificateError()),
+                    );
+                } else {
+                    fail(certificateError());
+                }
                 return;
             }
             if (
@@ -284,6 +297,55 @@ function networkMessage(chromiumError: string): string {
     return code ? `Нет связи с сервером Exchange (${code})` : 'Нет связи с сервером Exchange';
 }
 
+function certificateError(cert?: CertInfo) {
+    const message = cert
+        ? `Сертификат сервера ${cert.host} ${cert.reason}. Выдан «${cert.issuer}» для «${cert.subject}»`
+        : 'Защищённое соединение с сервером не удалось установить';
+    const error = new OwaError('certificate', message, undefined, cert?.fingerprint);
+    error.cert = cert;
+    return error;
+}
+
+function describeCertificate(request: Electron.Request, host: string): CertInfo {
+    const c = request.certificate;
+    return {
+        host,
+        fingerprint: c.fingerprint,
+        issuer: oneLine(c.issuerName || c.issuer?.commonName || '?', 200),
+        subject: oneLine(c.subjectName || c.subject?.commonName || '?', 200),
+        validTo: new Date(c.validExpiry * 1000).toISOString(),
+        reason: certReason(request.verificationResult, request.errorCode),
+    };
+}
+
+/** A fresh Chromium verdict, without a pin, cookies, Windows login or an OWA request. */
+export async function inspectCertificate(origin: string, signal?: AbortSignal) {
+    const server = new URL(`https://${origin}`);
+    if (server.host !== origin) return;
+    const probe = session.fromPartition(`owa-certificate-${randomUUID()}`, { cache: false });
+    probe.allowNTLMCredentialsForDomains('');
+    let rejected: CertInfo | undefined;
+    probe.setCertificateVerifyProc((request, callback) => {
+        if (request.hostname.toLowerCase() === server.hostname && request.errorCode !== 0)
+            rejected = describeCertificate(request, server.host);
+        callback(-2); // Stop at TLS, even if the server now has a valid certificate.
+    });
+    const timeout = AbortSignal.timeout(10_000);
+    try {
+        await probe.fetch(server.href, {
+            method: 'HEAD',
+            credentials: 'omit',
+            redirect: 'error',
+            signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+        });
+    } catch {
+        // Only a rejection observed by this verifier may be presented for approval.
+        return rejected;
+    } finally {
+        probe.setCertificateVerifyProc(null);
+    }
+}
+
 /** Configures a session for one Exchange origin: SSO allow-list and certificate pinning. */
 export function configureSession(
     ses: Session,
@@ -314,18 +376,10 @@ export function configureSession(
             return;
         }
         if (request.hostname.toLowerCase() === host) {
-            const c = request.certificate;
-            // The names inside a certificate are written by whoever made it: shown and logged as one clean line.
-            cert.lastUntrusted = {
-                host: oneLine(expected, 255),
-                fingerprint: fp,
-                issuer: oneLine(c.issuerName || c.issuer?.commonName || '?', 200),
-                subject: oneLine(c.subjectName || c.subject?.commonName || '?', 200),
-                validTo: new Date(c.validExpiry * 1000).toISOString(),
-                reason: certReason(request.verificationResult, request.errorCode),
-            };
+            const rejected = describeCertificate(request, expected);
+            if (cert.current) cert.current.rejected = rejected;
             log.warn(
-                `certificate for ${expected} rejected: ${request.verificationResult} (${request.errorCode}); issuer "${cert.lastUntrusted.issuer}", fingerprint ${fp}`,
+                `certificate for ${expected} rejected: ${request.verificationResult} (${request.errorCode}); issuer "${rejected.issuer}", fingerprint ${fp}`,
             );
         }
         callback(-3);

@@ -1,6 +1,8 @@
 // What the person typed as the server address → https://host. Shared by the settings page (live
 // hint under the field) and the main process (the only place that decides what is connected to).
 
+export const MAX_SERVER_URL_LENGTH = 4096;
+
 export type ServerUrlProblem = 'empty' | 'email' | 'invalid' | 'http' | 'bare';
 
 export type ServerUrlCheck =
@@ -8,6 +10,7 @@ export type ServerUrlCheck =
     | { ok: false; problem: ServerUrlProblem; detail?: string };
 
 export function checkServerUrl(input: string): ServerUrlCheck {
+    if (input.length > MAX_SERVER_URL_LENGTH) return { ok: false, problem: 'invalid' };
     let cleaned = input.trim();
     if (!cleaned) return { ok: false, problem: 'empty' };
     // "name@company.ru" is a mailbox, not a server: the host after "@" is usually the public web site.
@@ -21,6 +24,10 @@ export function checkServerUrl(input: string): ServerUrlCheck {
     }
     // Credentials never travel over cleartext HTTP.
     if (u.protocol !== 'https:') return { ok: false, problem: 'http' };
+    // Check ASCII length after IDN conversion. A final root dot and the port are separate.
+    const name = u.hostname.endsWith('.') ? u.hostname.slice(0, -1) : u.hostname;
+    if (name.length > 253 || name.split('.').some((label) => label.length > 63))
+        return { ok: false, problem: 'invalid' };
     if (!u.hostname.includes('.') && u.hostname !== 'localhost')
         return { ok: false, problem: 'bare', detail: u.hostname };
     return { ok: true, url: `https://${u.host}`, host: u.hostname };
