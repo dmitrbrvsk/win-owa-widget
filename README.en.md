@@ -172,9 +172,9 @@ Privacy mode is available from the lock button, Settings and the tray menu. Conn
 
 ## Local MCP
 
-Version 1.5.0 adds a basic integration with local MCP clients. Access is off by default and requires native consent; meeting titles need a separate permission. Privacy mode also hides titles from MCP.
+Starting with 1.13.0, a local MCP client can show what changed in your schedule, find shared free time and create a meeting. The widget asks for confirmation in a native dialog each time a client requests to create or cancel a meeting or respond to an invitation.
 
-A client reads only already loaded meetings and cannot change the calendar. A connected AI client may send this data to its provider: follow your company policy. The standalone MCP adapter for Windows is available as a separate download. It does not require a separate Node.js installation. [Connection setup and limits](docs/MCP.en.md).
+MCP is off by default. Select an account in Settings and grant only the permissions you need. An AI client may send data to its provider, so check your company policy. Download the separate MCP 1.13.0 adapter for Windows to use the new tools. No Node.js installation is required. [Setup and limits](docs/MCP.en.md).
 
 ## Documentation and support
 

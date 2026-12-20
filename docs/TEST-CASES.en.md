@@ -1785,3 +1785,10 @@ Start with these areas:
 - **Reply check.** In your own meeting, open **Favorites, replies, category and checklist**, enable the last-hour check, mark a key attendee and click **Save locally**. Reopen the card: the setting and marks persist. In the last hour before a meeting with a decline or tentative reply, a notification appears.
 - **Video conferences.** In the meeting editor click **Add video conference**, choose **Personal meeting link**, enter `https://team.ktalk.ru/myroom` and save. The link is inserted into **Location** or the description; a second click is disabled with a **Link already added** hint. Enter `http://…` — rejected. Choose **New Talk room**, enter `team.ktalk.ru` and a key: creating a room requires native confirmation and the key is never shown in the interface. On a connection error, check Talk rooms before retrying. **Forget settings** clears the saved configuration.
 - **All-day event.** Create an all-day meeting on a weekday: no working-hours warning appears. A regular meeting outside working hours is still warned about.
+
+## Local MCP and Exchange connections (1.13.0)
+
+- Upgrade the widget and [adapter](MCP.en.md) on a test account with MCP enabled in 1.12.0. Verify the client lists 18 tools and the new permissions are off. Call `get_current_and_next`. Without title permission, the result must omit meeting titles.
+- Enable directory search for only the first of two connected accounts. A `find_people` call specifying the second account must be denied. Enable availability and check that `find_free_slots` excludes times when any attendee is busy.
+- Enable meeting creation. Dismiss the native prompt from `create_meeting` and check that Exchange has no new meeting. Retry and confirm with a test recipient. Test cancelling your meeting and responding to a test invitation. Each action requires its own permission and separate confirmation.
+- On a test server with an internal certificate, grant trust for one port. Verify that trust does not carry over to another port or account.

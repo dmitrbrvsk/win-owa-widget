@@ -2,9 +2,9 @@
 
 [Русский](MCP.md) | English
 
-**Available since 1.5.0.** MCP is off by default and must be enabled separately in widget settings.
+**Basic tools have been available since 1.5.0.** Version 1.13.0 adds 14 tools. To upgrade, close the MCP client, replace the adapter in the folder shown in widget settings with the one from the same release and reconnect your client.
 
-OWA Widget can expose a small view of its currently loaded calendar to a local MCP client. The base access only reads time and availability; separate permissions for titles, attendees, the address book, other people free/busy and calendar actions are switched on one by one. Access is off by default. The widget must already be running; the CLI does not launch Electron or connect to Exchange itself.
+MCP is off by default. Each account has separate permissions for meeting titles and details, directory searches, availability and calendar actions. Every request to create or cancel a meeting or respond to an invitation requires native confirmation. The widget must be running. The adapter does not launch Electron or connect to Exchange itself.
 
 ## Install and connect
 
@@ -50,7 +50,7 @@ Base read tools (available once MCP is enabled):
 | `match_event`     | `start`, `end`/`duration_minutes`, `title_hint`, `participants`, `limit` | Meetings around a moment or interval ranked by overlap, start proximity, title hint and participants |
 | `get_schedule_stats` | `from`, `to`, `work_start`, `work_end`        | Meeting load for a period: hours, share of working time, back-to-back meetings, busiest day  |
 
-Period bounds (`from`, `to`) in the new tools accept ISO 8601 with an explicit offset or a `YYYY-MM-DD` value meaning a local day. `start` and `end` require ISO 8601 with an explicit offset. The original four tools still require ISO 8601 instants with `Z` or an explicit UTC offset. The end must follow the start; a period can cover at most 31 days (60 for statistics, 366 for a person search). `limit` is an integer within each tool's bounds. Unexpected arguments are rejected. For example, use `2026-10-16T00:00:00+03:00` rather than a date without a time zone.
+Period bounds (`from`, `to`) in the new tools accept ISO 8601 with an explicit offset or a `YYYY-MM-DD` value meaning a local day. `start` and `end` require ISO 8601 with an explicit offset. The original four tools still require ISO 8601 instants with `Z` or an explicit UTC offset. The end must follow the start; a period can cover at most 31 days (14 for free slots, 60 for statistics, 366 for a person search). `limit` is an integer within each tool's bounds. Unexpected arguments are rejected. For example, use `2026-10-16T00:00:00+03:00` rather than a date without a time zone.
 
 Tools with their own permissions (enable the switch in settings and confirm it in the native dialog):
 
