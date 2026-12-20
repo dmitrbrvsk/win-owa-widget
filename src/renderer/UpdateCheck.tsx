@@ -95,9 +95,6 @@ export function UpdateCheck({
                 )}
                 {notice && manualVersion && !notice.availableVersion && (
                     <div className='setting-row update-banner-actions'>
-                        <div className='msg ok' role='status'>
-                            {t.updatesAvailable(manualVersion)}
-                        </div>
                         <UpdateActions
                             key={manualVersion}
                             version={manualVersion}
@@ -148,10 +145,6 @@ export function UpdateNoticeBanner({
     };
     return (
         <section className='productivity-card update-banner' aria-label={t.updatesTitle}>
-            <strong role='status'>{t.updatesAvailable(version)}</strong>
-            <div className='hint'>
-                {notice.canInstall ? t.updatesNoticeBodyInstall : t.updatesNoticeBody}
-            </div>
             <div className='update-banner-actions'>
                 <UpdateActions
                     version={version}

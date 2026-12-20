@@ -223,7 +223,7 @@ The installer (`OWA-Widget-Setup-*.exe`) installs in your user profile without a
 <details>
 <summary><b>How do I update the app?</b></summary>
 
-On a signed Windows installation, select “Download update”. When the download finishes, select “Install and restart” and check the version in the system dialog. After you confirm, the widget checks the latest release and the installer signature again. If both checks pass, the app updates and restarts, keeping your settings and password. For unsigned builds, download and verify the installer from GitHub and run it manually. For portable copies, download and extract the new archive from the release page.
+On a signed Windows installation, select “Download update”. The “GitHub release” link next to the version opens the release notes and manual downloads. When the download finishes, select “Install and restart” and check the version in the system dialog. After you confirm, the widget checks the latest release and the installer signature again. If both checks pass, the app updates and restarts, keeping your settings and password. For unsigned builds, download and verify the installer from GitHub and run it manually. For portable copies, download and extract the new archive from the release page.
 </details>
 
 <details>

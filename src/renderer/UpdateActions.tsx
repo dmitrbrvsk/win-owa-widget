@@ -6,6 +6,7 @@ import { type UpdateActionResult, type UpdateNoticeState } from '../shared/updat
 
 import { api } from './api';
 import { ipcMessage } from './hooks';
+import { Icon } from './icons';
 
 function Progress({ percent, label }: { percent: number; label: string }) {
     return (
@@ -57,22 +58,69 @@ function CheckAgain({
     );
 }
 
-/** Buttons for a newer release: built-in download when this copy can replace itself, GitHub otherwise. */
-export function UpdateActions({
-    version,
-    notice,
-    t,
-    disabled,
-    onError,
-}: {
+type ActionsProps = {
     version: string;
     notice: UpdateNoticeState;
     t: Dict;
     disabled: boolean;
     onError: (message: string) => void;
-}) {
-    const [busy, setBusy] = useState(false);
+};
+
+export function UpdateActions(props: ActionsProps) {
+    const { version, notice, t, disabled, onError } = props;
     const [opening, setOpening] = useState(false);
+    const blocked = opening || disabled;
+    const open = () => {
+        if (blocked) return;
+        onError('');
+        setOpening(true);
+        void api
+            .openUpdatePage(version)
+            .catch((e) => onError(ipcMessage(e)))
+            .finally(() => setOpening(false));
+    };
+    return (
+        <React.Fragment>
+            <div className='update-heading'>
+                <strong role='status'>{t.updatesAvailable(version)}</strong>
+                {notice.canInstall && (
+                    // The main process owns the verified URL. The renderer sends only the version.
+                    <a
+                        role='link'
+                        className='update-release'
+                        tabIndex={blocked ? -1 : 0}
+                        aria-disabled={blocked}
+                        onClick={open}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !e.repeat) open();
+                        }}
+                    >
+                        {t.updatesDownload}
+                        <Icon name='external' size={13} />
+                    </a>
+                )}
+            </div>
+            {!notice.canInstall && notice.availableVersion && (
+                <div className='hint update-manual'>{t.updatesNoticeBody}</div>
+            )}
+            {notice.canInstall ? (
+                <InstallActions {...props} />
+            ) : (
+                <button
+                    type='button'
+                    className='btn primary compact'
+                    disabled={blocked}
+                    onClick={open}
+                >
+                    {t.updatesInstall}
+                </button>
+            )}
+        </React.Fragment>
+    );
+}
+
+function InstallActions({ version, notice, t, disabled, onError }: ActionsProps) {
+    const [busy, setBusy] = useState(false);
     const run = (action: () => Promise<UpdateActionResult>) => {
         onError('');
         setBusy(true);
@@ -80,7 +128,7 @@ export function UpdateActions({
             .catch((e) => onError(ipcMessage(e)))
             .finally(() => setBusy(false));
     };
-    const blocked = busy || opening || disabled;
+    const blocked = busy || disabled;
     const install = notice.install?.version === version ? notice.install : undefined;
     const failures = {
         error: t.updatesDownloadFailed,
@@ -88,25 +136,6 @@ export function UpdateActions({
         replaced: t.updatesReplaced,
         changed: t.updatesChanged,
     };
-    // Opening the release is independent of the download, which may remain pending.
-    const release = (
-        <button
-            type='button'
-            className={notice.canInstall ? 'btn compact' : 'btn primary compact'}
-            disabled={disabled || opening || (busy && install?.phase !== 'downloading')}
-            onClick={() => {
-                onError('');
-                setOpening(true);
-                void api
-                    .openUpdatePage(version)
-                    .catch((e) => onError(ipcMessage(e)))
-                    .finally(() => setOpening(false));
-            }}
-        >
-            {notice.canInstall ? t.updatesDownload : t.updatesInstall}
-        </button>
-    );
-    if (!notice.canInstall) return release;
     const recheck = notice.needsRecheck && (
         <CheckAgain t={t} disabled={disabled} onError={onError} />
     );
@@ -120,20 +149,17 @@ export function UpdateActions({
                     <Progress percent={install.percent} label={t.updatesTitle} />
                 </div>
                 {recheck}
-                {release}
             </React.Fragment>
         );
     }
-    if (recheck)
-        return (
-            <React.Fragment>
-                {recheck}
-                {release}
-            </React.Fragment>
-        );
+    if (recheck) return recheck;
     if (install?.phase === 'downloaded') {
         return (
             <React.Fragment>
+                <div className='hint update-ready' role='status'>
+                    <Icon name='check' size={14} color='var(--ok)' weight={2.2} />
+                    {t.updatesDownloaded}
+                </div>
                 <button
                     type='button'
                     className='btn primary compact'
@@ -142,14 +168,16 @@ export function UpdateActions({
                 >
                     {t.updatesInstallNow}
                 </button>
-                <div className='hint' role='status'>
-                    {t.updatesDownloaded}
-                </div>
             </React.Fragment>
         );
     }
     return (
         <React.Fragment>
+            {install && (
+                <div className='hint msg bad' role='alert'>
+                    {failures[install.phase]}
+                </div>
+            )}
             <button
                 type='button'
                 className='btn primary compact'
@@ -158,12 +186,6 @@ export function UpdateActions({
             >
                 {t.updatesDownloadNow}
             </button>
-            {install && (
-                <div className='hint msg bad' role='alert'>
-                    {failures[install.phase]}
-                </div>
-            )}
-            {release}
         </React.Fragment>
     );
 }

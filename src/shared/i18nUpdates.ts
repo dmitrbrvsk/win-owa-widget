@@ -10,7 +10,7 @@ export const ruUpdates = {
     updatesChecking: 'Проверяем GitHub…',
     updatesCurrent: (v: string) => `У вас актуальная версия ${v}`,
     updatesAvailable: (v: string) => `Доступна версия ${v}`,
-    updatesDownload: 'Открыть релиз на GitHub',
+    updatesDownload: 'Релиз на GitHub',
     updatesDownloadNow: 'Скачать обновление',
     updatesDownloading: (p: number) => `Загрузка обновления… ${p}%`,
     updatesDownloaded: 'Обновление загружено',
@@ -29,7 +29,6 @@ export const ruUpdates = {
         'Проверка стабильных релизов на GitHub при запуске и не чаще раза в 24 часа. Данные календаря и учетные данные не передаются. Можно отключить в любой момент.',
     updatesEnable: 'Разрешить',
     updatesNoticeBody: 'Откройте страницу GitHub, чтобы скачать и установить новую версию.',
-    updatesNoticeBodyInstall: 'Скачайте обновление в виджете или откройте страницу GitHub.',
     updatesInstall: 'Обновить',
     updatesLater: 'Позже',
 };
@@ -44,7 +43,7 @@ export const enUpdates = {
     updatesChecking: 'Checking GitHub…',
     updatesCurrent: (v: string) => `Your version ${v} is up to date`,
     updatesAvailable: (v: string) => `Version ${v} is available`,
-    updatesDownload: 'Open release on GitHub',
+    updatesDownload: 'GitHub release',
     updatesDownloadNow: 'Download update',
     updatesDownloading: (p: number) => `Downloading update… ${p}%`,
     updatesDownloaded: 'Update downloaded',
@@ -63,7 +62,6 @@ export const enUpdates = {
         'Checks for stable releases on GitHub at startup and no more than once every 24 hours. No calendar data or credentials are sent. You can disable checks at any time.',
     updatesEnable: 'Allow',
     updatesNoticeBody: 'Open the GitHub release to download and install the new version.',
-    updatesNoticeBodyInstall: 'Download the update in the widget or open the GitHub release.',
     updatesInstall: 'Update',
     updatesLater: 'Later',
 };

@@ -33,11 +33,10 @@ const makeRoot = () => {
             ),
         );
     };
-    const labels = () => Array.from(div.querySelectorAll('button'), (b) => b.textContent);
+    const controls = () => Array.from(div.querySelectorAll<HTMLElement>('button, [role=link]'));
+    const labels = () => controls().map((el) => el.textContent);
     const click = async (name: string) => {
-        const button = Array.from(div.querySelectorAll('button')).find(
-            (b) => b.textContent === name,
-        );
+        const button = controls().find((el) => el.textContent === name);
         if (!button) throw new Error(`Missing ${name} from ${labels().join(', ')}`);
         await act(async () => {
             button.click();
@@ -45,6 +44,7 @@ const makeRoot = () => {
     };
     return { render, div, labels, click };
 };
+const current = { currentVersion: '1.12.0', latestVersion: '1.12.0', status: 'current' };
 const version = '1.13.0';
 const signed = { enabled: true, availableVersion: version, canInstall: true };
 afterEach(async () => {
@@ -228,7 +228,14 @@ it.each([
         ui.div.querySelectorAll('.update-banner button'),
         (b) => b.textContent,
     );
-    expect(actions).toEqual([t.updatesDownloadNow, t.updatesDownload, t.updatesLater]);
+    expect(actions).toEqual([t.updatesDownloadNow, t.updatesLater]);
+    const link = ui.div.querySelector<HTMLElement>('.update-heading [role=link]')!;
+    expect(link.textContent).toBe(t.updatesDownload);
+    expect(link.tabIndex).toBe(0);
+    await act(async () => {
+        link.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    expect(api.openUpdatePage).toHaveBeenCalledExactlyOnceWith(version);
     await ui.click(t.updatesLater);
     expect(api.deferUpdate).toHaveBeenCalledWith(version, false);
 });
@@ -236,11 +243,7 @@ it('does not restore an outdated result after postponing an offer', async () => 
     const settings = makeRoot();
     const idle = { enabled: true, canInstall: true };
     await settings.render(idle);
-    api.checkForUpdates.mockResolvedValueOnce({
-        currentVersion: '1.12.0',
-        latestVersion: '1.12.0',
-        status: 'current',
-    });
+    api.checkForUpdates.mockResolvedValueOnce(current);
     await settings.click('Check for updates');
     expect(settings.div.textContent).toContain('up to date');
     await settings.render(signed);
@@ -288,11 +291,7 @@ it.each([true, false])(
 it('can report a new manual result before the old offer disappears from the snapshot', async () => {
     const ui = makeRoot();
     await ui.render(signed);
-    api.checkForUpdates.mockResolvedValueOnce({
-        currentVersion: '1.12.0',
-        latestVersion: '1.12.0',
-        status: 'current',
-    });
+    api.checkForUpdates.mockResolvedValueOnce(current);
     await ui.click('Check for updates');
     await ui.render({ enabled: true, canInstall: true });
     expect(ui.div.textContent).toContain('up to date');

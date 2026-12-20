@@ -107,25 +107,34 @@ async function capture(page: WebContents, name: string, selector: string) {
     const info = (await page.executeJavaScript(`(() => {
         const card=document.querySelector('.update-banner');
         const rect=card.getBoundingClientRect();
-        const actions=[...card.querySelectorAll('button, [role=progressbar]')];
+        const actions=[...card.querySelectorAll('button, [role=link], [role=progressbar]')];
         const bounds = card.closest('.card')?.getBoundingClientRect() ?? rect;
-        const crop = {
-            x: Math.floor(bounds.x), y: Math.floor(bounds.y),
-            width: Math.ceil(bounds.width), height: Math.ceil(bounds.height)
-        };
-        return {text:card.innerText, crop, visible: rect.top>=0 && rect.bottom<=innerHeight &&
+        const crop = r => ({
+            x: Math.floor(r.x), y: Math.floor(r.y),
+            width: Math.ceil(r.right)-Math.floor(r.x), height: Math.ceil(r.bottom)-Math.floor(r.y)
+        });
+        return {text:card.innerText, crop:crop(bounds), banner:crop(rect), visible: rect.top>=0 && rect.bottom<=innerHeight &&
             rect.left>=0 && rect.right<=innerWidth && card.scrollWidth<=card.clientWidth+1 &&
             actions.every(el=>{
                 const r=el.getBoundingClientRect();
                 return r.width>0 && r.height>0 && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
             })};
-    })()`)) as { text: string; visible: boolean; crop: Electron.Rectangle };
+    })()`)) as {
+        text: string;
+        visible: boolean;
+        crop: Electron.Rectangle;
+        banner: Electron.Rectangle;
+    };
     // Omit unrelated diagnostics and their machine-specific paths from Settings.
     const shot = await page.capturePage(
         page.getURL().endsWith('#/settings') ? info.crop : undefined,
     );
     writeFileSync(`smoke/update-${name}.png`, shot.toPNG());
     assert(!shot.isEmpty());
+    if (name !== 'cancelled') {
+        const card = await page.capturePage(info.banner);
+        writeFileSync(`smoke/update-card-${name}.png`, card.toPNG());
+    }
     assert(info.visible, `${name}: clipped or obscured update controls`);
     assert(info.text.includes(version), info.text);
     return { text: info.text, pixels: shot.toBitmap() };
@@ -154,6 +163,8 @@ async function run() {
     const offer = await capture(popup, 'popup', primary);
     const t = dict(offer.text.includes(dict('ru').updatesDownloadNow) ? 'ru' : 'en');
     assert(offer.text.includes(t.updatesDownloadNow));
+    BrowserWindow.fromWebContents(popup)?.setContentSize(360, 540);
+    await capture(popup, 'compact', primary);
     await click(popup, primary);
     const downloading = await capture(popup, 'downloading', bar);
     assert(downloading.text.includes(t.updatesDownload));
@@ -167,11 +178,7 @@ async function run() {
     const failure = await capture(settings, 'retry', `${banner} [role=alert]`);
     assert(failure.text.includes(t.updatesDownloadFailed));
     await click(settings, primary);
-    const ready = await capture(
-        settings,
-        'ready',
-        `${banner} .update-banner-actions [role=status]`,
-    );
+    const ready = await capture(settings, 'ready', `${banner} .hint[role=status]`);
     assert(ready.text.includes(t.updatesInstallNow) && ready.text.includes(t.updatesDownloaded));
     assert(!ready.text.includes(t.updatesDownloadFailed));
     assert.equal(downloads, 2);
