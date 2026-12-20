@@ -52,7 +52,6 @@ import {
     type SettingsUpdate,
 } from '../shared/types';
 import {
-    isFingerprint,
     parseAvailabilityRequest,
     parseClipboardText,
     parseCreatePrefill,
@@ -77,7 +76,7 @@ import { createAppUpdates } from './appUpdates';
 import { AttendanceChecks } from './attendanceChecks';
 import { CalendarAccounts } from './calendarAccounts';
 import { CalendarService, STALE_MEETING_MESSAGE } from './calendarService';
-import { confirmCertificateTrust } from './certificateConsent';
+import { registerCertificateIpc } from './certificateIpc';
 import { confirmMeetingChange } from './changeConfirmation';
 import { conferenceCommand } from './conferenceSettings';
 import { connectionPrompts } from './connectionPrompts';
@@ -1607,28 +1606,14 @@ function registerIpc() {
         checkSelection();
         return result;
     });
-    handle(IPC.trustCertificate, async (e, fp, accountId) => {
-        if (!isFingerprint(fp)) throw new Error('Недопустимый отпечаток');
-        const win = BrowserWindow.fromWebContents(e.sender);
-        if (!win || (win !== popup && win !== settingsWin))
-            throw new Error('Доверить сертификат можно только в окне настроек или виджета');
-        const registry = accounts;
-        const account = windowAccounts.get(e.sender)?.id ?? registry?.syncState.accountId;
-        if (registry && accountId !== undefined && accountId !== account)
-            throw new Error('Аккаунт изменился: повторите действие');
-        const target =
-            registry && accountId !== undefined
-                ? registry.calendar(registry.profile(accountId).id)
-                : undefined;
-        const context = target ? undefined : calendarContext(e.sender);
-        const source = target ?? context!.calendar;
-        const approved = await confirmCertificateTrust(source, fp, (options) =>
-            askNative(options, BrowserWindow.fromWebContents(e.sender) ?? undefined),
-        );
-        context?.check();
-        if (approved) await source.trustCertificate(approved);
+    registerCertificateIpc({
+        handle,
+        accounts,
+        calendarContext,
+        popup: () => popup,
+        settings: () => settingsWin,
+        askNative,
     });
-    handle(IPC.forgetCertificate, (e) => calendarFor(e.sender).forgetCertificate());
     handle(IPC.clearCache, (e) => calendarFor(e.sender).clearCache());
     // Notes are the person's own and stay on this computer: reading and writing them is local, and a
     // page that writes in a loop is slowed down rather than allowed to rewrite the encrypted file endlessly.
@@ -1913,6 +1898,8 @@ function registerIpc() {
     handle(IPC.conference, (e, action: Parameters<typeof conferenceCommand>[1], source) => {
         if (createWin?.webContents !== e.sender) throw new Error('Open the meeting editor');
         const { id, calendar, check } = calendarContext(e.sender, source);
+        if (id && accounts && !accounts.finishConferenceCleanup(id))
+            throw new Error('Не удалось очистить настройки конференции. Повторите позже');
         return conferenceCommand(
             {
                 id,

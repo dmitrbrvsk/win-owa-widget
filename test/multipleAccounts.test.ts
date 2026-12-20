@@ -307,10 +307,13 @@ it.each(['initial', 'rotated'] as const)(
         }
         const profileDir = harness.path;
         const interrupted = mkdtempSync(nodePath.join(tmpdir(), 'owa-interrupted-save-'));
+        let captured = false;
         vi.mocked(fs.renameSync).mockImplementation((from, to) => {
-            // Reopen a copy of the disk state before any catch, finally or post-commit cleanup can run.
-            if (String(to).endsWith('accounts.json'))
+            // Capture the first commit only. A later write acknowledges successful key cleanup.
+            if (!captured && String(to).endsWith('accounts.json')) {
                 cpSync(profileDir, interrupted, { recursive: true });
+                captured = true;
+            }
             real.renameSync(from, to);
         });
         try {

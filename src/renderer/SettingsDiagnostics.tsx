@@ -15,11 +15,13 @@ export function SettingsConnectionTest({
     t,
     hint,
     disabled,
+    accountId,
     testConnection,
 }: {
     t: Dict;
     hint: string;
     disabled: boolean;
+    accountId?: string;
     testConnection: () => Promise<ConnectionTestResult>;
 }) {
     const [test, setTest] = useState<ConnectionTestResult | null>(null);
@@ -45,7 +47,7 @@ export function SettingsConnectionTest({
 
     async function trust(cert: CertInfo) {
         try {
-            await api.trustCertificate(cert.fingerprint);
+            await api.trustCertificate(cert.fingerprint, accountId);
             setTest(null);
         } catch (error) {
             setTest({ ok: false, message: ipcMessage(error), untrustedCert: cert });

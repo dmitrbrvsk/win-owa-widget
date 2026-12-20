@@ -14,20 +14,19 @@ import { type AppSettings, type AvailabilityRequest, type SyncState } from '../s
 
 import {
     type AccountProfiles,
-    discardLegacyArtifact,
     emptyAccountSettings,
     loadAccountProfiles,
     loadSharedSettings,
     MIGRATED_ACCOUNT_ID,
     profileSummary,
     readAccountPassword,
-    removeAccountPasswordFiles,
+    removeAccountConference,
     type SavedAccount,
     stageAccountPassword,
     writeAccountPassword,
     writeAccountProfiles,
 } from './accountProfiles';
-import { removeProfileFiles } from './accountRemoval';
+import { prunePasswords, removeProfileFiles } from './accountRemoval';
 import { combinedAvailability } from './calendarAvailability';
 import { CalendarEventIndex } from './calendarEventIndex';
 import { calendarProfileStorage } from './calendarProfileStorage';
@@ -53,7 +52,8 @@ export class CalendarAccounts extends EventEmitter {
         this.empty.on('settings', (before, after) => this.emit('settings', before, after));
         this.finishRemovals();
         for (const profile of this.profiles.accounts) {
-            this.prunePasswords(profile);
+            prunePasswords(profile, this.profiles.legacyPending);
+            this.finishConferenceCleanup(profile.id);
             this.attach(profile);
         }
         this.eventIndex.update(this.runtimes, this.profiles.accounts);
@@ -263,17 +263,16 @@ export class CalendarAccounts extends EventEmitter {
         });
     }
 
-    private prunePasswords(profile: SavedAccount) {
+    finishConferenceCleanup(id: string) {
+        const profile = this.profile(id);
+        if (!profile.conferenceCleanupPending) return true;
         try {
-            removeAccountPasswordFiles(profile.id, profile);
-            if (
-                profile.id === MIGRATED_ACCOUNT_ID &&
-                profile.passwordFile !== undefined &&
-                this.profiles.legacyPending
-            )
-                discardLegacyArtifact('secret.bin');
+            removeAccountConference(id);
+            this.replaceProfile({ ...profile, conferenceCleanupPending: undefined });
+            return true;
         } catch {
-            log.warn('accounts: unused password file cleanup will retry on restart');
+            log.warn('conference: cleanup will retry before use and on restart');
+            return false;
         }
     }
 
@@ -287,11 +286,14 @@ export class CalendarAccounts extends EventEmitter {
                 JSON.stringify(saved.settings) !== JSON.stringify(next.account))
         ) {
             const profile = { ...saved, settings: next.account };
+            if (accountOwner(saved.settings) !== accountOwner(next.account))
+                profile.conferenceCleanupPending = true;
             if (password !== undefined)
                 profile.passwordFile = stageAccountPassword(saved, next.account, password);
             // The registry selects the credential only when the profile and shared settings commit together.
             this.replaceProfile(profile, shared);
-            if (password !== undefined) this.prunePasswords(profile);
+            if (password !== undefined) prunePasswords(profile, this.profiles.legacyPending);
+            this.finishConferenceCleanup(profile.id);
         } else if (sharedChanged) {
             this.commit({ ...this.profiles, shared });
         }

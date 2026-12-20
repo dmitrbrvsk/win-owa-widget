@@ -408,7 +408,7 @@ export interface OwaApi
     saveSettings(update: SettingsUpdate, source?: string): Promise<SaveResult>;
     testConnection(update: SettingsUpdate, source?: string): Promise<ConnectionTestResult>;
     trustCertificate(fingerprint: string, accountId?: string): Promise<void>;
-    forgetCertificate(): Promise<void>;
+    forgetCertificate(accountId?: string): Promise<void>;
     /** Forgets the cached meetings and the server session, then loads everything again. Password and settings stay. */
     clearCache(): Promise<void>;
     /** The person's own note on a meeting ('' when there is none). It never leaves this computer. */

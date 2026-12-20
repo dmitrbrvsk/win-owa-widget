@@ -42,6 +42,7 @@ export interface SavedAccount {
     settings: AccountSettings;
     /** Existing profiles use secret.bin; null explicitly means no saved password. */
     passwordFile?: PasswordFile | null;
+    conferenceCleanupPending?: boolean;
 }
 
 export function profileLabel(profile: SavedAccount): string {
@@ -221,6 +222,7 @@ function parseProfile(input: unknown): SavedAccount {
         visible: value.visible === true,
         settings: account,
         passwordFile,
+        conferenceCleanupPending: value.conferenceCleanupPending === true || undefined,
     };
     account.hasPassword = !!readAccountPassword(profile);
     return profile;

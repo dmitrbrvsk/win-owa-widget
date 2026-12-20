@@ -39,7 +39,7 @@ import { OwaError } from './owa/http';
 import { type OrgHierarchy, type PersonProfile } from './owa/people';
 import { AccountData } from './accountData';
 import { AttendeeSearch } from './attendeeSearch';
-import { describeSyncError, offlineSyncState, trustedFingerprintFor } from './calendarConnection';
+import { CalendarSessions, describeSyncError, offlineSyncState } from './calendarConnection';
 import { type CertificateApproval } from './certificateConsent';
 import {
     demoAvailability,
@@ -84,8 +84,6 @@ export interface CalendarProfileStorage {
     loadCache(owner: string): CalendarEvent[];
     saveCache(events: CalendarEvent[], owner: string): void;
     clearCache(): void;
-    /** Drops account data tied to the previous owner (for example, a stored Talk personal key). */
-    clearConference?(): void;
     saveSettings(settings: AppSettings, password?: string): void;
     validateConnection?(account: AppSettings['account']): void;
 }
@@ -97,6 +95,7 @@ export class CalendarService extends EventEmitter {
     sync: SyncState = { phase: 'idle' };
     readonly demo: boolean;
 
+    private readonly sessions: CalendarSessions;
     private client?: OwaClient;
     private probe?: OwaClient;
     private generation = 0;
@@ -139,6 +138,7 @@ export class CalendarService extends EventEmitter {
     ) {
         super();
         this.demo = demo;
+        this.sessions = new CalendarSessions(profile?.partition ?? 'owa');
         this.settings = profile?.settings ?? loadSettings();
         this.local = new AccountData(participantGroupAccount(this.settings.account), demo);
         if (!demo && this.settings.account.serverUrl) {
@@ -214,11 +214,10 @@ export class CalendarService extends EventEmitter {
                 );
             this.client = new OwaClient({
                 serverUrl: a.serverUrl,
-                partition: this.profile?.partition ?? 'owa',
+                ...this.sessions.options(a, a.serverUrl, 'sync'),
                 useWindowsAuth: a.useWindowsAuth,
                 username: a.useWindowsAuth ? undefined : a.username,
                 password,
-                trustedFingerprint: trustedFingerprintFor(a, a.serverUrl),
             });
         } catch (e) {
             log.warn(`account: ${describeError(e)}`);
@@ -884,13 +883,6 @@ export class CalendarService extends EventEmitter {
                     'cache: could not remove the old account cache; owner check still applies',
                 );
             }
-            if (ownerChanged) {
-                try {
-                    this.profile?.clearConference?.();
-                } catch {
-                    log.warn('conference: could not remove settings of the previous account');
-                }
-            }
             this.sync = { phase: this.settings.account.serverUrl ? 'idle' : 'notConfigured' };
             this.emit('cacheCleared');
             this.rebuildClient();
@@ -998,12 +990,11 @@ export class CalendarService extends EventEmitter {
             if (!useWindowsAuth && !password) throw new Error('Введите пароль для ручного входа');
             client = new OwaClient({
                 serverUrl: a.serverUrl,
-                partition: this.profile ? `${this.profile.partition}-test` : 'owa-test',
+                ...this.sessions.options(this.settings.account, a.serverUrl, 'test'),
                 onConnectionStage: passed,
                 useWindowsAuth,
                 username: useWindowsAuth ? undefined : a.username,
                 password: useWindowsAuth ? undefined : password,
-                trustedFingerprint: trustedFingerprintFor(this.settings.account, a.serverUrl),
             });
             this.probe = client;
             log.info(`test: connecting to ${client.host}`);
@@ -1094,36 +1085,31 @@ export class CalendarService extends EventEmitter {
             pending.fingerprint !== approval.fingerprint
         )
             throw new Error('Сертификат изменился — обновите календарь и повторите');
+        this.saveCertificate(pending);
         log.info(`certificate pinned for ${pending.host}: ${pending.fingerprint}`);
-        this.untrusted = undefined;
-        this.settings = {
+        void this.syncNow('manual');
+    }
+
+    private saveCertificate(cert?: CertInfo) {
+        const next = {
             ...this.settings,
             account: {
                 ...this.settings.account,
-                trustedCertFingerprint: pending.fingerprint,
-                trustedCertHost: pending.host,
+                trustedCertFingerprint: cert?.fingerprint,
+                trustedCertHost: cert?.host,
             },
         };
-        this.persistSettings(this.settings);
+        this.persistSettings(next);
+        this.settings = next;
         this.rebuildClient();
         this.emit('changed');
-        void this.syncNow('manual');
     }
 
     forgetCertificate() {
         if (!this.settings.account.trustedCertFingerprint) return;
-        log.info(`certificate pin removed for ${this.settings.account.trustedCertHost}`);
-        this.settings = {
-            ...this.settings,
-            account: {
-                ...this.settings.account,
-                trustedCertFingerprint: undefined,
-                trustedCertHost: undefined,
-            },
-        };
-        this.persistSettings(this.settings);
-        this.rebuildClient();
+        const { trustedCertHost } = this.settings.account;
+        this.saveCertificate();
+        log.info(`certificate pin removed for ${trustedCertHost}`);
         this.scheduler.schedule();
-        this.emit('changed');
     }
 }
