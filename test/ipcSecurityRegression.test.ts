@@ -14,6 +14,18 @@ const meeting = (location: string): CreateMeetingInput => ({
     body: '',
     recurrence: { kind: 'none' },
 });
+function configuredHarness() {
+    const h = ipcHarness(false);
+    h.service.settings.account.serverUrl = 'mail.example.test';
+    return h;
+}
+
+it('does not contact Exchange before a server is configured', async () => {
+    const h = ipcHarness(false);
+    await h.service.syncNow();
+    expect(h.requests()).toBe(0);
+});
+
 describe('security audit regressions through real main-process IPC', () => {
     it('reports a successful send even when saving frequent people fails', async () => {
         const h = ipcHarness(true);
@@ -90,7 +102,7 @@ describe('security audit regressions through real main-process IPC', () => {
         expect(h.opened).not.toHaveBeenCalled();
     });
     it('preserves the wrong-password latch through repeated cache resets', async () => {
-        const h = ipcHarness(false);
+        const h = configuredHarness();
         await h.service.syncNow();
         expect(h.requests()).toBe(1);
         for (let i = 0; i < 3; i++) {
@@ -103,7 +115,7 @@ describe('security audit regressions through real main-process IPC', () => {
         expect(h.service.sync.errorKind).toBe('auth');
     });
     it('cannot bypass a failed login through connection testing or saving a password', async () => {
-        const h = ipcHarness(false);
+        const h = configuredHarness();
         await h.service.syncNow();
         const update = { settings: h.service.settings, password: 'synthetic-wrong-password' };
         await expect(h.call('testConnection', update)).rejects.toThrow(/отмен|cancel/i);
@@ -114,7 +126,7 @@ describe('security audit regressions through real main-process IPC', () => {
         expect(h.service.sync.errorKind).toBe('auth');
     });
     it('a failed connection test also blocks automatic attempts and cache recovery', async () => {
-        const h = ipcHarness(false);
+        const h = configuredHarness();
         expect(await h.call('testConnection', { settings: h.service.settings })).toMatchObject({
             ok: false,
         });
@@ -123,7 +135,7 @@ describe('security audit regressions through real main-process IPC', () => {
         expect(h.requests()).toBe(1);
     });
     it('allows one confirmed retry and rate-limits further recovery prompts', async () => {
-        const h = ipcHarness(false);
+        const h = configuredHarness();
         await h.service.syncNow();
         h.confirm.mockResolvedValue({ response: 1 });
         await h.call('testConnection', { settings: h.service.settings });
@@ -136,14 +148,14 @@ describe('security audit regressions through real main-process IPC', () => {
         expect(h.confirm).toHaveBeenCalledOnce();
     });
     it('does not ask for a new login when only the theme changes after a failure', async () => {
-        const h = ipcHarness(false);
+        const h = configuredHarness();
         await h.service.syncNow();
         await h.call('saveSettings', { settings: { ...h.service.settings, theme: 'dark' } });
         expect(h.confirm).not.toHaveBeenCalled();
         expect(h.requests()).toBe(1);
     });
     it('invalidates retry consent if cache recovery replaces the session while the dialog is open', async () => {
-        const h = ipcHarness(false);
+        const h = configuredHarness();
         await h.service.syncNow();
         const approval = Promise.withResolvers<{ response: number }>();
         h.confirm.mockImplementation(() => approval.promise);

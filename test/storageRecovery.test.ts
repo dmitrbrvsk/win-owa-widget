@@ -11,6 +11,7 @@ import {
     loadEventCache,
     loadNotes,
     loadParticipantGroups,
+    loadSettings,
     saveEventCache,
     saveNotes,
 } from '../src/main/store';
@@ -45,6 +46,16 @@ it('recovers from unreadable optional files without deleting them', () => {
     expect(() => loadEventCache('account')).not.toThrow();
     expect(() => loadNotes(ACCOUNT)).not.toThrow();
     expect(() => loadParticipantGroups()).not.toThrow();
+});
+
+it('leaves the server empty until configured and preserves an existing address', () => {
+    const file = nodePath.join(state.path, 'settings.json');
+    expect(loadSettings().account.serverUrl).toBe('');
+    writeFileSync(file, JSON.stringify({ account: { serverUrl: 'name@example.test' } }));
+    expect(loadSettings().account.serverUrl).toBe('');
+    const serverUrl = 'mail.example.test:8443';
+    writeFileSync(file, JSON.stringify({ account: { serverUrl } }));
+    expect(loadSettings().account.serverUrl).toBe(serverUrl);
 });
 
 it('defaults to update checks for a new profile and preserves a saved opt-out', () => {

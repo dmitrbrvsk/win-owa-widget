@@ -34,7 +34,11 @@ vi.mock('../src/main/accountMigration', () => ({
     incompleteAccountMigration: () => false,
 }));
 vi.mock('../src/main/store', () => ({
-    loadSettings: () => structuredClone(DEFAULT_SETTINGS),
+    loadSettings: () => {
+        const settings = structuredClone(DEFAULT_SETTINGS);
+        settings.account.serverUrl = 'mail.example.test';
+        return settings;
+    },
     hasUnassignedNotes: () => false,
     loadNotes: () => new NoteBook(),
     loadParticipantGroups: () => new ParticipantGroupBook(),

@@ -28,8 +28,13 @@ vi.mock('../src/main/accountMigration', () => ({
     migrateAccountData: () => {},
     incompleteAccountMigration: () => false,
 }));
+function configuredSettings() {
+    const settings = structuredClone(DEFAULT_SETTINGS);
+    settings.account.serverUrl = 'mail.example.test';
+    return settings;
+}
 vi.mock('../src/main/store', () => ({
-    loadSettings: () => structuredClone(DEFAULT_SETTINGS),
+    loadSettings: configuredSettings,
     loadNotes: () => new NoteBook(),
     loadParticipantGroups: () => new ParticipantGroupBook(),
     loadEventCache: () => [],
@@ -62,7 +67,7 @@ vi.mock('../src/main/owa/client', () => ({
     },
 }));
 
-const update = (): SettingsUpdate => ({ settings: structuredClone(DEFAULT_SETTINGS) });
+const update = (): SettingsUpdate => ({ settings: configuredSettings() });
 beforeEach(() => {
     network.stages = [];
     network.error = undefined;

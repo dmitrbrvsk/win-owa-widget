@@ -2246,7 +2246,7 @@ void app.whenReady().then(async () => {
         return;
     }
 
-    // First launch: show the prefilled server address so the person can confirm or change it, and say
+    // First launch: ask for the OWA server address and explain
     // where the app lives, because Windows 11 hides new tray icons behind the "^" overflow button.
     const setupNeeded = (firstRun || !calendarFor().settings.account.serverUrl) && !DEMO;
     // The very first launch starts with the four-step tour; its last step opens the settings. Someone

@@ -63,7 +63,7 @@ Under **Settings → Reminders and mini widget**, set the lead time for ordinary
 
 ### Sign-in, security and appearance
 
-- **Sign-in.** With no login or password supplied, the app uses your Windows account (Kerberos / NTLM, no password needed). With credentials supplied, it uses NTLM or, for older servers, the OWA login form. The address field needs your OWA server (the address in your browser, for example `mail.company.ru`), not an email address. The default is `owa.alfabank.ru`; Settings opens on first launch so you can replace it.
+- **Sign-in.** With no login or password supplied, the app uses your Windows account (Kerberos / NTLM, no password needed). With credentials supplied, it uses NTLM or, for older servers, the OWA login form. The address field needs your OWA server (the address in your browser, for example `mail.company.ru`), not an email address. Enter your server in the empty field on first launch.
 - **Security.** Windows encrypts the password using DPAPI; it is bound to your server and sent only there. Only HTTPS is allowed; redirects to another host or port are stopped. Changing servers requires a native confirmation dialog. Certificates are checked against the Windows certificate store; trusting an internal certificate requires a native dialog showing its fingerprint. The meeting cache is encrypted. Only `http(s)` links can be opened. See [Security](#security) and [SECURITY.en.md](../SECURITY.en.md).
 - **First-run introduction:** four steps explaining where the icon lives, how to connect and what the app does. Shown once, can be skipped with one click, and can be reopened from Settings.
 - Light and dark themes, Russian and English, startup when you sign in to Windows, and three window sizes.
@@ -185,7 +185,7 @@ About 70–90 MB when idle and 130–150 MB with the widget window open on Windo
 <details>
 <summary><b>Which server address should I enter?</b></summary>
 
-The OWA address from your browser's address bar, for example `mail.company.ru`. An email address (`name@company.ru`) is not valid and is rejected immediately. The default is `owa.alfabank.ru`; Settings opens on first launch so you can replace it.
+The OWA address from your browser's address bar, for example `mail.company.ru`. An email address (`name@company.ru`) is not valid and is rejected immediately. Enter your server in the empty field on first launch.
 </details>
 
 <details>
@@ -376,7 +376,7 @@ Use the [bug report form](https://github.com/dmitrbrvsk/win-owa-widget/issues/ne
 
 **Support report.** Under “Diagnostics”, select “Copy support report”. Expand “Report contents” below to inspect it. The app version, OS, synchronization state and technical codes help locate the problem; server address, credentials and meeting contents are excluded. The report is never sent automatically. It is a separate safe report, not a copy of the full log.
 
-**Update check.** Select “Check for updates” in Settings. The app compares the latest stable release version with the installed one. To receive notifications, enable “Notify about new versions” and confirm consent: it checks at startup if the last attempt was at least 24 hours ago, then at most daily. A Windows notification and widget card offer Update (open the GitHub release) or Later (remind in 24 hours); the card can also skip a version. Download the installer and install manually. There are no background downloads; Exchange credentials and calendar data are not sent to GitHub.
+**Update check.** Select “Check for updates” in Settings. The app compares the latest stable release version with the installed one. By default, the widget checks at startup if the last scheduled attempt was at least 24 hours ago, then at most daily. Turn off “Notify about new versions” to check manually only. A Windows notification and widget card offer Update (open the GitHub release) or Later (remind in 24 hours); the card can also skip a version. Download the installer and install manually. There are no background downloads; Exchange credentials and calendar data are not sent to GitHub.
 
 ## Local MCP (since 1.5.0)
 
@@ -390,7 +390,7 @@ Creating meetings, cancelling meetings you organize and answering invitations ar
 
 The app is designed to be entrusted with a corporate email password, so it uses strict safeguards. Key points:
 
-- **Exchange requests go only to your server.** Exchange requests use HTTPS to the configured host and port. A separate GitHub request is made only when you select the update-check button, without Exchange cookies or authentication. There is no telemetry or automatic installation; interface pages cannot make network connections.
+- **Exchange requests go only to your server.** Exchange requests use HTTPS to the configured host and port. Manual and scheduled update checks contact GitHub separately without Exchange cookies or credentials. There is no telemetry or automatic installation; interface pages cannot make network connections.
 - **The password** is encrypted by Windows using DPAPI, bound to its server and never sent to another one. Personal meeting notes are also stored locally in encrypted form and never sent anywhere. Changing servers, trusting an internal certificate and sending invitations require **native dialogs** that the interface page cannot operate.
 - **Untrusted text.** Titles, descriptions, links and server responses are parsed in linear time, size-limited and sanitized. Only `http(s)` links can be opened; unfamiliar sites show their actual host.
 - **Verifiable builds.** The installer is unsigned, but every `.exe` has a checksum and build attestation showing it was built from this repository in GitHub Actions.

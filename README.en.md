@@ -21,6 +21,8 @@
 
 <p align="center"><sub>Windows 10/11 · x64 and ARM64 · English / Russian · No administrator rights required</sub></p>
 
+OWA Widget is an independent open-source project. It is not affiliated with Microsoft or Alfa-Bank.
+
 **Compatibility:** corporate Exchange on-premises with OWA. Microsoft 365 / Exchange Online, modern OAuth authentication and separate SSO portals are not supported. EWS must be available for meeting creation, people lookup and free-time search.
 
 **Current validation:** CI runs tests, builds the Windows app and checks that its windows open. Authentication, EWS operations and Windows notification buttons still need validation in a real corporate environment. Some native server/certificate dialogs and error messages still use Russian; the guide explains their meaning. See the [compatibility details and limitations](docs/GUIDE.en.md#general-questions).
@@ -144,7 +146,7 @@ See how much time meetings take over a week or month, which days are busiest and
 
 2. The installer is **not Authenticode-signed**, so Windows SmartScreen may warn. Before running it, compare its SHA-256 hash with `SHA256SUMS.txt` from the release and verify the build attestation. See the [verification commands](SECURITY.en.md#how-to-verify-a-downloaded-file).
 3. Start the app and find its tray icon; on Windows 11, it may be under the **^** arrow. No administrator rights are required. If the interface is in Russian, choose **Настройки → Язык → English** (Settings → Language → English).
-4. In Settings, enter your company's OWA server, such as `mail.company.ru`, rather than your email address. Replace the default `owa.alfabank.ru` with your own server.
+4. In Settings, enter your company's OWA server, such as `mail.company.ru`, rather than your email address. The field starts empty. Check the server name in the confirmation dialog.
 5. Leave both username and password empty for Windows authentication, or enter your OWA credentials. Connect to your corporate VPN if needed.
 
 Updates are manual: download a newer release and run its installer over the existing copy. Portable mode uses an app reminder window by default because Windows notifications are not guaranteed without an installed shortcut. See the [installation and update FAQ](docs/GUIDE.en.md#installation-and-updates).

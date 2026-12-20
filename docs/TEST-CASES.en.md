@@ -10,8 +10,8 @@ a countdown on the icon itself, reminders, one-click joining, invitation respons
 meeting creation, and a search for times when attendees are free.
 
 The app reads the calendar, not mail. Calendar operations and credentials go only to the Exchange
-server configured in Settings. A separate request to GitHub happens only when you click
-**Check for updates**. There is no telemetry, scheduled update check, or automatic installation.
+server configured in Settings. Update checks contact GitHub manually or on a schedule.
+Scheduled checks are on by default. There is no telemetry or automatic installation.
 
 For product details, see the [README](../README.en.md), [user guide](GUIDE.en.md), and
 [security model](../SECURITY.en.md). Select English in **Settings → Language** when testing the
@@ -132,14 +132,14 @@ for example `НАСТР-03`. The original Cyrillic IDs are retained in this tran
 - **Expected result:** No administrator permission prompt (UAC) appears. Installation finishes in one step without questions. An **OWA Widget** shortcut appears in the Start menu.
 - **Priority:** high
 
-### УСТ-03 — First launch opens settings with a prefilled address
+### УСТ-03 — First launch opens Settings with an empty server field
 - **ID:** УСТ-03
-- **Title:** First launch opens settings with a prefilled address
+- **Title:** First launch opens Settings with an empty server field
 - **Preconditions:** Installation is complete; the app has never run in this user profile.
 - **Steps:**
   1. Launch **OWA Widget** from the Start menu.
   2. Complete or skip the first-run introduction, then inspect the Settings window.
-- **Expected result:** After the introduction, Settings opens with `owa.alfabank.ru` already entered in **OWA server address**, and that field has focus. Its hint explains that the OWA address from the browser address bar is required.
+- **Expected result:** Settings opens with an empty **OWA server address**. The example is a placeholder. Submitting the blank field must not add an account or start an Exchange request.
 - **Priority:** high
 
 ### УСТ-04 — Run the portable build from an archive
@@ -1542,15 +1542,15 @@ for example `НАСТР-03`. The original Cyrillic IDs are retained in this tran
 - **Expected result:** The app never presents either link as Teams or Zoom. It either does not make the URL clickable or honestly displays `evil.example` beside it.
 - **Priority:** high
 
-### БЕЗОП-05 — Calendar traffic stays on Exchange; update checks require a click
+### БЕЗОП-05 — Scheduled and manual update checks
 - **ID:** БЕЗОП-05
-- **Title:** Calendar traffic stays on Exchange; update checks require a click
-- **Preconditions:** A network-monitoring tool is available, for example the Network tab in Windows Resource Monitor.
+- **Title:** Scheduled and manual update checks
+- **Preconditions:** Monitor network requests in a clean, online profile outside demo mode.
 - **Steps:**
-  1. Launch the app, connect to the server, and use it for ten minutes: refresh the calendar, search, create a meeting, and find free time. Do not click Check for updates yet.
-  2. Inspect the destinations contacted by the app process.
-  3. Click **Settings → Updates → Check for updates**, then inspect the new request and its session.
-- **Expected result:** Calendar operations use only the configured Exchange server over HTTPS. Startup, opening Settings, and ordinary calendar use cause no update, analytics, or unrelated-site requests. Clicking Check for updates explicitly makes one request to the fixed GitHub releases API in a separate session, without Exchange cookies, credentials, or calendar contents. It does not download or install an update automatically. Links deliberately opened by the tester run in the separate default browser.
+  1. Launch the widget. Expect one scheduled GitHub release check. Restart within 24 hours and open Settings. Expect no second scheduled check.
+  2. Disable update notifications. Restart and use the calendar. No background check should occur, even after 24 hours.
+  3. Select **Check for updates** once. Expect one manual request even with notifications off.
+- **Expected result:** Calendar requests use the configured Exchange server over HTTPS. Both kinds of update check use a separate GitHub API session without Exchange cookies, credentials or calendar data. No automatic download or installation occurs.
 - **Priority:** high
 
 ### БЕЗОП-06 — Password is not stored as plaintext
@@ -1725,7 +1725,7 @@ Start with these areas:
 - Copy the support report and expand its contents: version, operating system, stages, and
   technical codes are present; login, password, URLs, certificate details, paths, and meeting
   contents are absent. Check clipboard behavior on Windows.
-- Startup and opening Settings must cause no GitHub request. Clicking Check for updates makes
+- With scheduled checks off, startup and opening Settings must cause no GitHub request. Clicking Check for updates makes
   exactly one request in an isolated session without cookies or authentication. Test current and
   newer versions, no internet, GitHub rate limiting, oversized responses, and redirects.
   Downloading and installation must not start automatically.
