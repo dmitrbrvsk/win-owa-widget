@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { type Dict } from '../shared/i18n';
 import { type UpdateCheckResult } from '../shared/types';
-import { type UpdateNoticeState } from '../shared/updateNotice';
+import { DOWNLOAD_FAILED, type UpdateNoticeState } from '../shared/updateNotice';
 
 import { api } from './api';
 import { ipcMessage } from './hooks';
@@ -39,9 +39,13 @@ function UpdateActions({
 }) {
     const [busy, setBusy] = useState(false);
     const run = (action: () => Promise<void>) => {
+        onError('');
         setBusy(true);
         void action()
-            .catch((e) => onError(ipcMessage(e)))
+            .catch((e) => {
+                const message = ipcMessage(e);
+                if (message !== DOWNLOAD_FAILED) onError(message);
+            })
             .finally(() => setBusy(false));
     };
     const blocked = busy || disabled;
@@ -125,6 +129,7 @@ export function UpdateCheck({
     const enabled = notice?.enabled ?? false;
     const [busy, setBusy] = useState(false);
     const [result, setResult] = useState<UpdateCheckResult | null>(null);
+    const manualVersion = notice?.manualVersion;
     const [error, setError] = useState('');
     async function check() {
         if (busy) return;
@@ -184,35 +189,26 @@ export function UpdateCheck({
                 {notice?.availableVersion && (
                     <UpdateNoticeBanner notice={notice} t={t} onError={setError} />
                 )}
-                {result && (
+                {notice && manualVersion && !notice.availableVersion && (
                     <div className='setting-row'>
                         <div className='msg ok' role='status'>
-                            {result.status === 'available'
-                                ? t.updatesAvailable(result.latestVersion)
-                                : t.updatesCurrent(result.currentVersion)}
+                            {t.updatesAvailable(manualVersion)}
                         </div>
-                        {result.status === 'available' &&
-                            notice?.canInstall &&
-                            !notice.availableVersion && (
-                                <UpdateActions
-                                    version={result.latestVersion}
-                                    notice={notice}
-                                    t={t}
-                                    disabled={busy}
-                                    onError={setError}
-                                />
-                            )}
-                        {result.status === 'available' && !notice?.canInstall && (
-                            <button
-                                type='button'
-                                className='btn primary compact'
-                                onClick={() => {
-                                    void api.openUpdatePage().catch((e) => setError(ipcMessage(e)));
-                                }}
-                            >
-                                {t.updatesDownload}
-                            </button>
-                        )}
+                        <UpdateActions
+                            key={manualVersion}
+                            version={manualVersion}
+                            notice={notice}
+                            t={t}
+                            disabled={busy}
+                            onError={setError}
+                        />
+                    </div>
+                )}
+                {result?.status === 'current' && !notice?.availableVersion && !manualVersion && (
+                    <div className='setting-row'>
+                        <div className='msg ok' role='status'>
+                            {t.updatesCurrent(result.currentVersion)}
+                        </div>
                     </div>
                 )}
                 {error && (
@@ -239,6 +235,7 @@ export function UpdateNoticeBanner({
     const [busy, setBusy] = useState(false);
     if (!notice.enabled || !version) return null;
     const run = (action: () => Promise<void>) => {
+        onError('');
         setBusy(true);
         void action()
             .catch((e) => onError(ipcMessage(e)))

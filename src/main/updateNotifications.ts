@@ -20,6 +20,7 @@ export class UpdateNotifications {
     private pending?: Promise<UpdateCheckResult>;
     private available?: string;
     private checked?: string;
+    private manual = false;
     private attempt?: { version: string; at: number };
 
     constructor(
@@ -69,7 +70,8 @@ export class UpdateNotifications {
         this.attempt = undefined;
     }
 
-    check(): Promise<UpdateCheckResult> {
+    check(manual = true): Promise<UpdateCheckResult> {
+        if (!this.pending || manual) this.manual = manual;
         if (this.pending) return this.pending;
         this.pending = this.deps
             .check()
@@ -96,7 +98,7 @@ export class UpdateNotifications {
 
     /** Version found by the last check; kept for a manual check even when notifications are off. */
     lastChecked(): string | undefined {
-        return this.checked;
+        return this.manual ? this.checked : undefined;
     }
 
     async tick(now = Date.now()) {
@@ -106,7 +108,7 @@ export class UpdateNotifications {
             if (!last || now < last || now - last >= UPDATE_CHECK_INTERVAL) {
                 // Persist the attempt before network I/O; restarts and failed VPN checks cannot hammer GitHub.
                 this.save({ ...this.prefs, lastAttempt: now });
-                await this.check();
+                await this.check(false);
             }
             if (!this.timer || !this.prefs.enabled) return;
             const version = this.state(now).availableVersion;
@@ -147,6 +149,7 @@ export class UpdateNotifications {
                       notifiedVersion: undefined,
                   }),
         });
+        this.manual = false;
         this.attempt = undefined;
         this.deps.dismiss();
         this.deps.changed();
@@ -155,7 +158,7 @@ export class UpdateNotifications {
     matches(version: unknown): boolean {
         return (
             typeof version === 'string' &&
-            (version === this.state().availableVersion || version === this.checked)
+            (version === this.state().availableVersion || version === this.lastChecked())
         );
     }
 }

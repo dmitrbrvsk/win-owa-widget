@@ -78,6 +78,6 @@ export function registerUpdateIpc({ handle, updates, parent, askNative }: Update
         if (answer !== 1) return;
         if (!updates.ready(version))
             throw new Error('Обновление изменилось. Проверьте обновления ещё раз');
-        updates.install(version);
+        await updates.install(version);
     });
 }

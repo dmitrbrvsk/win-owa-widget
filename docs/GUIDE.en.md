@@ -211,7 +211,7 @@ In your Windows profile, encrypted with DPAPI and stored with the server address
 <details>
 <summary><b>Windows SmartScreen warns about the installer. Is that expected?</b></summary>
 
-For now, yes: the installer is not Authenticode-signed. Download only from this repository's [Releases](https://github.com/dmitrbrvsk/win-owa-widget/releases), compare the file's checksum with `SHA256SUMS.txt` (commands in [SECURITY.en.md](../SECURITY.en.md)), and only then choose “More info” → “Run anyway”.
+Unsigned builds can trigger this warning. Download only from this repository's [Releases](https://github.com/dmitrbrvsk/win-owa-widget/releases), compare the file's checksum with `SHA256SUMS.txt` (commands in [SECURITY.en.md](../SECURITY.en.md)), and only then choose “More info” → “Run anyway”.
 </details>
 
 <details>
@@ -223,7 +223,7 @@ The installer (`OWA-Widget-Setup-*.exe`) installs in your user profile without a
 <details>
 <summary><b>How do I update the app?</b></summary>
 
-In the installed Windows copy (not portable) the widget downloads and installs the new version itself: click “Download update” in the update check window, confirm the native prompt, and the installer runs silently and starts the app again. Settings and password are preserved. For the portable archive and other builds, download the new version from the release page and extract the archive: the running old version closes automatically.
+In a signed, installed Windows copy (not portable) the widget downloads and installs the new version itself: click “Download update” in the update check window, confirm the native prompt, and the installer runs silently and starts the app again. Settings and password are preserved. For unsigned builds, open the GitHub release and run the verified installer manually. For portable copies, download the new version from the release page and extract the archive: the running old version closes automatically.
 </details>
 
 <details>
@@ -389,7 +389,7 @@ The app is designed to be entrusted with a corporate email password, so it uses 
 - **Exchange requests go only to your server.** Exchange requests use HTTPS to the configured host and port. A separate GitHub request is made only when you select the update-check button, without Exchange cookies or authentication. There is no telemetry or automatic installation; interface pages cannot make network connections.
 - **The password** is encrypted by Windows using DPAPI, bound to its server and never sent to another one. Personal meeting notes are also stored locally in encrypted form and never sent anywhere. Changing servers, trusting an internal certificate and sending invitations require **native dialogs** that the interface page cannot operate.
 - **Untrusted text.** Titles, descriptions, links and server responses are parsed in linear time, size-limited and sanitized. Only `http(s)` links can be opened; unfamiliar sites show their actual host.
-- **Verifiable builds.** The installer is unsigned, but every `.exe` has a checksum and build attestation showing it was built from this repository in GitHub Actions.
+- **Verifiable builds.** Every `.exe` has a checksum and build attestation showing it was built from this repository in GitHub Actions.
 
 See [SECURITY.en.md](../SECURITY.en.md) for the full description, downloaded-file verification, known limitations and vulnerability reporting.
 

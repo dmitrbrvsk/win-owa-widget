@@ -42,6 +42,7 @@ electronFuses:
 # Only the languages the app speaks: the other fifty Chromium translation files are dead weight.
 electronLanguages: [ru, en-US, en-GB]
 win:
+  verifyUpdateCodeSignature: true
   # Which installers and which architectures are chosen on the command line (see "dist" in package.json):
   # x64 gets the installer and the portable zip, ARM64 gets an installer of its own. They are kept apart
   # because a list of targets here would be merged into the ARM64 config and build both into one file.

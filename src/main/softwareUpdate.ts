@@ -1,7 +1,7 @@
 // State machine around the built-in Windows installer: download only on an explicit click,
 // install only a file that was fully downloaded for the version the person confirmed.
 // It has no Electron imports: the installer and callbacks are handed in, so the order is tested.
-import { type UpdateInstallState } from '../shared/updateNotice';
+import { DOWNLOAD_FAILED, type UpdateInstallState } from '../shared/updateNotice';
 
 import { SlidingWindow } from './meetingGate';
 
@@ -12,7 +12,7 @@ export interface UpdateInstaller {
     /** Starts the downloaded installer in place of the running app. */
     install(): void;
     onProgress(listener: (percent: number) => void): () => void;
-    onDownloaded(listener: () => void): () => void;
+    verify(): Promise<void>;
     onError(listener: (message: string) => void): () => void;
 }
 
@@ -47,7 +47,6 @@ export class SoftwareUpdater {
         this.disposers = installer
             ? [
                   installer.onProgress((percent) => this.progress(percent)),
-                  installer.onDownloaded(() => this.downloaded()),
                   installer.onError(() => this.failed()),
               ]
             : [];
@@ -74,11 +73,6 @@ export class SoftwareUpdater {
         this.set({ ...this.phase, percent: clamped });
     }
 
-    private downloaded() {
-        if (!this.phase) return;
-        this.set({ ...this.phase, phase: 'downloaded', percent: 100 });
-    }
-
     private failed() {
         if (!this.phase) return;
         this.set({ ...this.phase, phase: 'error' });
@@ -92,7 +86,11 @@ export class SoftwareUpdater {
         if (this.phase?.version === version && this.phase.phase === 'downloaded') {
             return Promise.resolve();
         }
-        if (this.pending) return this.pending;
+        if (this.pending) {
+            if (this.phase?.version !== version)
+                throw new Error('Уже загружается другая версия. Повторите попытку позже');
+            return this.pending;
+        }
         const now = this.now();
         if (!this.attempts.allows(now)) throw new Error('Повторите загрузку обновления позже');
         this.attempts.take(now);
@@ -100,13 +98,13 @@ export class SoftwareUpdater {
         this.pending = this.installer
             .download(version)
             .then(() => {
-                // The installer may not emit its events in every environment: the resolved promise is enough.
-                if (this.phase?.version === version && this.phase.phase !== 'downloaded')
+                // Only completion of the verified download makes an installer eligible.
+                if (this.phase?.version === version)
                     this.set({ ...this.phase, phase: 'downloaded', percent: 100 });
             })
             .catch(() => {
                 if (this.phase?.version === version) this.set({ ...this.phase, phase: 'error' });
-                throw new Error('Не удалось скачать обновление. Попробуйте позже');
+                throw new Error(DOWNLOAD_FAILED);
             })
             .finally(() => {
                 this.pending = undefined;
@@ -121,6 +119,16 @@ export class SoftwareUpdater {
             this.phase?.version === version &&
             this.phase.phase === 'downloaded'
         );
+    }
+
+    async verify(version: unknown) {
+        if (!this.installer || !this.ready(version)) throw new Error('Обновление ещё не загружено');
+        try {
+            await this.installer.verify();
+        } catch {
+            if (this.ready(version)) this.failed();
+            throw new Error('Не удалось подтвердить подпись обновления');
+        }
     }
 
     install(version: unknown) {

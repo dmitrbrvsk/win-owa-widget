@@ -23,7 +23,7 @@ function fixture(opts: { supported?: boolean; now?: () => number } = {}) {
         download,
         install,
         onProgress: () => () => {},
-        onDownloaded: () => () => {},
+        verify: async () => {},
         onError: () => () => {},
     };
     const changed = vi.fn();
@@ -88,7 +88,7 @@ describe('download and install state', () => {
                 progress.push(listener);
                 return () => {};
             },
-            onDownloaded: () => () => {},
+            verify: async () => {},
             onError: () => () => {},
         };
         const updater = new SoftwareUpdater(installer, vi.fn());
@@ -147,6 +147,27 @@ describe('download and install state', () => {
         expect(() => failed.updater.install('1.12.1')).toThrow(/не загружено/);
     });
 
+    it('rejects a different release while a download is in flight and lets it retry afterwards', async () => {
+        const { updater, finish, download } = fixture();
+        const first = updater.download('1.13.0');
+        expect(() => updater.download('1.14.0')).toThrow(/другая версия/);
+        finish();
+        await first;
+        expect(updater.ready('1.14.0')).toBe(false);
+        await finishCycle(updater, finish, '1.14.0');
+        expect(download).toHaveBeenCalledTimes(2);
+        expect(updater.ready('1.14.0')).toBe(true);
+    });
+
+    it('fails closed if the cached installer no longer passes signature verification', async () => {
+        const { updater, installer, finish, install } = fixture();
+        await finishCycle(updater, finish, '1.13.0');
+        installer.verify = vi.fn().mockRejectedValue(new Error('signature'));
+        await expect(updater.verify('1.13.0')).rejects.toThrow(/подпись/);
+        expect(() => updater.install('1.13.0')).toThrow();
+        expect(install).not.toHaveBeenCalled();
+    });
+
     it('limits repeated downloads from one window and rejects malformed versions', async () => {
         const now = vi.fn(() => 1000);
         const { updater, download, finish } = fixture({ now });
@@ -165,7 +186,6 @@ describe('download and install state', () => {
     it('ignores installer events for another version or before any download', () => {
         const callbacks = {
             progress: [] as Array<(percent: number) => void>,
-            downloaded: [] as Array<() => void>,
             error: [] as Array<(message: string) => void>,
         };
         const installer: UpdateInstaller = {
@@ -175,10 +195,7 @@ describe('download and install state', () => {
                 callbacks.progress.push(listener);
                 return () => {};
             },
-            onDownloaded: (listener) => {
-                callbacks.downloaded.push(listener);
-                return () => {};
-            },
+            verify: async () => {},
             onError: (listener) => {
                 callbacks.error.push(listener);
                 return () => {};
@@ -187,7 +204,6 @@ describe('download and install state', () => {
         const updater = new SoftwareUpdater(installer, vi.fn());
         // Events before any download are silently ignored.
         expect(() => callbacks.progress[0](10)).not.toThrow();
-        expect(() => callbacks.downloaded[0]()).not.toThrow();
         expect(() => callbacks.error[0]('boom')).not.toThrow();
         expect(updater.state('1.12.1')).toBeUndefined();
         void updater.download('1.12.1');

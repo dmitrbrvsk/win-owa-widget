@@ -3,7 +3,7 @@
 export const ruUpdates = {
     updatesTitle: 'Обновления',
     updatesHint:
-        'Проверка обращается к GitHub за номером последнего релиза. Календарь и учетные данные не передаются. В установленной копии можно скачать и установить обновление прямо из виджета.',
+        'Проверка обращается к GitHub за номером последнего релиза. Календарь и учетные данные не передаются. В подписанной установленной копии можно скачать и установить обновление прямо из виджета.',
     updatesCheck: 'Проверить обновления',
     updatesChecking: 'Проверяем GitHub…',
     updatesCurrent: (v: string) => `У вас актуальная версия ${v}`,
@@ -32,7 +32,7 @@ export const ruUpdates = {
 export const enUpdates = {
     updatesTitle: 'Updates',
     updatesHint:
-        'The check asks GitHub for the latest release version. Calendar data and credentials are never sent. An installed copy can download and install the update right from the widget.',
+        'The check asks GitHub for the latest release version. Calendar data and credentials are never sent. A signed, installed copy can download and install the update right from the widget.',
     updatesCheck: 'Check for updates',
     updatesChecking: 'Checking GitHub…',
     updatesCurrent: (v: string) => `Your version ${v} is up to date`,

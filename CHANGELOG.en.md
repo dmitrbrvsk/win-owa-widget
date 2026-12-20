@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- **Update from the widget (Windows, installed copy).** The update check window now offers **Download update** and **Install and restart**: the installer is downloaded from GitHub Releases with SHA-512 verification, a native confirmation appears before it starts, installation runs silently and the app restarts. The portable archive and other OSes still open the release page in the browser.
+- **Update from the widget (Windows, signed installation).** The update check window now offers **Download update** and **Install and restart**: the installer is downloaded from GitHub Releases with SHA-512 and Authenticode verification, a native confirmation appears before it starts, installation runs silently and the app restarts. The portable archive and other OSes still open the release page in the browser.
 
 ### Fixed
 

@@ -90,6 +90,7 @@ export function createAppUpdates({
             const offered = notice.availableVersion ?? notifications.lastChecked();
             return {
                 ...notice,
+                manualVersion: notice.availableVersion ? undefined : offered,
                 canInstall: software.supported,
                 install: software.state(offered),
             };
@@ -107,8 +108,18 @@ export function createAppUpdates({
             if (!notifications.matches(version)) throw new Error('Update changed; check again');
             return software.download(version);
         },
-        ready: (version: unknown) => software.ready(version),
-        install(version: unknown) {
+        ready: (version: unknown) => notifications.matches(version) && software.ready(version),
+        async install(version: unknown) {
+            const ensureCurrent = () => {
+                if (!notifications.matches(version) || !software.ready(version))
+                    throw new Error('Обновление изменилось. Проверьте обновления ещё раз');
+            };
+            ensureCurrent();
+            // The release may have been withdrawn while the native prompt was open.
+            await notifications.check();
+            ensureCurrent();
+            await software.verify(version);
+            ensureCurrent();
             software.install(version);
         },
         stop() {

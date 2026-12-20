@@ -2,6 +2,8 @@
 export interface UpdateNoticeState {
     enabled: boolean;
     availableVersion?: string;
+    /** A manual offer is visible in Settings only, including after the window is reopened. */
+    manualVersion?: string;
     /** True for an installed Windows copy that can download and install the update itself. */
     canInstall?: boolean;
     /** Download progress of the built-in updater; absent while it cannot replace the running copy. */
@@ -45,3 +47,5 @@ export function updatePreferences(raw?: unknown): UpdatePreferences {
         snoozeUntil: stamp(r.snoozeUntil),
     };
 }
+
+export const DOWNLOAD_FAILED = 'Не удалось скачать обновление. Попробуйте позже';

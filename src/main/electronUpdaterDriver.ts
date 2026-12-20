@@ -1,14 +1,61 @@
-// electron-updater driver for the installed Windows copy. It reads app-update.yml from the
-// package resources (written by electron-builder from electron-builder.yml) and the release
-// channel file (latest.yml or arm64.yml) from GitHub Releases. The installer is unsigned:
-// electron-updater skips the Authenticode check when app-update.yml has no publisherName,
-// but it still checks the installer's SHA-512 against the channel file.
+// Only builds pinned to a Windows signing identity can run an installer.
 import { NsisUpdater } from 'electron-updater';
+import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import nodePath from 'node:path';
+import { promisify } from 'node:util';
 
 import { describeError, log } from './log';
 import { canSelfUpdate, type UpdateInstaller } from './softwareUpdate';
+
+declare const OWA_UPDATE_PUBLISHER: string;
+const publisher = typeof OWA_UPDATE_PUBLISHER === 'string' ? OWA_UPDATE_PUBLISHER : '';
+
+class WidgetUpdater extends NsisUpdater {
+    constructor() {
+        super();
+        // No per-installation UUID on disk or in requests. Wait for a full rollout.
+        this.stagingUserIdPromise.value = Promise.resolve('');
+        this.isUserWithinRollout = ({ stagingPercentage }) =>
+            stagingPercentage === undefined || stagingPercentage === 100;
+    }
+
+    async verifyInstaller() {
+        const path = this.installerPath;
+        if (!publisher || !path) throw new Error('Missing signed installer');
+        // Check the actual cached file again immediately before installation. No shell
+        // interpolation of the filename or certificate, and no fallback if verification fails.
+        const powershell = nodePath.join(
+            process.env.SystemRoot ?? 'C:\\Windows',
+            'System32',
+            'WindowsPowerShell',
+            'v1.0',
+            'powershell.exe',
+        );
+        const { stdout } = await promisify(execFile)(
+            powershell,
+            [
+                '-NoProfile',
+                '-NonInteractive',
+                '-Command',
+                "$ErrorActionPreference = 'Stop'; " +
+                    '$s = Get-AuthenticodeSignature -LiteralPath $env:OWA_INSTALLER; ' +
+                    "if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -cne $env:OWA_PUBLISHER) { exit 1 }; 'OK'",
+            ],
+            {
+                windowsHide: true,
+                timeout: 20_000,
+                env: {
+                    ...process.env,
+                    PSModulePath: '',
+                    OWA_INSTALLER: path,
+                    OWA_PUBLISHER: publisher,
+                },
+            },
+        );
+        if (stdout.trim() !== 'OK') throw new Error('Unverified installer');
+    }
+}
 
 /** The NSIS uninstaller next to the executable is what separates an installed copy from a portable folder. */
 export const UNINSTALLER_NAME = 'Uninstall OWA Widget.exe';
@@ -18,12 +65,12 @@ export function isInstalledWindowsCopy(
     packaged: boolean,
     execPath: string,
 ): boolean {
-    if (!canSelfUpdate(platform, packaged, true)) return false;
+    if (!publisher || !canSelfUpdate(platform, packaged, true)) return false;
     return existsSync(nodePath.join(nodePath.dirname(execPath), UNINSTALLER_NAME));
 }
 
 export function createElectronUpdaterInstaller(): UpdateInstaller {
-    const updater = new NsisUpdater();
+    const updater = new WidgetUpdater();
     const silentLogger = (write: (line: string) => void) => (message?: unknown) => {
         if (typeof message === 'string') write(`update: ${message}`);
         else if (message !== undefined && message !== null)
@@ -49,7 +96,9 @@ export function createElectronUpdaterInstaller(): UpdateInstaller {
                 throw new Error('Вышла другая версия обновления. Проверьте обновления ещё раз');
             }
             await updater.downloadUpdate();
+            await updater.verifyInstaller();
         },
+        verify: () => updater.verifyInstaller(),
         install() {
             // Silent NSIS install, then start the new version again.
             updater.quitAndInstall(true, true);
@@ -64,17 +113,6 @@ export function createElectronUpdaterInstaller(): UpdateInstaller {
             };
             updater.on('download-progress', handler);
             return () => updater.off('download-progress', handler);
-        },
-        onDownloaded(listener) {
-            const handler = () => {
-                try {
-                    listener();
-                } catch (e) {
-                    log.warn(`update: downloaded listener failed: ${describeError(e)}`);
-                }
-            };
-            updater.on('update-downloaded', handler);
-            return () => updater.off('update-downloaded', handler);
         },
         onError(listener) {
             const handler = (error: Error) => {

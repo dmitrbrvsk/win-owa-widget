@@ -32,6 +32,10 @@ const configs = [
         ...common,
         // Node reads UTF-8. Keep translated strings compact instead of escaping each character.
         charset: 'utf8',
+        // Pin the certificate subject inside the packaged app, never in remote release metadata.
+        define: {
+            OWA_UPDATE_PUBLISHER: JSON.stringify(process.env.OWA_UPDATE_PUBLISHER?.trim() ?? ''),
+        },
         entryPoints: ['src/main/index.ts'],
         outfile: path.join(outdir, 'main/index.js'),
     },

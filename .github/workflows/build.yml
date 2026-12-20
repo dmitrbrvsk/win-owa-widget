@@ -85,7 +85,40 @@ jobs:
       - run: yarn setup:electron
       - name: Check certificate trust and port isolation in Electron
         run: yarn test:certificate
-      - run: yarn dist
+      # Never expose signing credentials to PR builds. Without a publisher, only manual updates are available.
+      - name: Build Windows binaries
+        shell: pwsh
+        env:
+          OWA_UPDATE_PUBLISHER: ${{ github.ref == 'refs/heads/master' && vars.OWA_UPDATE_PUBLISHER || '' }}
+        run: |
+          yarn build
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          yarn build:mcp:standalone
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Package installers
+        shell: pwsh
+        env:
+          OWA_UPDATE_PUBLISHER: ${{ github.ref == 'refs/heads/master' && vars.OWA_UPDATE_PUBLISHER || '' }}
+          WIN_CSC_LINK: ${{ github.ref == 'refs/heads/master' && secrets.WIN_CSC_LINK || '' }}
+          WIN_CSC_KEY_PASSWORD: ${{ github.ref == 'refs/heads/master' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
+        run: |
+          if ([bool]$env:WIN_CSC_LINK -ne [bool]$env:OWA_UPDATE_PUBLISHER) { throw 'Incomplete Windows signing configuration' }
+          if (-not $env:WIN_CSC_LINK) { Remove-Item Env:WIN_CSC_LINK -ErrorAction SilentlyContinue }
+          yarn exec electron-builder --win nsis zip --x64 --publish never
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          yarn exec electron-builder --win nsis --arm64 --config electron-builder.arm64.yml --publish never
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if ($env:OWA_UPDATE_PUBLISHER) {
+            $version = node -p "require('./package.json').version"
+            foreach ($suffix in @('', '-arm64')) {
+              $signature = Get-AuthenticodeSignature -LiteralPath "release/OWA-Widget-Setup-$version$suffix.exe"
+              if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -cne $env:OWA_UPDATE_PUBLISHER.Trim()) {
+                throw 'Expected a trusted installer signed by the configured publisher'
+              }
+              $config = Get-Content "release/win$suffix-unpacked/resources/app-update.yml" -Raw
+              if ($config -notmatch '(?m)^publisherName:') { throw 'Missing publisherName in app-update.yml' }
+            }
+          }
       - name: Verify separate MCP downloads
         shell: pwsh
         run: |
@@ -200,7 +233,8 @@ jobs:
           path: |
             release/*.exe
             release/*.zip
-            release/*.yml
+            release/latest.yml
+            release/arm64.yml
             release/*.blockmap
             release/SHA256SUMS.txt
             release/RELEASE-NOTES.md
@@ -261,7 +295,8 @@ jobs:
           subject-path: |
             release/*.exe
             release/*.zip
-            release/*.yml
+            release/latest.yml
+            release/arm64.yml
             release/*.blockmap
             release/SHA256SUMS.txt
       - name: Publish release
@@ -276,6 +311,7 @@ jobs:
           files: |
             release/*.exe
             release/*.zip
-            release/*.yml
+            release/latest.yml
+            release/arm64.yml
             release/*.blockmap
             release/SHA256SUMS.txt

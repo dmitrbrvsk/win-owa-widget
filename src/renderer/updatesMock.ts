@@ -29,11 +29,14 @@ export function mockUpdatesApi({
         availableVersion: enabled ? checked : undefined,
     });
     return {
-        checkForUpdates: async () => ({
-            status: checked ? 'available' : 'current',
-            currentVersion: version(),
-            latestVersion: checked ?? version(),
-        }),
+        checkForUpdates: async () => {
+            if (!notice().availableVersion) update({ ...notice(), manualVersion: checked });
+            return {
+                status: checked ? 'available' : 'current',
+                currentVersion: version(),
+                latestVersion: checked ?? version(),
+            };
+        },
         openUpdatePage: async () => {},
         setUpdateNotifications: async (enabled) => {
             update({ ...state(enabled), install: undefined });
