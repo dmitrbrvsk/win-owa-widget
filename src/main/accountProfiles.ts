@@ -9,7 +9,7 @@ import {
     type AccountSummary,
 } from '../shared/accounts';
 import { openSecret, sealSecret } from '../shared/secret';
-import { checkServerUrl, serverKey } from '../shared/serverUrl';
+import { checkServerUrl, serverKey, storedServerKey } from '../shared/serverUrl';
 import {
     type AccountSettings,
     type AppSettings,
@@ -181,11 +181,11 @@ function parseProfile(input: unknown): SavedAccount {
     if (typeof value.id !== 'string') throw new TypeError('Недопустимый идентификатор аккаунта');
     accountFolder(value.id);
     const settings = record(value.settings);
-    const address = checkServerUrl(
+    const serverUrl = storedServerKey(
         typeof settings.serverUrl === 'string' ? settings.serverUrl : '',
     );
     if (
-        !address.ok ||
+        !serverUrl ||
         typeof settings.username !== 'string' ||
         settings.username.length > 256 ||
         typeof settings.useWindowsAuth !== 'boolean' ||
@@ -193,20 +193,13 @@ function parseProfile(input: unknown): SavedAccount {
     )
         throw new Error('Повреждены настройки аккаунта');
     const account: AccountSettings = {
-        serverUrl: address.url.replace(/^https:\/\//, ''),
+        serverUrl,
         username: settings.username.trim(),
         useWindowsAuth: settings.useWindowsAuth,
         hasPassword: false,
     };
-    if (
-        typeof settings.trustedCertHost === 'string' &&
-        settings.trustedCertHost.toLowerCase() === new URL(address.url).host.toLowerCase() &&
-        typeof settings.trustedCertFingerprint === 'string' &&
-        /^sha256\/[\dA-Za-z+/]{43}=$/.test(settings.trustedCertFingerprint)
-    ) {
-        account.trustedCertHost = settings.trustedCertHost.toLowerCase();
-        account.trustedCertFingerprint = settings.trustedCertFingerprint;
-    }
+    const pin = readStoredPin({ account: settings });
+    if (pin.trustedCertHost === serverUrl) Object.assign(account, pin);
     const { passwordFile } = value;
     if (
         passwordFile !== undefined &&

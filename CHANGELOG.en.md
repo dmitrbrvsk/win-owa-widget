@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Exchange certificate trust now includes the server port. You may need to confirm trust again for a nonstandard port. Repeated certificate errors no longer create a network session for every check.
+- Older accounts with oversized domain names no longer block startup. You can correct the address in Settings or remove the account.
+
 ## [1.12.0] — 2026-12-18
 
 ### Added

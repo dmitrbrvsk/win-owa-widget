@@ -1,4 +1,4 @@
-import { app } from 'electron';
+import { app, webContents } from 'electron';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
@@ -8,6 +8,7 @@ import nodePath from 'node:path';
 import { CalendarAccounts } from '../src/main/calendarAccounts';
 import { type CalendarService } from '../src/main/calendarService';
 import { confirmCertificateTrust } from '../src/main/certificateConsent';
+import { inspectCertificate } from '../src/main/owa/certificateProbe';
 
 function credentials(name: string) {
     return {
@@ -43,6 +44,51 @@ async function approve(calendar: CalendarService) {
     assert(approval);
     await calendar.trustCertificate(approval);
     await calendar.syncNow();
+}
+
+async function checkRepeatedRejections(calendar: CalendarService) {
+    const original = calendar.pendingCertificate();
+    assert(original);
+    const before = webContents.getAllWebContents().length;
+    let created = 0;
+    const count = () => {
+        created += 1;
+    };
+    app.on('session-created', count);
+    try {
+        for (let i = 0; i < 12; i++) {
+            // eslint-disable-next-line no-await-in-loop -- Concurrent syncs coalesce into one request.
+            await calendar.syncNow('auto');
+            assert.deepEqual(calendar.sync.untrustedCert, original);
+        }
+        assert(created <= 1, `Repeated TLS failures created ${created} sessions`);
+        assert.equal(webContents.getAllWebContents().length, before);
+    } finally {
+        app.off('session-created', count);
+    }
+}
+
+async function checkParallelProbes(first: string, second: Awaited<ReturnType<typeof endpoint>>) {
+    const before = webContents.getAllWebContents().length;
+    second.server.setSecureContext(credentials('alternate'));
+    try {
+        const [a, b] = await Promise.all([
+            inspectCertificate(first),
+            inspectCertificate(second.host),
+        ]);
+        assert(a && b);
+        assert.equal(a.host, first);
+        assert.equal(b.host, second.host);
+        assert.notEqual(a.fingerprint, b.fingerprint);
+        const controller = new AbortController();
+        const cancelled = inspectCertificate(second.host, controller.signal);
+        controller.abort();
+        assert.equal(await cancelled, undefined);
+        assert.equal(webContents.getAllWebContents().length, before);
+        assert.equal(second.requests(), 0);
+    } finally {
+        second.server.setSecureContext(credentials('localhost'));
+    }
 }
 
 async function checkRotation(calendar: CalendarService, server: Server) {
@@ -106,6 +152,8 @@ async function check() {
         const probe = () => calendar.testConnection({ settings: calendar.settings });
         await calendar.syncNow();
         assert.equal(calendar.sync.errorKind, 'certificate');
+        await checkRepeatedRejections(calendar);
+        await checkParallelProbes(first.host, second);
         await checkRotation(calendar, first.server);
         const original = calendar.pendingCertificate();
         assert(original);

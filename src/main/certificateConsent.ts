@@ -1,6 +1,6 @@
 import { type CertInfo } from '../shared/types';
 
-import { inspectCertificate } from './owa/http';
+import { inspectCertificate } from './owa/certificateProbe';
 
 interface CertificateContext {
     readonly accountRevision: number;

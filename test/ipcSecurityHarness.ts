@@ -112,6 +112,32 @@ export function ipcHarness(demo: boolean, profiles = false) {
         nativeTheme: { shouldUseDarkColors: false },
         screen: { getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1200 } }) },
         Notification: { isSupported: () => false },
+        WebContentsView: function TestCertificateView() {
+            // eslint-disable-next-line unicorn/prefer-event-target -- Mirror the Electron webContents event API.
+            const webContents = Object.assign(new EventEmitter(), {
+                isDestroyed: () => false,
+                stop: () => {},
+                close: () => webContents.emit('destroyed'),
+                loadURL: async (url: string) => {
+                    const cert = certificates.get(new URL(url).host);
+                    if (cert)
+                        webContents.emit(
+                            'certificate-error',
+                            { preventDefault: () => {} },
+                            url,
+                            'net::ERR_CERT_AUTHORITY_INVALID',
+                            {
+                                fingerprint: cert.fingerprint,
+                                validExpiry: Date.parse(cert.validTo) / 1000,
+                            },
+                            () => {},
+                            true,
+                        );
+                    throw new Error('Rejected handshake');
+                },
+            });
+            return { webContents };
+        },
         session: {
             fromPartition: () => ({
                 clearAuthCache: async () => {},
@@ -119,30 +145,7 @@ export function ipcHarness(demo: boolean, profiles = false) {
                 clearStorageData: async () => {},
                 setUserAgent: () => {},
                 allowNTLMCredentialsForDomains: () => {},
-                verify: null as Parameters<Electron.Session['setCertificateVerifyProc']>[0],
-                setCertificateVerifyProc(
-                    proc: Parameters<Electron.Session['setCertificateVerifyProc']>[0],
-                ) {
-                    this.verify = proc;
-                },
-                async fetch(url: string) {
-                    const { host, hostname } = new URL(url);
-                    const cert = certificates.get(host);
-                    if (cert)
-                        this.verify?.(
-                            {
-                                hostname,
-                                errorCode: -202,
-                                verificationResult: 'net::ERR_CERT_AUTHORITY_INVALID',
-                                certificate: {
-                                    fingerprint: cert.fingerprint,
-                                    validExpiry: Date.parse(cert.validTo) / 1000,
-                                },
-                            } as Electron.Request,
-                            () => {},
-                        );
-                    throw new Error('Rejected handshake');
-                },
+                setCertificateVerifyProc: () => {},
                 cookies: { get: async () => [] },
             }),
         },

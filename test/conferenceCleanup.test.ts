@@ -55,9 +55,9 @@ it.each(['', '.tmp'])('retries removal of a busy conference.bin%s on restart', a
     const restarted = new CalendarAccounts();
     expect(restarted.primary.settings.account.serverUrl).toBe('next.example.test');
     expect(restarted.profile(id).conferenceCleanupPending).toBeUndefined();
-    expect(fs.existsSync(file)).toBe(false);
     expect(fs.existsSync(`${file}.tmp`)).toBe(false);
-    fs.writeFileSync(file, 'new owner');
+    // Exclusive creation also verifies the previous key was removed.
+    fs.writeFileSync(file, 'new owner', { flag: 'wx' });
     expect(new CalendarAccounts().finishConferenceCleanup(id)).toBe(true);
     expect(fs.readFileSync(file, 'utf8')).toBe('new owner');
 });
