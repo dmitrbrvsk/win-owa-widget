@@ -4,14 +4,7 @@ on:
   push:
     branches: [master]
   pull_request:
-  # Hand-started runs exist for one case: rebuilding a version whose release is already published.
-  # `republish` has to be ticked in the UI, so a push can never carry it (see the release job).
   workflow_dispatch:
-    inputs:
-      republish:
-        description: Delete the release and tag for the version in package.json, then publish them again
-        type: boolean
-        default: false
 
 # Read-only by default. Only the release job below is allowed to write.
 permissions:
@@ -179,9 +172,7 @@ jobs:
             release/SHA256SUMS.txt
             release/RELEASE-NOTES.md
 
-  # Publishes a release when master carries a version that has none yet, or replaces one on a
-  # hand-started republish run. It builds nothing and runs no project code: it only takes the
-  # finished files from the job above.
+  # Only publish new versions. This job never checks out or executes project code.
   release:
     needs: windows
     if: github.ref == 'refs/heads/master'
@@ -196,34 +187,50 @@ jobs:
         with:
           name: OWA-Widget-windows
           path: release
-      # Deleting a published release is destructive, so it takes a run a person started by hand with
-      # the `republish` box ticked: a push carries no inputs at all and so can never reach this step,
-      # which keeps the automatic path unable to touch anything that is already out.
-      - name: Replace the release for this version
-        if: github.event_name == 'workflow_dispatch' && inputs.republish == true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.windows.outputs.version }}
-        run: |
-          if gh release view "v${VERSION}" >/dev/null 2>&1; then
-            # The tag goes with it: the next step would otherwise publish onto a tag pointing at the old commit.
-            gh release delete "v${VERSION}" --cleanup-tag -y
-          else
-            echo "no release v${VERSION} to replace"
-          fi
-      - name: Does the release exist already?
+      - name: Check release and tag without treating API failures as absence
         id: rel
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.windows.outputs.version }}
+          TAG: v${{ needs.windows.outputs.version }}
+        shell: bash
         run: |
-          if gh release view "v${VERSION}" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
+          set -euo pipefail
+          releases=$(gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100")
+          state=$(jq -er --arg tag "$TAG" '
+            [ .[][] | select(.tag_name == $tag) ] |
+            if any(.draft) then "draft" elif length > 0 then "published" else "new" end
+          ' <<< "$releases")
+          if [[ "$state" == published ]]; then
+            echo "$TAG is already published"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq '.[].ref')
+          if [[ "$state" == draft ]] || grep -Fxq "refs/tags/$TAG" <<< "$refs"; then
+            echo "::error::Inspect the existing draft or tag for $TAG before retrying"
+            exit 1
+          fi
+          echo "exists=false" >> "$GITHUB_OUTPUT"
       - name: Verify the checksums
         if: steps.rel.outputs.exists == 'false'
         working-directory: release
-        run: sha256sum --check SHA256SUMS.txt
+        env:
+          VERSION: ${{ needs.windows.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          assets=(
+            "OWA-Widget-Setup-$VERSION.exe"
+            "OWA-Widget-Setup-$VERSION-arm64.exe"
+            "OWA-Widget-$VERSION-portable-x64.zip"
+            "OWA-Widget-MCP-$VERSION-x64.zip"
+            "OWA-Widget-MCP-$VERSION-arm64.zip"
+          )
+          if [[ "$VERSION" != *-* ]]; then assets+=("OWA-Widget-WinGet-$VERSION.zip"); fi
+          # Before publication the manifest must cover exactly the expected downloads.
+          diff <(printf '%s\n' "${assets[@]}" | sort) <(printf '%s\n' *.exe *.zip | sort)
+          diff <(sha256sum *.exe *.zip | sort) <(sort SHA256SUMS.txt)
       # Lets anyone check that a published file was built from this repository by this workflow:
       #   gh attestation verify OWA-Widget-Setup-<version>.exe --repo dmitrbrvsk/win-owa-widget
       # SHA256SUMS.txt is attested as well, because it is what the install instructions tell people to
@@ -236,16 +243,25 @@ jobs:
             release/*.exe
             release/*.zip
             release/SHA256SUMS.txt
-      - name: Publish release
+      - name: Publish after all assets have been uploaded to a draft
         if: steps.rel.outputs.exists == 'false'
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
-        with:
-          tag_name: v${{ needs.windows.outputs.version }}
-          target_commitish: ${{ github.sha }} # the tag points at the commit that was built, not at the default branch
-          name: OWA Widget ${{ needs.windows.outputs.version }}
-          generate_release_notes: false
-          body_path: release/RELEASE-NOTES.md
-          files: |
-            release/*.exe
-            release/*.zip
-            release/SHA256SUMS.txt
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.windows.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "OWA Widget $VERSION" \
+            --notes-file RELEASE-NOTES.md *.exe *.zip SHA256SUMS.txt
+          # Compare the uploaded bytes (GitHub's asset digests) to the attested local files.
+          id=$(gh release view "$tag" --json databaseId --jq '.databaseId')
+          gh api "repos/$GH_REPO/releases/$id" > "$RUNNER_TEMP/draft.json"
+          jq -e --arg sha "$GITHUB_SHA" --arg tag "$tag" \
+            '.draft and .target_commitish == $sha and .tag_name == $tag' "$RUNNER_TEMP/draft.json"
+          jq -r '.assets[] | [.digest, .name] | @tsv' "$RUNNER_TEMP/draft.json" > "$RUNNER_TEMP/assets.tsv"
+          sha256sum *.exe *.zip SHA256SUMS.txt | awk '{print "sha256:" $1 "\t" $2}' | sort > "$RUNNER_TEMP/expected.tsv"
+          sort "$RUNNER_TEMP/assets.tsv" | diff "$RUNNER_TEMP/expected.tsv" -
+          gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=false --jq .html_url
