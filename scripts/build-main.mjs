@@ -7,6 +7,13 @@ import { englishZodLocalePlugin } from './zod-locales.mjs';
 
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
 
+// Local unsigned packages must not offer self-update merely because a publisher is set.
+// In CI the certificate itself is restricted to the packaging step.
+const signed =
+    process.env.WIN_CSC_LINK?.trim() ||
+    (process.env.GITHUB_ACTIONS === 'true' && process.env.OWA_SIGNING_CONFIGURED === '1');
+const publisher = signed ? process.env.OWA_UPDATE_PUBLISHER?.trim() : '';
+
 const watch = process.argv.includes('--watch');
 const option = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.split('=', 2)[1];
 const outdir = option('outdir') ?? 'dist';
@@ -34,7 +41,7 @@ const configs = [
         charset: 'utf8',
         // Pin the certificate subject inside the packaged app, never in remote release metadata.
         define: {
-            OWA_UPDATE_PUBLISHER: JSON.stringify(process.env.OWA_UPDATE_PUBLISHER?.trim() ?? ''),
+            OWA_UPDATE_PUBLISHER: JSON.stringify(publisher ?? ''),
         },
         entryPoints: ['src/main/index.ts'],
         outfile: path.join(outdir, 'main/index.js'),

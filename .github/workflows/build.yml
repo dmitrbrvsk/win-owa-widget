@@ -90,6 +90,8 @@ jobs:
         shell: pwsh
         env:
           OWA_UPDATE_PUBLISHER: ${{ github.ref == 'refs/heads/master' && vars.OWA_UPDATE_PUBLISHER || '' }}
+          # The build sees only whether packaging will have a certificate.
+          OWA_SIGNING_CONFIGURED: ${{ github.ref == 'refs/heads/master' && secrets.WIN_CSC_LINK != '' && '1' || '' }}
         run: |
           yarn build
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -102,7 +104,7 @@ jobs:
           WIN_CSC_LINK: ${{ github.ref == 'refs/heads/master' && secrets.WIN_CSC_LINK || '' }}
           WIN_CSC_KEY_PASSWORD: ${{ github.ref == 'refs/heads/master' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
         run: |
-          if ([bool]$env:WIN_CSC_LINK -ne [bool]$env:OWA_UPDATE_PUBLISHER) { throw 'Incomplete Windows signing configuration' }
+          if ([string]::IsNullOrWhiteSpace($env:WIN_CSC_LINK) -ne [string]::IsNullOrWhiteSpace($env:OWA_UPDATE_PUBLISHER)) { throw 'Incomplete Windows signing configuration' }
           if (-not $env:WIN_CSC_LINK) { Remove-Item Env:WIN_CSC_LINK -ErrorAction SilentlyContinue }
           yarn exec electron-builder --win nsis zip --x64 --publish never
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -111,12 +113,12 @@ jobs:
           if ($env:OWA_UPDATE_PUBLISHER) {
             $version = node -p "require('./package.json').version"
             foreach ($suffix in @('', '-arm64')) {
-              $signature = Get-AuthenticodeSignature -LiteralPath "release/OWA-Widget-Setup-$version$suffix.exe"
-              if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -cne $env:OWA_UPDATE_PUBLISHER.Trim()) {
-                throw 'Expected a trusted installer signed by the configured publisher'
+              foreach ($exe in @("release/OWA-Widget-Setup-$version$suffix.exe", "release/win$suffix-unpacked/OWA Widget.exe")) {
+                $signature = Get-AuthenticodeSignature -LiteralPath $exe
+                if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -cne $env:OWA_UPDATE_PUBLISHER.Trim()) {
+                  throw "Expected $exe to be signed by the configured publisher"
+                }
               }
-              $config = Get-Content "release/win$suffix-unpacked/resources/app-update.yml" -Raw
-              if ($config -notmatch '(?m)^publisherName:') { throw 'Missing publisherName in app-update.yml' }
             }
           }
       - name: Verify separate MCP downloads
@@ -158,27 +160,9 @@ jobs:
       # The built-in updater reads app-update.yml inside the package and the channel file from the release:
       # x64 latest.yml and ARM64 arm64.yml. A missing file would make every download fail after release.
       - name: Verify update metadata for both architectures
-        shell: pwsh
-        run: |
-          $version = node -p "require('./package.json').version"
-          foreach ($file in @('latest.yml', 'arm64.yml')) {
-            $path = "release/$file"
-            if (-not (Test-Path $path)) { Write-Error "Missing $path"; exit 1 }
-            $text = Get-Content $path -Raw
-            if ($text -notmatch "version: $([regex]::Escape($version))") { Write-Error "$path has no version $version"; exit 1 }
-            if ($text -notmatch 'sha512:') { Write-Error "$path has no sha512"; exit 1 }
-          }
-          if ((Get-Content 'release/latest.yml' -Raw) -notmatch 'OWA-Widget-Setup-') { Write-Error 'latest.yml points to no installer'; exit 1 }
-          if ((Get-Content 'release/arm64.yml' -Raw) -notmatch 'arm64') { Write-Error 'arm64.yml points to no ARM64 installer'; exit 1 }
-          foreach ($dir in @('release/win-unpacked', 'release/win-arm64-unpacked')) {
-            if (-not (Test-Path "$dir/resources/app-update.yml")) { Write-Error "Missing $dir/resources/app-update.yml"; exit 1 }
-          }
-          # x64 uses the default channel (electron-updater treats a missing channel as latest);
-          # ARM64 must carry its own channel so both builds never share one channel file.
-          if ((Get-Content 'release/win-unpacked/resources/app-update.yml' -Raw) -notmatch 'provider: github') { Write-Error 'x64 app-update.yml is not a GitHub feed'; exit 1 }
-          if ((Get-Content 'release/win-unpacked/resources/app-update.yml' -Raw) -match 'channel:') { Write-Error 'x64 app-update.yml must use the default channel'; exit 1 }
-          if ((Get-Content 'release/win-arm64-unpacked/resources/app-update.yml' -Raw) -notmatch 'channel: arm64') { Write-Error 'ARM64 app-update.yml has no arm64 channel'; exit 1 }
-          if (-not (Get-ChildItem 'release/*.blockmap')) { Write-Error 'No installer blockmap for differential updates'; exit 1 }
+        env:
+          OWA_UPDATE_PUBLISHER: ${{ github.ref == 'refs/heads/master' && vars.OWA_UPDATE_PUBLISHER || '' }}
+        run: node scripts/check-update-metadata.mjs
       # Opens the popup and all calendar, settings, creation, free-time and statistics windows on a real
       # Windows desktop and fails if any page did not render (including the private renderer origin and its IPC sender check).
       - name: Smoke test the windows on Windows
