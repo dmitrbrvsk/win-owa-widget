@@ -49,22 +49,34 @@ async function approve(calendar: CalendarService) {
 async function checkRepeatedRejections(calendar: CalendarService) {
     const original = calendar.pendingCertificate();
     assert(original);
-    const before = webContents.getAllWebContents().length;
-    let created = 0;
-    const count = () => {
-        created += 1;
+    const before = new Set(webContents.getAllWebContents());
+    let sessions = 0;
+    let views = 0;
+    const countSession = () => {
+        sessions += 1;
     };
-    app.on('session-created', count);
+    const countView = () => {
+        views += 1;
+    };
+    app.on('session-created', countSession);
+    app.on('web-contents-created', countView);
     try {
         for (let i = 0; i < 12; i++) {
             // eslint-disable-next-line no-await-in-loop -- Concurrent syncs coalesce into one request.
             await calendar.syncNow('auto');
             assert.deepEqual(calendar.sync.untrustedCert, original);
         }
-        assert(created <= 1, `Repeated TLS failures created ${created} sessions`);
-        assert.equal(webContents.getAllWebContents().length, before);
+        assert(sessions <= 1, `Repeated TLS failures created ${sessions} sessions`);
+        // Counting only live views misses the native memory cost of creating a view per error.
+        assert(views <= 2, `Repeated TLS failures created ${views} views`);
+        const remaining = webContents.getAllWebContents().filter((view) => !before.has(view));
+        assert(remaining.length <= 1);
+        if (remaining.length)
+            await once(remaining[0], 'destroyed', { signal: AbortSignal.timeout(5000) });
+        assert.equal(webContents.getAllWebContents().length, before.size);
     } finally {
-        app.off('session-created', count);
+        app.off('session-created', countSession);
+        app.off('web-contents-created', countView);
     }
 }
 

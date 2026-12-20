@@ -36,14 +36,7 @@ function probeSession() {
     return isolated;
 }
 
-/**
- * Chromium caches verifier decisions, but each failed navigation still reports its
- * own peer certificate. Use one isolated partition and a disposable, unattached
- * view per request, so parallel accounts never share a callback or a pending cert.
- */
-export async function inspectCertificate(origin: string, signal?: AbortSignal) {
-    if (!origin || serverKey(origin) !== origin || signal?.aborted) return;
-    const url = `https://${origin}/`;
+function createProbe() {
     const view = new WebContentsView({
         webPreferences: {
             session: probeSession(),
@@ -57,8 +50,41 @@ export async function inspectCertificate(origin: string, signal?: AbortSignal) {
     const destroyed = new Promise<void>((resolve) => {
         contents.once('destroyed', () => resolve());
     });
+    const close = () => {
+        if (!contents.isDestroyed()) contents.close();
+    };
+    return { view, destroyed, close };
+}
+
+type Probe = ReturnType<typeof createProbe>;
+let idle: { probe: Probe; timer: NodeJS.Timeout } | undefined;
+
+// Repeatedly creating native views grows Chromium's memory even after destruction.
+// Lend the idle view exclusively. Concurrent checks still have separate navigations.
+function takeProbe() {
+    if (idle) {
+        const { probe: available, timer } = idle;
+        idle = undefined;
+        clearTimeout(timer);
+        if (!available.view.webContents.isDestroyed()) return available;
+    }
+    return createProbe();
+}
+
+function parkProbe(available: Probe) {
+    const timer = setTimeout(() => {
+        idle = undefined;
+        available.close();
+    }, 1000);
+    idle = { probe: available, timer };
+}
+
+async function observe(origin: string, signal: AbortSignal) {
+    const url = `https://${origin}/`;
+    const current = takeProbe();
+    const contents = current.view.webContents;
     let rejected: CertInfo | undefined;
-    contents.on('certificate-error', (...args) => {
+    contents.once('certificate-error', (...args) => {
         const [event, target, error, certificate, callback, main] = args;
         event.preventDefault();
         contents.stop();
@@ -66,19 +92,41 @@ export async function inspectCertificate(origin: string, signal?: AbortSignal) {
         if (main && target === url && error.startsWith('net::ERR_CERT_'))
             rejected = describeCertificate(certificate, origin, certReason(error, 0));
     });
-    const close = () => {
-        if (!contents.isDestroyed()) contents.close();
-    };
-    const timer = setTimeout(close, 10_000);
-    signal?.addEventListener('abort', close, { once: true });
+    signal.addEventListener('abort', current.close, { once: true });
     try {
         await contents.loadURL(url);
-    } catch {
-        if (!signal?.aborted) return rejected;
+    } catch (error) {
+        if (signal.aborted) return;
+        if (rejected) return rejected;
+        // Chromium can fail a navigation before reporting the peer certificate.
+        if (
+            error instanceof Error &&
+            'code' in error &&
+            (error.code === 'ERR_FAILED' || error.code === 'ERR_CONNECTION_TIMED_OUT')
+        )
+            return error.code;
     } finally {
-        clearTimeout(timer);
-        signal?.removeEventListener('abort', close);
-        close();
-        await destroyed;
+        signal.removeEventListener('abort', current.close);
+        if (rejected && !signal.aborted && !idle && !contents.isDestroyed()) {
+            parkProbe(current);
+        } else {
+            current.close();
+            await current.destroyed;
+        }
+    }
+}
+
+export async function inspectCertificate(origin: string, signal?: AbortSignal) {
+    if (!origin || serverKey(origin) !== origin || signal?.aborted) return;
+    const timeout = AbortSignal.timeout(10_000);
+    const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    // Retry only the isolated TLS probe. A generic failure can also be the deliberate
+    // denial of a valid certificate, so allow a third attempt only for a timeout.
+    for (let attempt = 1; attempt <= 3 && !deadline.aborted; attempt++) {
+        // eslint-disable-next-line no-await-in-loop -- Each navigation must settle before retrying.
+        const result = await observe(origin, deadline);
+        if (deadline.aborted) return;
+        if (typeof result !== 'string') return result;
+        if (result === 'ERR_FAILED' && attempt >= 2) return;
     }
 }
