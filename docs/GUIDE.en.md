@@ -197,7 +197,7 @@ Not necessarily. Leave both fields empty to use your Windows account (Kerberos /
 <details>
 <summary><b>Where does my data go? Is there telemetry?</b></summary>
 
-With MCP disabled, calendar data and credentials go only to the Exchange server in Settings. Version 1.5.0 adds opt-in [read-only MCP](MCP.en.md): a connected client may forward permitted meeting data to its provider; credentials remain excluded. Update checks separately ask GitHub for a release version, without calendar data or authentication. Scheduled checks are on by default and can be turned off in Settings. There is no telemetry or automatic installation. Interface pages cannot make network connections. People suggestions, attendee availability, meetings for statistics, newly created meetings and invitation responses also go only to that server. Meeting search is local. See [Security](#security) and [SECURITY.en.md](../SECURITY.en.md).
+With MCP disabled, calendar data and credentials go only to the Exchange server in Settings. If you enable [Local MCP](MCP.en.md), the client may forward permitted data to its provider. Credentials remain excluded. Update checks separately ask GitHub for a release version, without calendar data or authentication. Scheduled checks are on by default and can be turned off in Settings. There is no telemetry or automatic installation. Interface pages cannot make network connections. People suggestions, attendee availability, meetings for statistics, newly created meetings and invitation responses also go only to that server. Meeting search is local. See [Security](#security) and [SECURITY.en.md](../SECURITY.en.md).
 </details>
 
 <details>
@@ -380,7 +380,11 @@ Use the [bug report form](https://github.com/dmitrbrvsk/win-owa-widget/issues/ne
 
 ## Local MCP (since 1.5.0)
 
-Version 1.5.0 provides optional read-only MCP access for local clients. It needs native consent. Download the standalone Windows adapter separately. It does not require a separate Node.js installation. Titles require additional permission, and privacy mode hides them. Clients see only loaded meetings, not a complete availability result. Follow company policy before connecting an AI client. See the [MCP setup guide](MCP.en.md).
+For the new tools in 1.13.0, download the separate MCP adapter from the same release as the widget. No Node.js installation is required. In **Settings → Local MCP**, select an account and confirm access. Basic access covers your schedule, changes and statistics for loaded meetings. An empty list does not guarantee that a time is free.
+
+To find a shared slot, enable **Other people free/busy**. To find a colleague by name, also enable **Address book people search**. Meeting titles and details have separate permissions. Privacy mode hides titles and blocks meeting detail requests.
+
+Creating meetings, cancelling meetings you organize and answering invitations are off by default. Even if you grant permission for an account, you must confirm each action in a native dialog. Check company policy before connecting an AI client. [Setup and MCP tools](MCP.en.md).
 
 ## Security
 

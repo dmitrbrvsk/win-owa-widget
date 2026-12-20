@@ -48,7 +48,9 @@ Download only from this repository's [Releases](https://github.com/dmitrbrvsk/wi
 
 ## Local MCP (since 1.5.0)
 
-MCP is off by default. Enabling reading or widening title access requires a native confirmation; disabling takes effect immediately. Only loaded meeting times/status and optionally titles are exposed. Privacy mode hides titles and disables title search. No attendees, descriptions, locations, links, notes, Exchange ids, credentials or write operations are exposed. Account changes revoke access.
+MCP is off by default. Enabling access or widening permissions requires native confirmation for each account. Disabling access takes effect immediately. Basic access covers loaded meeting times and status, calendar changes and schedule statistics. Titles require separate permission. Privacy mode hides titles and blocks meeting detail requests.
+
+Since 1.13.0, separate permissions cover meeting details (including attendees, descriptions, locations and links), the Exchange directory and other people's availability. Creating meetings, cancelling meetings you organize and responding to invitations each have their own permission. Even with permission, each calendar change requires native confirmation. New permissions default to off. MCP excludes personal notes, raw Exchange IDs and credentials.
 
 The standard MCP transport is stdio through a separate CLI, packaged as a Node SEA executable on Windows. An internal authenticated loopback bridge has strict Host/Origin checks, bounded input/output and timeouts. Connection secrets never enter the interface or copied configuration. Requests and request-bound responses use AES-256-GCM with fresh nonces. Windows protection depends on inherited user-profile ACLs; code running as the same user or administrator can read the key. This does not protect against a compromised user account.
 
