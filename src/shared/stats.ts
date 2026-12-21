@@ -112,6 +112,50 @@ function bump<K, V extends { hours: number; meetings: number }>(
     map.set(key, row);
 }
 
+function occupiedTime(
+    spans: ReadonlyArray<{ start: number; end: number }>,
+    bounds: ReturnType<typeof buildDays>['bounds'],
+) {
+    // Occupied time: the spans merged, so two meetings in the same hour do not spend it twice.
+    const sortedSpans = spans.toSorted((a, b) => a.start - b.start);
+    let busyHours = 0;
+    let busyWorkHours = 0;
+    let runStart = -1;
+    let runEnd = -1;
+    const closeRun = () => {
+        if (runStart < 0) return;
+        busyHours += (runEnd - runStart) / HOUR_MS;
+        for (let i = dayAt(bounds, runStart); i < bounds.length && bounds[i].start < runEnd; i++) {
+            busyWorkHours +=
+                overlapMs(runStart, runEnd, bounds[i].workStart, bounds[i].workEnd) / HOUR_MS;
+        }
+    };
+    for (const span of sortedSpans) {
+        if (runStart < 0 || span.start > runEnd) {
+            closeRun();
+            runStart = span.start;
+            runEnd = span.end;
+        } else if (span.end > runEnd) {
+            runEnd = span.end;
+        }
+    }
+    closeRun();
+
+    return { busyHours, busyWorkHours };
+}
+
+function meetingInPeriod(e: CalendarEvent, period: StatsPeriod) {
+    if (isEffectivelyCancelled(e) || e.responseType === 'declined') return null;
+    const s = Date.parse(e.start);
+    const f = Date.parse(e.end);
+    if (Number.isNaN(s) || Number.isNaN(f) || f <= s) return null;
+    const from = Math.max(s, period.start);
+    const to = Math.min(f, period.end);
+    if (to <= from) return null;
+
+    return { from, to };
+}
+
 /**
  * Everything the statistics window shows, from the meetings of one period.
  *
@@ -143,13 +187,9 @@ export function meetingStats(
     for (const e of events) {
         if (seen.has(e.id)) continue;
         seen.add(e.id);
-        if (isEffectivelyCancelled(e) || e.responseType === 'declined') continue;
-        const s = Date.parse(e.start);
-        const f = Date.parse(e.end);
-        if (Number.isNaN(s) || Number.isNaN(f) || f <= s) continue;
-        const from = Math.max(s, period.start);
-        const to = Math.min(f, period.end);
-        if (to <= from) continue;
+        const span = meetingInPeriod(e, period);
+        if (!span) continue;
+        const { from, to } = span;
 
         if (e.isAllDay) {
             allDayMeetings += 1;
@@ -192,30 +232,7 @@ export function meetingStats(
         }
     }
 
-    // Occupied time: the spans merged, so two meetings in the same hour do not spend it twice.
-    const sortedSpans = spans.toSorted((a, b) => a.start - b.start);
-    let busyHours = 0;
-    let busyWorkHours = 0;
-    let runStart = -1;
-    let runEnd = -1;
-    const closeRun = () => {
-        if (runStart < 0) return;
-        busyHours += (runEnd - runStart) / HOUR_MS;
-        for (let i = dayAt(bounds, runStart); i < bounds.length && bounds[i].start < runEnd; i++) {
-            busyWorkHours +=
-                overlapMs(runStart, runEnd, bounds[i].workStart, bounds[i].workEnd) / HOUR_MS;
-        }
-    };
-    for (const span of sortedSpans) {
-        if (runStart < 0 || span.start > runEnd) {
-            closeRun();
-            runStart = span.start;
-            runEnd = span.end;
-        } else if (span.end > runEnd) {
-            runEnd = span.end;
-        }
-    }
-    closeRun();
+    const { busyHours, busyWorkHours } = occupiedTime(spans, bounds);
 
     // A meeting that begins the moment another ends. The ends are looked up in a set, so neither the
     // order of the list nor meetings that overlap can hide a pair.

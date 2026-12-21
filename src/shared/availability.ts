@@ -181,6 +181,20 @@ export function buildGrid(
 
 // ---------- "Me" from the calendar the widget already has ----------
 
+function blockingStatus(e: CalendarEvent): AvailabilityStatus | undefined {
+    if (
+        (e.isAllDay && e.showAs === undefined) ||
+        e.showAs === 'free' ||
+        isEffectivelyCancelled(e) ||
+        e.responseType === 'declined'
+    )
+        return undefined;
+    return (
+        e.showAs ??
+        (e.responseType === 'accepted' || e.responseType === 'organizer' ? 'busy' : 'tentative')
+    );
+}
+
 /**
  * The signed-in user's own availability read from the meetings the widget synced, for when the
  * server's free/busy for the own mailbox is not available (the address is not known). Accepted and
@@ -206,22 +220,12 @@ export function availabilityFromEvents(
     }
     const out: AvailabilityEvent[] = [];
     for (const e of events) {
-        if (
-            (e.isAllDay && e.showAs === undefined) ||
-            e.showAs === 'free' ||
-            isEffectivelyCancelled(e) ||
-            e.responseType === 'declined'
-        )
-            continue;
+        const status = blockingStatus(e);
+        if (status === undefined) continue;
         const s = Date.parse(e.start);
         const f = Date.parse(e.end);
         if (Number.isNaN(s) || Number.isNaN(f) || f <= s || f <= windowStart || s >= windowEnd)
             continue;
-        const status: AvailabilityStatus =
-            e.showAs ??
-            (e.responseType === 'accepted' || e.responseType === 'organizer'
-                ? 'busy'
-                : 'tentative');
         const r = rank(status);
         const from = Math.max(0, Math.floor((s - windowStart) / SLOT_MS));
         const to = Math.min(n, Math.ceil((f - windowStart) / SLOT_MS));

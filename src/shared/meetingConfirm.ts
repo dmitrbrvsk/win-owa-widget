@@ -25,6 +25,26 @@ export {
     recurrenceText,
 } from './confirmationFields';
 
+function invitationDetails(m: CreateMeetingInput, lang: ConfirmLang, timeZone?: string) {
+    const ru = lang !== 'en';
+    const recurrence = recurrenceText(m, lang, timeZone);
+    return [
+        `${ru ? 'Тема' : 'Subject'}: ${shown(m.title, MAX_FIELD_SHOWN, ru)}`,
+        `${ru ? 'Когда' : 'When'}: ${meetingWhen(m, lang, timeZone)}`,
+
+        ...confirmationOptions(m, lang),
+        ...(m.location
+            ? [`${ru ? 'Место' : 'Location'}: ${shown(m.location, MAX_FIELD_SHOWN, ru)}`]
+            : []),
+        // The description goes out with the invitation too, so its beginning is shown (one line, clipped).
+        ...(m.body.trim()
+            ? [`${ru ? 'Описание' : 'Description'}: ${shown(m.body, MAX_BODY_SHOWN, ru)}`]
+            : []),
+        // A series puts the meeting in every attendee's calendar many times: it is said before the list of them.
+        ...(recurrence ? [`${ru ? 'Повторяется' : 'Repeats'}: ${recurrence}`] : []),
+    ];
+}
+
 export function meetingConfirmText(
     m: CreateMeetingInput,
     lang: ConfirmLang,
@@ -44,21 +64,7 @@ export function meetingConfirmText(
         );
     const rest = n - listed.length;
     const lines = [
-        `${ru ? 'Тема' : 'Subject'}: ${shown(m.title, MAX_FIELD_SHOWN, ru)}`,
-        `${ru ? 'Когда' : 'When'}: ${meetingWhen(m, lang, timeZone)}`,
-
-        ...confirmationOptions(m, lang),
-        ...(m.location
-            ? [`${ru ? 'Место' : 'Location'}: ${shown(m.location, MAX_FIELD_SHOWN, ru)}`]
-            : []),
-        // The description goes out with the invitation too, so its beginning is shown (one line, clipped).
-        ...(m.body.trim()
-            ? [`${ru ? 'Описание' : 'Description'}: ${shown(m.body, MAX_BODY_SHOWN, ru)}`]
-            : []),
-        // A series puts the meeting in every attendee's calendar many times: it is said before the list of them.
-        ...(recurrenceText(m, lang, timeZone)
-            ? [`${ru ? 'Повторяется' : 'Repeats'}: ${recurrenceText(m, lang, timeZone)}`]
-            : []),
+        ...invitationDetails(m, lang, timeZone),
         '',
         n > 0
             ? ru
@@ -99,6 +105,25 @@ export function meetingConfirmText(
     };
 }
 
+function attendeeChanges(before: MeetingBefore, after: EditMeetingInput, ru: boolean) {
+    const previous = before.requiredAttendees.concat(before.optionalAttendees);
+    const current = after.requiredAttendees.concat(after.optionalAttendees);
+    const previousEmails = new Set(previous.map((email) => email.toLowerCase()));
+    const currentEmails = new Set(current.map((email) => email.toLowerCase()));
+    const added = current.filter((email) => !previousEmails.has(email.toLowerCase()));
+    const removed = previous.filter((email) => !currentEmails.has(email.toLowerCase()));
+    const lines: string[] = [];
+    if (added.length)
+        lines.push(
+            `${ru ? 'Добавлены' : 'Added'}: ${added.slice(0, MAX_LISTED_RECIPIENTS).join(', ')}${added.length > MAX_LISTED_RECIPIENTS ? (ru ? ` и ещё ${added.length - MAX_LISTED_RECIPIENTS}` : ` and ${added.length - MAX_LISTED_RECIPIENTS} more`) : ''}`,
+        );
+    if (removed.length)
+        lines.push(
+            `${ru ? 'Больше не приглашены' : 'No longer invited'}: ${removed.slice(0, MAX_LISTED_RECIPIENTS).join(', ')}${removed.length > MAX_LISTED_RECIPIENTS ? (ru ? ` и ещё ${removed.length - MAX_LISTED_RECIPIENTS}` : ` and ${removed.length - MAX_LISTED_RECIPIENTS} more`) : ''}`,
+        );
+    return lines;
+}
+
 /**
  * "Send the change?" — built, like every other dialog here, from what will actually be sent: the
  * fields that differ, the old and the new time when it moved, and how many people are told.
@@ -128,29 +153,8 @@ export function meetingChangeText(
         lines.push(changeLine(ru ? 'Место' : 'Location', before.location, after.location, ru));
     if (fields.includes('body'))
         lines.push(ru ? 'Описание изменено' : 'The description has changed');
-    const added = after.requiredAttendees
-        .concat(after.optionalAttendees)
-        .filter((a) =>
-            before.requiredAttendees
-                .concat(before.optionalAttendees)
-                .every((b) => b.toLowerCase() !== a.toLowerCase()),
-        );
-    const removed = before.requiredAttendees
-        .concat(before.optionalAttendees)
-        .filter((b) =>
-            after.requiredAttendees
-                .concat(after.optionalAttendees)
-                .every((a) => a.toLowerCase() !== b.toLowerCase()),
-        );
-    if (added.length)
-        lines.push(
-            `${ru ? 'Добавлены' : 'Added'}: ${added.slice(0, MAX_LISTED_RECIPIENTS).join(', ')}${added.length > MAX_LISTED_RECIPIENTS ? (ru ? ` и ещё ${added.length - MAX_LISTED_RECIPIENTS}` : ` and ${added.length - MAX_LISTED_RECIPIENTS} more`) : ''}`,
-        );
-    if (removed.length)
-        lines.push(
-            `${ru ? 'Больше не приглашены' : 'No longer invited'}: ${removed.slice(0, MAX_LISTED_RECIPIENTS).join(', ')}${removed.length > MAX_LISTED_RECIPIENTS ? (ru ? ` и ещё ${removed.length - MAX_LISTED_RECIPIENTS}` : ` and ${removed.length - MAX_LISTED_RECIPIENTS} more`) : ''}`,
-        );
     lines.push(
+        ...attendeeChanges(before, after, ru),
         '',
         count > 0
             ? ru

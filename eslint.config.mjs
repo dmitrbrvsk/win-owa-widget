@@ -5,33 +5,11 @@ import {
     TYPESCRIPT_SCRIPTS_SCOPE,
 } from 'arui-presets-lint/eslint';
 
-// Existing protocol parsers and screen components remain cohesive during the style migration.
-// These explicit ceilings keep their current size/branching visible without weakening new modules.
-const existingLineLimits = {};
-
-const existingComplexity = {
-    'src/main/owa/client.ts': 25,
-    'src/main/trayRaster.ts': 30,
-    'src/renderer/ReplyPanel.tsx': 30,
-    'src/shared/availability.ts': 40,
-    'src/shared/meetingConfirm.ts': 25,
-    'src/shared/meetingUrl.ts': 25,
-    'src/shared/stats.ts': 30,
-};
-
 export default defineConfig(eslintConfig, [
     {
         // Generated presentation artifacts (screenshots, demo video and HTML) are not source files.
         ignores: ['output/**'],
     },
-    ...Object.entries(existingLineLimits).map(([file, max]) => ({
-        files: [file],
-        rules: { 'max-lines': ['warn', max] },
-    })),
-    ...Object.entries(existingComplexity).map(([file, max]) => ({
-        files: [file],
-        rules: { complexity: ['warn', max] },
-    })),
     {
         files: ['src/main/meetingGate.ts'],
         // The sliding window implementation is private to the consent gate.

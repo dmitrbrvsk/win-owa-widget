@@ -31,6 +31,14 @@ const KTALK = '.ktalk.ru';
 const HOST_CHAR = /[a-z0-9.-]/;
 const PATH_END = /[\s<"')\]]/;
 
+function ktalkHostStart(lower: string, at: number) {
+    let start = at;
+    // A host name is at most 253 characters: walking back further only re-reads the same text for the next match.
+    while (start > 0 && at - start < 253 && HOST_CHAR.test(lower[start - 1])) start -= 1;
+    while (start < at && (lower[start] === '.' || lower[start] === '-')) start += 1;
+    return start;
+}
+
 /** `team.ktalk.ru/room` with or without a scheme. Walks back from ".ktalk.ru" instead of scanning forward from every position. */
 function findKtalk(source: string): string | null {
     // Fold ASCII only. Unicode case conversion can change offsets into the original invitation.
@@ -49,10 +57,7 @@ function findKtalk(source: string): string | null {
         ) {
             continue; // ".ktalk.rus" or ".ktalk.ru.evil.example": the host goes on, it is another one
         }
-        let start = at;
-        // A host name is at most 253 characters: walking back further only re-reads the same text for the next match.
-        while (start > 0 && at - start < 253 && HOST_CHAR.test(lower[start - 1])) start -= 1;
-        while (start < at && (lower[start] === '.' || lower[start] === '-')) start += 1;
+        const start = ktalkHostStart(lower, at);
         if (start === at) continue; // ".ktalk.ru" without a name in front of it
         let from0 = start;
         if (start >= 8 && lower.startsWith('https://', start - 8)) from0 = start - 8;

@@ -32,48 +32,25 @@ const INVITE_DOT = [0xff, 0xb4, 0x00] as const;
 
 const WHITE = [0xff, 0xff, 0xff] as const;
 
-// ---------- The icon ----------
-
-/**
- * One 32×32 frame as premultiplied BGRA. `frame: 'pulse'` is the second picture of the "starts any
- * moment" pulse: the same icon hollowed out (outline and digits in the accent colour, no fill), so the
- * shape and the number stay readable in both frames and only the weight changes.
- */
-export function drawTrayBitmap(
-    p: TrayPresentation,
-    taskbarLight: boolean,
-    frame: 'base' | 'pulse' = 'base',
-): Buffer {
-    const c = new Canvas();
-    const ink: Rgb = taskbarLight ? [0x1b, 0x1b, 0x1b] : WHITE;
-    const { kind } = p;
-    let accent: Rgb | undefined;
+function trayAccent(kind: TrayPresentation['kind']): Rgb | undefined {
     switch (kind) {
         case 'imminent':
-            accent = COLORS.imminent;
-            break;
         case 'inMeeting':
-            accent = COLORS.inMeeting;
-            break;
         case 'overlap':
-            accent = COLORS.overlap;
-            break;
         case 'soon':
-            accent = COLORS.soon;
-            break;
-        // No default
+            return COLORS[kind];
+        default:
+            return undefined;
     }
-    const filled = !!accent && frame === 'base';
+}
 
-    // Calendar page.
-    const x = 3;
-    const y = 5;
-    const w = 26;
-    const h = 24;
+const pageRect = { x: 3, y: 5, w: 26, h: 24, r: 4 };
+
+function drawPage(c: Canvas, ink: Rgb, accent: Rgb | undefined, filled: boolean) {
+    const { x, y, w, h } = pageRect;
     const page: Box = [x - 2, y - 2, x + w + 2, y + h + 2];
-    const rect = { x, y, w, h, r: 4 };
-    if (filled && accent) c.paint(roundRectFill(rect), accent, page);
-    c.paint(roundRectStroke(rect, 2.4), accent ?? ink, page);
+    if (filled && accent) c.paint(roundRectFill(pageRect), accent, page);
+    c.paint(roundRectStroke(pageRect, 2.4), accent ?? ink, page);
     if (!accent)
         c.paint(
             strokePath(
@@ -86,22 +63,15 @@ export function drawTrayBitmap(
             ink,
             [x - 2, y + 5, x + w + 2, y + 9],
         );
+}
 
-    // Rings. The right one lies under the invitation dot, which clears that corner: skipped, not left peeking out.
-    const ringColor: Rgb = filled ? WHITE : (accent ?? ink);
-    for (const rx of p.invites > 0 ? [10] : [10, 22])
-        c.paint(
-            strokePath(
-                [
-                    [rx, 2],
-                    [rx, 8],
-                ],
-                2.6,
-            ),
-            ringColor,
-            [rx - 2.5, 0, rx + 2.5, 10],
-        );
-
+function drawBadge(
+    c: Canvas,
+    p: TrayPresentation,
+    { ink, accent, filled }: { ink: Rgb; accent: Rgb | undefined; filled: boolean },
+) {
+    const { x, y, w, h } = pageRect;
+    const { kind } = p;
     const text = p.badge ?? '';
     if (accent && text) {
         // 16 px type for one or two characters, 12 px for three: the same sizes the canvas version used.
@@ -118,6 +88,44 @@ export function drawTrayBitmap(
         // A dot for "something is coming", no number to read.
         c.paint(circle(x + w / 2, y + 16, 3.2), ink, around(x + w / 2, y + 16, 3.2));
     }
+}
+
+// ---------- The icon ----------
+
+/**
+ * One 32×32 frame as premultiplied BGRA. `frame: 'pulse'` is the second picture of the "starts any
+ * moment" pulse: the same icon hollowed out (outline and digits in the accent colour, no fill), so the
+ * shape and the number stay readable in both frames and only the weight changes.
+ */
+export function drawTrayBitmap(
+    p: TrayPresentation,
+    taskbarLight: boolean,
+    frame: 'base' | 'pulse' = 'base',
+): Buffer {
+    const c = new Canvas();
+    const ink: Rgb = taskbarLight ? [0x1b, 0x1b, 0x1b] : WHITE;
+    const { kind } = p;
+    const accent = trayAccent(kind);
+    const filled = !!accent && frame === 'base';
+
+    drawPage(c, ink, accent, filled);
+
+    // Rings. The right one lies under the invitation dot, which clears that corner: skipped, not left peeking out.
+    const ringColor: Rgb = filled ? WHITE : (accent ?? ink);
+    for (const rx of p.invites > 0 ? [10] : [10, 22])
+        c.paint(
+            strokePath(
+                [
+                    [rx, 2],
+                    [rx, 8],
+                ],
+                2.6,
+            ),
+            ringColor,
+            [rx - 2.5, 0, rx + 2.5, 10],
+        );
+
+    drawBadge(c, p, { ink, accent, filled });
 
     if (p.invites > 0) {
         // The ring around the dot is erased first (not painted), so it stands apart from the page edge on a
