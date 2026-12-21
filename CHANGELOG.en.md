@@ -12,10 +12,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **Update from the widget on Windows.** In a signed installation, select **Download update** and then **Install and restart**. The widget checks SHA-512 and the Authenticode signature. The system prompt shows the version number. After confirmation the widget rechecks the release and signature. Unsigned builds, portable copies and other operating systems use the release page for manual updates.
 
+### Changed
+
+- New profiles start with Windows startup and scheduled GitHub update checks off. Choose either option during the introduction or in Settings. Existing preferences are preserved. Both screens now link to the privacy policy.
+
+## [1.13.0] — 2026-12-20
+
+### Added
+
+- **14 new [Local MCP](docs/MCP.en.md) tools.** Clients can show current and upcoming meetings, calendar changes and schedule statistics, look up colleagues in Exchange and find shared free time. Update the separate MCP adapter to 1.13.0 to use the new tools.
+- **Calendar actions via MCP.** Creating meetings, cancelling meetings you organize and responding to invitations each have a separate permission per account. New permissions default to off. Every action requires native confirmation.
+
 ### Fixed
 
 - Exchange certificate trust now includes the server port. You may need to confirm trust again for a nonstandard port. Repeated certificate errors no longer create a network session for every check.
 - Older accounts with oversized domain names no longer block startup. You can correct the address in Settings or remove the account.
+- When an account changes owners and the previous Talk key file is busy, the widget retries removal on the next launch.
+- Each application window can only invoke the commands it needs.
 
 ## [1.12.0] — 2026-12-18
 
@@ -263,7 +276,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - First-run introduction, light and dark themes, and Russian and English interfaces.
 - RSVP result confirmation and protection against automatic resending when meeting creation has an uncertain outcome.
 
-[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.12.0...master
+[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.13.0...master
+[1.13.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.13.0
 [1.12.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.12.0
 [1.11.1]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.11.1
 [1.11.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.11.0

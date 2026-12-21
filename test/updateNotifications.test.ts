@@ -42,6 +42,22 @@ afterEach(() => {
 });
 
 describe('update notifications', () => {
+    it('does not start scheduled checks after a manual check on a new profile', async () => {
+        const { c, deps } = fixture();
+        c.start();
+        await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL);
+        expect(deps.check).not.toHaveBeenCalled();
+        await expect(c.check()).resolves.toEqual(release());
+        await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL);
+        expect(deps.check).toHaveBeenCalledOnce();
+        expect(deps.notify).not.toHaveBeenCalled();
+        expect(c.state().enabled).toBe(false);
+        c.setEnabled(true);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(deps.check).toHaveBeenCalledTimes(2);
+        c.stop();
+    });
+
     it('does not contact GitHub on startup or later with a saved opt-out', async () => {
         const { c, deps } = fixture({ enabled: false });
         c.start();
@@ -51,8 +67,8 @@ describe('update notifications', () => {
         c.stop();
     });
 
-    it('checks by default at startup, notifies once per version, and checks at most daily', async () => {
-        const { c, deps, prefs } = fixture();
+    it('checks after opt-in at startup, notifies once per version, and checks at most daily', async () => {
+        const { c, deps, prefs } = fixture({ enabled: true });
         expect(c.state().enabled).toBe(true);
         c.start();
         await vi.advanceTimersByTimeAsync(0);
@@ -183,7 +199,7 @@ it('requires native consent before re-enabling automatic checks through IPC', as
     expect(h.confirm).not.toHaveBeenCalled();
     await h.call('openSettings');
     const [settings] = h.windows;
-    expect(h.snapshotUpdate().updateNotice?.enabled).toBe(true);
+    expect(h.snapshotUpdate().updateNotice?.enabled).toBe(false);
     await h.callFrom(settings, 'setUpdateNotifications', false);
     expect(h.snapshotUpdate().updateNotice?.enabled).toBe(false);
     expect(h.confirm).not.toHaveBeenCalled();

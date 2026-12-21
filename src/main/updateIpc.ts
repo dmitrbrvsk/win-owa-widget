@@ -34,34 +34,6 @@ export function registerUpdateIpc({ handle, updates, parent, askNative }: Update
     const prompts = new SlidingWindow(3, 60_000);
     handle(IPC.checkForUpdates, () => updates.notifications.check());
     handle(IPC.openUpdatePage, (_e, version) => updates.open(version));
-    handle(IPC.setUpdateNotifications, async (e, enabled) => {
-        if (!updates.isSettingsSender(e.sender))
-            throw new Error('Настройка доступна в окне настроек');
-        if (typeof enabled !== 'boolean') throw new TypeError('Invalid update preference');
-        if (enabled && !updates.notifications.state().enabled) {
-            const now = Date.now();
-            if (!prompts.allows(now)) throw new Error('Повторите запрос позже');
-            prompts.take(now);
-            const t = updates.text();
-            if (
-                (await askNative(
-                    {
-                        type: 'question',
-                        title: 'OWA Widget',
-                        message: t.updatesAuto,
-                        detail: t.updatesAutoHint,
-                        buttons: [t.cancel, t.updatesEnable],
-                        defaultId: 0,
-                        cancelId: 0,
-                        noLink: true,
-                    },
-                    parent(e.sender),
-                )) !== 1
-            )
-                return;
-        }
-        updates.notifications.setEnabled(enabled);
-    });
     handle(IPC.deferUpdate, (_e, version, skip) => updates.notifications.defer(version, skip));
     handle(IPC.downloadUpdate, (_e, version) => updates.download(version).catch(reportedFailure));
     handle(IPC.installUpdate, async (e, version) => {

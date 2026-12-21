@@ -8,11 +8,9 @@ const file = () => nodePath.join(profileDir(), 'update-preferences.json');
 export function loadUpdatePreferences(): UpdatePreferences {
     try {
         return updatePreferences(JSON.parse(readBounded(file(), 4096).toString('utf8')));
-    } catch (error) {
-        if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
-            return updatePreferences();
-        // An unreadable file may contain an explicit opt-out.
-        return updatePreferences({ enabled: false });
+    } catch {
+        // A missing or unreadable preference is never consent.
+        return updatePreferences();
     }
 }
 

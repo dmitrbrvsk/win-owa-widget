@@ -1,5 +1,3 @@
-import { type WebContents } from 'electron';
-
 import { type Dict, dict, type Lang } from '../shared/i18n';
 import { canPostponeUpdate, UpdateFailure, updatePreferences } from '../shared/updateNotice';
 
@@ -17,8 +15,6 @@ interface Options {
     language: () => Lang;
     changed: () => void;
     openFailed: () => void;
-    /** Whether this window is the Settings window, the only one allowed to change update options. */
-    isSettingsSender: (sender: WebContents) => boolean;
     /** Replaces the running Windows copy; null in the browser demo, portable and development builds. */
     installer?: SoftwareUpdater;
 }
@@ -32,14 +28,13 @@ export function createAppUpdates({
     language,
     changed,
     openFailed,
-    isSettingsSender,
     installer,
 }: Options) {
     const checker = new UpdateChecker();
     const software = installer ?? new SoftwareUpdater(null, changed);
     const canPostpone = (version: string) => canPostponeUpdate(version, software.state(version));
     const notifications = new UpdateNotifications(
-        demo ? updatePreferences() : loadUpdatePreferences(),
+        demo ? updatePreferences({ enabled: !!demoVersion }) : loadUpdatePreferences(),
         {
             check: () =>
                 demo
@@ -102,7 +97,6 @@ export function createAppUpdates({
         text(): Dict {
             return dict(language());
         },
-        isSettingsSender,
         open: (
             version: unknown = notifications.state().availableVersion ??
                 notifications.lastChecked(),

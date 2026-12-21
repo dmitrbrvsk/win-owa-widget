@@ -76,7 +76,7 @@ it.each([true, false])(
         f.download.mockReturnValueOnce(gate.promise);
         await f.updates.notifications.check(false);
         const downloading = f.invoke(IPC.downloadUpdate, version);
-        if (!enabled) await f.invoke(IPC.setUpdateNotifications, false);
+        if (!enabled) f.updates.notifications.setEnabled(false);
         feed.http = 503;
         await expect(f.invoke(IPC.checkForUpdates)).rejects.toThrow(/503/);
         expect(f.updates.state()).toMatchObject({

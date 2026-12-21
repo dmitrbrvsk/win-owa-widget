@@ -18,7 +18,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     workdayEndHour: 20,
     notifyChanges: true,
     reminderStyle: 'auto',
-    launchAtLogin: true,
+    launchAtLogin: false,
     theme: 'system',
     language: 'system',
     popupSize: 'regular',

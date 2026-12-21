@@ -39,13 +39,26 @@ beforeEach(() => {
     }
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
-function verify() {
-    execFileSync(process.execPath, [nodePath.resolve('scripts/check-update-metadata.mjs')], {
-        cwd: root,
-        env: { ...process.env, OWA_UPDATE_PUBLISHER: 'CN=Example' },
-        stdio: 'pipe',
-    });
+function verify(...targets: string[]) {
+    execFileSync(
+        process.execPath,
+        [nodePath.resolve('scripts/check-update-metadata.mjs'), ...targets],
+        {
+            cwd: root,
+            env: { ...process.env, OWA_UPDATE_PUBLISHER: 'CN=Example' },
+            stdio: 'pipe',
+        },
+    );
 }
+it.each([
+    ['x64', 'arm64', 'arm64.yml'],
+    ['arm64', 'x64', 'latest.yml'],
+])('validates %s separately from the other installer job', (arch, other, channel) => {
+    rmSync(nodePath.join(root, 'release', channel));
+    expect(() => verify(arch)).not.toThrow();
+    expect(() => verify(other)).toThrow();
+    expect(() => verify('portable')).toThrow(/Usage/);
+});
 it('checks the installer when a ZIP is listed first', () => expect(verify).not.toThrow());
 it.each([
     ['OWA-Widget-Setup-1.2.3.exe', 'changed', 'Incorrect SHA-512'],

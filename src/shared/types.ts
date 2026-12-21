@@ -12,6 +12,7 @@ import { SCHEDULE_IPC, type ScheduleApi } from './slotWatch';
 import { type Snapshot, type SnapshotMessage } from './snapshotTypes';
 import { type StatsExportApi } from './statsCsv';
 import { type UpdateNoticeApi } from './updateNotice';
+import { type WelcomeApi } from './welcome';
 
 export { type Snapshot } from './snapshotTypes';
 
@@ -377,6 +378,7 @@ export interface OwaApi
         FrequentApi,
         TemplateApi,
         UpdateNoticeApi,
+        WelcomeApi,
         StatsExportApi,
         AccountsApi {
     setPrivacyMode(enabled: boolean): Promise<void>;
@@ -456,10 +458,6 @@ export interface OwaApi
     editMeeting(input: EditMeetingInput, expectedChangeKey?: string): Promise<CreateMeetingResult>;
     /** Calls a meeting off and tells everyone invited; the main process asks the person first. */
     cancelMeeting(eventId: string): Promise<CreateMeetingResult>;
-    /** Opens the short tour (from the settings; it opens by itself only on the first run). */
-    openWelcome(): Promise<void>;
-    /** Closes the tour and remembers that it has been seen; `openSettings` opens the settings afterwards. */
-    finishWelcome(openSettings: boolean): Promise<void>;
 }
 
 export const IPC = {
@@ -535,6 +533,7 @@ export const IPC = {
     getCreatePrefill: 'owa:getCreatePrefill',
     createPrefill: 'owa:createPrefill',
     openWelcome: 'owa:openWelcome',
+    openPrivacyPolicy: 'owa:openPrivacyPolicy',
     openEditMeeting: 'owa:openEditMeeting',
     editMeeting: 'owa:editMeeting',
     cancelMeeting: 'owa:cancelMeeting',

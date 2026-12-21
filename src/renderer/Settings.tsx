@@ -9,6 +9,7 @@ import { api } from './api';
 import { ExtraSettings } from './ExtraSettings';
 import { ipcMessage, useI18n } from './hooks';
 import { McpPanel } from './McpPanel';
+import { PrivacyLink } from './PrivacyChoices';
 import { SettingsConnectionTest, SettingsSupportReport } from './SettingsDiagnostics';
 import { ForgetFrequentRow, FreeTimeRow, HotkeySettings } from './ShortcutSettings';
 import { Switch, ToolbarSettings } from './ToolbarSettings';
@@ -490,6 +491,7 @@ export function Settings({ snap }: { snap: Snapshot }) {
 
             <ExtraSettings key={snap.participantGroups.account} snap={snap} />
             <UpdateCheck version={snap.version} t={t} notice={snap.updateNotice} />
+            <PrivacyLink lang={lang} />
             <h2>{t.diagnostics}</h2>
             <div className='card'>
                 <SettingsSupportReport key={diagnosticsOwner} t={t} />

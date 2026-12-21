@@ -1,6 +1,4 @@
-// The tests that build local dates (the free-time grid, the confirmation text) were written for a fixed
-// zone. Setting it here, before any worker starts, makes `yarn test` give the same result on every
-// machine, not only where the TZ environment variable happens to be set (as CI does).
+// Use the same time zone locally and in CI before any worker builds local calendar dates.
 export default function setup() {
     process.env.TZ = 'Europe/Moscow';
 }

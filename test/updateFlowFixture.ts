@@ -93,7 +93,6 @@ function fixture(demo = false, demoVersion?: string) {
         language: () => 'en',
         changed: () => {},
         openFailed: () => {},
-        isSettingsSender: () => true,
         installer,
     });
     const handlers = new Map<string, (event: IpcMainInvokeEvent, ...args: unknown[]) => unknown>();

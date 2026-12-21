@@ -21,7 +21,6 @@ import {
     type OwaApi,
     type Snapshot,
 } from '../shared/types';
-import { updatePreferences } from '../shared/updateNotice';
 
 import { mockAccountsApi } from './accountsMock';
 import {
@@ -41,6 +40,7 @@ import { mockPlanningApi } from './planningMock';
 import { mockScheduling } from './schedulingMock';
 import { mockShortcutsApi } from './shortcutsMock';
 import { mockUpdatesApi } from './updatesMock';
+import { mockWelcome } from './welcomeMock';
 
 const go = (hash: string) => {
     void (location.hash = hash);
@@ -56,7 +56,9 @@ export function mockApi(): OwaApi {
     const fixtureEvents = demo.demoEvents();
     const updateQuery = params.get('update');
     const availableVersion =
-        updateQuery === 'available' || updateQuery === 'install' ? '1.12.1' : undefined;
+        updateQuery === 'available' || updateQuery === 'install'
+            ? appVersion.replace(/\d+$/, (patch) => String(Number(patch) + 1))
+            : undefined;
     let snap: Snapshot = {
         events: fixtureEvents,
         sync: demoSync(params),
@@ -68,7 +70,7 @@ export function mockApi(): OwaApi {
         noteIds: [],
         participantGroups: { account: participantGroupAccount(settings.account), groups: [] },
         updateNotice: {
-            enabled: updatePreferences().enabled,
+            enabled: !!availableVersion,
             availableVersion,
             canInstall: updateQuery === 'install',
         },
@@ -355,8 +357,7 @@ export function mockApi(): OwaApi {
             return result;
         },
         cancelMeeting: async () => ({ status: 'cancelledMeeting', invited: 2 }),
-        openWelcome: async () => go('#/welcome'),
-        finishWelcome: async (openSettings) => go(openSettings ? '#/settings' : '#/popup'),
+        ...mockWelcome(() => snap, lang, go),
         openAvailability: async () => go('#/availability'),
         openCalendar: async (selection) => {
             calendarSelection = selection ?? null;

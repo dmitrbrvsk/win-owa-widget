@@ -48,7 +48,7 @@ it('keeps an explicitly started download visible after turning off scheduled not
     await f.updates.notifications.check(false);
     const pending = f.invoke(IPC.downloadUpdate, '1.13.0');
     expect(f.updates.state().install?.phase).toBe('downloading');
-    await f.invoke(IPC.setUpdateNotifications, false);
+    f.updates.notifications.setEnabled(false);
     const during = f.updates.state().install?.phase;
     gate.resolve();
     await pending;
@@ -63,7 +63,7 @@ it('disabling notifications keeps a manual download visible', async () => {
     const f = fixture();
     await f.invoke(IPC.checkForUpdates);
     await f.invoke(IPC.downloadUpdate, '1.13.0');
-    await f.invoke(IPC.setUpdateNotifications, false);
+    f.updates.notifications.setEnabled(false);
     expect(f.updates.state().install?.phase).toBe('downloaded');
 });
 it('rejects a confirmed release on HTTP 503 then permits retry after a successful check', async () => {
@@ -150,7 +150,7 @@ it('does not resurrect a deferred download on disabling notices or install a wit
     await f.updates.notifications.check(false);
     await f.invoke(IPC.downloadUpdate, '1.13.0');
     await f.invoke(IPC.deferUpdate, '1.13.0', true);
-    await f.invoke(IPC.setUpdateNotifications, false);
+    f.updates.notifications.setEnabled(false);
     expect(f.updates.state().install).toBeUndefined();
     await f.invoke(IPC.checkForUpdates);
     feed.version = '1.12.0';

@@ -221,8 +221,7 @@ const ru = {
     welcomeDone: 'Готово',
     welcomeToSettings: 'Перейти к настройкам',
     welcomeShow: 'Показать знакомство с приложением',
-    welcomeShowHint:
-        'Короткое знакомство из четырёх шагов — то, что открывается при первом запуске.',
+    welcomeShowHint: 'Повторить знакомство с приложением без изменения настроек.',
     welcomeStep: (n: number, of: number) => `Шаг ${n} из ${of}`,
     welcome1Title: 'Календарь живёт в области уведомлений',
     welcome1Body:
@@ -695,7 +694,7 @@ const en: Dict = {
     welcomeDone: 'Done',
     welcomeToSettings: 'Go to settings',
     welcomeShow: 'Show the introduction again',
-    welcomeShowHint: 'The short four-step introduction that opens on the first run.',
+    welcomeShowHint: 'Replay the introduction without changing your settings.',
     welcomeStep: (n, of) => `Step ${n} of ${of}`,
     welcome1Title: 'The calendar lives in the notification area',
     welcome1Body:

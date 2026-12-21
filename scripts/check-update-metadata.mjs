@@ -38,4 +38,11 @@ async function verify(channel, suffix) {
     assert.equal(files[0].sha512, hash.digest('base64'), `Incorrect SHA-512 for ${name}`);
 }
 
-await Promise.all([verify('latest', ''), verify('arm64', '-arm64')]);
+// CI jobs have one unpacked app each. A local dist build can check both at once.
+const [arch, ...extra] = process.argv.slice(2);
+assert(
+    !extra.length && (arch === undefined || arch === 'x64' || arch === 'arm64'),
+    'Usage: node scripts/check-update-metadata.mjs [x64|arm64]',
+);
+if (!arch || arch === 'x64') await verify('latest', '');
+if (!arch || arch === 'arm64') await verify('arm64', '-arm64');

@@ -9,10 +9,10 @@ import { createAppUpdates } from '../src/main/appUpdates';
 import { SoftwareUpdater } from '../src/main/softwareUpdate';
 import { closeAllToasts } from '../src/main/toasts';
 import { registerUpdateIpc } from '../src/main/updateIpc';
-import { loadUpdatePreferences } from '../src/main/updatePreferenceStore';
+import { loadUpdatePreferences, saveUpdatePreferences } from '../src/main/updatePreferenceStore';
 import { UpdateChecker } from '../src/main/updates';
 import { IPC, type UpdateCheckResult } from '../src/shared/types';
-import { UPDATE_CHECK_INTERVAL } from '../src/shared/updateNotice';
+import { UPDATE_CHECK_INTERVAL, updatePreferences } from '../src/shared/updateNotice';
 
 const native = vi.hoisted(() => ({
     profile: '',
@@ -45,7 +45,6 @@ function launch() {
         language: () => 'ru',
         changed: vi.fn(),
         openFailed: vi.fn(),
-        isSettingsSender: () => false,
     });
     notifications.start();
     return notifications;
@@ -54,6 +53,7 @@ function launch() {
 beforeEach(() => {
     vi.useFakeTimers();
     native.profile = mkdtempSync(nodePath.join(tmpdir(), 'owa-update-'));
+    saveUpdatePreferences(updatePreferences({ enabled: true }));
     native.attempts.length = 0;
     native.supported = true;
     vi.spyOn(UpdateChecker.prototype, 'check').mockResolvedValue({
@@ -149,7 +149,6 @@ function setupInstaller() {
         language: () => 'en',
         changed: vi.fn(),
         openFailed: vi.fn(),
-        isSettingsSender: () => false,
     });
     return { updates, install, verify, download };
 }
