@@ -9,8 +9,8 @@ function readNotes(version) {
     try {
         const file = new URL(`../${relative}`, import.meta.url);
         // Linux validation rejects symlinks at open time. Inspect and read the same handle.
-        const flags = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
-        const fd = openSync(file, flags);
+        const { O_RDONLY, O_NOFOLLOW = 0, O_NONBLOCK = 0 } = constants;
+        const fd = openSync(file, O_RDONLY + O_NOFOLLOW + O_NONBLOCK);
         try {
             if (!fstatSync(fd).isFile()) throw new Error(`${relative} must be a regular file`);
             notes = readFileSync(fd, 'utf8');
