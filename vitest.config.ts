@@ -1,5 +1,7 @@
 import { defineConfig } from 'vitest/config';
 
+const minimumCoverage = { statements: 90, branches: 90, functions: 90, lines: 90 };
+
 export default defineConfig({
     test: {
         include: ['test/**/*.test.ts'],
@@ -10,10 +12,12 @@ export default defineConfig({
             reporter: ['text-summary'],
             include: ['src/**/*.{ts,tsx}'],
             thresholds: {
-                statements: 50,
-                branches: 46,
-                functions: 37,
-                lines: 50,
+                ...minimumCoverage,
+                'src/main/**': minimumCoverage,
+                'src/renderer/**': minimumCoverage,
+                'src/shared/**': minimumCoverage,
+                'src/preload/**': minimumCoverage,
+                'src/mcp/**': minimumCoverage,
             },
         },
     },
