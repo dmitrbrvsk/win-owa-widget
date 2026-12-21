@@ -508,8 +508,17 @@ export class CalendarService extends EventEmitter {
     }
     setPrivacyMode(enabled: unknown) {
         if (typeof enabled !== 'boolean') throw new TypeError('Недопустимый режим приватности');
+        this.savePreference({ privacyMode: enabled });
+    }
+    setLaunchAtLogin(enabled: boolean) {
+        if (this.settings.launchAtLogin !== enabled)
+            this.savePreference({ launchAtLogin: enabled });
+    }
+    private savePreference(
+        change: Pick<AppSettings, 'privacyMode'> | Pick<AppSettings, 'launchAtLogin'>,
+    ) {
         const prev = this.settings;
-        const next = { ...prev, privacyMode: enabled };
+        const next = { ...prev, ...change };
         if (!this.demo) this.persistSettings(next);
         this.settings = next;
         this.emit('settings', prev, next);

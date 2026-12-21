@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- New profiles start with Windows startup and scheduled GitHub update checks off. Choose either option during the introduction or in Settings. Existing preferences are preserved. Both screens now link to the privacy policy.
+
 ## [1.13.0] — 2026-12-20
 
 ### Added

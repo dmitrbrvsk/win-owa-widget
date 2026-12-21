@@ -1337,6 +1337,13 @@ select.field {
     max-width: 460px;
 }
 
+.wc-options {
+    width: 100%;
+    max-width: 480px;
+    margin-bottom: 10px;
+    text-align: left;
+}
+
 .wc-points {
     list-style: none;
     margin: 0;

@@ -21,7 +21,6 @@ import {
     type OwaApi,
     type Snapshot,
 } from '../shared/types';
-import { updatePreferences } from '../shared/updateNotice';
 
 import { mockAccountsApi } from './accountsMock';
 import {
@@ -40,6 +39,7 @@ import { connectPagesDemo, postPagesDemo } from './pagesDemoBridge';
 import { mockPlanningApi } from './planningMock';
 import { mockScheduling } from './schedulingMock';
 import { mockShortcutsApi } from './shortcutsMock';
+import { mockWelcome } from './welcomeMock';
 
 const go = (hash: string) => {
     void (location.hash = hash);
@@ -64,7 +64,7 @@ export function mockApi(): OwaApi {
         logPath: String.raw`C:\Users\you\AppData\Roaming\OWA Widget\logs\owa-widget.log`,
         noteIds: [],
         participantGroups: { account: participantGroupAccount(settings.account), groups: [] },
-        updateNotice: { enabled: updatePreferences().enabled, availableVersion },
+        updateNotice: { enabled: !!availableVersion, availableVersion },
         // `?hotkey=busy` rehearses a combination another program holds.
         hotkeyProblems: params.get('hotkey') === 'busy' ? ['create'] : [],
     };
@@ -362,8 +362,7 @@ export function mockApi(): OwaApi {
             return result;
         },
         cancelMeeting: async () => ({ status: 'cancelledMeeting', invited: 2 }),
-        openWelcome: async () => go('#/welcome'),
-        finishWelcome: async (openSettings) => go(openSettings ? '#/settings' : '#/popup'),
+        ...mockWelcome(() => snap, lang, go),
         openAvailability: async () => go('#/availability'),
         openCalendar: async (selection) => {
             calendarSelection = selection ?? null;
