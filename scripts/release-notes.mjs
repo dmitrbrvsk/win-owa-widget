@@ -1,21 +1,15 @@
 // Validate version-specific notes before a build, or print them for the release artifact.
-import { readFileSync } from 'node:fs';
+import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 
-try {
-    const args = process.argv.slice(2);
-    if (args.length > 1 || (args.length === 1 && args[0] !== '--check')) {
-        throw new Error('Usage: node scripts/release-notes.mjs [--check]');
-    }
-    const { version } = JSON.parse(
-        readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
-    );
-    if (typeof version !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
-        throw new Error('package.json must contain a valid release version');
-    }
+const versionPattern = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+
+function readNotes(version) {
     const relative = `docs/releases/v${version}.md`;
     let notes;
     try {
-        notes = readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
+        const file = new URL(`../${relative}`, import.meta.url);
+        if (!lstatSync(file).isFile()) throw new Error(`${relative} must be a regular file`);
+        notes = readFileSync(file, 'utf8');
     } catch (error) {
         if (error.code !== 'ENOENT') throw error;
         throw new Error(`Missing ${relative}: add the changes for this version before publishing`, {
@@ -30,7 +24,30 @@ try {
     }
     if (notes.length > 125_000)
         throw new Error(`${relative} exceeds the GitHub release body limit`);
-    process.stdout.write(args[0] === '--check' ? `Release notes ready: v${version}\n` : notes);
+    return notes;
+}
+
+try {
+    const args = process.argv.slice(2);
+    if (args.length > 1 || (args.length === 1 && !['--check', '--check-all'].includes(args[0]))) {
+        throw new Error('Usage: node scripts/release-notes.mjs [--check|--check-all]');
+    }
+    const { version } = JSON.parse(
+        readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+    );
+    if (typeof version !== 'string' || !versionPattern.test(version)) {
+        throw new Error('package.json must contain a valid release version');
+    }
+    const notes = readNotes(version);
+    if (args[0] === '--check-all') {
+        for (const name of readdirSync(new URL('../docs/releases/', import.meta.url))) {
+            if (!name.startsWith('v') || !name.endsWith('.md')) continue;
+            if (name.endsWith('.en.md')) continue;
+            const candidate = name.slice(1, -3);
+            if (versionPattern.test(candidate) && candidate !== version) readNotes(candidate);
+        }
+    }
+    process.stdout.write(args.length ? `Release notes ready: v${version}\n` : notes);
 } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

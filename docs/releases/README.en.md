@@ -40,3 +40,11 @@ Before [applying](https://signpath.org/apply), check the [Foundation's terms](ht
 - Check the [privacy policy](../../PRIVACY.en.md) against the build submitted for signing. Version 1.13.0 enables background checks and Windows startup by default. For builds with first-run choices, verify that skipping the tour leaves both options off on a clean profile. Test both NSIS and portable builds.
 
 After approval, configure verified builds, file metadata restrictions and manual approval for each request. Verify the signed files before generating WinGet hashes, checksums and attestations. Keep the unsigned warning until the first verified signed release.
+
+## Build and recovery
+
+Pull requests run **Build checks**. A push to master queues **Build**, which uses the same checks. PR bundles and screenshots expire after 7 days. Intermediate packages and the master bundle expire after 30 days. An existing published version skips the download and publication job.
+
+The release job verifies the package set, then stages uploads in a draft. Rerunning the same commit resumes its GitHub Actions draft. A different commit or a manually created draft requires reviewing the target and files before confirming `republish` in a manual Build run. Do not select this option for an unrelated draft. An immutable published release cannot be replaced. Versions with a suffix such as `1.14.0-rc.1` are marked as prereleases and cannot become Latest.
+
+Before syncing published descriptions, run `node scripts/release-notes.mjs --check-all`. The sync job runs only after every versioned Russian description passes validation.
