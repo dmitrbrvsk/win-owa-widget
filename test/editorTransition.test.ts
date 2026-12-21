@@ -56,3 +56,48 @@ it.each(['privacy', 'removal', 'quit'])('discards the pending editor on %s', asy
     // Assert
     expect(() => h.win('create')).toThrow('Missing window create');
 });
+
+it('keeps the queued draft when a focus request arrives during closing', async () => {
+    // Arrange
+    const { h, finish, request, second } = await switchingEditor();
+    await request('Queued');
+
+    // Act
+    await h.call('settings', 'openCreateMeeting');
+    finish();
+
+    // Assert
+    expect((await h.snap('create')).selectedAccountId).toBe(second);
+    expect(await h.call('create', 'getCreatePrefill')).toEqual({ title: 'Queued' });
+});
+
+it('reuses an editor for a new draft on the same account', async () => {
+    // Arrange
+    const h = await online();
+    await h.call('settings', 'openCreateMeeting', { title: 'Original' });
+    const editor = h.win('create');
+
+    // Act
+    await h.call('settings', 'openCreateMeeting', { title: 'New' });
+
+    // Assert
+    expect(h.win('create')).toBe(editor);
+    expect((await h.snap('create')).selectedAccountId).toBe(h.account);
+    expect(editor.webContents.send).toHaveBeenCalledWith(IPC.createPrefill, { title: 'New' });
+});
+
+it('does not clear the new editor when the destroyed window reports closed late', async () => {
+    // Arrange
+    const h = await online();
+    await h.call('settings', 'openCreateMeeting');
+    const old = h.win('create');
+    old.destroyed = true;
+
+    // Act
+    await h.call('settings', 'openCreateMeeting', { title: 'Replacement' });
+    old.emit('closed');
+
+    // Assert
+    expect(h.win('create')).not.toBe(old);
+    expect(await h.call('create', 'getCreatePrefill')).toEqual({ title: 'Replacement' });
+});

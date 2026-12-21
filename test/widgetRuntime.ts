@@ -1,4 +1,5 @@
 /* eslint-disable unicorn/prefer-event-target -- Electron windows, the app and tray implement Node EventEmitter. */
+import { type Rectangle as Bounds } from 'electron';
 import { EventEmitter } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,12 +21,6 @@ afterEach(() => {
     vi.doUnmock('electron-updater');
 });
 
-interface Bounds {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-}
 type Handler = (...args: unknown[]) => unknown;
 interface MenuItem {
     label?: string;
@@ -37,6 +32,7 @@ export async function bootWidget(
     demo = true,
     locale = 'en',
     services?: { client: object; notifications: object },
+    smokePath = '',
 ) {
     vi.resetModules();
     vi.useFakeTimers();
@@ -51,7 +47,7 @@ export async function bootWidget(
             VITE_DEV_URL: '',
             OWA_POPUP_IDLE_MS: '500',
             OWA_E2E_AUTOCONFIRM: '0',
-            OWA_SMOKE_SHOT: '',
+            OWA_SMOKE_SHOT: smokePath,
         },
         argv: ['node', 'widget'],
         platform: 'linux',
@@ -161,7 +157,7 @@ export async function bootWidget(
         setContextMenu: vi.fn(),
         setToolTip: vi.fn(),
         setImage: vi.fn(),
-        isDestroyed: () => false,
+        isDestroyed: (): boolean => false,
         getBounds: () => ({ x: 1320, y: 901, width: 30, height: 30 }),
     });
     const prompt = vi
@@ -195,7 +191,11 @@ export async function bootWidget(
         },
         protocol: { registerSchemesAsPrivileged: vi.fn(), handle: vi.fn() },
         nativeTheme: Object.assign(new EventEmitter(), { shouldUseDarkColors: false }),
-        dialog: { showMessageBox: prompt, showSaveDialog: async () => ({ canceled: true }) },
+        dialog: {
+            showMessageBoxSync: vi.fn(),
+            showMessageBox: prompt,
+            showSaveDialog: async () => ({ canceled: true }),
+        },
         screen: {
             getPrimaryDisplay: () => display,
             getDisplayNearestPoint: () => display,
@@ -275,6 +275,7 @@ export async function bootWidget(
     };
     const snap = async (route = 'popup') => (await call(route, 'getSnapshot')) as Snapshot;
     return {
+        processEvents,
         app,
         win,
         windows,
