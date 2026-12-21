@@ -401,6 +401,14 @@ describe('link detection edge cases', () => {
             'https://team.ktalk.ru/xyz',
         );
     });
+    it('preserves KTalk offsets after Unicode text and keeps the original room case', () => {
+        for (const link of ['TEAM.ktalk.ru/Room', 'HTTPS://TEAM.KTALK.RU/Room']) {
+            expect(detectMeetingUrl(`İstanbul: ${link}`)).toEqual({
+                platform: 'ktalk',
+                url: 'https://team.ktalk.ru/Room',
+            });
+        }
+    });
     it('skips repeated KTalk suffixes inside a longer host and finds the next room', () => {
         const host = `team${'.ktalk.ru'.repeat(2000)}.example`;
         expect(detectMeetingUrl(host)).toBeNull();

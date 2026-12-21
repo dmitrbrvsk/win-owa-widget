@@ -33,7 +33,8 @@ const PATH_END = /[\s<"')\]]/;
 
 /** `team.ktalk.ru/room` with or without a scheme. Walks back from ".ktalk.ru" instead of scanning forward from every position. */
 function findKtalk(source: string): string | null {
-    const lower = source.toLowerCase();
+    // Fold ASCII only. Unicode case conversion can change offsets into the original invitation.
+    const lower = source.replaceAll(/[A-Z]/g, (char) => char.toLowerCase());
     let from = 0;
     for (;;) {
         const at = lower.indexOf(KTALK, from);

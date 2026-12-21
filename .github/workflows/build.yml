@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       republish:
-        description: Delete the release and tag for the version in package.json, then publish them again
+        description: Replace the existing release assets, notes and tag target after verification
         type: boolean
         default: false
 
@@ -49,6 +49,8 @@ jobs:
     steps:
       - *checkout
       - uses: ./.github/actions/setup-project
+      - name: Test release and timing safeguards
+        run: python3 scripts/ci/test_workflow.py
       - name: Check version-specific release notes
         run: node scripts/release-notes.mjs --check
       - name: Check the committed browser demo is up to date
@@ -115,7 +117,7 @@ jobs:
           path: ${{ matrix.file }}
           if-no-files-found: error
           compression-level: 0
-          retention-days: 7
+          retention-days: 30
 
   windows-mcp:
     runs-on: windows-latest
@@ -134,7 +136,7 @@ jobs:
           path: release/OWA-Widget-MCP-*.zip
           if-no-files-found: error
           compression-level: 0
-          retention-days: 7
+          retention-days: 30
 
   prepare-release:
     needs: [lint, test, validate, windows, windows-mcp]
@@ -182,7 +184,11 @@ jobs:
       - name: Checksums
         shell: bash
         working-directory: release
-        run: sha256sum *.exe *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
+        run: |
+          export LC_ALL=C
+          sha256sum --binary *.exe *.zip > SHA256SUMS.txt
+          sha256sum --strict --check SHA256SUMS.txt
+          cat SHA256SUMS.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: OWA-Widget-windows
@@ -211,40 +217,31 @@ jobs:
         with:
           name: OWA-Widget-windows
           path: release
-      # Deleting a published release is destructive, so it takes a run a person started by hand with
-      # the `republish` box ticked: a push carries no inputs at all and so can never reach this step,
-      # which keeps the automatic path unable to touch anything that is already out.
-      - name: Replace the release for this version
-        if: github.event_name == 'workflow_dispatch' && inputs.republish == true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.prepare-release.outputs.version }}
-        run: |
-          if gh release view "v${VERSION}" >/dev/null 2>&1; then
-            # The tag goes with it: the next step would otherwise publish onto a tag pointing at the old commit.
-            gh release delete "v${VERSION}" --cleanup-tag -y
-          else
-            echo "no release v${VERSION} to replace"
-          fi
-      - name: Does the release exist already?
-        id: rel
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.prepare-release.outputs.version }}
-        run: |
-          if gh release view "v${VERSION}" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
       - name: Verify the checksums
-        if: steps.rel.outputs.exists == 'false'
         working-directory: release
-        run: sha256sum --check SHA256SUMS.txt
+        shell: bash
+        run: |
+          test -s RELEASE-NOTES.md
+          # Match the entire Windows manifest, including the binary marker and the file set.
+          export LC_ALL=C
+          sha256sum --binary *.exe *.zip | cmp - <(tr -d '\r' < SHA256SUMS.txt)
+      - name: Look up the release
+        id: rel
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare-release.outputs.version }}
+        run: |
+          # A failed API request must fail the step instead of authorizing a new release.
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -r --arg tag "v$VERSION" '.[] | select(.tag_name == $tag) | .id')
+          echo "id=$id" >> "$GITHUB_OUTPUT"
       # Lets anyone check that a published file was built from this repository by this workflow:
       #   gh attestation verify OWA-Widget-Setup-<version>.exe --repo dmitrbrvsk/win-owa-widget
       # SHA256SUMS.txt is attested as well, because it is what the install instructions tell people to
       # compare their download against: an unsigned list of hashes vouches for nothing.
       - name: Attest build provenance
-        if: steps.rel.outputs.exists == 'false'
+        if: steps.rel.outputs.id == '' || (github.event_name == 'workflow_dispatch' && inputs.republish == true)
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
           subject-path: |
@@ -252,7 +249,7 @@ jobs:
             release/*.zip
             release/SHA256SUMS.txt
       - name: Publish release
-        if: steps.rel.outputs.exists == 'false'
+        if: steps.rel.outputs.id == ''
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: v${{ needs.prepare-release.outputs.version }}
@@ -264,6 +261,103 @@ jobs:
             release/*.exe
             release/*.zip
             release/SHA256SUMS.txt
+      - name: Replace assets with rollback
+        if: steps.rel.outputs.id != '' && github.event_name == 'workflow_dispatch' && inputs.republish == true
+        shell: python3 -I {0}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.prepare-release.outputs.version }}
+          RELEASE_ID: ${{ steps.rel.outputs.id }}
+        run: |
+          # Only the trusted workflow runs with write permissions. No checkout or project dependencies.
+          import hashlib, json, os, subprocess, tempfile
+          from pathlib import Path
+
+          env = os.environ
+          tag = "v" + env["VERSION"]
+          prefix = f'ci-{env["GITHUB_RUN_ID"]}-{env["GITHUB_RUN_ATTEMPT"]}-'
+          release = "releases/" + env["RELEASE_ID"]
+          ref = "tags/" + tag
+
+          def api(path, method="GET", **data):
+              args = ["gh", "api", f'repos/{env["GH_REPO"]}/{path}', "-X", method]
+              if data:
+                  args += ["--input", "-"]
+              out = subprocess.check_output(args, input=json.dumps(data).encode() if data else None)
+              return json.loads(out) if out else None
+
+          def assets():
+              return {a["name"]: a for a in api(release)["assets"]}
+
+          def asset(a):
+              return "releases/assets/" + str(a["id"])
+
+          def cleanup(items):
+              for item in items:
+                  try:
+                      api(asset(item), "DELETE")
+                  except Exception:
+                      print(f'::warning::Check leftover release asset {item["id"]}')
+
+          original = api(release)
+          if original["tag_name"] != tag or original["draft"] or original.get("immutable"):
+              raise RuntimeError("Cannot replace this release")
+          previous = api("git/ref/" + ref)["object"]["sha"]
+          files = sorted(Path("release").glob("*.exe")) + sorted(Path("release").glob("*.zip"))
+          files.append(Path("release/SHA256SUMS.txt"))  # Switch the manifest last.
+          notes = Path("release/RELEASE-NOTES.md").read_text()
+          old = {a["name"]: a for a in original["assets"]}
+          if any(name.startswith(prefix) for name in old):
+              raise RuntimeError("Staging names already in use")
+
+          # Upload under temporary names. No published download is touched until all digests match.
+          undo = []
+          backups = []
+          try:
+              with tempfile.TemporaryDirectory(dir='.') as tmp:
+                  staged = [Path(tmp) / (prefix + f.name) for f in files]
+                  for src, dst in zip(files, staged):
+                      dst.hardlink_to(src)
+                  subprocess.run(["gh", "release", "upload", tag, *staged], check=True)
+              ready = assets()
+              for name, item in old.items():
+                  if ready.get(name, {}).get("id") != item["id"]:
+                      raise RuntimeError("Published assets changed during staging")
+              for f in files:
+                  with f.open("rb") as stream:
+                      digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                  if ready[prefix + f.name].get("digest") != "sha256:" + digest:
+                      raise RuntimeError(f"Digest mismatch: {f.name}")
+
+              # Record compensating edits before each request, including ambiguous network failures.
+              for f in files:
+                  if f.name in old:
+                      item = old[f.name]
+                      undo.append((asset(item), {"name": f.name}))
+                      api(asset(item), "PATCH", name=prefix + "old-" + f.name)
+                      backups.append(item)
+                  new = ready[prefix + f.name]
+                  undo.append((asset(new), {"name": prefix + f.name}))
+                  api(asset(new), "PATCH", name=f.name)
+              undo.append((release, {"body": original["body"] or ""}))
+              api(release, "PATCH", body=notes)
+              if previous != env["GITHUB_SHA"]:
+                  undo.append(("git/refs/" + ref, {"sha": previous, "force": True}))
+                  api("git/refs/" + ref, "PATCH", sha=env["GITHUB_SHA"], force=True)
+          except BaseException:
+              restored = True
+              for path, data in reversed(undo):
+                  try:
+                      api(path, "PATCH", **data)
+                  except Exception:
+                      restored = False
+                      print(f"::error::Rollback failed for {path}. Inspect backups with prefix {prefix}")
+              if restored:
+                  remaining = assets()
+                  cleanup([remaining[prefix + f.name] for f in files if prefix + f.name in remaining])
+              raise
+          cleanup(backups)
 
   timings:
     name: Build timings
@@ -281,5 +375,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" |
-            jq -r -f scripts/ci/build-timings.jq >> "$GITHUB_STEP_SUMMARY"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=all&per_page=100" |
+            jq -sr --argjson attempt "$GITHUB_RUN_ATTEMPT" -f scripts/ci/build-timings.jq >> "$GITHUB_STEP_SUMMARY"
