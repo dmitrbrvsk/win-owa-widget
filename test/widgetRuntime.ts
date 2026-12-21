@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, vi } from 'vitest';
 
-import { IPC, type Snapshot } from '../src/shared/types';
+import { IPC, RENDERER_READY_MESSAGE, type Snapshot } from '../src/shared/types';
 
 // The main entry registers process listeners and timers, as it would in its own Electron process.
 // Keep those listeners local, and all profile writes inside the disposable userData directory.
@@ -14,6 +14,8 @@ afterEach(() => {
     for (const dispose of cleanup.splice(0)) dispose();
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.doUnmock('../src/main/owa/client');
+    vi.doUnmock('../src/main/toasts');
     vi.doUnmock('electron');
     vi.doUnmock('electron-updater');
 });
@@ -31,7 +33,11 @@ interface MenuItem {
     click?: () => void;
 }
 
-export async function bootWidget(demo = true, locale = 'en') {
+export async function bootWidget(
+    demo = true,
+    locale = 'en',
+    services?: { client: object; notifications: object },
+) {
     vi.resetModules();
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2027, 0, 11, 9, 0));
@@ -58,6 +64,28 @@ export async function bootWidget(demo = true, locale = 'en') {
         bounds: { x: 0, y: 0, width: 1400, height: 940 },
         workArea: { x: 0, y: 0, width: 1400, height: 900 },
     };
+    let started: Promise<void> | undefined;
+    const app = Object.assign(new EventEmitter(), {
+        isPackaged: false,
+        getPath: () => directory,
+        getAppPath: () => directory,
+        getVersion: () => '1.14.0',
+        getLocale: () => locale,
+        isReady: () => !!started,
+        commandLine: { appendSwitch: vi.fn() },
+        setAppUserModelId: vi.fn(),
+        disableHardwareAcceleration: vi.fn(),
+        requestSingleInstanceLock: () => true,
+        quit: vi.fn(),
+        exit: vi.fn(),
+        setLoginItemSettings: vi.fn(),
+        whenReady: () => ({
+            // eslint-disable-next-line unicorn/no-thenable -- Capture the startup promise discarded by the main entry.
+            then: (fn: () => Promise<void>) => {
+                started = fn();
+            },
+        }),
+    });
     class WindowMock extends EventEmitter {
         static getAllWindows() {
             return windows.filter((w) => !w.destroyed);
@@ -70,6 +98,8 @@ export async function bootWidget(demo = true, locale = 'en') {
         minimized = false;
         readonly webContents = Object.assign(new EventEmitter(), {
             mainFrame: { url: '' },
+            setWindowOpenHandler: vi.fn(),
+            getURL: (): string => this.webContents.mainFrame.url,
             isDestroyed: () => this.destroyed,
             isDevToolsOpened: vi.fn(() => false),
             send: vi.fn(),
@@ -78,6 +108,7 @@ export async function bootWidget(demo = true, locale = 'en') {
         constructor(readonly options: Bounds) {
             super();
             windows.push(this);
+            app.emit('web-contents-created', {}, this.webContents);
         }
         loadURL(url: string) {
             this.webContents.mainFrame.url = url;
@@ -132,28 +163,6 @@ export async function bootWidget(demo = true, locale = 'en') {
         setImage: vi.fn(),
         isDestroyed: () => false,
         getBounds: () => ({ x: 1320, y: 901, width: 30, height: 30 }),
-    });
-    let started: Promise<void> | undefined;
-    const app = Object.assign(new EventEmitter(), {
-        isPackaged: false,
-        getPath: () => directory,
-        getAppPath: () => directory,
-        getVersion: () => '1.14.0',
-        getLocale: () => locale,
-        isReady: () => !!started,
-        commandLine: { appendSwitch: vi.fn() },
-        setAppUserModelId: vi.fn(),
-        disableHardwareAcceleration: vi.fn(),
-        requestSingleInstanceLock: () => true,
-        quit: vi.fn(),
-        exit: vi.fn(),
-        setLoginItemSettings: vi.fn(),
-        whenReady: () => ({
-            // eslint-disable-next-line unicorn/no-thenable -- Capture the startup promise discarded by the main entry.
-            then: (fn: () => Promise<void>) => {
-                started = fn();
-            },
-        }),
     });
     const prompt = vi
         .fn<(...args: unknown[]) => Promise<{ response: number }>>()
@@ -210,20 +219,33 @@ export async function bootWidget(demo = true, locale = 'en') {
             },
         },
         globalShortcut: {
-            register: vi.fn(() => true),
+            register: vi.fn<(key: string, press: () => void) => boolean>(() => true),
             isRegistered: vi.fn(() => true),
             unregister: vi.fn(),
             unregisterAll: vi.fn(),
         },
         Notification: { isSupported: () => false },
-        safeStorage: { setUsePlainTextEncryption: vi.fn(), isEncryptionAvailable: () => false },
+        safeStorage: {
+            setUsePlainTextEncryption: vi.fn(),
+            isEncryptionAvailable: () => !!services,
+            encryptString: (s: string) => Buffer.from(s),
+            decryptString: (b: Buffer) => b.toString(),
+        },
         net: {
-            isOnline: () => false,
+            isOnline: () => !!services,
             request: vi.fn(() => {
                 throw new Error('Offline fixture');
             }),
         },
     };
+    if (services) {
+        vi.doMock('../src/main/owa/client', () => ({
+            OwaClient: function OwaClient() {
+                return { ...services.client };
+            },
+        }));
+        vi.doMock('../src/main/toasts', () => services.notifications);
+    }
     vi.doMock('electron', () => electron);
     vi.doMock('electron-updater', () => ({ NsisUpdater: EventEmitter }));
     cleanup.push(() => {
@@ -266,6 +288,12 @@ export async function bootWidget(demo = true, locale = 'en') {
         handlers,
         call,
         snap,
+        ready: (route = 'popup') =>
+            win(route).webContents.emit('console-message', {
+                level: 'info',
+                message: RENDERER_READY_MESSAGE,
+            }),
+        shortcuts: electron.globalShortcut,
         net: electron.net,
     };
 }
