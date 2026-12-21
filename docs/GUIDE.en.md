@@ -65,7 +65,7 @@ Under **Settings → Reminders and mini widget**, set the lead time for ordinary
 
 - **Sign-in.** With no login or password supplied, the app uses your Windows account (Kerberos / NTLM, no password needed). With credentials supplied, it uses NTLM or, for older servers, the OWA login form. The address field needs your OWA server (the address in your browser, for example `mail.company.ru`), not an email address. The default is `owa.alfabank.ru`; Settings opens on first launch so you can replace it.
 - **Security.** Windows encrypts the password using DPAPI; it is bound to your server and sent only there. Only HTTPS is allowed; redirects to another host or port are stopped. Changing servers requires a native confirmation dialog. Certificates are checked against the Windows certificate store; trusting an internal certificate requires a native dialog showing its fingerprint. The meeting cache is encrypted. Only `http(s)` links can be opened. See [Security](#security) and [SECURITY.en.md](../SECURITY.en.md).
-- **First-run introduction:** four steps explaining where the icon lives, how to connect and what the app does. Shown once, can be skipped with one click, and can be reopened from Settings.
+- **First-run introduction:** a short tour of the tray icon, connection settings and app features. Shown once, can be skipped with one click, and can be reopened from Settings.
 - Light and dark themes, Russian and English, startup when you sign in to Windows, and three window sizes.
 
 ### Language of native connection dialogs
@@ -197,7 +197,7 @@ Not necessarily. Leave both fields empty to use your Windows account (Kerberos /
 <details>
 <summary><b>Where does my data go? Is there telemetry?</b></summary>
 
-With MCP disabled, calendar data and credentials go only to the Exchange server in Settings. If you enable [Local MCP](MCP.en.md), the client may forward permitted data to its provider. Credentials remain excluded. Update checks separately ask GitHub for a release version, without calendar data or authentication. Scheduled checks are on by default and can be turned off in Settings. There is no telemetry or automatic installation. Interface pages cannot make network connections. People suggestions, attendee availability, meetings for statistics, newly created meetings and invitation responses also go only to that server. Meeting search is local. See [Security](#security) and [SECURITY.en.md](../SECURITY.en.md).
+With MCP disabled, calendar data and credentials go only to the Exchange server in Settings. If you enable [Local MCP](MCP.en.md), the client may forward permitted data to its provider. Credentials remain excluded. Update checks separately ask GitHub for a release version, without calendar data or authentication. The “Notify about new versions” switch in Settings controls scheduled checks. There is no telemetry or automatic installation. Interface pages cannot make network connections. People suggestions, attendee availability, meetings for statistics, newly created meetings and invitation responses also go only to that server. Meeting search is local. See [Security](#security) and [SECURITY.en.md](../SECURITY.en.md).
 </details>
 
 <details>
@@ -223,13 +223,13 @@ The installer (`OWA-Widget-Setup-*.exe`) installs in your user profile without a
 <details>
 <summary><b>How do I update the app?</b></summary>
 
-There are no automatic updates. Download the new version and run its installer over the old one (settings and password are preserved), or extract the new portable archive: the running old version closes automatically.
+Check manually or enable new-version notifications in Settings. Installation is always manual. Download the new version and run its installer over the old one (settings and password are preserved), or extract the new portable archive: the running old version closes automatically.
 </details>
 
 <details>
 <summary><b>How do I uninstall the app and remove my data?</b></summary>
 
-For an installed copy, use “Settings → Apps”: the uninstaller removes settings, encrypted password, cache and log. For portable mode, quit the app (“Quit” in the tray menu), then delete its folder and `%APPDATA%\OWA Widget`.
+For an installed copy, use “Settings → Apps”: the uninstaller removes settings, encrypted password, cache and log. If you enabled “Start when I sign in to Windows” for the portable copy, disable it before removing that copy. Quit the app from the tray menu and delete its folder. Only delete `%APPDATA%\OWA Widget` if you no longer need the profile, including for any installed copy.
 </details>
 
 <details>
@@ -390,7 +390,7 @@ Creating meetings, cancelling meetings you organize and answering invitations ar
 
 The app is designed to be entrusted with a corporate email password, so it uses strict safeguards. Key points:
 
-- **Exchange requests go only to your server.** Exchange requests use HTTPS to the configured host and port. A separate GitHub request is made only when you select the update-check button, without Exchange cookies or authentication. There is no telemetry or automatic installation; interface pages cannot make network connections.
+- **Exchange requests go only to your server.** Exchange requests use HTTPS to the configured host and port. A separate request goes to GitHub when you check manually or when a scheduled check is due with notifications enabled. It excludes Exchange cookies and credentials. There is no telemetry or automatic installation; interface pages cannot make network connections.
 - **The password** is encrypted by Windows using DPAPI, bound to its server and never sent to another one. Personal meeting notes are also stored locally in encrypted form and never sent anywhere. Changing servers, trusting an internal certificate and sending invitations require **native dialogs** that the interface page cannot operate.
 - **Untrusted text.** Titles, descriptions, links and server responses are parsed in linear time, size-limited and sanitized. Only `http(s)` links can be opened; unfamiliar sites show their actual host.
 - **Verifiable builds.** The installer is unsigned, but every `.exe` has a checksum and build attestation showing it was built from this repository in GitHub Actions.
@@ -534,11 +534,11 @@ Different states: light taskbar on the left, dark taskbar on the right, with the
 
 ### First-run introduction
 
-Four steps: where to find the icon, how to connect, what is inside and how reminders work. Opens once and can be closed at any step; available later in Settings.
+The tour shows where to find the icon, how to connect and how reminders work. You can skip it and reopen it later in Settings. In builds with a choice screen, the final step lets you enable Windows startup and scheduled update checks. Skipping it leaves both off for a new profile. The [privacy policy](../PRIVACY.en.md) explains the differences between versions.
 
 <p align="center">
   <img src="screenshots/welcome-light.png" width="360" alt="First introduction step: where the app's icon lives">
-  <img src="screenshots/welcome-dark.png" width="360" alt="Last introduction step, dark theme">
+  <img src="screenshots/welcome-dark.png" width="360" alt="Reminder tour step, dark theme">
 </p>
 
 ### Reminder and settings

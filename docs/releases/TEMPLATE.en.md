@@ -4,6 +4,10 @@
 
 **Download:** [x64](https://github.com/dmitrbrvsk/win-owa-widget/releases/download/v<version>/OWA-Widget-Setup-<version>.exe) · [ARM64](https://github.com/dmitrbrvsk/win-owa-widget/releases/download/v<version>/OWA-Widget-Setup-<version>-arm64.exe) · [Portable](https://github.com/dmitrbrvsk/win-owa-widget/releases/download/v<version>/OWA-Widget-<version>-portable-x64.zip)
 
+We are preparing an application to the [SignPath Foundation](https://signpath.org/) to sign future Windows releases. The installers in this release are unsigned.
+
+[Code signing policy](https://github.com/dmitrbrvsk/win-owa-widget/blob/master/CODE_SIGNING.en.md) · [Privacy policy](https://github.com/dmitrbrvsk/win-owa-widget/blob/master/PRIVACY.en.md)
+
 ## Changes
 
 - **TODO: a new feature or fix.** Explain what is now available or how behavior has changed.
