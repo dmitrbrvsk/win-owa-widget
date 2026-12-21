@@ -27,3 +27,16 @@ Synchronization changes only the description field: it does not create or delete
 When preparing a version, update both [CHANGELOG.md](../../CHANGELOG.md) and [CHANGELOG.en.md](../../CHANGELOG.en.md): briefly describe notable user-facing changes and move them from the Unreleased section under the version number. Use the publication date in Moscow time. The GitHub Release description contains version details and installation instructions; the changelog keeps the overall history without repeating installation instructions.
 
 If CI fails before publication, fix the cause and rebuild with the same version number. Do not reuse an already published number for different contents. Do not list prepared but unpublished versions as completed releases; explain a gap alongside the actual published version when necessary.
+
+## SignPath Foundation application
+
+OWA Widget is an [MIT-licensed](../../LICENSE) Windows tray calendar for on-premises Exchange. It provides meeting reminders, scheduling and invitation responses. The [project website](https://dmitrbrvsk.github.io/win-owa-widget/) includes a demo with fictional data. [GitHub Releases](https://github.com/dmitrbrvsk/win-owa-widget/releases) provides per-user NSIS installers for x64 and ARM64 and a portable x64 ZIP. The [Build workflow](../../.github/workflows/build.yml) publishes checksums and GitHub attestations. For [v1.13.0](https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.13.0), see the [successful release build](https://github.com/dmitrbrvsk/win-owa-widget/actions/runs/50679784401).
+
+Before [applying](https://signpath.org/apply), check the [Foundation's terms](https://signpath.org/terms).
+
+- Confirm the roles in the [Code signing policy](../../CODE_SIGNING.en.md) and MFA for all team members on GitHub and, when provisioned, SignPath.
+- Verify that the website and latest release link to both policies after publication. Keep the absolute policy links in both release templates. Include a recent successful release build and verifiable project usage in the application.
+- Review bundled component licenses and [third-party notices](../../THIRD_PARTY_NOTICES.txt). Confirm the scope of Electron and NSIS binaries with the Foundation. Keep the separate Node.js MCP adapter out of the initial request.
+- Disclose the default GitHub update check in the [privacy policy](../../PRIVACY.en.md). Confirm with the Foundation whether the installer must show the policy and offer an opt-out. The current one-click installer has no such screen. Users can disable checks in the app.
+
+After approval, configure verified builds, file metadata restrictions and manual approval for each request. Verify the signed files before generating WinGet hashes, checksums and attestations. Keep the unsigned warning until the first verified signed release.

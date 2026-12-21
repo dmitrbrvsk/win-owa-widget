@@ -2,6 +2,8 @@
 
 [Русский](SECURITY.md) | English
 
+[Code signing policy](CODE_SIGNING.en.md) · [Privacy policy](PRIVACY.en.md)
+
 ## How to verify a downloaded file
 
 The installer is not yet signed with a Windows certificate, so SmartScreen may warn about it. Before running it, check the file against the release:
