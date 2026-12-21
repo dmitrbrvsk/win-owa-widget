@@ -23,7 +23,11 @@ if (!HTMLElement.prototype.scrollIntoView) {
         Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
     });
 }
+const subscriptions: Array<() => void> = [];
 afterEach(() => {
+    for (const remove of subscriptions.splice(0)) remove();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
     history.replaceState(null, '', '/');
 });
@@ -46,7 +50,12 @@ export async function demo(query = 'lang=en') {
         vi.fn(() => true),
     );
     history.replaceState(null, '', `/?${query}`);
+    const add = vi.spyOn(window, 'addEventListener');
     const api = Object.assign(rendererApi, mockApi());
+    for (const [type, listener] of add.mock.calls) {
+        subscriptions.push(() => window.removeEventListener(type, listener));
+    }
+    add.mockRestore();
     const snap = await api.getSnapshot();
     return { api, snap };
 }
