@@ -11,6 +11,7 @@ export default {
         'scripts/check-update-metadata.mjs',
         'test/electronCertificate.ts',
         'test/electronUpdates.ts',
+        'test/ipcTestEntry.ts',
     ],
     ignoreDependencies: [
         ...baseConfig.ignoreDependencies,

@@ -7,9 +7,7 @@ import {
 
 // Existing protocol parsers and screen components remain cohesive during the style migration.
 // These explicit ceilings keep their current size/branching visible without weakening new modules.
-const existingLineLimits = {
-    'src/main/index.ts': 2285,
-};
+const existingLineLimits = {};
 
 const existingComplexity = {
     'src/main/owa/client.ts': 25,

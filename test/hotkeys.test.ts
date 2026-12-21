@@ -209,13 +209,15 @@ describe('the main process and the combinations', () => {
         expect(controller.match(/globalShortcut\.register\(/g)?.length).toBe(1);
         expect(main).not.toMatch(/globalShortcut/);
         expect(main).toMatch(/will-quit[\s\S]{0,120}hotkeys\.stop\(\)/);
-        expect(main).toMatch(/hotkeys\.apply\(service\.settings\.hotkeys\)/);
+        expect(main).toMatch(/hotkeys\.apply\(runtime\.service\.settings\.hotkeys\)/);
     });
     it('only the settings window may pause them, and closing it resumes them', () => {
-        expect(main).toMatch(
-            /IPC\.pauseHotkeys[\s\S]{0,160}fromWebContents\(e\.sender\) === settingsWin\) hotkeys\.pause/,
+        expect(readFileSync('src/main/editorIpc.ts', 'utf8')).toMatch(
+            /IPC\.pauseHotkeys[\s\S]{0,160}fromWebContents\(e\.sender\) === appWindows\.settingsWin\)\s+runtime\.hotkeys\.pause/,
         );
-        expect(main).toMatch(/settingsWin\.on\('closed'[\s\S]{0,200}hotkeys\.pause\(false\)/);
+        expect(readFileSync('src/main/widgetWindows.ts', 'utf8')).toMatch(
+            /settingsWin\.on\('closed'[\s\S]{0,200}hotkeys\.pause\(false\)/,
+        );
         expect(preload).toMatch(
             /pauseHotkeys: \(paused\) => ipcRenderer\.invoke\(IPC\.pauseHotkeys, paused\)/,
         );
