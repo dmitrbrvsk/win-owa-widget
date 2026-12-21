@@ -17,7 +17,7 @@ vi.mock('@modelcontextprotocol/server/stdio', () => ({
 const file = nodePath.resolve('fixture', 'connection.json');
 const flag = '--connection-file';
 
-async function launch(args: string[], node = '26.14.0') {
+async function launch(args: string[], node = '26.15.1') {
     vi.resetModules();
     runtime.serveStdio.mockReturnValue({ close: runtime.close });
     const proc = {
@@ -40,13 +40,16 @@ afterEach(() => {
 });
 
 it.each([
-    ['25.14.0', [flag, file]],
-    ['26.13.9', [flag, file]],
-    ['26.14.0-rc.1', [flag, file]],
-    ['26.14.0', []],
-    ['26.14.0', ['--other', file]],
-    ['26.14.0', [flag, 'relative.json']],
-    ['26.14.0', [flag, file, 'extra']],
+    ['25.15.1', [flag, file]],
+    ['26.14.0', [flag, file]],
+    ['26.15.0', [flag, file]],
+    ['26.15.1-rc.1', [flag, file]],
+    ['26.16.0-rc.1', [flag, file]],
+    ['27.0.0', [flag, file]],
+    ['26.15.1', []],
+    ['26.15.1', ['--other', file]],
+    ['26.15.1', [flag, 'relative.json']],
+    ['26.15.1', [flag, file, 'extra']],
 ] as const)('rejects invalid runtime or CLI arguments (%s, %j)', async (node, args) => {
     // Arrange
     const argv = [...args];
@@ -59,6 +62,17 @@ it.each([
     );
     expect(runtime.serveStdio).not.toHaveBeenCalled();
     expect(proc.once).not.toHaveBeenCalled();
+});
+
+it.each(['26.15.1', '26.15.2', '26.16.0'])('starts the MCP adapter on Node.js %s', async (node) => {
+    // Arrange
+    const args = [flag, file];
+    // Act
+    const proc = await launch(args, node);
+    // Assert
+    expect(proc.exitCode).toBe(0);
+    expect(proc.stderr.write).not.toHaveBeenCalled();
+    expect(runtime.serveStdio).toHaveBeenCalledTimes(1);
 });
 
 it('creates the configured server and reports shutdown failures without exposing the connection path', async () => {

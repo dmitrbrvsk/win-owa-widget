@@ -14,7 +14,7 @@ MCP is off by default. Each account has separate permissions for meeting titles 
 4. Copy the MCP configuration shown by the widget into your client. It contains the absolute executable path, `--connection-file` and its absolute path, not the secret key.
 5. Restart or reconnect the MCP client and call `get_status`. Check `lastSync`, `syncPhase`, `demo` and the coverage warning before interpreting calendar results.
 
-If your client still points to `resources/mcp/owa-widget-mcp.exe` after an update, install the separate adapter and copy the new configuration from the widget. Source builds use `dist/mcp/index.cjs` with Node.js 26.14+ within 26.x. Electron's `RunAsNode` fuse remains disabled.
+If your client still points to `resources/mcp/owa-widget-mcp.exe` after an update, install the separate adapter and copy the new configuration from the widget. Source builds use `dist/mcp/index.cjs` with Node.js 26.15.1+ within 26.x. Electron's `RunAsNode` fuse remains disabled.
 
 The JSON shape below illustrates a client configuration. Use the actual absolute paths supplied by your installation and the widget. JSON requires doubled backslashes in Windows paths. Client configuration locations differ; the widget does not modify other applications' settings.
 

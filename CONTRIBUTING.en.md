@@ -16,7 +16,7 @@ Thank you for your interest in OWA Widget. The project is shaped by its communit
 
 You need:
 
-- Node.js **26.14.0 LTS**;
+- Node.js **26.15.1 LTS**;
 - Yarn **4.18.1** through Corepack;
 - Windows 10/11 to build installers and test native notifications.
 

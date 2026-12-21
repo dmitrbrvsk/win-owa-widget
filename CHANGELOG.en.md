@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Builds and CI now use Node.js 26.15.1 LTS. Running MCP from source requires Node.js 26.15.1 or later within 26.x. The standalone MCP archive already includes Node.js.
+
 ## [1.14.0]
 
 ### Added
