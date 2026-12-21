@@ -58,7 +58,8 @@ it('minifies shipped Node bundles and emits only local external source maps', ()
     // electron-updater (Windows installer download with SHA-512 verification) adds about 260 KB.
     expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(700_000);
     expect(Buffer.byteLength(read('preload/index.js'))).toBeLessThan(10_000);
-    expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(530_000);
+    // MCP SDK 2.6 bundles @opentelemetry/api (~11 KB), bringing the CLI to 531,262 bytes.
+    expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(532_000);
 });
 
 it('keeps English Zod validation and the real SDK while excluding unused locale implementations', () => {

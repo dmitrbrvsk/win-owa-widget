@@ -8,7 +8,7 @@ const result = await build({
     build: {
         write: false,
         cssCodeSplit: false,
-        rollupOptions: { output: { inlineDynamicImports: true } },
+        rolldownOptions: { output: { codeSplitting: false } },
     },
 });
 const outputs = Array.isArray(result) ? result : [result];
