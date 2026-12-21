@@ -34,15 +34,6 @@ const existingLineLimits = {
     'src/shared/stats.ts': 400,
     'src/shared/types.ts': 545,
     'src/shared/validate.ts': 605,
-    'test/accountRequests.test.ts': 400,
-    'test/availability.test.ts': 1500,
-    'test/create.test.ts': 1600,
-    'test/editMeeting.test.ts': 500,
-    'test/ews.test.ts': 500,
-    'test/mcpAccess.test.ts': 335,
-    'test/multipleAccounts.test.ts': 440,
-    'test/security.test.ts': 600,
-    'test/stats.test.ts': 600,
 };
 
 const existingComplexity = {
