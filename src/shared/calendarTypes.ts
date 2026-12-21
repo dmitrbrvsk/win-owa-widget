@@ -1,0 +1,94 @@
+import { type COLORS } from './meetingExtras';
+import { type MeetingOptions } from './meetingOptions';
+
+export type MeetingPlatform = 'teams' | 'zoom' | 'webex' | 'googleMeet' | 'ktalk' | 'generic';
+
+export type ResponseType = 'accepted' | 'tentative' | 'declined' | 'organizer' | 'notResponded';
+
+export type RsvpAction = 'accept' | 'tentative' | 'decline';
+
+export interface CalendarEvent extends MeetingOptions {
+    /** Exchange ItemId (stable per occurrence). */
+    id: string;
+    accountId?: string;
+    accountColor?: string;
+    accountLabel?: string;
+    changeKey?: string;
+    title: string;
+    /** ISO 8601 instants. Dates travel as strings across IPC. */
+    start: string;
+    end: string;
+    isAllDay: boolean;
+    /** Stable server identity shared by occurrences, never inferred from the subject. */
+    seriesId?: string;
+    location?: string;
+    organizer?: string;
+    /** The organizer's SMTP address when the server gave one: it feeds the suggestions of the "Create meeting" form. */
+    organizerEmail?: string;
+    bodyPreview?: string;
+    joinUrl?: string;
+    platform: MeetingPlatform;
+    isCancelled: boolean;
+    isOrganizer: boolean;
+    responseType: ResponseType;
+    categories: string[];
+    isRecurring: boolean;
+    favorite?: boolean;
+    important?: boolean;
+    localCategory?: string;
+    localColor?: keyof typeof COLORS;
+}
+
+/** Another time for a meeting, as the person would like it: two instants with a zone. */
+export interface ReplyProposal {
+    start: string;
+    end: string;
+}
+
+/** An answer to an invitation that carries words: a comment, another time, or both. */
+export interface MeetingReplyInput {
+    eventId: string;
+    action: RsvpAction;
+    /** Plain text, at most `MAX_REPLY_COMMENT` characters; may be empty when a time is proposed. */
+    comment: string;
+    proposal?: ReplyProposal;
+}
+
+export type AttendeeKind = 'required' | 'optional';
+
+export interface EventAttendee {
+    name: string;
+    email?: string;
+    kind: AttendeeKind;
+    response: ResponseType;
+}
+
+export interface EventDetails {
+    attendees: EventAttendee[];
+    /** Plain text only: markup from an invitation never reaches the window. */
+    bodyText?: string;
+}
+
+export interface ReminderPayload {
+    events: CalendarEvent[];
+}
+
+// ---------- Meeting statistics ----------
+
+/**
+ * The period the statistics window asks the server for. The widget keeps only a short range in
+ * memory, so the window asks for the whole period at once; the main process validates it (at most
+ * 60 days, near today) and answers with the same `CalendarEvent[]` the rest of the app uses.
+ */
+export interface StatsRequest {
+    /** ISO 8601 instants; the period is at most 60 days. */
+    start: string;
+    end: string;
+}
+
+/** API exposed by the preload script as `window.owa`. */
+export interface CalendarSelection {
+    /** Local calendar date, YYYY-MM-DD. */
+    day?: string;
+    eventId?: string;
+}

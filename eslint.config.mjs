@@ -32,7 +32,6 @@ const existingLineLimits = {
     'src/shared/availability.ts': 500,
     'src/shared/meetingConfirm.ts': 400,
     'src/shared/stats.ts': 400,
-    'src/shared/types.ts': 545,
     'src/shared/validate.ts': 605,
 };
 
