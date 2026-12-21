@@ -76,7 +76,10 @@ jobs:
           - name: x64
             script: package:x64:nsis
             app: release/win-unpacked
-            file: release/OWA-Widget-Setup-*.exe
+            file: |
+              release/OWA-Widget-Setup-*.exe
+              release/OWA-Widget-Setup-*.exe.blockmap
+              release/latest.yml
           - name: portable
             script: package:x64:zip
             app: release/win-unpacked
@@ -84,7 +87,10 @@ jobs:
           - name: arm64
             script: package:arm64
             app: release/win-arm64-unpacked
-            file: release/OWA-Widget-Setup-*-arm64.exe
+            file: |
+              release/OWA-Widget-Setup-*-arm64.exe
+              release/OWA-Widget-Setup-*-arm64.exe.blockmap
+              release/arm64.yml
     env:
       APP_DIR: ${{ matrix.app }}
     steps:
@@ -96,8 +102,29 @@ jobs:
       - name: Check certificate trust and port isolation in Electron
         if: matrix.name == 'x64'
         run: yarn test:certificate
-      - run: yarn build:app
-      - run: yarn ${{ matrix.script }}
+      # Only installed copies with a configured signer can offer in-app installation.
+      - name: Build Windows app
+        env:
+          OWA_UPDATE_PUBLISHER: ${{ github.ref == 'refs/heads/master' && vars.OWA_UPDATE_PUBLISHER || '' }}
+          OWA_SIGNING_CONFIGURED: ${{ github.ref == 'refs/heads/master' && matrix.name != 'portable' && secrets.WIN_CSC_LINK != '' && '1' || '' }}
+        run: yarn build:app
+      # Keep the certificate out of compilation, test jobs and all pull requests.
+      - name: Package Windows app
+        shell: pwsh
+        env:
+          OWA_UPDATE_PUBLISHER: ${{ github.ref == 'refs/heads/master' && vars.OWA_UPDATE_PUBLISHER || '' }}
+          WIN_CSC_LINK: ${{ github.ref == 'refs/heads/master' && secrets.WIN_CSC_LINK || '' }}
+          WIN_CSC_KEY_PASSWORD: ${{ github.ref == 'refs/heads/master' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:WIN_CSC_LINK) -ne [string]::IsNullOrWhiteSpace($env:OWA_UPDATE_PUBLISHER)) {
+            throw 'Incomplete Windows signing configuration'
+          }
+          if ([string]::IsNullOrWhiteSpace($env:WIN_CSC_LINK)) { Remove-Item Env:WIN_CSC_LINK -ErrorAction SilentlyContinue }
+          yarn ${{ matrix.script }}
+      - name: Verify Windows publisher and update channel
+        env:
+          OWA_UPDATE_PUBLISHER: ${{ github.ref == 'refs/heads/master' && vars.OWA_UPDATE_PUBLISHER || '' }}
+        run: ./scripts/ci/check-windows-update.ps1 -Target ${{ matrix.name }}
       - name: Check Electron fuses and ensure MCP is distributed separately
         shell: pwsh
         run: |
@@ -127,6 +154,9 @@ jobs:
       - name: Smoke test the windows on Windows
         if: matrix.name == 'x64'
         run: ./scripts/ci/smoke-windows.ps1
+      - name: Test update UI and capture screenshots in Electron
+        if: matrix.name == 'x64'
+        run: yarn test:updates
       - name: Start the packaged app
         if: matrix.name == 'x64'
         run: ./scripts/ci/check-packaged-app.ps1
@@ -188,6 +218,10 @@ jobs:
           expected=(
             "OWA-Widget-Setup-$version.exe"
             "OWA-Widget-Setup-$version-arm64.exe"
+            "OWA-Widget-Setup-$version.exe.blockmap"
+            "OWA-Widget-Setup-$version-arm64.exe.blockmap"
+            "latest.yml"
+            "arm64.yml"
             "OWA-Widget-$version-portable-x64.zip"
             "OWA-Widget-MCP-$version-x64.zip"
             "OWA-Widget-MCP-$version-arm64.zip"
@@ -210,7 +244,7 @@ jobs:
         working-directory: release
         run: |
           export LC_ALL=C
-          sha256sum --binary *.exe *.zip > SHA256SUMS.txt
+          sha256sum --binary *.exe *.zip *.exe.blockmap latest.yml arm64.yml > SHA256SUMS.txt
           sha256sum --strict --check SHA256SUMS.txt
           cat SHA256SUMS.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -221,6 +255,9 @@ jobs:
           path: |
             release/*.exe
             release/*.zip
+            release/*.exe.blockmap
+            release/latest.yml
+            release/arm64.yml
             release/SHA256SUMS.txt
             release/RELEASE-NOTES.md
 
@@ -248,7 +285,7 @@ jobs:
           test -s RELEASE-NOTES.md
           # Match the entire Windows manifest, including the binary marker and the file set.
           export LC_ALL=C
-          sha256sum --binary *.exe *.zip | cmp - <(tr -d '\r' < SHA256SUMS.txt)
+          sha256sum --binary *.exe *.zip *.exe.blockmap latest.yml arm64.yml | cmp - <(tr -d '\r' < SHA256SUMS.txt)
       - name: Look up the release
         id: rel
         shell: bash
@@ -271,6 +308,9 @@ jobs:
           subject-path: |
             release/*.exe
             release/*.zip
+            release/*.exe.blockmap
+            release/latest.yml
+            release/arm64.yml
             release/SHA256SUMS.txt
       - name: Publish release
         if: steps.rel.outputs.id == ''
@@ -284,6 +324,9 @@ jobs:
           files: |
             release/*.exe
             release/*.zip
+            release/*.exe.blockmap
+            release/latest.yml
+            release/arm64.yml
             release/SHA256SUMS.txt
       - name: Replace assets with rollback
         if: steps.rel.outputs.id != '' && github.event_name == 'workflow_dispatch' && inputs.republish == true
@@ -329,6 +372,8 @@ jobs:
               raise RuntimeError("Cannot replace this release")
           previous = api("git/ref/" + ref)["object"]["sha"]
           files = sorted(Path("release").glob("*.exe")) + sorted(Path("release").glob("*.zip"))
+          files.extend(sorted(Path("release").glob("*.exe.blockmap")))
+          files.extend([Path("release/latest.yml"), Path("release/arm64.yml")])
           files.append(Path("release/SHA256SUMS.txt"))  # Switch the manifest last.
           notes = Path("release/RELEASE-NOTES.md").read_text()
           old = {a["name"]: a for a in original["assets"]}

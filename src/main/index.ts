@@ -72,7 +72,7 @@ import { OwaError } from './owa/errors';
 import { changedFields } from './owa/ewsMeeting';
 import { MIGRATED_ACCOUNT_ID } from './accountProfiles';
 import { confirmAccountRecovery } from './accountRecovery';
-import { createAppUpdates } from './appUpdates';
+import { type AppUpdates, createAppUpdates, createWindowsInstaller } from './appUpdates';
 import { AttendanceChecks } from './attendanceChecks';
 import { CalendarAccounts } from './calendarAccounts';
 import { CalendarService, STALE_MEETING_MESSAGE } from './calendarService';
@@ -110,7 +110,7 @@ import {
 } from './toasts';
 import { TrayPulse } from './trayPulse';
 import { drawTrayBitmap, TRAY_ICON_SIZE } from './trayRaster';
-import { type UpdateNotifications } from './updateNotifications';
+import { registerUpdateIpc } from './updateIpc';
 import {
     createAvailability,
     createCalendarWindow,
@@ -161,7 +161,20 @@ let meetingMenuOpenedAt = 0;
 /** A menu that never reports closing must not keep the popup from ever hiding again. */
 const MENU_GUARD_MS = 120_000;
 let service: CalendarService;
-let updateNotifications: UpdateNotifications;
+let appUpdates: AppUpdates;
+
+// Only the separate Electron test entry supplies a simulated installed copy before app.ready.
+interface UpdateDemo {
+    version: string;
+    installer: (changed: () => void) => AppUpdates['installer'];
+    confirm?: typeof askNative;
+}
+let updateDemo: UpdateDemo | undefined;
+export function configureUpdateDemo(demo: UpdateDemo) {
+    if (!DEMO || app.isReady()) throw new Error('Expected an unpackaged demo before app.ready');
+    updateDemo = demo;
+}
+
 let mcp: McpController;
 let accounts: CalendarAccounts | undefined;
 const windowAccounts = new WeakMap<Electron.WebContents, { id: string }>();
@@ -478,7 +491,7 @@ function snapshotState(): SnapshotState {
         extrasStorage: service.settings.privacyMode
             ? undefined
             : extras?.storageStatus(extrasOwner()),
-        updateNotice: updateNotifications?.state(),
+        updateNotice: appUpdates?.state(),
     };
 }
 
@@ -1292,14 +1305,18 @@ async function confirmCancellation(before: MeetingBefore, count: number): Promis
 }
 
 function registerIpc() {
-    const updates = createAppUpdates({
+    const installer =
+        updateDemo?.installer(broadcast) ??
+        createWindowsInstaller(process.platform, app.isPackaged, process.execPath, broadcast);
+    appUpdates = createAppUpdates({
         demo: service.demo,
+        demoVersion: updateDemo?.version,
         currentVersion: app.getVersion(),
         language: uiLang,
         changed: broadcast,
         openFailed: showPopup,
+        installer,
     });
-    updateNotifications = updates.notifications;
     const accountSettings = (e: Electron.IpcMainInvokeEvent) => {
         if (!accounts || !settingsWin || BrowserWindow.fromWebContents(e.sender) !== settingsWin)
             throw new Error('Откройте настройки аккаунтов');
@@ -1455,18 +1472,21 @@ function registerIpc() {
             calendarFor(e.sender).lastDiagnostics,
         ),
     );
-    handle(IPC.checkForUpdates, () => updateNotifications.check());
-    handle(IPC.openUpdatePage, (_e, version) => updates.open(version));
+    registerUpdateIpc({
+        handle,
+        updates: appUpdates,
+        parent: (sender) => BrowserWindow.fromWebContents(sender) ?? undefined,
+        askNative: updateDemo?.confirm ?? askNative,
+    });
     registerPreferenceIpc({
         handle,
         settings: () => settingsWin,
         welcome: () => welcomeWin,
         service,
-        updates: updateNotifications,
+        updates: appUpdates.notifications,
         askNative,
         language: uiLang,
     });
-    handle(IPC.deferUpdate, (_e, version, skip) => updateNotifications.defer(version, skip));
     // All calendar writes share the same native confirmation and rate limits.
     const meetingGate = new MeetingGate();
     registerCalendarPlanning({
@@ -2009,7 +2029,7 @@ app.on('before-quit', () => {
 app.on('will-quit', () => {
     trayPulse.stop();
     hotkeys.stop();
-    updateNotifications?.stop();
+    appUpdates?.stop();
     reminders?.stop();
     (accounts ?? service)?.stop();
     rmSync(instanceFile(), { force: true });
@@ -2120,7 +2140,7 @@ void app.whenReady().then(async () => {
     });
     lifecycle.start();
     refreshMini();
-    updateNotifications.start();
+    appUpdates.notifications.start();
     hotkeys.apply(service.settings.hotkeys);
     mcp = await createAppMcp(
         service,
@@ -2192,7 +2212,7 @@ void app.whenReady().then(async () => {
         reminders.tick();
         setTimeout(() => {
             void syncCalendars('auto').then(() => reminders.tick());
-            void updateNotifications.tick();
+            void appUpdates.notifications.tick();
         }, 5000);
     });
     powerMonitor.on('unlock-screen', () => {

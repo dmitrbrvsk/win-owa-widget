@@ -3,10 +3,11 @@ import { useState } from 'react';
 
 import { type Dict } from '../shared/i18n';
 import { type UpdateCheckResult } from '../shared/types';
-import { type UpdateNoticeState } from '../shared/updateNotice';
+import { canPostponeUpdate, type UpdateNoticeState } from '../shared/updateNotice';
 
 import { api } from './api';
 import { ipcMessage } from './hooks';
+import { UpdateActions } from './UpdateActions';
 
 export function UpdateCheck({
     version,
@@ -21,7 +22,19 @@ export function UpdateCheck({
     const enabled = notice?.enabled ?? false;
     const [busy, setBusy] = useState(false);
     const [result, setResult] = useState<UpdateCheckResult | null>(null);
+    const manualVersion = notice?.manualVersion;
     const [error, setError] = useState('');
+    // Only a *new* offer supersedes a manual result. The IPC reply can arrive
+    // before the snapshot removing the previous offer.
+    const offered = notice?.availableVersion ?? manualVersion;
+    const [previousOffer, setPreviousOffer] = useState(offered);
+    if (previousOffer !== offered) {
+        setPreviousOffer(offered);
+        if (offered) {
+            setResult(null);
+            setError('');
+        }
+    }
     async function check() {
         if (busy) return;
         setBusy(true);
@@ -80,24 +93,23 @@ export function UpdateCheck({
                 {notice?.availableVersion && (
                     <UpdateNoticeBanner notice={notice} t={t} onError={setError} />
                 )}
-                {result && (
+                {notice && manualVersion && !notice.availableVersion && (
+                    <div className='setting-row update-banner-actions'>
+                        <UpdateActions
+                            key={manualVersion}
+                            version={manualVersion}
+                            notice={notice}
+                            t={t}
+                            disabled={busy}
+                            onError={setError}
+                        />
+                    </div>
+                )}
+                {result?.status === 'current' && !notice?.availableVersion && !manualVersion && (
                     <div className='setting-row'>
                         <div className='msg ok' role='status'>
-                            {result.status === 'available'
-                                ? t.updatesAvailable(result.latestVersion)
-                                : t.updatesCurrent(result.currentVersion)}
+                            {t.updatesCurrent(result.currentVersion)}
                         </div>
-                        {result.status === 'available' && (
-                            <button
-                                type='button'
-                                className='btn primary compact'
-                                onClick={() => {
-                                    void api.openUpdatePage().catch((e) => setError(ipcMessage(e)));
-                                }}
-                            >
-                                {t.updatesDownload}
-                            </button>
-                        )}
                     </div>
                 )}
                 {error && (
@@ -123,41 +135,34 @@ export function UpdateNoticeBanner({
     const version = notice.availableVersion;
     const [busy, setBusy] = useState(false);
     if (!notice.enabled || !version) return null;
-    const run = (action: () => Promise<void>) => {
+    const postpone = () => {
+        onError('');
         setBusy(true);
-        void action()
+        void api
+            .deferUpdate(version, false)
             .catch((e) => onError(ipcMessage(e)))
             .finally(() => setBusy(false));
     };
     return (
         <section className='productivity-card update-banner' aria-label={t.updatesTitle}>
-            <strong role='status'>{t.updatesAvailable(version)}</strong>
-            <div className='hint'>{t.updatesNoticeBody}</div>
             <div className='update-banner-actions'>
-                <button
-                    type='button'
-                    className='btn primary compact'
+                <UpdateActions
+                    version={version}
+                    notice={notice}
+                    t={t}
                     disabled={busy}
-                    onClick={() => run(() => api.openUpdatePage(version))}
-                >
-                    {t.updatesInstall}
-                </button>
-                <button
-                    type='button'
-                    className='btn compact'
-                    disabled={busy}
-                    onClick={() => run(() => api.deferUpdate(version, false))}
-                >
-                    {t.updatesLater}
-                </button>
-                <button
-                    type='button'
-                    className='btn compact'
-                    disabled={busy}
-                    onClick={() => run(() => api.deferUpdate(version, true))}
-                >
-                    {t.updatesSkip}
-                </button>
+                    onError={onError}
+                />
+                {canPostponeUpdate(version, notice.install) && (
+                    <button
+                        type='button'
+                        className='btn compact'
+                        disabled={busy}
+                        onClick={postpone}
+                    >
+                        {t.updatesLater}
+                    </button>
+                )}
             </div>
         </section>
     );

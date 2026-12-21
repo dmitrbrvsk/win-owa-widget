@@ -40,9 +40,17 @@ class WorkflowTests(unittest.TestCase):
             Path("RELEASE-NOTES.md").write_text("notes")
             Path("setup.exe").write_bytes(b"setup")
             Path("app.zip").write_bytes(b"portable")
-            manifest = subprocess.check_output(["sha256sum", "--binary", "setup.exe", "app.zip"])
+            metadata = ["setup.exe.blockmap", "latest.yml", "arm64.yml"]
+            for name in metadata:
+                Path(name).write_bytes(name.encode())
+            manifest = subprocess.check_output(["sha256sum", "--binary", "setup.exe", "app.zip", *metadata])
             Path("SHA256SUMS.txt").write_bytes(manifest.replace(b"\n", b"\r\n"))
             self.assertEqual(check(), 0)
+            for name in metadata:
+                with self.subTest(asset=name):
+                    Path(name).write_bytes(b"changed")
+                    self.assertNotEqual(check(), 0)
+                    Path(name).write_bytes(name.encode())
             Path("extra.zip").touch()
             self.assertNotEqual(check(), 0)
             Path("extra.zip").unlink()
@@ -69,7 +77,7 @@ class WorkflowTests(unittest.TestCase):
 class RepublishTests(unittest.TestCase):
     def exercise(self, failure=None):
         # The mock applies edits before raising to simulate a lost response from GitHub.
-        names = ["setup.exe", "app.zip", "SHA256SUMS.txt"]
+        names = ["setup.exe", "app.zip", "setup.exe.blockmap", "latest.yml", "arm64.yml", "SHA256SUMS.txt"]
         original = {i: {"id": i, "name": n} for i, n in enumerate(names, 1)}
         assets = {i: dict(a) for i, a in original.items()}
         release = {"tag_name": "v1.0.0", "body": "old notes", "draft": False}
@@ -127,7 +135,7 @@ class RepublishTests(unittest.TestCase):
                     self.assertEqual(ref["sha"], "original")
                 else:
                     exec(script, {})
-                    self.assertEqual(set(assets), {11, 12, 13})
+                    self.assertEqual(set(assets), set(range(11, 11 + len(names))))
                     self.assertEqual([a["name"] for a in assets.values()], names)
                     self.assertEqual(release["body"], "new notes")
                     self.assertEqual(ref["sha"], "new")

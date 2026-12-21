@@ -1,6 +1,12 @@
 appId: com.dmitrbrvsk.owawidget
 productName: OWA Widget
 copyright: Copyright © 2026 Dmitry Borovskiy
+# Metadata for the built-in updater (app-update.yml) and the release channel file (latest.yml).
+# The build never uploads: the release job attaches these files to the GitHub release.
+publish:
+  provider: github
+  owner: dmitrbrvsk
+  repo: win-owa-widget
 directories:
   output: release
   buildResources: build
@@ -36,6 +42,7 @@ electronFuses:
 # Only the languages the app speaks: the other fifty Chromium translation files are dead weight.
 electronLanguages: [ru, en-US, en-GB]
 win:
+  verifyUpdateCodeSignature: true
   # Which installers and which architectures are chosen on the command line (see "dist" in package.json):
   # x64 gets the installer and the portable zip, ARM64 gets an installer of its own. They are kept apart
   # because a list of targets here would be merged into the ARM64 config and build both into one file.

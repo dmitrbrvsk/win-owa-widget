@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Update from the widget on Windows.** In a signed installation, select **Download update** and then **Install and restart**. The widget checks SHA-512 and the Authenticode signature. The system prompt shows the version number. After confirmation the widget rechecks the release and signature. Unsigned builds, portable copies and other operating systems use the release page for manual updates.
+
 ### Changed
 
 - New profiles start with Windows startup and scheduled GitHub update checks off. Choose either option during the introduction or in Settings. Existing preferences are preserved. Both screens now link to the privacy policy.

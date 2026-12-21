@@ -8,7 +8,9 @@ export default {
         // Invoked from CI and tests by path, so knip cannot see these calls.
         'scripts/build-mcp-sea.mjs',
         'scripts/check-mcp-sea.mjs',
+        'scripts/check-update-metadata.mjs',
         'test/electronCertificate.ts',
+        'test/electronUpdates.ts',
     ],
     ignoreDependencies: [
         ...baseConfig.ignoreDependencies,
