@@ -1,14 +1,13 @@
-// The short tour on the first run. Four steps, each answering one question a person has when a new
-// icon appears in their tray; "Пропустить" is on every one of them, and the window remembers it was
-// seen either way, so it never opens by itself twice.
-import { useEffect, useState } from 'react';
+// The tour can be replayed. Only the first run offers to save optional preferences.
+import { useCallback, useEffect, useState } from 'react';
 
 import { type Dict } from '../shared/i18n';
 import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
-import { useI18n } from './hooks';
+import { ipcMessage, useI18n } from './hooks';
 import { Icon } from './icons';
+import { PrivacyChoices } from './PrivacyChoices';
 
 interface Step {
     icon: string;
@@ -47,17 +46,42 @@ function steps(t: Dict): Step[] {
 }
 
 export function Welcome({ snap }: { snap: Snapshot }) {
-    const { t } = useI18n(snap);
+    const { t, lang } = useI18n(snap);
+    const [first] = useState(!snap.settings.welcomeDone);
+    const [choices, setChoices] = useState({
+        launchAtLogin: snap.settings.launchAtLogin,
+        checkUpdates: snap.updateNotice?.enabled ?? false,
+    });
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
     const all = steps(t);
+    if (first)
+        all.push({
+            icon: 'lock',
+            title: lang === 'ru' ? 'Автозапуск и обновления' : 'Startup and updates',
+            body:
+                lang === 'ru'
+                    ? 'Выберите, что включить. Позже это можно изменить в настройках.'
+                    : 'Choose what to enable. You can change either option in Settings.',
+            points: [],
+        });
     const [at, setAt] = useState(0);
     const last = at === all.length - 1;
     const step = all[at];
     // The settings are what comes next only while there is nothing to connect to yet.
     const needsSetup = !snap.settings.account.serverUrl || !snap.settings.welcomeDone;
 
-    const finish = (openSettings: boolean) => {
-        void api.finishWelcome(openSettings);
-    };
+    const finish = useCallback(
+        (save: boolean) => {
+            setBusy(true);
+            setError('');
+            void api
+                .finishWelcome(save && needsSetup, save && first ? choices : undefined)
+                .catch((e) => setError(ipcMessage(e)))
+                .finally(() => setBusy(false));
+        },
+        [choices, first, needsSetup],
+    );
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
@@ -67,7 +91,7 @@ export function Welcome({ snap }: { snap: Snapshot }) {
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [at, last]);
+    }, [at, last, finish]);
 
     return (
         <div className='welcome'>
@@ -89,16 +113,21 @@ export function Welcome({ snap }: { snap: Snapshot }) {
                 </div>
                 <h1>{step.title}</h1>
                 <p className='wc-lead'>{step.body}</p>
-                <ul className='wc-points'>
-                    {step.points.map((p) => (
-                        <li key={p}>
-                            <span className='wc-tick' aria-hidden='true'>
-                                <Icon name='check' size={14} />
-                            </span>
-                            <span>{p}</span>
-                        </li>
-                    ))}
-                </ul>
+                {first && last ? (
+                    <PrivacyChoices lang={lang} t={t} choices={choices} onChange={setChoices} />
+                ) : (
+                    <ul className='wc-points'>
+                        {step.points.map((p) => (
+                            <li key={p}>
+                                <span className='wc-tick' aria-hidden='true'>
+                                    <Icon name='check' size={14} />
+                                </span>
+                                <span>{p}</span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                {error && <div role='alert'>{error}</div>}
             </div>
 
             <div className='wc-foot'>
@@ -131,9 +160,16 @@ export function Welcome({ snap }: { snap: Snapshot }) {
                         <button
                             type='button'
                             className='btn primary'
-                            onClick={() => finish(needsSetup)}
+                            disabled={busy}
+                            onClick={() => finish(true)}
                         >
-                            {needsSetup ? t.welcomeToSettings : t.welcomeDone}
+                            {first
+                                ? lang === 'ru'
+                                    ? 'Сохранить и продолжить'
+                                    : 'Save and continue'
+                                : needsSetup
+                                  ? t.welcomeToSettings
+                                  : t.welcomeDone}
                         </button>
                     ) : (
                         <button type='button' className='btn primary' onClick={() => setAt(at + 1)}>

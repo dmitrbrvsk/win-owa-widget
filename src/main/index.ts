@@ -88,6 +88,7 @@ import { registerMeetingData } from './meetingDataIpc';
 import { MeetingExtrasStore } from './meetingExtrasStore';
 import { MeetingGate, SlidingWindow } from './meetingGate';
 import { registerCalendarPlanning } from './planningIpc';
+import { registerPreferenceIpc, syncLoginItem } from './preferenceIpc';
 import { decisionKey, reminderKey, ReminderScheduler } from './reminders';
 import { loadReminderState, saveReminderState } from './reminderStorage';
 import { reminderAsToast, ReminderWindow } from './reminderWindow';
@@ -682,6 +683,10 @@ function openCalendar(selection?: CalendarSelection) {
 // ---------- Settings ----------
 
 function openSettings() {
+    if (welcomeWin && !service.settings.welcomeDone) {
+        welcomeWin.focus();
+        return;
+    }
     hidePopup();
     if (settingsWin && !settingsWin.isDestroyed()) {
         settingsWin.show();
@@ -778,22 +783,23 @@ function openStats() {
 
 // ---------- The tour on the first run ----------
 
-function openWelcome() {
+function openWelcome(firstRun: boolean) {
     hidePopup();
     if (welcomeWin && !welcomeWin.isDestroyed()) {
         welcomeWin.show();
         welcomeWin.focus();
         return;
     }
+    // Older profiles may lack the tour flag. A replay must never offer to overwrite preferences.
+    if (!firstRun) service.markWelcomeDone();
     welcomeWin = createWelcome(service.settings.theme);
     welcomeWin.on('closed', () => {
         welcomeWin = undefined;
         // However it was closed — the last step, "Пропустить" or the window's own cross — it has been
         // seen, and it is not shown again by itself. Without a server there is still nothing to show,
         // so the settings open even for someone who skipped the tour.
-        const first = !service.settings.welcomeDone;
         service.markWelcomeDone();
-        if (first && !DEMO) openSettingsForSetup();
+        if (firstRun && !DEMO) openSettingsForSetup();
     });
 }
 
@@ -908,11 +914,6 @@ function openMeeting(eventId?: string) {
 async function openExternal(url: string) {
     const safe = safeUrl(url);
     if (safe) await shell.openExternal(safe);
-}
-
-function applyLoginItem() {
-    if (!app.isPackaged) return;
-    app.setLoginItemSettings({ openAtLogin: service.settings.launchAtLogin, args: ['--hidden'] });
 }
 
 // ---------- Change notifications ----------
@@ -1456,34 +1457,14 @@ function registerIpc() {
     );
     handle(IPC.checkForUpdates, () => updateNotifications.check());
     handle(IPC.openUpdatePage, (_e, version) => updates.open(version));
-    const updatePrompts = new SlidingWindow(3, 60_000);
-    handle(IPC.setUpdateNotifications, async (e, enabled) => {
-        if (!settingsWin || BrowserWindow.fromWebContents(e.sender) !== settingsWin)
-            throw new Error('Настройка доступна в окне настроек');
-        if (typeof enabled !== 'boolean') throw new TypeError('Invalid update preference');
-        if (enabled && !updateNotifications.state().enabled) {
-            const now = Date.now();
-            if (!updatePrompts.allows(now)) throw new Error('Повторите запрос позже');
-            updatePrompts.take(now);
-            const t = dict(uiLang());
-            if (
-                (await askNative(
-                    {
-                        type: 'question',
-                        title: 'OWA Widget',
-                        message: t.updatesAuto,
-                        detail: t.updatesAutoHint,
-                        buttons: [t.cancel, t.updatesEnable],
-                        defaultId: 0,
-                        cancelId: 0,
-                        noLink: true,
-                    },
-                    settingsWin,
-                )) !== 1
-            )
-                return;
-        }
-        updateNotifications.setEnabled(enabled);
+    registerPreferenceIpc({
+        handle,
+        settings: () => settingsWin,
+        welcome: () => welcomeWin,
+        service,
+        updates: updateNotifications,
+        askNative,
+        language: uiLang,
     });
     handle(IPC.deferUpdate, (_e, version, skip) => updateNotifications.defer(version, skip));
     // All calendar writes share the same native confirmation and rate limits.
@@ -1658,9 +1639,7 @@ function registerIpc() {
     });
     handle(IPC.openLog, () => shell.showItemInFolder(logPath()));
     handle(IPC.openSettings, () => openSettings());
-    handle(IPC.openWelcome, () => openWelcome());
-    // The window's own "closed" handler remembers the tour and opens the settings when they are needed.
-    handle(IPC.finishWelcome, () => welcomeWin?.close());
+    handle(IPC.openWelcome, () => openWelcome(false));
     (accounts ?? service).on('settings', (_prev: AppSettings, next: AppSettings) => {
         if (next.privacyMode) pendingPrefill = null;
     });
@@ -2135,7 +2114,7 @@ void app.whenReady().then(async () => {
             const { width, height } = popupSize(next.popupSize);
             popup.setSize(width, height);
         }
-        applyLoginItem();
+        syncLoginItem(prev.launchAtLogin, next.launchAtLogin);
         refreshTray();
         hotkeys.apply(next.hotkeys);
     });
@@ -2209,8 +2188,6 @@ void app.whenReady().then(async () => {
         });
     }, 30_000);
 
-    applyLoginItem();
-
     powerMonitor.on('resume', () => {
         reminders.tick();
         setTimeout(() => {
@@ -2249,10 +2226,10 @@ void app.whenReady().then(async () => {
     // First launch: show the prefilled server address so the person can confirm or change it, and say
     // where the app lives, because Windows 11 hides new tray icons behind the "^" overflow button.
     const setupNeeded = (firstRun || !calendarFor().settings.account.serverUrl) && !DEMO;
-    // The very first launch starts with the four-step tour; its last step opens the settings. Someone
+    // The very first launch starts with the welcome tour; its last step opens the settings. Someone
     // who skips it lands in the settings all the same, because without a server there is nothing to show.
     // Only a genuinely first launch: an update must not greet people who have been using the app for weeks.
-    if (firstRun && !service.settings.welcomeDone && !DEMO) openWelcome();
+    if (firstRun && !service.settings.welcomeDone && !DEMO) openWelcome(true);
     else if (setupNeeded) openSettingsForSetup();
     else if (!process.argv.includes('--hidden')) {
         // A launch the person started themselves (not the one at sign-in) opens the widget.

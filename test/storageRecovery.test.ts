@@ -47,9 +47,11 @@ it('recovers from unreadable optional files without deleting them', () => {
     expect(() => loadParticipantGroups()).not.toThrow();
 });
 
-it('defaults to update checks for a new profile and preserves a saved opt-out', () => {
+it('defaults to no scheduled checks and remembers opt-in and opt-out', () => {
     const defaults = loadUpdatePreferences();
-    expect(defaults.enabled).toBe(true);
+    expect(defaults.enabled).toBe(false);
+    saveUpdatePreferences({ ...defaults, enabled: true });
+    expect(loadUpdatePreferences().enabled).toBe(true);
     saveUpdatePreferences({ ...defaults, enabled: false });
     expect(loadUpdatePreferences().enabled).toBe(false);
 });

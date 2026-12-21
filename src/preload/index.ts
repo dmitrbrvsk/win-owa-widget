@@ -98,7 +98,9 @@ const api: OwaApi = {
         ipcRenderer.invoke(IPC.editMeeting, input, expectedChangeKey),
     cancelMeeting: (id) => ipcRenderer.invoke(IPC.cancelMeeting, id),
     openWelcome: () => ipcRenderer.invoke(IPC.openWelcome),
-    finishWelcome: (openSettings) => ipcRenderer.invoke(IPC.finishWelcome, openSettings),
+    finishWelcome: (openSettings, choices) =>
+        ipcRenderer.invoke(IPC.finishWelcome, openSettings, choices),
+    openPrivacyPolicy: () => ipcRenderer.invoke(IPC.openPrivacyPolicy),
     pauseHotkeys: (paused) => ipcRenderer.invoke(IPC.pauseHotkeys, paused),
     getFrequent: () => ipcRenderer.invoke(IPC.getFrequent),
     forgetFrequent: () => ipcRenderer.invoke(IPC.forgetFrequent),

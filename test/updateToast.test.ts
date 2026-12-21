@@ -6,9 +6,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { createAppUpdates } from '../src/main/appUpdates';
 import { closeAllToasts } from '../src/main/toasts';
-import { loadUpdatePreferences } from '../src/main/updatePreferenceStore';
+import { loadUpdatePreferences, saveUpdatePreferences } from '../src/main/updatePreferenceStore';
 import { UpdateChecker } from '../src/main/updates';
-import { UPDATE_CHECK_INTERVAL } from '../src/shared/updateNotice';
+import { UPDATE_CHECK_INTERVAL, updatePreferences } from '../src/shared/updateNotice';
 
 const native = vi.hoisted(() => ({
     profile: '',
@@ -49,6 +49,7 @@ function launch() {
 beforeEach(() => {
     vi.useFakeTimers();
     native.profile = mkdtempSync(nodePath.join(tmpdir(), 'owa-update-'));
+    saveUpdatePreferences(updatePreferences({ enabled: true }));
     native.attempts.length = 0;
     native.supported = true;
     vi.spyOn(UpdateChecker.prototype, 'check').mockResolvedValue({

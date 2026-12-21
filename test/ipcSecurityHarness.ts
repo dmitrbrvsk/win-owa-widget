@@ -18,7 +18,7 @@ const root = nodePath.dirname(nodePath.dirname(fileURLToPath(import.meta.url)));
 const bundle = buildSync({
     stdin: {
         loader: 'ts',
-        contents: `${readFileSync(nodePath.join(root, 'src/main/index.ts'), 'utf8')}\nexport function auditSnapshotUpdate() { return snapshotPublisher.capture(snapshotSource()); }\nexport function auditBoot(demo: boolean, profiles: boolean) { if (profiles) initializeCalendarRuntime(); else service = new CalendarService(demo); registerIpc(); return service; }\nexport function auditAccounts() { ensurePopup(); return accounts; }\nimport { OwaClient as AuditClient } from './owa/client';\nexport function auditCertificate(cert: unknown) { AuditClient.prototype.fetchCalendarView = async () => { const error = new OwaError('certificate', 'Synthetic certificate failure'); error.cert = cert; throw error; }; }`,
+        contents: `${readFileSync(nodePath.join(root, 'src/main/index.ts'), 'utf8')}\nexport function auditFirstRun() { openWelcome(true); }\nexport function auditSnapshotUpdate() { return snapshotPublisher.capture(snapshotSource()); }\nexport function auditBoot(demo: boolean, profiles: boolean) { if (profiles) initializeCalendarRuntime(); else service = new CalendarService(demo); registerIpc(); return service; }\nexport function auditAccounts() { ensurePopup(); return accounts; }\nimport { OwaClient as AuditClient } from './owa/client';\nexport function auditCertificate(cert: unknown) { AuditClient.prototype.fetchCalendarView = async () => { const error = new OwaError('certificate', 'Synthetic certificate failure'); error.cert = cert; throw error; }; }`,
         resolveDir: nodePath.join(root, 'src/main'),
         sourcefile: 'audit-main.ts',
     },
@@ -179,6 +179,7 @@ export function ipcHarness(demo: boolean, profiles = false) {
     const mod = {
         exports: {} as {
             auditBoot: (demo: boolean, profiles: boolean) => CalendarService;
+            auditFirstRun: () => void;
             auditAccounts: () => CalendarAccounts;
             auditSnapshotUpdate: () => SnapshotMessage;
             auditCertificate: (cert: CertInfo) => void;
@@ -263,5 +264,6 @@ export function ipcHarness(demo: boolean, profiles = false) {
             mod.exports.auditCertificate(cert);
         },
         snapshotUpdate: mod.exports.auditSnapshotUpdate,
+        firstRun: mod.exports.auditFirstRun,
     };
 }
