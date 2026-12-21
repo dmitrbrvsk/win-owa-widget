@@ -32,7 +32,6 @@ const existingLineLimits = {
     'src/shared/availability.ts': 500,
     'src/shared/meetingConfirm.ts': 400,
     'src/shared/stats.ts': 400,
-    'src/shared/validate.ts': 605,
 };
 
 const existingComplexity = {
@@ -53,7 +52,6 @@ const existingComplexity = {
     'src/shared/meetingConfirm.ts': 25,
     'src/shared/meetingUrl.ts': 25,
     'src/shared/stats.ts': 30,
-    'src/shared/validate.ts': 25,
 };
 
 export default defineConfig(eslintConfig, [
