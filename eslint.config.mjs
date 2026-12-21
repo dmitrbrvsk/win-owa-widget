@@ -8,12 +8,10 @@ import {
 // Existing protocol parsers and screen components remain cohesive during the style migration.
 // These explicit ceilings keep their current size/branching visible without weakening new modules.
 const existingLineLimits = {
-    'src/main/calendarService.ts': 1130,
     'src/main/index.ts': 2285,
 };
 
 const existingComplexity = {
-    'src/main/calendarService.ts': 38,
     'src/main/owa/client.ts': 25,
     'src/main/trayRaster.ts': 30,
     'src/renderer/ReplyPanel.tsx': 30,

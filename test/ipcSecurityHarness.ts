@@ -263,6 +263,20 @@ export function ipcHarness(demo: boolean, profiles = false) {
     };
     return {
         service,
+        mockCalendar({
+            client,
+            ...overrides
+        }: {
+            client: object;
+            createMeeting?: CalendarService['createMeeting'];
+        }) {
+            // The injected client belongs only to this harness's account.
+            const runtime: unknown = Reflect.get(service, 'runtime');
+            if (!runtime || typeof runtime !== 'object')
+                throw new Error('Missing calendar runtime');
+            Object.assign(runtime, { client });
+            Object.assign(service, overrides);
+        },
         accounts: profiles ? mod.exports.auditAccounts() : undefined,
         windows,
         call,

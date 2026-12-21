@@ -30,7 +30,7 @@ describe('saving a verified occurrence through IPC', () => {
             },
         ];
         const updateMeeting = vi.fn(async () => {});
-        Object.assign(h.service, {
+        h.mockCalendar({
             client: {
                 fetchDetails: async () => ({ attendees: [] }),
                 fetchCalendarView: async () => [],
@@ -79,7 +79,7 @@ describe('saving a verified occurrence through IPC', () => {
         const verifyCalendarItem = vi.fn(async () => {
             throw new Error('Изменение серии заблокировано');
         });
-        Object.assign(h.service, {
+        h.mockCalendar({
             client: {
                 fetchDetails: async () => ({ attendees: [] }),
                 verifyCalendarItem,
@@ -110,7 +110,7 @@ describe('saving a verified occurrence through IPC', () => {
             await loading.promise;
             return { attendees: [] };
         });
-        Object.assign(h.service, {
+        h.mockCalendar({
             client: {
                 verifyCalendarItem: async () => ({ changeKey: 'draft-key', occurrence: true }),
                 fetchDetails,
