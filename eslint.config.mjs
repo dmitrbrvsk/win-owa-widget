@@ -10,18 +10,11 @@ import {
 const existingLineLimits = {
     'src/main/calendarService.ts': 1130,
     'src/main/index.ts': 2285,
-    'src/main/owa/availability.ts': 500,
-    'src/main/owa/client.ts': 900,
-    'src/main/owa/ewsMeeting.ts': 500,
-    'src/main/owa/http.ts': 400,
-    'src/main/owa/parse.ts': 600,
 };
 
 const existingComplexity = {
     'src/main/calendarService.ts': 38,
-    'src/main/owa/availability.ts': 50,
     'src/main/owa/client.ts': 25,
-    'src/main/owa/ewsMeeting.ts': 25,
     'src/main/trayRaster.ts': 30,
     'src/renderer/ReplyPanel.tsx': 30,
     'src/shared/availability.ts': 40,

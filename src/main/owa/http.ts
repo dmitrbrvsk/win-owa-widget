@@ -6,9 +6,12 @@ import { oneLine } from '../../shared/text';
 import { type CertInfo } from '../../shared/types';
 import { log, safeUrlForLog } from '../log';
 
-import { describeCertificate, inspectCertificate } from './certificateProbe';
-import { certReason, OwaError } from './errors';
+import { inspectCertificate } from './certificateProbe';
+import { OwaError } from './errors';
+import { certificateError, networkMessage } from './httpErrors';
 import { redirectRefusal, requestRefusal } from './redirect';
+
+export { configureSession } from './sessionPolicy';
 
 export { OwaError } from './errors';
 
@@ -266,86 +269,5 @@ export function sendRequest(
 
         if (req.body !== undefined) request.write(req.body);
         request.end();
-    });
-}
-
-function networkMessage(chromiumError: string): string {
-    if (/ERR_NAME_NOT_RESOLVED|ERR_NAME_RESOLUTION_FAILED/.test(chromiumError))
-        return 'Сервер не найден — проверьте адрес или VPN';
-    if (/ERR_INTERNET_DISCONNECTED/.test(chromiumError)) return 'Нет подключения к интернету';
-    if (
-        /ERR_CONNECTION_(REFUSED|TIMED_OUT|RESET|CLOSED|ABORTED)|ERR_ADDRESS_UNREACHABLE|ERR_TIMED_OUT|ERR_SOCKET_NOT_CONNECTED/.test(
-            chromiumError,
-        )
-    )
-        return 'Сервер недоступен — возможно, выключен VPN';
-    if (/ERR_PROXY|ERR_TUNNEL_CONNECTION_FAILED|ERR_UNEXPECTED_PROXY_AUTH/.test(chromiumError))
-        return 'Ошибка прокси-сервера';
-    if (/ERR_(HTTP2|SPDY|QUIC)_/.test(chromiumError))
-        return 'Сервер оборвал соединение (ошибка протокола) — возможно, запрос не пропускает шлюз или прокси';
-    if (
-        /ERR_EMPTY_RESPONSE|ERR_RESPONSE_HEADERS_TRUNCATED|ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_CONTENT_LENGTH_MISMATCH/.test(
-            chromiumError,
-        )
-    )
-        return 'Сервер закрыл соединение, не ответив — возможно, запрос заблокирован';
-    if (/ERR_BLOCKED_BY_(CLIENT|ADMINISTRATOR|RESPONSE)|ERR_ACCESS_DENIED/.test(chromiumError))
-        return 'Запрос заблокирован на этом компьютере или в сети';
-    // An unknown reason: the Chromium code itself is the only useful thing to show, and it is not
-    // text from the server — it is a fixed identifier, so it can be put in front of the person.
-    const code = /\bERR_[A-Z0-9_]{3,60}\b/.exec(chromiumError)?.[0];
-    return code ? `Нет связи с сервером Exchange (${code})` : 'Нет связи с сервером Exchange';
-}
-
-function certificateError(cert?: CertInfo) {
-    const message = cert
-        ? `Сертификат сервера ${cert.host} ${cert.reason}. Выдан «${cert.issuer}» для «${cert.subject}»`
-        : 'Защищённое соединение с сервером не удалось установить';
-    const error = new OwaError('certificate', message, undefined, cert?.fingerprint);
-    error.cert = cert;
-    return error;
-}
-
-/** Configures a session for one Exchange origin: SSO allow-list and certificate pinning. */
-export function configureSession(
-    ses: Session,
-    origin: string,
-    opts: { useWindowsAuth: boolean; trustedFingerprint?: string },
-    cert: CertState,
-) {
-    // The certificate verifier sees only the hostname, so the port comes from the configured origin.
-    // Every request is checked against the full origin before it is sent, and the pin itself is
-    // stored bound to `host[:port]`.
-    const server = new URL(`https://${origin}`);
-    const host = server.hostname.toLowerCase();
-    const expected = server.host.toLowerCase();
-    // Ambient Windows credentials (Kerberos / NTLM) only for the configured server.
-    ses.allowNTLMCredentialsForDomains(opts.useWindowsAuth ? host : '');
-    ses.setCertificateVerifyProc((request, callback) => {
-        if (request.errorCode === 0) {
-            callback(-3); // Chromium's own (Windows store) verdict: OK
-            return;
-        }
-        const fp = request.certificate.fingerprint;
-        if (
-            opts.trustedFingerprint &&
-            request.hostname.toLowerCase() === host &&
-            fp === opts.trustedFingerprint
-        ) {
-            callback(0);
-            return;
-        }
-        if (request.hostname.toLowerCase() === host) {
-            const rejected = describeCertificate(
-                request.certificate,
-                expected,
-                certReason(request.verificationResult, request.errorCode),
-            );
-            if (cert.current) cert.current.rejected = rejected;
-            log.warn(
-                `certificate for ${expected} rejected: ${request.verificationResult} (${request.errorCode}); issuer "${rejected.issuer}", fingerprint ${fp}`,
-            );
-        }
-        callback(-3);
     });
 }

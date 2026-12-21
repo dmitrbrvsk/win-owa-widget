@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { after, before } from './editMeetingFixtures';
 import {
     client,
     ewsAnswer,
@@ -169,4 +170,24 @@ describe('respond', () => {
         expect(ews[0].body).toContain('ChangeKey="CK1"');
         expect(ews[1].body).not.toContain('ChangeKey');
     });
+});
+
+describe('changes with an ambiguous Exchange response', () => {
+    it.each(['update', 'cancel'] as const)(
+        'does not retry %s after an unrecognized response',
+        async (operation) => {
+            srv.reply = () => ({ status: 200, body: '<unexpected/>' });
+            const owa = client();
+            const change =
+                operation === 'update'
+                    ? owa.updateMeeting(before(), after({ title: 'Changed' }), ['title'])
+                    : owa.cancelMeeting(before().id, before().changeKey);
+            await expect(change).rejects.toBeInstanceOf(OwaError);
+            const requests = ewsCalls();
+            expect(requests).toHaveLength(1);
+            expect(requests[0].body).toContain(
+                operation === 'update' ? 'UpdateItem' : 'CancelCalendarItem',
+            );
+        },
+    );
 });

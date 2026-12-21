@@ -170,22 +170,3 @@ describe('the gate holds for changes and cancellations too', () => {
         await expect(gate.run(async () => op(100))).rejects.toThrow(/Слишком много приглашений/);
     });
 });
-
-describe('a change is never repeated by itself', () => {
-    it('calls the server once: the guarantee is that there is no second request to find', async () => {
-        const source = await import('node:fs').then((fs) =>
-            fs.readFileSync('src/main/owa/client.ts', 'utf8'),
-        );
-        const update = source.slice(
-            source.indexOf('async updateMeeting('),
-            source.indexOf('async cancelMeeting('),
-        );
-        const cancel = source.slice(
-            source.indexOf('async cancelMeeting('),
-            source.indexOf('async resolveNames('),
-        );
-        // createMeeting has exactly one repeat, and only for a meeting that mails nobody (see ews.test.ts).
-        expect(update.match(/this\.ews\(/g)).toHaveLength(1);
-        expect(cancel.match(/this\.ews\(/g)).toHaveLength(1);
-    });
-});
