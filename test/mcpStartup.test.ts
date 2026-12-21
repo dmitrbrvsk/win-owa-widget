@@ -48,7 +48,11 @@ it.each([
     ['26.14.0', [flag, 'relative.json']],
     ['26.14.0', [flag, file, 'extra']],
 ] as const)('rejects invalid runtime or CLI arguments (%s, %j)', async (node, args) => {
-    const proc = await launch([...args], node);
+    // Arrange
+    const argv = [...args];
+    // Act
+    const proc = await launch(argv, node);
+    // Assert
     expect(proc.exitCode).toBe(1);
     expect(proc.stderr.write).toHaveBeenCalledExactlyOnceWith(
         expect.stringContaining('MCP unavailable'),
@@ -58,17 +62,20 @@ it.each([
 });
 
 it('creates the configured server and reports shutdown failures without exposing the connection path', async () => {
+    // Arrange
     const proc = await launch([flag, file]);
-    expect(proc.exitCode).toBe(0);
     const [factory, options] = runtime.serveStdio.mock.calls[0];
-    factory();
-    expect(runtime.createMcpServer).toHaveBeenCalledExactlyOnceWith(file, 'test');
-    expect(proc.once.mock.calls.map(([signal]) => signal)).toEqual(['SIGINT', 'SIGTERM']);
     runtime.close.mockRejectedValueOnce(new Error(file));
+    // Act
+    factory();
     proc.once.mock.calls[0][1]();
     await Promise.resolve();
-    expect(runtime.close).toHaveBeenCalledTimes(1);
     options.onerror();
+    // Assert
+    expect(proc.exitCode).toBe(0);
+    expect(runtime.createMcpServer).toHaveBeenCalledExactlyOnceWith(file, 'test');
+    expect(proc.once.mock.calls.map(([signal]) => signal)).toEqual(['SIGINT', 'SIGTERM']);
+    expect(runtime.close).toHaveBeenCalledTimes(1);
     expect(proc.stderr.write).toHaveBeenCalledTimes(2);
     expect(JSON.stringify(proc.stderr.write.mock.calls)).not.toContain('connection.json');
 });
@@ -87,5 +94,10 @@ it.each([
     { ...connection, key: 'a=' },
     { ...connection, key: 'AAA' },
 ])('rejects malformed connection metadata %#', (input) => {
-    expect(() => parseConnection(input)).toThrow(/Invalid bridge/);
+    // Arrange
+    const metadata = structuredClone(input);
+    // Act
+    const parse = () => parseConnection(metadata);
+    // Assert
+    expect(parse).toThrow(/Invalid bridge/);
 });

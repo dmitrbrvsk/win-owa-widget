@@ -22,10 +22,18 @@ it.each([
     ['fr', 'ru'],
     [undefined, 'ru'],
 ] as const)('uses the system locale %s only in automatic mode', (language, expected) => {
+    // Arrange
     vi.stubGlobal('navigator', { language });
-    expect(resolveLang('system')).toBe(expected);
-    expect(resolveLang('ru')).toBe('ru');
-    expect(resolveLang('en')).toBe('en');
+
+    // Act
+    const system = resolveLang('system');
+    const ru = resolveLang('ru');
+    const en = resolveLang('en');
+
+    // Assert
+    expect(system).toBe(expected);
+    expect(ru).toBe('ru');
+    expect(en).toBe('en');
 });
 
 it.each([
@@ -38,8 +46,17 @@ it.each([
     [24, 'минуты'],
     [25, 'минут'],
 ] as const)('declines %i minutes correctly', (n, word) => {
-    expect(dict('ru').minutes(n)).toBe(`${n} ${word}`);
-    expect(dict('en').minutes(n)).toBe(`${n} ${n === 1 ? 'minute' : 'minutes'}`);
+    // Arrange
+    const ru = dict('ru');
+    const en = dict('en');
+
+    // Act
+    const russian = ru.minutes(n);
+    const english = en.minutes(n);
+
+    // Assert
+    expect(russian).toBe(`${n} ${word}`);
+    expect(english).toBe(`${n} ${n === 1 ? 'minute' : 'minutes'}`);
 });
 
 const draft: EditMeetingInput = {
@@ -55,23 +72,40 @@ const draft: EditMeetingInput = {
 };
 
 it.each(['en', 'ru'] as const)('keeps the form, confirmations and tray in sync in %s', (lang) => {
+    // Arrange
     const t = dict(lang);
     const day = new Date(draft.start);
     const event = { ...demoEvents()[0], title: 'Review', start: draft.start };
     const show = (kind: TrayPresentation['kind'], overrides?: Partial<TrayPresentation>) =>
         tooltipFor({ kind, event, hasJoin: false, invites: 0, ...overrides }, t, lang);
-    expect(show('overlap')).toBe(t.trayOverlap(2, t.minShort(0)));
-    expect(show('overlap', { count: 4, minutes: 65 })).toBe(t.trayOverlap(4, t.hoursShort(1, 5)));
-    expect(show('inMeeting')).toBe(t.trayDuring(event.title, t.minShort(0)));
-    expect(show('inMeeting', { minutes: 60 })).toBe(t.trayDuring(event.title, t.hoursShort(1, 0)));
-    expect(show('imminent')).toBe(t.trayNow(event.title));
-    expect(show('imminent', { minutes: 2 })).toBe(t.trayIn(event.title, t.minShort(2)));
-    expect(show('soon')).toBe(t.trayIn(event.title, t.minShort(0)));
-    expect(show('idle')).toContain(event.title);
-    expect(show('tomorrow')).not.toContain(event.title);
-    expect(show('later')).toBe(t.trayLater(2));
-    expect(show('later', { days: 5, invites: 1 })).toContain(t.trayLater(5));
-    expect(show('nothing', { invites: 3 })).toContain(t.trayInvites(3));
+
+    // Act
+    const overlap = show('overlap');
+    const longOverlap = show('overlap', { count: 4, minutes: 65 });
+    const during = show('inMeeting');
+    const hour = show('inMeeting', { minutes: 60 });
+    const now = show('imminent');
+    const imminent = show('imminent', { minutes: 2 });
+    const soon = show('soon');
+    const idle = show('idle');
+    const tomorrow = show('tomorrow');
+    const later = show('later');
+    const next = show('later', { days: 5, invites: 1 });
+    const invites = show('nothing', { invites: 3 });
+
+    // Assert
+    expect(overlap).toBe(t.trayOverlap(2, t.minShort(0)));
+    expect(longOverlap).toBe(t.trayOverlap(4, t.hoursShort(1, 5)));
+    expect(during).toBe(t.trayDuring(event.title, t.minShort(0)));
+    expect(hour).toBe(t.trayDuring(event.title, t.hoursShort(1, 0)));
+    expect(now).toBe(t.trayNow(event.title));
+    expect(imminent).toBe(t.trayIn(event.title, t.minShort(2)));
+    expect(soon).toBe(t.trayIn(event.title, t.minShort(0)));
+    expect(idle).toContain(event.title);
+    expect(tomorrow).not.toContain(event.title);
+    expect(later).toBe(t.trayLater(2));
+    expect(next).toContain(t.trayLater(5));
+    expect(invites).toContain(t.trayInvites(3));
     for (const kind of ['daily', 'weekdays', 'weekly', 'biweekly'] as const) {
         const recurrence = { kind, end: { kind: 'count' as const, count: 3 } };
         expect(recurrenceText({ ...draft, recurrence }, lang)).toContain(t.repeatName(kind, day));
@@ -85,8 +119,11 @@ it.each(['en', 'ru'] as const)('keeps the form, confirmations and tray in sync i
 });
 
 it.each(['en', 'ru'] as const)('keeps dynamic labels identifiable in %s', (lang) => {
+    // Arrange
     const t = dict(lang);
     const label = 'Team 317';
+
+    // Act
     const labels = [
         t.groupDeleteConfirm(label),
         t.groupSaved(label),
@@ -104,8 +141,7 @@ it.each(['en', 'ru'] as const)('keeps dynamic labels identifiable in %s', (lang)
         t.statsTotalHint(label),
         t.statsShareHint(label),
     ];
-    for (const text of labels) expect(text).toContain(label);
-    for (const n of [1, 17]) {
+    const numbered = [1, 17].map((n) => {
         const counts = [
             t.calendarDayCount(n),
             t.groupMembers(n),
@@ -133,8 +169,14 @@ it.each(['en', 'ru'] as const)('keeps dynamic labels identifiable in %s', (lang)
             t.statsMeetingsN(n),
             t.statsDaysN(n),
         ];
+        return { counts, percent: t.statsPercent(n), n };
+    });
+
+    // Assert
+    for (const text of labels) expect(text).toContain(label);
+    for (const { n, counts, percent } of numbered) {
         for (const text of counts) expect(text).toContain(String(n));
-        expect(t.statsPercent(n)).toBe(`${n}%`);
+        expect(percent).toBe(`${n}%`);
     }
 });
 
@@ -144,13 +186,14 @@ const addresses = (prefix: string, n: number) =>
 it.each(['en', 'ru'] as const)(
     'distinguishes calendar-only changes from outgoing mail in %s',
     (lang) => {
+        // Arrange
         const ru = lang === 'ru';
+
+        // Act
         const personal = meetingConfirmText(draft, lang);
-        expect(personal.buttons).toEqual(ru ? ['Отмена', 'Сохранить'] : ['Cancel', 'Save']);
+
         const changed = meetingChangeText(draft, { ...draft, location: '' }, ['location'], lang);
-        expect(changed.detail).toContain(ru ? '(пусто)' : '(empty)');
-        expect(changed.detail).toContain(ru ? 'Участников нет' : 'no attendees');
-        for (const n of [0, 1, 11, 21]) {
+        const scenarios = [0, 1, 11, 21].map((n) => {
             const invite = {
                 ...draft,
                 optionalAttendees: addresses('guest', n),
@@ -159,6 +202,15 @@ it.each(['en', 'ru'] as const)(
                 isAllDay: true,
             };
             const confirmation = meetingConfirmText(invite, lang, 'UTC');
+            const cancel = meetingCancelText({ ...draft, location: n ? 'Room 1' : '' }, n, lang);
+            return { confirmation, cancel, n };
+        });
+
+        // Assert
+        expect(personal.buttons).toEqual(ru ? ['Отмена', 'Сохранить'] : ['Cancel', 'Save']);
+        expect(changed.detail).toContain(ru ? '(пусто)' : '(empty)');
+        expect(changed.detail).toContain(ru ? 'Участников нет' : 'no attendees');
+        for (const { n, confirmation, cancel } of scenarios) {
             expect(confirmation.detail).toContain(ru ? 'Весь день' : 'All day');
             expect(confirmation.detail).toContain(ru ? 'Личное событие' : 'Private event');
             if (n) {
@@ -166,7 +218,7 @@ it.each(['en', 'ru'] as const)(
                 expect(confirmation.detail).toContain(ru ? '(необязательный)' : '(optional)');
                 expect(confirmation.buttons[1]).toBe(ru ? 'Отправить' : 'Send');
             }
-            const cancel = meetingCancelText({ ...draft, location: n ? 'Room 1' : '' }, n, lang);
+
             expect(cancel.buttons).toEqual(
                 ru ? ['Не отменять', 'Отменить встречу'] : ['Keep it', 'Cancel the meeting'],
             );
@@ -179,6 +231,7 @@ it.each(['en', 'ru'] as const)(
 it.each(['en', 'ru'] as const)(
     'shows both sides of long recipient changes and privacy switches in %s',
     (lang) => {
+        // Arrange
         const before = {
             ...draft,
             requiredAttendees: addresses('old', 17),
@@ -193,8 +246,12 @@ it.each(['en', 'ru'] as const)(
             showAs: 'oof' as const,
         };
         const fields = ['title', 'start', 'location', 'body', 'isPrivate', 'showAs', 'isAllDay'];
+
+        // Act
         const forward = meetingChangeText(before, after, fields, lang, 'UTC');
         const reverse = meetingChangeText(after, before, fields, lang, 'UTC');
+
+        // Assert
         for (const view of [forward, reverse]) {
             expect(view.detail).toContain('old14@example.org');
             expect(view.detail).toContain('new14@example.org');
@@ -220,10 +277,17 @@ it.each([
     [14, 'повторений'],
     [24, 'повторения'],
 ] as const)('renders count-based recurrence %i', (count, word) => {
+    // Arrange
     const event = {
         ...draft,
         recurrence: { kind: 'weekly', end: { kind: 'count', count } },
     } as const;
-    expect(recurrenceText(event, 'ru')).toContain(`${count} ${word}`);
-    expect(recurrenceText(event, 'en')).toContain(`${count} ${count === 1 ? 'time' : 'times'}`);
+
+    // Act
+    const russian = recurrenceText(event, 'ru');
+    const english = recurrenceText(event, 'en');
+
+    // Assert
+    expect(russian).toContain(`${count} ${word}`);
+    expect(english).toContain(`${count} ${count === 1 ? 'time' : 'times'}`);
 });

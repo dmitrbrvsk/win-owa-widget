@@ -8,15 +8,21 @@ import { allDayRange } from '../src/shared/meetingOptions';
 const now = new Date(2027, 11, 31, 23, 55);
 
 it('starts a late draft on the next morning with a matching all-day date', () => {
-    const form = emptyForm(now);
+    // Arrange
+    const lateNight = new Date(now);
+    // Act
+    const form = emptyForm(lateNight);
+    // Assert
     expect(form.slot).toMatchObject({ date: '2028-01-01', start: '09:00', end: '09:30' });
     expect(form.lastDate).toBe(form.slot.date);
     expect(recurrenceOf(form)).toEqual({ kind: 'none' });
 });
 
 it('round trips the exclusive end of an all-day event across leap day', () => {
+    // Arrange
     const start = new Date(2028, 1, 28);
     const end = new Date(2028, 2, 1);
+    // Act
     const form = formFromPrefill(
         {
             isAllDay: true,
@@ -27,6 +33,7 @@ it('round trips the exclusive end of an all-day event across leap day', () => {
         },
         now,
     );
+    // Assert
     expect(form).toMatchObject({
         lastDate: '2028-02-29',
         isAllDay: true,
@@ -37,25 +44,32 @@ it('round trips the exclusive end of an all-day event across leap day', () => {
 });
 
 it('deduplicates recipients by role while retaining the original spelling and order', () => {
-    const form = formFromPrefill(
-        {
-            attendees: ['Sam@example.org', 'bob@example.org', 'sam@example.org'],
-            optional: ['jo@example.org', 'JO@example.org'],
-        },
-        now,
-    );
+    // Arrange
+    const source = {
+        attendees: ['Sam@example.org', 'bob@example.org', 'sam@example.org'],
+        optional: ['jo@example.org', 'JO@example.org'],
+    };
+    // Act
+    const form = formFromPrefill(source, now);
+    // Assert
     expect(form.required).toEqual(['Sam@example.org', 'bob@example.org']);
     expect(form.optional).toEqual(['jo@example.org']);
 });
 
 it('uses only the selected recurrence limit and never turns an edit into a new series', () => {
+    // Arrange
     const weekly = { ...emptyForm(now), repeat: 'weekly' as const, count: 3, until: '2028-02-01' };
-    expect(recurrenceOf(weekly)).toEqual({ kind: 'weekly', end: { kind: 'count', count: 3 } });
-    expect(recurrenceOf({ ...weekly, endKind: 'until' })).toEqual({
+    // Act
+    const count = recurrenceOf(weekly);
+    const until = recurrenceOf({ ...weekly, endKind: 'until' });
+    const edit = recurrenceOf({ ...weekly, editId: 'one' });
+    // Assert
+    expect(count).toEqual({ kind: 'weekly', end: { kind: 'count', count: 3 } });
+    expect(until).toEqual({
         kind: 'weekly',
         end: { kind: 'until', date: '2028-02-01' },
     });
-    expect(recurrenceOf({ ...weekly, editId: 'one' })).toEqual({ kind: 'none' });
+    expect(edit).toEqual({ kind: 'none' });
 });
 
 const base = {
@@ -81,7 +95,12 @@ it.each([
     ['home', 'review'],
     ['work', 'another'],
 ])('discards unsaved edits after switching to %s / %s', (account, eventId) => {
-    expect(refreshEditor(editor, account, eventId, EMPTY_MEETING)).toEqual({
+    // Arrange
+    const next = EMPTY_MEETING;
+    // Act
+    const result = refreshEditor(editor, account, eventId, next);
+    // Assert
+    expect(result).toEqual({
         account,
         eventId,
         base: EMPTY_MEETING,
@@ -90,6 +109,7 @@ it.each([
 });
 
 it('merges updated labels by task ID without losing local edits, new tasks or checkmarks', () => {
+    // Arrange
     const updated = {
         ...base,
         category: 'Дизайн',
@@ -99,7 +119,9 @@ it('merges updated labels by task ID without losing local edits, new tasks or ch
             { id: 'a', text: 'Проверить', done: false },
         ],
     };
+    // Act
     const result = refreshEditor(editor, 'work', 'review', updated);
+    // Assert
     expect(result.draft).toEqual({
         ...updated,
         favorite: true,

@@ -125,26 +125,33 @@ const groups = [
 ] satisfies Request[][];
 
 it('exposes only the named widget API and accounts for every IPC channel', () => {
+    // Arrange
+    const methods = groups.flat();
+    // Act
+    const apiKeys = Object.keys(api).toSorted();
+    const channels = Object.keys(IPC).toSorted();
+    // Assert
     expect(exposures).toEqual([['owa', api]]);
-    expect(Object.keys(api).toSorted()).toEqual(
-        [...groups.flat(), ...Object.keys(subscriptions), 'resizePopup'].toSorted(),
-    );
-    expect(Object.keys(IPC).toSorted()).toEqual(
-        [...groups.flat(), ...Object.values(subscriptions), 'resizePopup'].toSorted(),
+    expect(apiKeys).toEqual([...methods, ...Object.keys(subscriptions), 'resizePopup'].toSorted());
+    expect(channels).toEqual(
+        [...methods, ...Object.values(subscriptions), 'resizePopup'].toSorted(),
     );
 });
 
 it.each(groups.flatMap((methods, count) => methods.map((method) => ({ method, count }))))(
     'forwards $method arguments exactly once and returns the invoke result',
     async ({ method, count }) => {
+        // Arrange
         const args = Array.from({ length: count }, (_, index) => ({ index }));
         const reply = { method };
         bridge.invoke.mockResolvedValueOnce(reply);
+        // Act
         const result: unknown = Reflect.apply(
             api[method].bind(api) as (...values: unknown[]) => unknown,
             api,
             args,
         );
+        // Assert
         expect(bridge.invoke).toHaveBeenCalledExactlyOnceWith(IPC[method], ...args);
         await expect(result).resolves.toBe(reply);
         expect(bridge.send).not.toHaveBeenCalled();
@@ -152,7 +159,11 @@ it.each(groups.flatMap((methods, count) => methods.map((method) => ({ method, co
 );
 
 it('uses fire and forget only for resizing the popup', () => {
-    api.resizePopup(475);
+    // Arrange
+    const height = 475;
+    // Act
+    api.resizePopup(height);
+    // Assert
     expect(bridge.send).toHaveBeenCalledExactlyOnceWith(IPC.resizePopup, 475);
     expect(bridge.invoke).not.toHaveBeenCalled();
 });
@@ -160,6 +171,7 @@ it('uses fire and forget only for resizing the popup', () => {
 it.each(Object.entries(subscriptions))(
     'isolates %s listeners and strips the Electron event',
     (method, name) => {
+        // Arrange
         const channel = IPC[name];
         const payload = { data: 'sample' };
         const subscribe = api[method as keyof typeof subscriptions].bind(api);
@@ -167,16 +179,18 @@ it.each(Object.entries(subscriptions))(
         const second = vi.fn();
         const off = subscribe(first);
         const stop = subscribe(second);
+        // Act
         events.emit(channel, { sender: 'private' }, payload);
-        expect(first.mock.calls).toEqual([
-            name === 'paletteRequested' || name === 'popupShown' ? [] : [payload],
-        ]);
         off();
         off();
         events.emit(channel, {}, payload);
-        expect(first).toHaveBeenCalledTimes(1);
-        expect(second).toHaveBeenCalledTimes(2);
         stop();
+        // Assert
+        expect(first.mock.calls).toEqual([
+            name === 'paletteRequested' || name === 'popupShown' ? [] : [payload],
+        ]);
+
+        expect(second).toHaveBeenCalledTimes(2);
         expect(events.listenerCount(channel)).toBe(0);
     },
 );

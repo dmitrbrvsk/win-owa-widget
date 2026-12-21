@@ -55,13 +55,18 @@ const tomorrow = {
 };
 
 it('routes toolbar clicks to the expected widget actions', async () => {
+    // Arrange
     await render(createElement(Popup, { snap: snapshot() }));
+
+    // Act
     await click(t.createMeeting);
     await click(t.findTime);
     await click(t.refresh);
     await click(t.settings);
     await click(t.privacyOn);
     await click(t.close);
+
+    // Assert
     expect(api.openCreateMeeting).toHaveBeenCalledTimes(1);
     expect(api.openAvailability).toHaveBeenCalledTimes(1);
     expect(api.syncNow).toHaveBeenCalledTimes(1);
@@ -71,6 +76,7 @@ it('routes toolbar clicks to the expected widget actions', async () => {
 });
 
 it('searches only visible calendars, wraps arrow navigation and clears the query on Escape', async () => {
+    // Arrange
     const snap = snapshot();
     snap.accounts = [
         { id: 'work', label: 'Work', visible: true, color: '#123456', phase: 'ok' },
@@ -82,42 +88,60 @@ it('searches only visible calendars, wraps arrow navigation and clears the query
         { ...meeting, id: 'hidden', accountId: 'home', title: 'Review hidden' },
     ];
     await render(createElement(Popup, { snap }));
+
+    // Act
     await key(window, '/');
     const field = document.querySelector<HTMLInputElement>('[role=search] input')!;
-    expect(document.activeElement).toBe(field);
+    const focus = document.activeElement;
     await typeText(field, 'review');
     const options = document.querySelectorAll('[role=option]');
-    expect(options).toHaveLength(2);
-    expect(document.body.textContent).not.toContain('Review hidden');
+    const results = document.body.textContent;
     await key(field, 'ArrowUp');
-    expect(field.getAttribute('aria-activedescendant')).toBe(options[1].id);
+    const previous = field.getAttribute('aria-activedescendant');
     await key(field, 'ArrowDown');
-    expect(field.getAttribute('aria-activedescendant')).toBe(options[0].id);
+    const next = field.getAttribute('aria-activedescendant');
     await key(field, 'Escape');
-    expect(document.querySelector('[role=search]')).toBeNull();
+    const closed = document.querySelector('[role=search]');
     await click(t.search);
+
+    // Assert
+    expect(focus).toBe(field);
+    expect(options).toHaveLength(2);
+    expect(results).not.toContain('Review hidden');
+    expect(previous).toBe(options[1].id);
+    expect(next).toBe(options[0].id);
+    expect(closed).toBeNull();
     expect(document.querySelector<HTMLInputElement>('[role=search] input')?.value).toBe('');
 });
 
 it('resets the day and search when reopened from the tray and removes listeners on unmount', async () => {
+    // Arrange
     const snap = snapshot();
     snap.events = [meeting, tomorrow];
     await render(createElement(Popup, { snap }));
+
+    // Act
     await click(t.nextDay);
-    expect(document.body.textContent).toContain(tomorrow.title);
+    const nextText = document.body.textContent;
     await click(t.search);
     const [reopen] = api.onPopupShown.mock.calls[0];
     await act(async () => reopen());
-    expect(document.querySelector('[role=search]')).toBeNull();
-    expect(document.body.textContent).not.toContain(tomorrow.title);
-    expect(document.body.textContent).toContain(meeting.title);
+    const search = document.querySelector('[role=search]');
+    const todayText = document.body.textContent;
     await render(null);
+
+    // Assert
+    expect(nextText).toContain(tomorrow.title);
+    expect(search).toBeNull();
+    expect(todayText).not.toContain(tomorrow.title);
+    expect(todayText).toContain(meeting.title);
     for (const subscribe of [api.onPopupShown, api.onPaletteRequested, api.onOpenEvent]) {
         expect(subscribe.mock.results[0].value).toHaveBeenCalledTimes(1);
     }
 });
 
 it('redacts private details in both content and attributes, including overnight events', async () => {
+    // Arrange
     const snap = snapshot();
     snap.settings.privacyMode = true;
     snap.events = [
@@ -133,18 +157,27 @@ it('redacts private details in both content and attributes, including overnight 
         },
     ];
     await render(createElement(PrivateCalendar, { snap }));
-    const expectPrivateEvent = () => {
-        expect(document.querySelector('[role=listitem]')?.textContent).toContain(t.privacyBusy);
-        expect(document.body.innerHTML).not.toContain('Confidential');
-    };
-    expectPrivateEvent();
+
+    // Act
+    const readDay = () => ({
+        text: document.querySelector('[role=listitem]')?.textContent,
+        html: document.body.innerHTML,
+    });
+    const first = readDay();
     await click(t.nextDay);
-    expectPrivateEvent();
+    const second = readDay();
     await click(t.nextDay);
+
+    // Assert
+    for (const day of [first, second]) {
+        expect(day.text).toContain(t.privacyBusy);
+        expect(day.html).not.toContain('Confidential');
+    }
     expect(document.body.textContent).toContain(t.noMeetings);
 });
 
 it('resets private pagination after changing days', async () => {
+    // Arrange
     const snap = snapshot();
     snap.settings.privacyMode = true;
     snap.events = Array.from({ length: MEETINGS_PER_PAGE + 1 }, (_, i) => ({
@@ -152,22 +185,33 @@ it('resets private pagination after changing days', async () => {
         id: String(i),
     }));
     await render(createElement(PrivateCalendar, { snap }));
+
+    // Act
     await click(t.meetingNextPage);
-    expect(document.querySelectorAll('[role=listitem]')).toHaveLength(1);
-    expect(button(t.meetingNextPage).disabled).toBe(true);
+    const lastPage = document.querySelectorAll('[role=listitem]');
+    const nextDisabled = button(t.meetingNextPage).disabled;
     await click(t.nextDay);
     await click(t.prevDay);
+
+    // Assert
+    expect(lastPage).toHaveLength(1);
+    expect(nextDisabled).toBe(true);
     expect(document.querySelectorAll('[role=listitem]')).toHaveLength(MEETINGS_PER_PAGE);
     expect(button(t.meetingPreviousPage).disabled).toBe(true);
 });
 
 it('keeps details hidden if disabling privacy fails', async () => {
+    // Arrange
     const snap = snapshot();
     snap.settings.privacyMode = true;
     snap.events = [meeting];
     api.setPrivacyMode.mockRejectedValueOnce(new Error('Cannot save'));
     await render(createElement(PrivateCalendar, { snap }));
+
+    // Act
     await click(t.privacyOff);
+
+    // Assert
     expect(api.setPrivacyMode).toHaveBeenCalledExactlyOnceWith(false);
     expect(document.querySelector('[role=alert]')?.textContent).toBe('Cannot save');
     expect(document.body.textContent).not.toContain(meeting.title);

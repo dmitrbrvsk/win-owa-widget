@@ -38,36 +38,49 @@ async function openReply(mode: ReplyMode) {
 }
 
 it('requires a nonblank comment and blocks a second reply during confirmation', async () => {
+    // Arrange
     const pending = Promise.withResolvers<CreateMeetingResult>();
     api.replyToMeeting.mockReturnValueOnce(pending.promise);
     const { send, comment, toast, onClose } = await openReply('comment');
+
+    // Act
     await typeText(comment, ' '.repeat(3));
-    expect(send.disabled).toBe(true);
+    const blankDisabled = send.disabled;
     await click(t.decline);
     await typeText(comment, '  On leave  ');
     await click(t.replySend);
-    expect(send.disabled).toBe(true);
+    const pendingDisabled = send.disabled;
     await click(t.replySend);
+    const earlyClose = onClose.mock.calls.length;
+    await act(async () => pending.resolve({ status: 'replied', invited: 1 }));
+
+    // Assert
+    expect(blankDisabled).toBe(true);
+    expect(pendingDisabled).toBe(true);
     expect(api.replyToMeeting).toHaveBeenCalledExactlyOnceWith({
         eventId: 'review',
         action: 'decline',
         comment: 'On leave',
     });
-    expect(onClose).not.toHaveBeenCalled();
-    await act(async () => pending.resolve({ status: 'replied', invited: 1 }));
+    expect(earlyClose).toBe(0);
     expect(toast).toHaveBeenCalledWith(t.replySent);
     expect(onClose).toHaveBeenCalledTimes(1);
 });
 
 it('keeps the draft after cancellation and a failed retry', async () => {
+    // Arrange
     api.replyToMeeting
         .mockResolvedValueOnce({ status: 'cancelled' })
         .mockRejectedValueOnce(new Error('Offline'));
     const { send, comment, toast, onClose } = await openReply('comment');
+
+    // Act
     await typeText(comment, 'See you');
     await click(t.replySend);
-    expect(toast).toHaveBeenCalledWith(t.replyNotSent);
     await click(t.replySend);
+
+    // Assert
+    expect(toast).toHaveBeenCalledWith(t.replyNotSent);
     expect(toast).toHaveBeenLastCalledWith(`${t.replyFailed}: Offline`);
     expect(send.disabled).toBe(false);
     expect(comment.value).toBe('See you');
@@ -75,20 +88,31 @@ it('keeps the draft after cancellation and a failed retry', async () => {
 });
 
 it('rejects unchanged, inverted and past times before sending a valid local proposal in UTC', async () => {
+    // Arrange
     api.replyToMeeting.mockResolvedValueOnce({ status: 'replied', invited: 1 });
     const { send } = await openReply('propose');
     const [from, to] = document.querySelectorAll<HTMLInputElement>('input[type=time]');
-    expect(document.body.textContent).toContain(t.replySameTime);
-    expect(send.disabled).toBe(true);
+
+    // Act
+    const unchanged = document.body.textContent;
+    const sameDisabled = send.disabled;
     await typeText(from, '12:00');
-    expect(document.body.textContent).toContain(t.replyBadTime);
-    expect(send.disabled).toBe(true);
+    const inverted = document.body.textContent;
+    const invertedDisabled = send.disabled;
     await typeText(from, '08:00');
-    expect(document.body.textContent).toContain(t.replyPastTime);
-    expect(send.disabled).toBe(true);
+    const past = document.body.textContent;
+    const pastDisabled = send.disabled;
     await typeText(to, '12:30');
     await typeText(from, '11:30');
     await click(t.replySend);
+
+    // Assert
+    expect(unchanged).toContain(t.replySameTime);
+    expect(sameDisabled).toBe(true);
+    expect(inverted).toContain(t.replyBadTime);
+    expect(invertedDisabled).toBe(true);
+    expect(past).toContain(t.replyPastTime);
+    expect(pastDisabled).toBe(true);
     expect(api.replyToMeeting).toHaveBeenCalledExactlyOnceWith({
         eventId: 'review',
         action: 'tentative',
