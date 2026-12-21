@@ -1,0 +1,234 @@
+import * as React from 'react';
+
+import { conflictsOf } from '../shared/conflicts';
+import { displayTitle, joinUrlForActions, minutesBetween } from '../shared/events';
+import { duration, hm, range, shortDay } from '../shared/format';
+import { urlHost } from '../shared/meetingUrl';
+import { type CalendarEvent } from '../shared/types';
+
+import { AdvancedSearch } from './AdvancedSearch';
+import { AllDayMeetings } from './AllDayMeetings';
+import { DayFree } from './FreeTime';
+import { eventColor, joinHost, type useI18n } from './hooks';
+import { Icon } from './icons';
+import { Favorites } from './MeetingExtras';
+import { meetingMenuProps } from './meetingMenu';
+import { SearchResults } from './MeetingSearch';
+import { DailyBriefing, FocusTime } from './Productivity';
+import { Timeline } from './Timeline';
+import { UpdateNoticeBanner } from './UpdateCheck';
+import { type usePopup } from './usePopup';
+
+function Banner({
+    event,
+    now,
+    t,
+    lang,
+    onJoin,
+    onOpen,
+}: {
+    event: CalendarEvent;
+    now: Date;
+    t: ReturnType<typeof useI18n>['t'];
+    lang: ReturnType<typeof useI18n>['lang'];
+    onJoin: (e: CalendarEvent) => void;
+    onOpen: (e: CalendarEvent) => void;
+}) {
+    const start = new Date(event.start);
+    const end = new Date(event.end);
+    const running = start <= now;
+    const link = joinUrlForActions(event);
+    const untilStart = minutesBetween(now, start);
+    const left = minutesBetween(now, end);
+    const progress = running
+        ? Math.min(
+              100,
+              Math.max(
+                  0,
+                  ((now.getTime() - start.getTime()) / (end.getTime() - start.getTime())) * 100,
+              ),
+          )
+        : 0;
+    // The Join button appears half an hour ahead and stays while the meeting runs.
+    const showJoin = !!link && (running || untilStart <= 30);
+
+    return (
+        <div
+            className={`banner${running ? ' live' : ''}`}
+            style={{ ['--c' as string]: eventColor(event) }}
+            {...meetingMenuProps(event.id)}
+        >
+            <div className='eyebrow'>
+                {running || untilStart <= 2 ? (
+                    <span className='pulse' />
+                ) : (
+                    <Icon name='clock' size={13} />
+                )}
+                <span>
+                    {running
+                        ? t.goingOn(duration(left, t))
+                        : untilStart === 0
+                          ? t.startsNow
+                          : t.inMinutes(duration(untilStart, t))}
+                </span>
+            </div>
+            <button
+                type='button'
+                className='name nowrap'
+                style={{ display: 'block', textAlign: 'left', width: '100%' }}
+                onClick={() => onOpen(event)}
+            >
+                {displayTitle(event)}
+            </button>
+            <div className='actions'>
+                <span className='sec tnum nowrap grow'>
+                    {range(event.start, event.end, lang)}
+                    {event.organizer ? ` · ${event.organizer}` : ''}
+                </span>
+                {showJoin && (
+                    <button
+                        type='button'
+                        className='btn primary'
+                        title={urlHost(link)}
+                        style={{ background: eventColor(event), color: '#fff' }}
+                        onClick={() => onJoin(event)}
+                    >
+                        <Icon name='video' size={15} />
+                        {t.join}
+                        {joinHost(event.platform, link) && ` ${joinHost(event.platform, link)}`}
+                    </button>
+                )}
+            </div>
+            {running && (
+                <div className='progress'>
+                    <i style={{ width: `${progress}%` }} />
+                </div>
+            )}
+        </div>
+    );
+}
+
+export function PopupSchedule({
+    snap,
+    t,
+    toast,
+    searching,
+    shownEvents,
+    lang,
+    showEvent,
+    query,
+    results,
+    activeIndex,
+    now,
+    join,
+    invites,
+    setInvitesOpen,
+    invitesOpen,
+    setOpen,
+    isToday,
+    bannerEvent,
+    day,
+    allDay,
+    freeTime,
+    workday,
+    dayEvents,
+}: ReturnType<typeof usePopup>['popupSchedule']) {
+    return (
+        <>
+            {snap.updateNotice?.availableVersion && (
+                <UpdateNoticeBanner notice={snap.updateNotice} t={t} onError={toast} />
+            )}
+            {searching ? (
+                <React.Fragment>
+                    <AdvancedSearch events={shownEvents} lang={lang} onOpen={showEvent} />
+                    <SearchResults
+                        query={query}
+                        results={results}
+                        activeIndex={activeIndex}
+                        now={now}
+                        t={t}
+                        lang={lang}
+                        onOpen={showEvent}
+                        onJoin={join}
+                    />
+                </React.Fragment>
+            ) : (
+                <React.Fragment>
+                    {invites.length > 0 && (
+                        <div className='invites'>
+                            <button
+                                type='button'
+                                className='invites-head'
+                                onClick={() => setInvitesOpen((v) => !v)}
+                                aria-expanded={invitesOpen}
+                            >
+                                <Icon name='mail' size={16} color='var(--accent)' />
+                                <span className='grow'>{t.invitations}</span>
+                                <span className='count tnum'>{invites.length}</span>
+                                <Icon name={invitesOpen ? 'chevU' : 'chevD'} size={14} />
+                            </button>
+                            {invitesOpen &&
+                                invites.slice(0, 6).map((e) => (
+                                    <button
+                                        type='button'
+                                        key={e.id}
+                                        className='invite-item'
+                                        onClick={() => setOpen(e)}
+                                        {...meetingMenuProps(e.id)}
+                                    >
+                                        <span className='when tnum nowrap'>
+                                            {shortDay(e.start, lang)}, {hm(e.start, lang)}
+                                        </span>
+                                        <span className='grow nowrap'>{displayTitle(e)}</span>
+                                        {conflictsOf(e, snap.events).length > 0 && (
+                                            <span className='tag-warn'>{t.conflictTag}</span>
+                                        )}
+                                    </button>
+                                ))}
+                        </div>
+                    )}
+
+                    <Favorites events={shownEvents} now={now} lang={lang} onOpen={showEvent} />
+                    {isToday && <DailyBriefing snap={snap} now={now} />}
+                    {bannerEvent && isToday && (
+                        <Banner
+                            event={bannerEvent}
+                            now={now}
+                            t={t}
+                            lang={lang}
+                            onJoin={join}
+                            onOpen={setOpen}
+                        />
+                    )}
+
+                    <AllDayMeetings
+                        key={day.toDateString()}
+                        events={allDay}
+                        t={t}
+                        onOpen={setOpen}
+                    />
+                    <DayFree
+                        {...freeTime}
+                        isToday={isToday}
+                        workdayOver={now.getHours() >= workday.endHour}
+                        t={t}
+                        lang={lang}
+                    />
+                    <FocusTime snap={snap} day={day} now={now} onError={toast} />
+                    <Timeline
+                        events={dayEvents}
+                        day={day}
+                        now={now}
+                        workday={workday}
+                        t={t}
+                        lang={lang}
+                        onOpen={setOpen}
+                        onJoin={join}
+                        noteIds={snap.noteIds}
+                        free={freeTime.free}
+                    />
+                </React.Fragment>
+            )}
+        </>
+    );
+}
