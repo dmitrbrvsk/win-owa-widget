@@ -25,6 +25,9 @@ jobs:
       contents: read
       actions: read
     uses: ./.github/workflows/checks.yml
+    secrets:
+      WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+      WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
 
   release-plan:
     needs: checks
@@ -81,7 +84,7 @@ jobs:
           test -s RELEASE-NOTES.md
           # Match the entire Windows manifest, including the binary marker and the file set.
           export LC_ALL=C
-          sha256sum --binary *.exe *.zip | cmp - <(tr -d '\r' < SHA256SUMS.txt)
+          sha256sum --binary *.exe *.zip *.exe.blockmap latest.yml arm64.yml | cmp - <(tr -d '\r' < SHA256SUMS.txt)
       - name: Attest build provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
@@ -89,6 +92,9 @@ jobs:
           subject-path: |
             release/*.exe
             release/*.zip
+            release/*.exe.blockmap
+            release/latest.yml
+            release/arm64.yml
             release/SHA256SUMS.txt
       - name: Create or resume draft
         if: needs.release-plan.outputs.operation == 'stage'
@@ -158,7 +164,8 @@ jobs:
               return {a["name"]: a for a in current["assets"]}
 
           root = Path("release")
-          files = [*root.glob("*.exe"), *root.glob("*.zip"), root / "SHA256SUMS.txt"]
+          files = [*root.glob("*.exe"), *root.glob("*.zip"), *root.glob("*.exe.blockmap"),
+                   root / "latest.yml", root / "arm64.yml", root / "SHA256SUMS.txt"]
           existing = read_draft()
           if existing.keys() - {p.name for p in files}:
               raise RuntimeError("Review unexpected draft assets before continuing")
@@ -223,6 +230,8 @@ jobs:
           preview = env["PRERELEASE"] == "true"
           previous = api("git/ref/" + ref)["object"]["sha"]
           files = sorted(Path("release").glob("*.exe")) + sorted(Path("release").glob("*.zip"))
+          files.extend(sorted(Path("release").glob("*.exe.blockmap")))
+          files.extend([Path("release/latest.yml"), Path("release/arm64.yml")])
           files.append(Path("release/SHA256SUMS.txt"))  # Switch the manifest last.
           notes = Path("release/RELEASE-NOTES.md").read_text()
           old = {a["name"]: a for a in original["assets"]}
@@ -292,7 +301,7 @@ jobs:
           ' "$RUNNER_TEMP/published.json" > /dev/null
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
           cd release
-          for file in *.exe *.zip SHA256SUMS.txt; do
+          for file in *.exe *.zip *.exe.blockmap latest.yml arm64.yml SHA256SUMS.txt; do
             digest=$(sha256sum "$file" | cut -d' ' -f1)
             jq -e --arg file "$file" --arg sha "sha256:$digest" '
               any(.assets[]; .name == $file and .state == "uploaded" and .digest == $sha)

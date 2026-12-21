@@ -144,6 +144,24 @@ describe('update notifications', () => {
         c.stop();
     });
 
+    it('keeps the version from a manual check when notifications are off', async () => {
+        const { c, deps } = fixture({ enabled: false });
+        const result = await c.check();
+        expect(result.status).toBe('available');
+        expect(c.state()).toEqual({ enabled: false, availableVersion: undefined });
+        expect(c.lastChecked()).toBe('1.7.0');
+        expect(c.matches('1.7.0')).toBe(true);
+        expect(c.matches('1.8.0')).toBe(false);
+        deps.check.mockResolvedValue({
+            status: 'current',
+            currentVersion: '1.7.0',
+            latestVersion: '1.7.0',
+        });
+        await c.check();
+        expect(c.lastChecked()).toBeUndefined();
+        expect(c.matches('1.7.0')).toBe(false);
+    });
+
     it('does not contact GitHub if the attempt cannot be persisted', async () => {
         const { c, deps } = fixture({ enabled: true });
         deps.save.mockImplementation(() => {

@@ -44,8 +44,9 @@ it('minifies shipped Node bundles and emits only local external source maps', ()
     for (const file of ['main/index.js', 'preload/index.js', 'mcp/index.cjs']) {
         const code = read(file);
         expect(code).not.toContain('sourceMappingURL');
-        // Template literals and legal notices can retain newlines even in a minified bundle.
-        expect(code.split('\n').length).toBeLessThan(200);
+        // Template literals and legal notices can retain newlines even in a minified bundle;
+        // electron-updater brings its own set of multiline diagnostics strings.
+        expect(code.split('\n').length).toBeLessThan(300);
         const map = JSON.parse(read(`${file}.map`)) as {
             sources: string[];
             sourcesContent: string[];
@@ -53,8 +54,9 @@ it('minifies shipped Node bundles and emits only local external source maps', ()
         expect(map.sources.length).toBeGreaterThan(0);
         expect(map.sourcesContent.length).toBe(map.sources.length);
     }
-    // Baseline 388 KB plus calendar MCP tools, metadata recovery, reminder and retry logic.
-    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(410_000);
+    // Baseline 388 KB plus calendar MCP tools, metadata recovery, reminder and retry logic;
+    // electron-updater (Windows installer download with SHA-512 verification) adds about 260 KB.
+    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(700_000);
     expect(Buffer.byteLength(read('preload/index.js'))).toBeLessThan(10_000);
     expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(530_000);
 });

@@ -1,9 +1,11 @@
 // Russian and English strings. Russian is the default; "system" follows the Windows UI language.
 import { enShortcuts, ruShortcuts } from './i18nShortcuts';
+import { enUpdates, ruUpdates } from './i18nUpdates';
 import { type LanguagePref } from './types';
 
 const ru = {
     ...ruShortcuts,
+    ...ruUpdates,
     calendarTitle: 'Календарь',
     calendarExpand: 'Развернуть календарь',
     calendarPickDay: 'Выбрать день',
@@ -61,24 +63,6 @@ const ru = {
         'В отчете: версия, состояние подключения и коды ошибок. Без адреса сервера, логина, пароля и содержимого встреч. Отчет никуда не отправляется.',
     supportCopied: 'Отчет скопирован. Его можно посмотреть и отправить в поддержку.',
     supportPreview: 'Содержимое отчета',
-    updatesTitle: 'Обновления',
-    updatesHint:
-        'Проверка обращается к GitHub за номером последнего релиза. Календарь и учетные данные не передаются. Установка новой версии — вручную.',
-    updatesCheck: 'Проверить обновления',
-    updatesChecking: 'Проверяем GitHub…',
-    updatesCurrent: (v: string) => `У вас актуальная версия ${v}`,
-    updatesAvailable: (v: string) => `Доступна версия ${v}`,
-    updatesDownload: 'Открыть релиз на GitHub',
-    updatesVersion: (v: string) => `Установлена версия ${v}`,
-    updatesAuto: 'Уведомлять о новых версиях',
-    updatesAutoHint:
-        'Проверка стабильных релизов на GitHub при запуске и не чаще раза в 24 часа. Данные календаря и учетные данные не передаются. Можно отключить в любой момент.',
-    updatesEnable: 'Разрешить',
-    updatesNoticeBody: 'Откройте страницу GitHub, чтобы скачать и установить новую версию.',
-    updatesInstall: 'Обновить',
-    updatesLater: 'Позже',
-    updatesSkip: 'Пропустить версию',
-
     appName: 'OWA Widget',
     refresh: 'Обновить',
     settings: 'Настройки',
@@ -502,6 +486,7 @@ type Dict = typeof ru;
 const en: Dict = {
     ...ru,
     ...enShortcuts,
+    ...enUpdates,
     calendarTitle: 'Calendar',
     calendarExpand: 'Expand calendar',
     calendarPickDay: 'Choose a day',
@@ -559,24 +544,6 @@ const en: Dict = {
         'Includes version, connection state and error codes. No server address, login, password or meeting contents. The report is never sent automatically.',
     supportCopied: 'Report copied. You can review it and send it to support.',
     supportPreview: 'Report contents',
-    updatesTitle: 'Updates',
-    updatesHint:
-        'The check asks GitHub for the latest release version. Calendar data and credentials are never sent. Install the new version manually.',
-    updatesCheck: 'Check for updates',
-    updatesChecking: 'Checking GitHub…',
-    updatesCurrent: (v: string) => `Your version ${v} is up to date`,
-    updatesAvailable: (v: string) => `Version ${v} is available`,
-    updatesDownload: 'Open release on GitHub',
-    updatesVersion: (v: string) => `Installed version: ${v}`,
-    updatesAuto: 'Notify about new versions',
-    updatesAutoHint:
-        'Checks for stable releases on GitHub at startup and no more than once every 24 hours. No calendar data or credentials are sent. You can disable checks at any time.',
-    updatesEnable: 'Allow',
-    updatesNoticeBody: 'Open the GitHub release to download and install the new version.',
-    updatesInstall: 'Update',
-    updatesLater: 'Later',
-    updatesSkip: 'Skip version',
-
     refresh: 'Refresh',
     settings: 'Settings',
     quit: 'Quit',

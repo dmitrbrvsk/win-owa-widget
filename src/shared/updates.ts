@@ -34,3 +34,20 @@ export function releaseInfo(
         url: expected,
     };
 }
+
+export function installerName(version: string, arch: string): string | undefined {
+    if (arch !== 'x64' && arch !== 'arm64') return undefined;
+    return `OWA-Widget-Setup-${version}${arch === 'arm64' ? '-arm64' : ''}.exe`;
+}
+
+// GitHub reports the SHA-256 of each uploaded asset. Never expose asset metadata to the renderer.
+export function installerDigest(raw: unknown, version: string, arch: string): string | undefined {
+    const name = installerName(version, arch);
+    if (!name) return undefined;
+    const assets = (raw as { assets?: unknown } | null)?.assets;
+    if (!Array.isArray(assets)) return undefined;
+    const matches = assets.filter((asset) => asset?.name === name);
+    if (matches.length !== 1) return undefined;
+    const { digest } = matches[0] as { digest?: unknown };
+    return typeof digest === 'string' ? /^sha256:([a-f0-9]{64})$/.exec(digest)?.[1] : undefined;
+}

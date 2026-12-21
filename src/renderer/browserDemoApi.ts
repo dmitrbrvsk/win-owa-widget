@@ -39,6 +39,7 @@ import { connectPagesDemo, postPagesDemo } from './pagesDemoBridge';
 import { mockPlanningApi } from './planningMock';
 import { mockScheduling } from './schedulingMock';
 import { mockShortcutsApi } from './shortcutsMock';
+import { mockUpdatesApi } from './updatesMock';
 import { mockWelcome } from './welcomeMock';
 
 const go = (hash: string) => {
@@ -53,7 +54,11 @@ export function mockApi(): OwaApi {
     const params = new URLSearchParams(location.search);
     const settings = demoSettings(params);
     const fixtureEvents = demo.demoEvents();
-    const availableVersion = params.get('update') === 'available' ? '1.13.1' : undefined;
+    const updateQuery = params.get('update');
+    const availableVersion =
+        updateQuery === 'available' || updateQuery === 'install'
+            ? appVersion.replace(/\d+$/, (patch) => String(Number(patch) + 1))
+            : undefined;
     let snap: Snapshot = {
         events: fixtureEvents,
         sync: demoSync(params),
@@ -64,7 +69,11 @@ export function mockApi(): OwaApi {
         logPath: String.raw`C:\Users\you\AppData\Roaming\OWA Widget\logs\owa-widget.log`,
         noteIds: [],
         participantGroups: { account: participantGroupAccount(settings.account), groups: [] },
-        updateNotice: { enabled: !!availableVersion, availableVersion },
+        updateNotice: {
+            enabled: !!availableVersion,
+            availableVersion,
+            canInstall: updateQuery === 'install',
+        },
         // `?hotkey=busy` rehearses a combination another program holds.
         hotkeyProblems: params.get('hotkey') === 'busy' ? ['create'] : [],
     };
@@ -220,28 +229,14 @@ export function mockApi(): OwaApi {
         },
         getSupportReport: async () =>
             supportReport(snap.version, 'browser', 'browser', true, snap.sync, diagnostic),
-        checkForUpdates: async () => ({
-            status: availableVersion ? 'available' : 'current',
-            currentVersion: snap.version,
-            latestVersion: availableVersion ?? snap.version,
-        }),
-        openUpdatePage: async () => {},
-        setUpdateNotifications: async (enabled) => {
-            snap = {
-                ...snap,
-                updateNotice: {
-                    enabled,
-                    availableVersion: enabled ? availableVersion : undefined,
-                },
-            };
-            emit();
-        },
-        deferUpdate: async (version) => {
-            if (snap.updateNotice?.availableVersion === version) {
-                snap = { ...snap, updateNotice: { enabled: snap.updateNotice.enabled } };
+        ...mockUpdatesApi({
+            version: () => snap.version,
+            notice: () => snap.updateNotice ?? { enabled: false },
+            update: (updateNotice) => {
+                snap = { ...snap, updateNotice };
                 emit();
-            }
-        },
+            },
+        }),
         onSnapshot: (cb) => {
             listeners.add(cb);
             return () => {

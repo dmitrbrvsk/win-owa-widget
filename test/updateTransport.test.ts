@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { UpdateChecker } from '../src/main/updates';
-import { RELEASES_API, RELEASES_PAGE } from '../src/shared/updates';
+import { installerDigest, RELEASES_API, RELEASES_PAGE } from '../src/shared/updates';
 
 const state = vi.hoisted(() => ({
     requests: [] as EventEmitter[],
@@ -129,5 +129,29 @@ describe('isolated update requests', () => {
         rejected = expect(pending).rejects.toThrow(/вовремя/);
         await vi.advanceTimersByTimeAsync(10_000);
         await rejected;
+    });
+});
+
+describe('release installer identity', () => {
+    const x64 = { name: 'OWA-Widget-Setup-1.3.0.exe', digest: `sha256:${'a'.repeat(64)}` };
+    const arm = { name: 'OWA-Widget-Setup-1.3.0-arm64.exe', digest: `sha256:${'b'.repeat(64)}` };
+    it('pins the exact version and architecture even when both installers are present', () => {
+        const release = { assets: [null, arm, x64] };
+        expect(installerDigest(release, '1.3.0', 'x64')).toBe('a'.repeat(64));
+        expect(installerDigest(release, '1.3.0', 'arm64')).toBe('b'.repeat(64));
+        expect(installerDigest(release, '1.3.0', 'ia32')).toBeUndefined();
+        expect(installerDigest(release, '1.3.1', 'x64')).toBeUndefined();
+    });
+    it('refuses missing, ambiguous or malformed checksums', () => {
+        for (const assets of [
+            undefined,
+            {},
+            [arm],
+            [x64, x64],
+            [{ ...x64, digest: null }],
+            [{ ...x64, digest: 'sha256:ab' }],
+        ]) {
+            expect(installerDigest({ assets }, '1.3.0', 'x64')).toBeUndefined();
+        }
     });
 });

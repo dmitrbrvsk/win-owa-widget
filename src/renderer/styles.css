@@ -3508,7 +3508,72 @@ textarea.field {
 .update-banner-actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 6px;
+}
+
+.update-heading {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px 10px;
+}
+
+.update-release {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 22px;
+    font-size: 12px;
+    color: var(--accent);
+    cursor: pointer;
+    text-underline-offset: 3px;
+}
+
+.update-release:hover,
+.update-release:focus-visible {
+    text-decoration: underline;
+}
+
+.update-release[aria-disabled='true'] {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.update-manual,
+.update-banner-actions > [role='alert'] {
+    flex-basis: 100%;
+}
+
+.update-ready {
+    display: flex;
+    flex-basis: 100%;
+    align-items: center;
+    gap: 4px;
+}
+
+.update-download {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 180px;
+}
+
+.update-progress {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+    overflow: hidden;
+}
+
+.update-progress i {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.2s ease;
 }
 
 .insights {

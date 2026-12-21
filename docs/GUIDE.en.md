@@ -211,7 +211,7 @@ In your Windows profile, encrypted with DPAPI and stored with the server address
 <details>
 <summary><b>Windows SmartScreen warns about the installer. Is that expected?</b></summary>
 
-For now, yes: the installer is not Authenticode-signed. Download only from this repository's [Releases](https://github.com/dmitrbrvsk/win-owa-widget/releases), compare the file's checksum with `SHA256SUMS.txt` (commands in [SECURITY.en.md](../SECURITY.en.md)), and only then choose “More info” → “Run anyway”.
+Unsigned builds can trigger this warning. Download only from this repository's [Releases](https://github.com/dmitrbrvsk/win-owa-widget/releases), compare the file's checksum with `SHA256SUMS.txt` (commands in [SECURITY.en.md](../SECURITY.en.md)), and only then choose “More info” → “Run anyway”.
 </details>
 
 <details>
@@ -223,7 +223,7 @@ The installer (`OWA-Widget-Setup-*.exe`) installs in your user profile without a
 <details>
 <summary><b>How do I update the app?</b></summary>
 
-Check manually or enable new-version notifications in Settings. Installation is always manual. Download the new version and run its installer over the old one (settings and password are preserved), or extract the new portable archive: the running old version closes automatically.
+Check manually or enable new-version notifications in Settings. On a signed Windows installation, select “Download update”. The “GitHub release” link next to the version opens the release notes and manual downloads. When the download finishes, select “Install and restart” and check the version in the system dialog. After you confirm, the widget checks the latest release and the installer signature again. If both checks pass, the app updates and restarts, keeping your settings and password. For unsigned builds, download and verify the installer from GitHub and run it manually. For portable copies, download and extract the new archive from the release page.
 </details>
 
 <details>
@@ -376,7 +376,7 @@ Use the [bug report form](https://github.com/dmitrbrvsk/win-owa-widget/issues/ne
 
 **Support report.** Under “Diagnostics”, select “Copy support report”. Expand “Report contents” below to inspect it. The app version, OS, synchronization state and technical codes help locate the problem; server address, credentials and meeting contents are excluded. The report is never sent automatically. It is a separate safe report, not a copy of the full log.
 
-**Update check.** Select “Check for updates” in Settings. The app compares the latest stable release version with the installed one. To receive notifications, enable “Notify about new versions” and confirm consent: it checks at startup if the last attempt was at least 24 hours ago, then at most daily. A Windows notification and widget card offer Update (open the GitHub release) or Later (remind in 24 hours); the card can also skip a version. Download the installer and install manually. There are no background downloads; Exchange credentials and calendar data are not sent to GitHub.
+**Update check.** Select “Check for updates” in Settings to compare your version with the latest stable GitHub release. On new profiles, notifications are off until you enable them. When enabled, scheduled checks run at startup if due and at most once a day. “Update” in a Windows notification opens the release page. In the widget card on a signed Windows installation, select “Download update” and then “Install and restart”. While the download is in progress, you can still open the GitHub release page to download the installer manually. Other builds support manual installation only. Before downloading or after a failure, “Later” postpones the reminder for a day. You can close the widget during or after the download. Installation requires your confirmation. Turning off notifications keeps a download you started visible in Settings. After confirmation the widget rechecks the release, signature and file checksum. If the release was replaced, download the update and confirm installation again. There are no background downloads. Exchange credentials and calendar data are never sent to GitHub.
 
 ## Local MCP (since 1.5.0)
 
@@ -390,10 +390,10 @@ Creating meetings, cancelling meetings you organize and answering invitations ar
 
 The app is designed to be entrusted with a corporate email password, so it uses strict safeguards. Key points:
 
-- **Exchange requests go only to your server.** Exchange requests use HTTPS to the configured host and port. A separate request goes to GitHub when you check manually or when a scheduled check is due with notifications enabled. It excludes Exchange cookies and credentials. There is no telemetry or automatic installation; interface pages cannot make network connections.
+- **Exchange requests go only to your server.** Exchange requests use HTTPS to the configured host and port. The widget contacts GitHub for manual checks, optional scheduled checks, requested downloads and a final check after confirmation. It never sends Exchange cookies or credentials to GitHub. There is no telemetry or automatic installation. Interface pages cannot make network connections.
 - **The password** is encrypted by Windows using DPAPI, bound to its server and never sent to another one. Personal meeting notes are also stored locally in encrypted form and never sent anywhere. Changing servers, trusting an internal certificate and sending invitations require **native dialogs** that the interface page cannot operate.
 - **Untrusted text.** Titles, descriptions, links and server responses are parsed in linear time, size-limited and sanitized. Only `http(s)` links can be opened; unfamiliar sites show their actual host.
-- **Verifiable builds.** The installer is unsigned, but every `.exe` has a checksum and build attestation showing it was built from this repository in GitHub Actions.
+- **Verifiable builds.** Every `.exe` has a checksum and build attestation showing it was built from this repository in GitHub Actions.
 
 See [SECURITY.en.md](../SECURITY.en.md) for the full description, downloaded-file verification, known limitations and vulnerability reporting.
 

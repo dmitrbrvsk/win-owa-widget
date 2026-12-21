@@ -2,7 +2,14 @@ name: Build checks
 
 on:
   pull_request:
+  push:
+    branches: [feat/msix]
   workflow_call:
+    secrets:
+      WIN_CSC_LINK:
+        required: false
+      WIN_CSC_KEY_PASSWORD:
+        required: false
     outputs:
       version:
         description: Validated package version
@@ -45,6 +52,9 @@ jobs:
       - uses: ./.github/actions/setup-project
       - name: Test release and timing safeguards
         run: python3 scripts/ci/test_workflow.py
+      - name: Test MSIX manifest and payload checks
+        shell: pwsh
+        run: ./scripts/ci/test-msix.ps1
       - name: Check version-specific release notes
         run: node scripts/release-notes.mjs --check-all
       - name: Check the committed browser demo is up to date
@@ -67,7 +77,10 @@ jobs:
           - name: x64
             script: package:x64:nsis
             app: release/win-unpacked
-            file: release/OWA-Widget-Setup-*.exe
+            file: |
+              release/OWA-Widget-Setup-*.exe
+              release/OWA-Widget-Setup-*.exe.blockmap
+              release/latest.yml
           - name: portable
             script: package:x64:zip
             app: release/win-unpacked
@@ -75,7 +88,10 @@ jobs:
           - name: arm64
             script: package:arm64
             app: release/win-arm64-unpacked
-            file: release/OWA-Widget-Setup-*-arm64.exe
+            file: |
+              release/OWA-Widget-Setup-*-arm64.exe
+              release/OWA-Widget-Setup-*-arm64.exe.blockmap
+              release/arm64.yml
     env:
       APP_DIR: ${{ matrix.app }}
     steps:
@@ -87,16 +103,61 @@ jobs:
       - name: Check certificate trust and port isolation in Electron
         if: matrix.name == 'x64'
         run: yarn test:certificate
-      - run: yarn build:app
-      - run: yarn ${{ matrix.script }}
+      # Only installed copies with a configured signer can offer in-app installation.
+      - name: Build Windows app
+        env:
+          OWA_UPDATE_PUBLISHER: ${{ github.ref == 'refs/heads/master' && vars.OWA_UPDATE_PUBLISHER || '' }}
+          OWA_SIGNING_CONFIGURED: ${{ github.ref == 'refs/heads/master' && matrix.name != 'portable' && secrets.WIN_CSC_LINK != '' && '1' || '' }}
+        run: yarn build:app
+      # Keep the certificate out of compilation, test jobs and all pull requests.
+      - name: Package Windows app
+        shell: pwsh
+        env:
+          OWA_UPDATE_PUBLISHER: ${{ github.ref == 'refs/heads/master' && vars.OWA_UPDATE_PUBLISHER || '' }}
+          WIN_CSC_LINK: ${{ github.ref == 'refs/heads/master' && secrets.WIN_CSC_LINK || '' }}
+          WIN_CSC_KEY_PASSWORD: ${{ github.ref == 'refs/heads/master' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:WIN_CSC_LINK) -ne [string]::IsNullOrWhiteSpace($env:OWA_UPDATE_PUBLISHER)) {
+            throw 'Incomplete Windows signing configuration'
+          }
+          if ([string]::IsNullOrWhiteSpace($env:WIN_CSC_LINK)) { Remove-Item Env:WIN_CSC_LINK -ErrorAction SilentlyContinue }
+          yarn ${{ matrix.script }}
+      - name: Verify Windows publisher and update channel
+        env:
+          OWA_UPDATE_PUBLISHER: ${{ github.ref == 'refs/heads/master' && vars.OWA_UPDATE_PUBLISHER || '' }}
+        run: ./scripts/ci/check-windows-update.ps1 -Target ${{ matrix.name }}
       - name: Check Electron fuses and ensure MCP is distributed separately
         shell: pwsh
         run: |
           if (Test-Path "$env:APP_DIR/resources/mcp") { throw 'The widget package includes MCP adapter files' }
           node scripts/check-fuses.mjs "$env:APP_DIR/OWA Widget.exe"
+      # Reuse the NSIS input. Unsigned MSIX artifacts must stay outside the windows-* release set.
+      - name: Pack and verify MSIX
+        id: msix
+        if: matrix.name == 'x64' || matrix.name == 'arm64'
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($version -like '*-*') {
+            Write-Host 'Skipping MSIX for a prerelease'
+            exit 0
+          }
+          ./scripts/package-msix.ps1 -Arch ${{ matrix.name }}
+          "file=release/OWA-Widget-$version-${{ matrix.name }}.msix" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.msix.outputs.file != ''
+        with:
+          name: msix-${{ matrix.name }}
+          path: ${{ steps.msix.outputs.file }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 30 }}
       - name: Smoke test the windows on Windows
         if: matrix.name == 'x64'
         run: ./scripts/ci/smoke-windows.ps1
+      - name: Test update UI and capture screenshots in Electron
+        if: matrix.name == 'x64'
+        run: yarn test:updates
       - name: Test packaged app readiness checks
         if: matrix.name == 'x64'
         run: ./scripts/ci/test-packaged-app.ps1
@@ -162,6 +223,10 @@ jobs:
           expected=(
             "OWA-Widget-Setup-$version.exe"
             "OWA-Widget-Setup-$version-arm64.exe"
+            "OWA-Widget-Setup-$version.exe.blockmap"
+            "OWA-Widget-Setup-$version-arm64.exe.blockmap"
+            "latest.yml"
+            "arm64.yml"
             "OWA-Widget-$version-portable-x64.zip"
             "OWA-Widget-MCP-$version-x64.zip"
             "OWA-Widget-MCP-$version-arm64.zip"
@@ -184,7 +249,7 @@ jobs:
         working-directory: release
         run: |
           export LC_ALL=C
-          sha256sum --binary *.exe *.zip > SHA256SUMS.txt
+          sha256sum --binary *.exe *.zip *.exe.blockmap latest.yml arm64.yml > SHA256SUMS.txt
           sha256sum --strict --check SHA256SUMS.txt
           cat SHA256SUMS.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -196,13 +261,16 @@ jobs:
           path: |
             release/*.exe
             release/*.zip
+            release/*.exe.blockmap
+            release/latest.yml
+            release/arm64.yml
             release/SHA256SUMS.txt
             release/RELEASE-NOTES.md
 
   timings:
     name: Build timings
     needs: [lint, test, validate, windows, windows-mcp, prepare-release]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    if: ${{ !cancelled() && github.ref != 'refs/heads/master' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

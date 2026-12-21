@@ -10,8 +10,8 @@ a countdown on the icon itself, reminders, one-click joining, invitation respons
 meeting creation, and a search for times when attendees are free.
 
 The app reads the calendar, not mail. Calendar operations and credentials go only to the Exchange
-server configured in Settings. A separate request to GitHub happens only when you click
-**Check for updates**. There is no telemetry, scheduled update check, or automatic installation.
+server configured in Settings. The widget checks GitHub releases on request and on a schedule
+when notifications are enabled. There is no telemetry or automatic installation.
 
 For product details, see the [README](../README.en.md), [user guide](GUIDE.en.md), and
 [security model](../SECURITY.en.md). Select English in **Settings → Language** when testing the
@@ -48,11 +48,11 @@ Choose one of the three application assets; each release also includes `SHA256SU
 3. **Portable x64 build:** `OWA-Widget-<version>-portable-x64.zip`. Extract it to any folder and run
    `OWA Widget.exe`. It creates no Start menu shortcut, so Windows notifications are not guaranteed.
 
-**Verify the checksum before running a downloaded file.** The installer has no signing certificate,
-so SmartScreen may warn about it. In PowerShell, run
+**Verify the checksum before running a downloaded file.** SmartScreen may flag an unsigned build.
+For signed builds, check the signature and publisher. In PowerShell, run
 `Get-FileHash .\OWA-Widget-Setup-<version>.exe -Algorithm SHA256` and compare the result with that
 file's entry in `SHA256SUMS.txt` on the release page. Use the corresponding filename for ARM64 or
-portable assets. Only after a match should you choose **More info → Run anyway**. For provenance
+portable assets. Do not run a file with a mismatched checksum or invalid signature. For provenance
 verification and its limits, see [SECURITY.en.md](../SECURITY.en.md#how-to-verify-a-downloaded-file).
 
 ## Reporting a bug
@@ -1542,15 +1542,15 @@ for example `НАСТР-03`. The original Cyrillic IDs are retained in this tran
 - **Expected result:** The app never presents either link as Teams or Zoom. It either does not make the URL clickable or honestly displays `evil.example` beside it.
 - **Priority:** high
 
-### БЕЗОП-05 — Calendar traffic stays on Exchange; update checks require a click
+### БЕЗОП-05 — Separate Exchange and GitHub requests
 - **ID:** БЕЗОП-05
-- **Title:** Calendar traffic stays on Exchange; update checks require a click
+- **Title:** Separate Exchange and GitHub requests
 - **Preconditions:** A network-monitoring tool is available, for example the Network tab in Windows Resource Monitor.
 - **Steps:**
-  1. Launch the app, connect to the server, and use it for ten minutes: refresh the calendar, search, create a meeting, and find free time. Do not click Check for updates yet.
+  1. Disable update notifications and restart the app. Refresh the calendar, search, create a meeting, and find free time over ten minutes. Do not click Check for updates yet.
   2. Inspect the destinations contacted by the app process.
   3. Click **Settings → Updates → Check for updates**, then inspect the new request and its session.
-- **Expected result:** Calendar operations use only the configured Exchange server over HTTPS. Startup, opening Settings, and ordinary calendar use cause no update, analytics, or unrelated-site requests. Clicking Check for updates explicitly makes one request to the fixed GitHub releases API in a separate session, without Exchange cookies, credentials, or calendar contents. It does not download or install an update automatically. Links deliberately opened by the tester run in the separate default browser.
+- **Expected result:** Calendar operations use only the configured Exchange server over HTTPS. With notifications disabled, startup, opening Settings and ordinary calendar use do not trigger update checks. Clicking Check for updates explicitly makes one request to the fixed GitHub releases API in a separate session, without Exchange cookies, credentials, or calendar contents. It does not download or install an update automatically. Links deliberately opened by the tester run in the separate default browser.
 - **Priority:** high
 
 ### БЕЗОП-06 — Password is not stored as plaintext
@@ -1725,10 +1725,14 @@ Start with these areas:
 - Copy the support report and expand its contents: version, operating system, stages, and
   technical codes are present; login, password, URLs, certificate details, paths, and meeting
   contents are absent. Check clipboard behavior on Windows.
-- Startup and opening Settings must cause no GitHub request. Clicking Check for updates makes
+- With notifications enabled, check for one startup request on a fresh profile and no repeat on restart within 24 hours. With notifications disabled, startup and opening Settings must cause no GitHub request. Clicking Check for updates makes
   exactly one request in an isolated session without cookies or authentication. Test current and
   newer versions, no internet, GitHub rate limiting, oversized responses, and redirects.
   Downloading and installation must not start automatically.
+- On signed Windows x64 and ARM64 installations, start a download from a scheduled offer and disable notifications. Progress and installation remain visible in Settings. Check cancellation, retry from another window and preservation of settings and the account after restart.
+- On a test channel, replace the installer under the same tag before confirmation. The old file must never launch. Download again and confirm separately. Repeat with a missing digest and an unexpected publisher. Both must block installation. Check for one localized error in each language and its removal after a successful retry.
+- During a slow download, open the GitHub release page from both the widget and Settings. Repeat in Settings after a manual check with notifications off. The download continues without restarting.
+- Publish a newer version before download. The old request must not be offered for retry. Check again, then select “Later”. The card disappears from the widget and Settings for a day. An obsolete up-to-date status must not return. Two simultaneous installation requests must produce only one prompt.
 
 ## Large calendar window
 
