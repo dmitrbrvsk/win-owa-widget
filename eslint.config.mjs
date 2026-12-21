@@ -30,7 +30,6 @@ const existingLineLimits = {
     'src/renderer/Settings.tsx': 715,
     'src/renderer/Stats.tsx': 500,
     'src/shared/availability.ts': 500,
-    'src/shared/i18n.ts': 1010,
     'src/shared/meetingConfirm.ts': 400,
     'src/shared/stats.ts': 400,
     'src/shared/types.ts': 545,
@@ -126,7 +125,7 @@ export default defineConfig(eslintConfig, [
         },
     },
     {
-        files: ['src/shared/{i18n,meetingConfirm,replyText,toasts}.ts'],
+        files: ['src/shared/{meetingConfirm,replyText,toasts}.ts'],
         rules: {
             // Paired translations keep both languages adjacent inside conditional labels.
             'no-nested-ternary': 'off',
