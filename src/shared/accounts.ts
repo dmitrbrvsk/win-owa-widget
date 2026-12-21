@@ -1,5 +1,5 @@
 import { checkServerUrl, serverUrlError } from './serverUrl';
-import { type SyncState } from './types';
+import { type SyncPhase, type SyncState } from './types';
 
 export const ACCOUNT_COLORS = [
     '#1a73e8',
@@ -17,7 +17,7 @@ export interface AccountSummary {
     label: string;
     color: string;
     visible: boolean;
-    phase: SyncState['phase'];
+    phase: SyncPhase;
     errorKind?: SyncState['errorKind'];
     lastSuccess?: string;
 }

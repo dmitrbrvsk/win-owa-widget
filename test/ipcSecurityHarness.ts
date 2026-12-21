@@ -1,7 +1,6 @@
 // Real main IPC in an isolated VM: no profile reads, network, Electron windows or external browser.
 import { buildSync } from 'esbuild';
 import { EventEmitter } from 'node:events';
-import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import nodePath from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,12 +15,7 @@ import { type CertInfo } from '../src/shared/types';
 const require = createRequire(import.meta.url);
 const root = nodePath.dirname(nodePath.dirname(fileURLToPath(import.meta.url)));
 const bundle = buildSync({
-    stdin: {
-        loader: 'ts',
-        contents: `${readFileSync(nodePath.join(root, 'src/main/index.ts'), 'utf8')}\nexport function auditFirstRun() { openWelcome(true); }\nexport function auditSnapshotUpdate() { return snapshotPublisher.capture(snapshotSource()); }\nexport function auditBoot(demo: boolean, profiles: boolean) { if (profiles) initializeCalendarRuntime(); else service = new CalendarService(demo); registerIpc(); return service; }\nexport function auditAccounts() { ensurePopup(); return accounts; }\nimport { OwaClient as AuditClient } from './owa/client';\nexport function auditCertificate(cert: unknown) { AuditClient.prototype.fetchCalendarView = async () => { const error = new OwaError('certificate', 'Synthetic certificate failure'); error.cert = cert; throw error; }; }`,
-        resolveDir: nodePath.join(root, 'src/main'),
-        sourcefile: 'audit-main.ts',
-    },
+    entryPoints: [nodePath.join(root, 'test/ipcTestEntry.ts')],
     bundle: true,
     platform: 'node',
     format: 'cjs',
@@ -263,6 +257,20 @@ export function ipcHarness(demo: boolean, profiles = false) {
     };
     return {
         service,
+        mockCalendar({
+            client,
+            ...overrides
+        }: {
+            client: object;
+            createMeeting?: CalendarService['createMeeting'];
+        }) {
+            // The injected client belongs only to this harness's account.
+            const runtime: unknown = Reflect.get(service, 'runtime');
+            if (!runtime || typeof runtime !== 'object')
+                throw new Error('Missing calendar runtime');
+            Object.assign(runtime, { client });
+            Object.assign(service, overrides);
+        },
         accounts: profiles ? mod.exports.auditAccounts() : undefined,
         windows,
         call,

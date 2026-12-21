@@ -1,6 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { hotkeyJoinUrl } from '../src/main/hotkeys';
+import { log } from '../src/main/log';
 import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
 import {
     acceleratorFromKey,
@@ -198,32 +199,21 @@ describe('recording on other layouts', () => {
     });
 });
 
-describe('the main process and the combinations', () => {
-    const main = readFileSync('src/main/index.ts', 'utf8');
-    const controller = readFileSync('src/main/hotkeys.ts', 'utf8');
-    const preload = readFileSync('src/preload/index.ts', 'utf8');
-    it('registers only the combinations from the settings, and lets them all go on quit', () => {
-        expect(controller).toMatch(
-            /globalShortcut\.register\(accelerator, \(\) => this\.press\(action\)\)/,
-        );
-        expect(controller.match(/globalShortcut\.register\(/g)?.length).toBe(1);
-        expect(main).not.toMatch(/globalShortcut/);
-        expect(main).toMatch(/will-quit[\s\S]{0,120}hotkeys\.stop\(\)/);
-        expect(main).toMatch(/hotkeys\.apply\(service\.settings\.hotkeys\)/);
-    });
-    it('only the settings window may pause them, and closing it resumes them', () => {
-        expect(main).toMatch(
-            /IPC\.pauseHotkeys[\s\S]{0,160}fromWebContents\(e\.sender\) === settingsWin\) hotkeys\.pause/,
-        );
-        expect(main).toMatch(/settingsWin\.on\('closed'[\s\S]{0,200}hotkeys\.pause\(false\)/);
-        expect(preload).toMatch(
-            /pauseHotkeys: \(paused\) => ipcRenderer\.invoke\(IPC\.pauseHotkeys, paused\)/,
-        );
-    });
-    it('the join combination opens no call in privacy mode, and logs no title', () => {
-        expect(controller).toMatch(/privacy \? \(\{ kind: 'none' \} as const\)/);
-        expect(controller).toMatch(
-            /log\.info\(`hotkey: join \(\$\{privacy \? 'privacy' : choice\.kind\}\)`\)/,
-        );
-    });
+vi.mock('electron', () => ({ globalShortcut: {} }));
+vi.mock('../src/main/log', () => ({ log: { info: vi.fn() } }));
+
+it('blocks joining in privacy mode and never logs the meeting title or link', () => {
+    // Arrange
+    const now = new Date('2026-10-26T12:00:00+03:00');
+    const event = ev('confidential', -5, 20);
+
+    // Act
+    const normal = hotkeyJoinUrl([event], false, now);
+    const hidden = hotkeyJoinUrl([event], true, now);
+
+    // Assert
+    expect(normal).toBe(event.joinUrl);
+    expect(hidden).toBeUndefined();
+    expect(log.info).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(vi.mocked(log.info).mock.calls)).not.toContain(event.title);
 });

@@ -1,0 +1,122 @@
+import { BrowserWindow } from 'electron';
+
+import { parseCalendarSelection } from '../shared/calendar';
+import { IPC } from '../shared/types';
+import { parseAvailabilityRequest, parseStatsRequest } from '../shared/validate';
+
+import { uiLang } from './appActions';
+import { DEMO } from './appEnvironment';
+import { runtime } from './appRuntime';
+import { appWindows } from './appWindows';
+import { calendarContext, calendarEvents, calendarRevision, extrasOwner } from './calendarContext';
+import { conferenceCommand } from './conferenceSettings';
+import { exportStats } from './exportStats';
+import { handle } from './ipcHandlers';
+import { askNative } from './meetingDialogs';
+import { watchCommand } from './scheduling';
+import { openAvailability, openCalendar, openCreateMeeting, openStats } from './widgetWindows';
+
+export function registerScheduleIpc() {
+    handle(IPC.conference, (e, action: Parameters<typeof conferenceCommand>[1], source) => {
+        if (appWindows.createWin?.webContents !== e.sender)
+            throw new Error('Open the meeting editor');
+        const { id, calendar, check } = calendarContext(e.sender, source);
+        if (id && runtime.accounts && !runtime.accounts.finishConferenceCleanup(id))
+            throw new Error('Не удалось очистить настройки конференции. Повторите позже');
+        return conferenceCommand(
+            {
+                id,
+                demo: DEMO,
+                owner: extrasOwner(calendar),
+                ru: uiLang() === 'ru',
+                ask: (options) => askNative(options, appWindows.createWin),
+                check: () => {
+                    check();
+                    if (
+                        appWindows.createWin?.webContents !== e.sender ||
+                        runtime.service.settings.privacyMode
+                    )
+                        throw new Error('Unavailable');
+                },
+            },
+            action,
+        );
+    });
+    handle(IPC.watchSlots, async (e, action: Parameters<typeof watchCommand>[1], source) => {
+        if (appWindows.availabilityWin?.webContents !== e.sender)
+            throw new Error('Open availability');
+        const { id, calendar, check } = calendarContext(e.sender, source);
+        const revision = calendarRevision();
+        const valid = () =>
+            !runtime.quitting &&
+            !runtime.service.settings.privacyMode &&
+            revision === calendarRevision();
+        const rows = await watchCommand(
+            {
+                id,
+                valid,
+                ru: uiLang() === 'ru',
+                allowed: () =>
+                    runtime.service.settings.notifyChanges &&
+                    runtime.extras.preferences(extrasOwner(calendar)).profile === 'work',
+                load: (req) =>
+                    runtime.accounts
+                        ? runtime.accounts.availability(calendar, req)
+                        : calendar.availability(req),
+                draft: (input) => openCreateMeeting(input, id),
+                show: openAvailability,
+            },
+            action,
+        );
+        check();
+        return rows;
+    });
+    handle(IPC.openAvailability, () => openAvailability());
+    handle(IPC.openCalendar, (_e, raw) => {
+        const selection = parseCalendarSelection(raw);
+        if (selection.eventId && calendarEvents().every((event) => event.id !== selection.eventId))
+            throw new Error('Встреча не найдена: обновите календарь');
+        openCalendar(selection);
+    });
+    handle(IPC.getCalendarSelection, () => appWindows.pendingCalendarSelection);
+    // Validated here, whatever the page sent: at most 20 plain addresses, a window of at most 14 days.
+    handle(IPC.getAvailability, async (e, raw, source) => {
+        if (runtime.service.settings.privacyMode)
+            throw new Error('Availability unavailable in privacy mode');
+        const request = parseAvailabilityRequest(raw);
+        const { calendar, check } = calendarContext(e.sender, source);
+        const revision = calendarRevision();
+        const result = await (runtime.accounts
+            ? runtime.accounts.availability(calendar, request)
+            : calendar.availability(request));
+        check();
+        if (runtime.service.settings.privacyMode || revision !== calendarRevision())
+            throw new Error('Аккаунты изменились: повторите поиск');
+        return result;
+    });
+    handle(IPC.openStats, () => openStats());
+    // Validated here, whatever the page sent: a period of at most 60 days, not far from today.
+    handle(IPC.getStatsEvents, async (e, request, source) => {
+        if (runtime.service.settings.privacyMode)
+            throw new Error('Statistics unavailable in privacy mode');
+        const { calendar, check } = calendarContext(e.sender, source);
+        const result = await calendar.statsEvents(parseStatsRequest(request));
+        check();
+        if (runtime.service.settings.privacyMode)
+            throw new Error('Account or privacy mode changed');
+        return result;
+    });
+    handle(IPC.exportMeetingStats, (e, days) => {
+        if (!appWindows.statsWin || BrowserWindow.fromWebContents(e.sender) !== appWindows.statsWin)
+            throw new Error('Open the statistics window to export');
+        const { check } = calendarContext(e.sender);
+        return exportStats(days, appWindows.statsWin, () => {
+            try {
+                check();
+                return !runtime.service.settings.privacyMode;
+            } catch {
+                return false;
+            }
+        });
+    });
+}

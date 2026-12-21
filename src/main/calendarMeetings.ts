@@ -1,0 +1,247 @@
+import { dedupeEmails, isEmail, normalizeEmail } from '../shared/email';
+import { isEffectivelyCancelled } from '../shared/events';
+import {
+    type CalendarEvent,
+    type CreateMeetingInput,
+    type EditMeetingInput,
+    type EventAttendee,
+    type EventDetails,
+    type MeetingBefore,
+    type RsvpAction,
+} from '../shared/types';
+
+import { type MeetingField } from './owa/ewsMeeting';
+import { OwaError } from './owa/http';
+import { type CalendarRuntime } from './calendarRuntime';
+import { demoDetails } from './demo';
+import {
+    applyDemoEdit,
+    demoDetailsAfterCreate,
+    demoDetailsAfterEdit,
+    demoMeetingFromInput,
+} from './demoMeetings';
+
+export const STALE_MEETING_MESSAGE =
+    'Встреча изменилась. Обновите календарь и откройте встречу заново';
+
+export class CalendarMeetings {
+    constructor(private readonly runtime: CalendarRuntime) {}
+    async details(id: string): Promise<EventDetails> {
+        const e = this.runtime.find(id);
+        if (this.runtime.demo) return this.runtime.demoCreatedDetails.get(e.id) ?? demoDetails(e);
+        return this.runtime.request(
+            (client) => client.fetchDetails(e.id, e.changeKey),
+            this.runtime.requestGate,
+        );
+    }
+
+    async attendeesForSearch(id: string): Promise<EventAttendee[]> {
+        if (this.runtime.demo) return (await this.details(id)).attendees;
+        const event = this.runtime.find(id);
+        return this.runtime.attendeeSearch.load(event, (gate) =>
+            this.runtime.request((client) => client.fetchDetails(id, event.changeKey), gate),
+        );
+    }
+
+    /**
+     * The meeting an answer with words may go to: someone else's, still standing, answerable. The window
+     * names only the id, so it cannot say who the organizer is or turn its own meeting into an "answer".
+     */
+    replyTarget(id: string): CalendarEvent {
+        const e = this.runtime.find(id);
+        if (e.isOrganizer) throw new Error('Это ваша встреча: на неё нельзя ответить организатору');
+        if (!e.changeKey) throw new Error('На это приглашение нельзя ответить');
+        if (isEffectivelyCancelled(e)) throw new Error('Встреча отменена');
+        return e;
+    }
+
+    /** `message` is the text that goes to the organizer with the answer; without it the answer goes as it always did. */
+    async respond(id: string, action: RsvpAction, message?: string): Promise<void> {
+        const e = this.runtime.find(id);
+        if (!this.runtime.demo) {
+            await this.runtime.request(
+                (client) => client.respond(e.id, e.changeKey, action, message),
+                this.runtime.requestGate,
+            );
+        }
+        // Optimistic update; the next sync brings the server's truth (and a new ChangeKey).
+        const responseType = (
+            { accept: 'accepted', tentative: 'tentative', decline: 'declined' } as const
+        )[action];
+        this.runtime.events = this.runtime.events.map((event) =>
+            event.id === e.id ? { ...event, responseType } : event,
+        );
+        this.runtime.emit('changed');
+        if (!this.runtime.demo) {
+            const { generation } = this.runtime;
+            setTimeout(() => {
+                if (generation === this.runtime.generation) void this.runtime.syncNow('manual');
+            }, 1500);
+        }
+    }
+
+    // ---------- Create a meeting ----------
+
+    /**
+     * Creates a meeting that the caller has already validated and the person has already confirmed
+     * (see `MeetingGate`). Demo mode only adds it to the in-memory list: nothing leaves the machine.
+     */
+    async createMeeting(m: CreateMeetingInput): Promise<void> {
+        if (this.runtime.demo) {
+            this.addDemoMeeting(m);
+            return;
+        }
+        if (!this.runtime.client)
+            throw new Error('Аккаунт не настроен: укажите сервер в настройках');
+        // After a wrong password the login is not tried again by itself (it could lock the domain account).
+        if (this.runtime.authLatched)
+            throw new Error('Вход в Exchange не удался. Проверьте логин и пароль в настройках');
+        const { generation } = this.runtime;
+        try {
+            await this.runtime.request((client) => client.createMeeting(m));
+        } catch (e) {
+            this.runtime.assertGeneration(generation);
+            // The answer was lost: the meeting may exist, so the calendar is refreshed to show what is really there.
+            if (e instanceof OwaError && e.kind === 'network')
+                void this.refreshAfterChange(generation);
+            throw e;
+        }
+        void this.refreshAfterChange(generation);
+    }
+
+    /**
+     * What the meeting is right now, as the main process knows it: the synced list for the fields it
+     * holds, the server for the description and the attendee lists. This is the "before" of a change —
+     * it is never taken from the window, so a window cannot claim a change that was not made.
+     */
+    async meetingBefore(
+        id: string,
+        verifyEdit = false,
+        strictVersion = false,
+    ): Promise<MeetingBefore> {
+        const { generation } = this.runtime;
+        const e = this.runtime.find(id);
+        if (!e.isOrganizer)
+            throw new Error('Менять и отменять можно только встречи, которые вы организуете');
+        if (isEffectivelyCancelled(e)) throw new Error('Эта встреча уже отменена');
+        const details = await this.details(id);
+        this.runtime.assertGeneration(generation);
+        let occurrence = verifyEdit && e.isRecurring === true;
+        if (verifyEdit && !this.runtime.demo) {
+            const item = await this.runtime.request(
+                (client) => client.verifyCalendarItem(e.id),
+                this.runtime.requestGate,
+            );
+            // Attaching a fresh key to stale occurrence fields would defeat NeverOverwrite.
+            if (
+                (strictVersion && item.changeKey !== e.changeKey) ||
+                (item.occurrence ? item.changeKey !== e.changeKey : occurrence)
+            )
+                throw new Error(STALE_MEETING_MESSAGE);
+            occurrence = item.occurrence;
+        }
+        this.runtime.assertGeneration(generation);
+        const of = (kind: 'required' | 'optional') =>
+            details.attendees
+                .filter((a) => a.kind === kind && isEmail(a.email ?? ''))
+                .map((a) => normalizeEmail(a.email!));
+        return {
+            id: e.id,
+            changeKey: e.changeKey,
+            occurrence,
+            isAllDay: e.isAllDay,
+            showAs: e.showAs,
+            isPrivate: e.isPrivate,
+            title: e.title,
+            start: e.start,
+            end: e.end,
+            location: e.location ?? '',
+            body: details.bodyText ?? '',
+            requiredAttendees: dedupeEmails(of('required')),
+            optionalAttendees: dedupeEmails(of('optional')),
+        };
+    }
+
+    /** Sends a change the caller has already validated and the person has already confirmed. */
+    async updateMeeting(
+        before: MeetingBefore,
+        after: EditMeetingInput,
+        fields: readonly MeetingField[],
+    ): Promise<void> {
+        if (this.runtime.demo) {
+            this.updateDemoMeeting(before, after);
+            return;
+        }
+
+        this.runtime.find(before.id);
+        if (!this.runtime.client)
+            throw new Error('Аккаунт не настроен: укажите сервер в настройках');
+        if (this.runtime.authLatched)
+            throw new Error('Вход в Exchange не удался. Проверьте логин и пароль в настройках');
+        const { generation } = this.runtime;
+        try {
+            await this.runtime.request((client) => client.updateMeeting(before, after, fields));
+        } catch (e) {
+            this.runtime.assertGeneration(generation);
+            if (e instanceof OwaError && e.kind === 'network')
+                void this.refreshAfterChange(generation);
+            throw e;
+        }
+        void this.refreshAfterChange(generation);
+    }
+
+    /** Calls a meeting off; everyone invited is told by the server. Already validated and confirmed. */
+    async cancelMeeting(before: MeetingBefore): Promise<void> {
+        if (this.runtime.demo) {
+            this.runtime.events = this.runtime.events.filter((e) => e.id !== before.id);
+            this.runtime.demoCreated = this.runtime.demoCreated.filter((e) => e.id !== before.id);
+            this.runtime.emit('changed');
+            return;
+        }
+
+        this.runtime.find(before.id);
+        if (!this.runtime.client)
+            throw new Error('Аккаунт не настроен: укажите сервер в настройках');
+        if (this.runtime.authLatched)
+            throw new Error('Вход в Exchange не удался. Проверьте логин и пароль в настройках');
+        const { generation } = this.runtime;
+        try {
+            await this.runtime.request((client) =>
+                client.cancelMeeting(before.id, before.changeKey),
+            );
+        } catch (e) {
+            this.runtime.assertGeneration(generation);
+            if (e instanceof OwaError && e.kind === 'network')
+                void this.refreshAfterChange(generation);
+            throw e;
+        }
+        void this.refreshAfterChange(generation);
+    }
+
+    private updateDemoMeeting(before: MeetingBefore, after: EditMeetingInput) {
+        const updated = applyDemoEdit(this.runtime.events, this.runtime.demoCreated, after);
+        this.runtime.events = updated.events;
+        this.runtime.demoCreated = updated.created;
+        this.runtime.demoCreatedDetails.set(before.id, demoDetailsAfterEdit(after));
+        this.runtime.emit('changed');
+    }
+
+    /** A sync that is already running started before the change; wait for it, then load again. */
+    private async refreshAfterChange(generation: number) {
+        await this.runtime.inFlight?.catch(() => {});
+        if (generation !== this.runtime.generation) return;
+        await this.runtime.syncNow('manual');
+    }
+
+    private addDemoMeeting(m: CreateMeetingInput) {
+        const id = `demo-new-${this.runtime.demoCreated.length + 1}`;
+        const event = demoMeetingFromInput(m, id);
+        if (this.runtime.demoCreated.length >= 50) this.runtime.demoCreated.shift();
+        this.runtime.demoCreated.push(event);
+        this.runtime.demoCreatedDetails.set(id, demoDetailsAfterCreate(m));
+        this.runtime.events = [...this.runtime.events, event].toSorted((a, b) =>
+            a.start.localeCompare(b.start),
+        );
+        this.runtime.emit('changed');
+    }
+}

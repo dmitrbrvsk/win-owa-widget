@@ -1,7 +1,4 @@
 // Browser demo data is built only for development or the explicit browser-demo target.
-import { version as appVersion } from '../../package.json';
-import * as demo from '../main/demo';
-import { initialDiagnostics, supportReport } from '../shared/diagnostics';
 import { resolveLang } from '../shared/i18n';
 import {
     decorateMeeting,
@@ -14,26 +11,19 @@ import {
 import { deleteTemplate, type MeetingTemplate, saveTemplate } from '../shared/meetingTemplates';
 import { participantGroupAccount, ParticipantGroupBook } from '../shared/participantGroups';
 import { privateEvent } from '../shared/privacy';
-import {
-    type CalendarSelection,
-    type ConnectionDiagnostics,
-    type CreateMeetingPrefill,
-    type OwaApi,
-    type Snapshot,
-} from '../shared/types';
+import { type OwaApi, type Snapshot } from '../shared/types';
 
 import { mockAccountsApi } from './accountsMock';
+import { demoCreate } from './browserDemoCreate';
 import {
     createDemoFixtures,
-    demoCreatePrefill,
     demoEditPrefill,
     demoHistory,
     demoMeetingChange,
-    demoSettings,
-    demoSync,
     demoTemplate,
 } from './browserDemoFixtures';
 import { mockReportsApi } from './browserDemoReports';
+import { demoCalendar, demoConnection, demoResponses, initialSnapshot } from './browserDemoState';
 import { mockMcpApi } from './mcpMock';
 import { connectPagesDemo, postPagesDemo } from './pagesDemoBridge';
 import { mockPlanningApi } from './planningMock';
@@ -45,38 +35,11 @@ import { mockWelcome } from './welcomeMock';
 const go = (hash: string) => {
     void (location.hash = hash);
 };
-const delay = (ms: number) =>
-    new Promise<void>((r) => {
-        setTimeout(r, ms);
-    });
 
 export function mockApi(): OwaApi {
     const params = new URLSearchParams(location.search);
-    const settings = demoSettings(params);
-    const fixtureEvents = demo.demoEvents();
-    const updateQuery = params.get('update');
-    const availableVersion =
-        updateQuery === 'available' || updateQuery === 'install'
-            ? appVersion.replace(/\d+$/, (patch) => String(Number(patch) + 1))
-            : undefined;
-    let snap: Snapshot = {
-        events: fixtureEvents,
-        sync: demoSync(params),
-        settings,
-        demo: true,
-        version: appVersion,
-        taskbarLight: false,
-        logPath: String.raw`C:\Users\you\AppData\Roaming\OWA Widget\logs\owa-widget.log`,
-        noteIds: [],
-        participantGroups: { account: participantGroupAccount(settings.account), groups: [] },
-        updateNotice: {
-            enabled: !!availableVersion,
-            availableVersion,
-            canInstall: updateQuery === 'install',
-        },
-        // `?hotkey=busy` rehearses a combination another program holds.
-        hotkeyProblems: params.get('hotkey') === 'busy' ? ['create'] : [],
-    };
+    let snap = initialSnapshot(params);
+    const fixtureEvents = snap.events;
     const lang = () => resolveLang(snap.settings.language);
     const {
         reviewEventId,
@@ -90,8 +53,7 @@ export function mockApi(): OwaApi {
         detailsFor,
         storeMeetingChanges,
     } = createDemoFixtures(fixtureEvents, snap.participantGroups.account, lang);
-    let calendarSelection: CalendarSelection | null = null;
-    const calendarListeners = new Set<(value: CalendarSelection) => void>();
+
     const groups = new ParticipantGroupBook();
     const templates = new Map<string, MeetingTemplate[]>([
         [snap.participantGroups.account, [demoTemplate]],
@@ -101,10 +63,7 @@ export function mockApi(): OwaApi {
             throw new Error('Account changed or privacy mode is enabled');
         return account;
     };
-    let prefill: CreateMeetingPrefill | null = null;
-    const prefillListeners = new Set<(value: CreateMeetingPrefill) => void>();
-    let diagnostic: ConnectionDiagnostics | undefined;
-    const progress = new Set<(d: ConnectionDiagnostics) => void>();
+    const { actions, showDraft } = demoCreate(params, text);
     const view = (): Snapshot => ({
         ...snap,
         sync: snap.sync.error ? { ...snap.sync, error: text(snap.sync.error) } : snap.sync,
@@ -140,11 +99,6 @@ export function mockApi(): OwaApi {
         );
         snap = { ...snap, extraPreferences };
         emit();
-    };
-    const showDraft = (input?: CreateMeetingPrefill) => {
-        prefill = input ?? null;
-        for (const cb of prefillListeners) cb(prefill ?? {});
-        location.hash = '#/create';
     };
     window.addEventListener('hashchange', emit);
     const api: OwaApi = {
@@ -221,14 +175,7 @@ export function mockApi(): OwaApi {
             groups.remove(account, id);
             emit();
         },
-        onConnectionProgress: (cb) => {
-            progress.add(cb);
-            return () => {
-                progress.delete(cb);
-            };
-        },
-        getSupportReport: async () =>
-            supportReport(snap.version, 'browser', 'browser', true, snap.sync, diagnostic),
+        ...demoConnection(() => snap, text),
         ...mockUpdatesApi({
             version: () => snap.version,
             notice: () => snap.updateNotice ?? { enabled: false },
@@ -252,7 +199,7 @@ export function mockApi(): OwaApi {
                 ? []
                 : detailsFor(snap.events.find((e) => e.id === id)!).attendees,
         getDetails: async (id) => detailsFor(snap.events.find((e) => e.id === id)!),
-        respond: async (id, action) => {
+        ...demoResponses(params, (id, action) => {
             snap = {
                 ...snap,
                 events: snap.events.map((e) =>
@@ -270,30 +217,7 @@ export function mockApi(): OwaApi {
                 ),
             };
             emit();
-        },
-        // `?error=reply` and `?cancel=reply` rehearse the other outcomes of an answer with words.
-        replyToMeeting: async (input) => {
-            if (params.get('cancel') === 'reply') return { status: 'cancelled' };
-            if (params.get('error') === 'reply') throw new Error('Exchange: ErrorAccessDenied');
-            snap = {
-                ...snap,
-                events: snap.events.map((e) =>
-                    e.id === input.eventId
-                        ? {
-                              ...e,
-                              responseType:
-                                  input.action === 'accept'
-                                      ? 'accepted'
-                                      : input.action === 'tentative'
-                                        ? 'tentative'
-                                        : 'declined',
-                          }
-                        : e,
-                ),
-            };
-            emit();
-            return { status: 'replied', invited: 1 };
-        },
+        }),
         getNote: async (id) => notes.get(id) ?? '',
         setNote: async (id, note) => {
             if (note.trim()) notes.set(id, note);
@@ -319,23 +243,7 @@ export function mockApi(): OwaApi {
             emit();
             return { passwordRemoved: false };
         },
-        testConnection: async () => {
-            diagnostic = initialDiagnostics();
-            for (const stage of Object.keys(diagnostic.stages) as Array<
-                keyof ConnectionDiagnostics['stages']
-            >)
-                diagnostic.stages[stage] = 'skipped';
-            for (const cb of progress) cb(diagnostic);
-            return {
-                ok: true,
-                message: text('Демо-режим: подключение не проверялось'),
-                diagnostics: diagnostic,
-            };
-        },
-        trustCertificate: async () => {},
-        forgetCertificate: async () => {},
-        clearCache: async () => {},
-        openLog: async () => {},
+
         openSettings: async () => go('#/settings'),
         openEditMeeting: async (id, slot) => {
             const event = snap.events.find((e) => e.id === id && e.isOrganizer);
@@ -358,20 +266,7 @@ export function mockApi(): OwaApi {
         },
         cancelMeeting: async () => ({ status: 'cancelledMeeting', invited: 2 }),
         ...mockWelcome(() => snap, lang, go),
-        openAvailability: async () => go('#/availability'),
-        openCalendar: async (selection) => {
-            calendarSelection = selection ?? null;
-            if (selection) for (const cb of calendarListeners) cb(selection);
-            location.hash = '#/calendar';
-        },
-        getCalendarSelection: async () => calendarSelection,
-        onCalendarSelection: (cb) => {
-            calendarListeners.add(cb);
-            return () => {
-                calendarListeners.delete(cb);
-            };
-        },
-        openStats: async () => go('#/stats'),
+        ...demoCalendar(go),
         closeWindow: async () => postPagesDemo('close'),
         quit: async () => {},
         onReminder: () => () => {},
@@ -385,30 +280,7 @@ export function mockApi(): OwaApi {
         onPopupShown: () => () => {},
         onOpenEvent: () => () => {},
         resizePopup: () => {},
-        openCreateMeeting: async (input) => showDraft(input),
-        // `?prefill=1` opens the form as if the availability grid had picked a slot; `?error=create` and `?cancel=1` rehearse the other outcomes.
-        getCreatePrefill: async () => {
-            if (prefill) return prefill;
-            return demoCreatePrefill(params, text);
-        },
-        onCreatePrefill: (cb) => {
-            prefillListeners.add(cb);
-            return () => {
-                prefillListeners.delete(cb);
-            };
-        },
-        resolvePeople: async (q) => {
-            await delay(150);
-            return demo.demoPeople(q, text);
-        },
-        createMeeting: async (input) => {
-            await delay(700);
-            if (params.get('error') === 'create')
-                throw new Error(text('Exchange не принял адреса получателей. Проверьте их'));
-            if (params.get('cancel')) return { status: 'cancelled' };
-            const invited = input.requiredAttendees.length + input.optionalAttendees.length;
-            return { status: 'created', invited };
-        },
+        ...actions,
     };
     connectPagesDemo(api, reviewEventId);
     return api;

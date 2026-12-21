@@ -109,7 +109,7 @@ it('attendee lookup caches each version and cannot exhaust the quota for details
     const attendees = [{ name: 'Alex', kind: 'required', response: 'accepted' }];
     const fetchDetails = vi.fn(async () => ({ attendees, bodyText: 'Private body' }));
     const respond = vi.fn(async () => {});
-    Object.assign(h.service, { client: { fetchDetails, respond } });
+    h.mockCalendar({ client: { fetchDetails, respond } });
 
     expect(await h.call('getAttendeesForSearch', meeting.id)).toEqual(attendees);
     await h.call('getAttendeesForSearch', meeting.id);

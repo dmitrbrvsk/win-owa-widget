@@ -24,7 +24,7 @@ function rescheduleFixture(serverKey = 'key') {
     };
     h.service.events = [event];
     const updateMeeting = vi.fn(async () => {});
-    Object.assign(h.service, {
+    h.mockCalendar({
         client: {
             fetchDetails: async () => ({ attendees: [], bodyText: 'Preserve this body' }),
             fetchCalendarView: async () => [],
@@ -153,7 +153,7 @@ describe('weekly focus native entry point', () => {
             if (unavailable) throw new Error('занятость неизвестна');
             return [];
         });
-        Object.assign(h.service, { client: { fetchCalendarView: availability } });
+        h.mockCalendar({ client: { fetchCalendarView: availability } });
         const createMeeting = vi.spyOn(h.service, 'createMeeting').mockResolvedValue();
         const start = new Date();
         start.setDate(start.getDate() + 1);

@@ -36,6 +36,20 @@ const parseLocal = (date: string, time: string): Date | null => {
     return Number.isNaN(d.getTime()) ? null : d;
 };
 
+function proposalProblem(
+    start: Date | null,
+    end: Date | null,
+    event: CalendarEvent,
+    now: Date,
+    t: Dict,
+) {
+    if (!start || !end || end <= start) return t.replyBadTime;
+    if (start.getTime() < now.getTime() - 5 * 60_000) return t.replyPastTime;
+    if (start.getTime() === Date.parse(event.start) && end.getTime() === Date.parse(event.end))
+        return t.replySameTime;
+    return '';
+}
+
 export function ReplyPanel({ event, events, mode, t, lang, onClose, toast }: Props) {
     const now = useNow();
     const propose = mode === 'propose';
@@ -56,17 +70,7 @@ export function ReplyPanel({ event, events, mode, t, lang, onClose, toast }: Pro
 
     const start = propose ? parseLocal(date, from) : null;
     const end = propose ? parseLocal(date, to) : null;
-    const sameAsNow =
-        !!start && !!end && start.getTime() === first.getTime() && end.getTime() === last.getTime();
-    const timeProblem = propose
-        ? !start || !end || end <= start
-            ? t.replyBadTime
-            : start.getTime() < now.getTime() - 5 * 60_000
-              ? t.replyPastTime
-              : sameAsNow
-                ? t.replySameTime
-                : ''
-        : '';
+    const timeProblem = propose ? proposalProblem(start, end, event, now, t) : '';
     const busyThen = useMemo(
         () => (start && end && !timeProblem ? conflictsInRange(start, end, events, event.id) : []),
         [start, end, timeProblem, events, event.id],

@@ -39,7 +39,7 @@ for (const body of ['First line\r\nSecond line', 'a'.repeat(20_001)]) {
         h.service.events = [event];
         h.confirm.mockResolvedValue({ response: 1 });
         let xml = '';
-        Object.assign(h.service, {
+        h.mockCalendar({
             client: {
                 fetchDetails: async () => parseEventDetails({ TextBody: { Value: body } }),
                 fetchCalendarView: async () => [],
@@ -83,7 +83,7 @@ it('accepts both suggested slots when the second touches an earlier meeting', as
         { start: at(0, 0), end: at(0, 30) },
         { start: event.end, end: at(1, 45) },
     ]);
-    Object.assign(h.service, {
+    h.mockCalendar({
         client: { fetchCalendarView: async () => [event] },
         createMeeting: vi.fn(),
     });
@@ -118,7 +118,7 @@ it('refuses even a one-minute overlap that appears during confirmation', async (
         .fn()
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ ...event, end: at(1, 16) }]);
-    Object.assign(h.service, { client: { fetchCalendarView }, createMeeting });
+    h.mockCalendar({ client: { fetchCalendarView }, createMeeting });
     h.confirm.mockResolvedValue({ response: 1 });
     await expect(
         h.call('reserveFocusPlan', { slots: [{ start: at(1, 15), end: at(1, 45) }] }),
