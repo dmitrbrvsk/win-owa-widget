@@ -42,12 +42,19 @@ it('replaces the persistent staging identifier and waits for full rollout', asyn
 
 it('only uploads, attests and publishes the two channel files', () => {
     const workflow = readFileSync('.github/workflows/build.yml', 'utf8');
-    type Job = { steps: Array<{ name: string; with: Record<string, string> }> };
+    type Job = { steps: Array<{ name: string; run: string; with: Record<string, string> }> };
     type Matrix = { include: Array<{ name: string; file: string }> };
     const { jobs } = parse(workflow) as {
-        jobs: { windows: { strategy: { matrix: Matrix } }; release: Job; 'prepare-release': Job };
+        jobs: { checks: { uses: string }; release: Job };
     };
-    const { windows, release, 'prepare-release': prepare } = jobs;
+    expect(jobs.checks.uses).toBe('./.github/workflows/checks.yml');
+    const checks = readFileSync('.github/workflows/checks.yml', 'utf8');
+    const { windows, 'prepare-release': prepare } = (
+        parse(checks) as {
+            jobs: { windows: { strategy: { matrix: Matrix } }; 'prepare-release': Job };
+        }
+    ).jobs;
+    const { release } = jobs;
     const rows = windows.strategy.matrix.include;
     const uploads = (arch: string) =>
         rows
@@ -65,7 +72,6 @@ it('only uploads, attests and publishes the two channel files', () => {
     const assets = [
         prepare.steps.at(-1)?.with.path,
         release.steps.find((step) => step.name === 'Attest build provenance')?.with['subject-path'],
-        release.steps.find((step) => step.name === 'Publish release')?.with.files,
     ];
     for (const list of assets) {
         expect(
@@ -75,5 +81,10 @@ it('only uploads, attests and publishes the two channel files', () => {
                 .filter((file) => file.endsWith('.yml')),
         ).toEqual(['release/latest.yml', 'release/arm64.yml']);
         expect(list).toContain('release/*.exe.blockmap');
+    }
+    for (const name of ['Create or resume draft', 'Replace assets with rollback']) {
+        const script = release.steps.find((step) => step.name === name)?.run;
+        expect(script?.match(/[\w*.-]+\.yml/g)).toEqual(['latest.yml', 'arm64.yml']);
+        expect(script).toContain('*.exe.blockmap');
     }
 });
