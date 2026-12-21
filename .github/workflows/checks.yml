@@ -57,6 +57,8 @@ jobs:
         run: ./scripts/ci/test-msix.ps1
       - name: Check version-specific release notes
         run: node scripts/release-notes.mjs --check-all
+      - name: Verify bundled dependency licenses and third-party notices
+        run: yarn check:licenses
       - name: Check the committed browser demo is up to date
         run: yarn check:pages-demo
       # Include devDependencies because Electron ships with the app.
@@ -131,6 +133,15 @@ jobs:
         run: |
           if (Test-Path "$env:APP_DIR/resources/mcp") { throw 'The widget package includes MCP adapter files' }
           node scripts/check-fuses.mjs "$env:APP_DIR/OWA Widget.exe"
+      - name: Verify packaged licenses
+        shell: pwsh
+        run: |
+          foreach ($file in 'resources/THIRD_PARTY_NOTICES.txt', 'LICENSE.electron.txt', 'LICENSES.chromium.html') {
+            if (!(Test-Path -LiteralPath "$env:APP_DIR/$file" -PathType Leaf)) { throw "Missing $file" }
+          }
+          if ((Get-FileHash "$env:APP_DIR/resources/THIRD_PARTY_NOTICES.txt").Hash -ne (Get-FileHash THIRD_PARTY_NOTICES.txt).Hash) {
+            throw 'Packaged third-party notices differ from the checked file'
+          }
       # Reuse the NSIS input. Unsigned MSIX artifacts must stay outside the windows-* release set.
       - name: Pack and verify MSIX
         id: msix

@@ -59,6 +59,12 @@ CI runs the same checks. Also:
 
 Formatting rules and preset adaptations are described in [docs/LINTING.en.md](docs/LINTING.en.md).
 
+## Third-party licenses
+
+Run `yarn licenses` after changing dependencies or imports, review the diff and commit `THIRD_PARTY_NOTICES.txt`. Run `yarn check:licenses` to reproduce the CI check. The generator reads production esbuild and Vite outputs for the main process, preload, renderer and MCP adapter. It includes license and notice files for the npm packages that contributed code. Electron, Chromium and Node.js ship their own runtime notices.
+
+A missing text, a conflicting copy or an unreviewed license stops the check. Review the upstream package and its redistribution terms before changing the allowlist. The sole fallback is for `lazy-val@1.0.5`, which declares MIT and the author's name in its manifest but omits the license file. The repository supplies the MIT text with that attribution.
+
 ## Building MSIX packages for Windows
 
 On x64 Windows, install PowerShell 7 and the Windows 10 or 11 SDK with x64 MakeAppx.exe. Run `yarn dist:msix` after `yarn install --immutable`. For a single architecture, run `yarn build` followed by `yarn package:x64:msix` or `yarn package:arm64:msix`.

@@ -15,11 +15,13 @@ files:
   - dist/**/*
   - package.json
   - LICENSE
-  - THIRD_PARTY_NOTICES.txt
   - "!dist/mcp/**/*"
   - "!dist/mcp-standalone/**/*"
   - "!dist/browser-demo/**/*"
   - "!**/*.map"
+# Keep notices readable without extracting app.asar.
+extraResources:
+  - THIRD_PARTY_NOTICES.txt
 # Windows uses the separately downloaded native adapter. Packaged Unix builds use the Node CLI.
 mac:
   extraResources: &nodeMcpResources

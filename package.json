@@ -1,7 +1,7 @@
 {
     "name": "win-owa-widget",
     "productName": "OWA Widget",
-    "version": "1.13.0",
+    "version": "1.14.0",
     "description": "Exchange / OWA meetings in the Windows tray: timeline, one-click join, reminders, RSVP",
     "author": "Dmitry Borovskiy",
     "license": "MIT",
@@ -24,6 +24,8 @@
         "build:renderer": "vite build",
         "build:browser-demo": "vite build --mode browser-demo",
         "build:pages-demo": "node scripts/build-pages-demo.mjs",
+        "licenses": "node scripts/third-party-notices.mjs --write",
+        "check:licenses": "node --test scripts/ci/notices.test.mjs && node scripts/third-party-notices.mjs --check",
         "check:pages-demo": "node scripts/build-pages-demo.mjs && git diff --exit-code -- docs/demo/index.html",
         "start": "electron .",
         "start:demo": "cross-env OWA_DEMO=1 electron .",
