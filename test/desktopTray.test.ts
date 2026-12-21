@@ -1,0 +1,143 @@
+import { expect, it, vi } from 'vitest';
+
+import { IPC } from '../src/shared/types';
+
+import { online } from './onlineWidget';
+import { bootWidget } from './widgetRuntime';
+
+type Widget = Awaited<ReturnType<typeof bootWidget>>;
+function item(h: Widget, label: RegExp) {
+    const entry = h.menu.buildFromTemplate.mock.calls
+        .at(-1)?.[0]
+        .find((x) => x.label && label.test(x.label));
+    if (!entry?.click) throw new Error(String(label));
+    return entry;
+}
+function key(h: Widget, keyName: string) {
+    const shortcut = h.shortcuts.register.mock.calls.find(
+        ([name]) => name === `Ctrl+Alt+${keyName}`,
+    );
+    if (!shortcut) throw new Error(keyName);
+    shortcut[1]();
+}
+it.each([
+    [/Создать встречу/, 'create'],
+    [/Calendar/, 'calendar'],
+    [/Найти свободное/, 'availability'],
+    [/Статистика/, 'stats'],
+    [/Настройки/, 'settings'],
+] as const)('opens %s from the system tray', async (label, route) => {
+    // Arrange
+    const h = await bootWidget();
+
+    // Act
+    item(h, label).click?.();
+
+    // Assert
+    expect(h.win(route).webContents.mainFrame.url).toContain(`#/${route}`);
+});
+
+it('toggles the popup with the global shortcut and requests its palette', async () => {
+    // Arrange
+    const h = await bootWidget();
+    item(h, /Открыть/).click?.();
+
+    // Act
+    key(h, 'W');
+    const hidden = !h.win('popup').visible;
+    key(h, 'W');
+    key(h, 'P');
+    h.ready();
+    key(h, 'N');
+
+    // Assert
+    expect(hidden).toBe(true);
+    expect(h.win('popup').webContents.send).toHaveBeenCalledWith(IPC.paletteRequested);
+    expect(h.win('create')).toBeDefined();
+});
+
+it('releases hotkeys during recording and restores them after a renderer crash', async () => {
+    // Arrange
+    const h = await bootWidget();
+    await h.call('popup', 'openSettings');
+    h.shortcuts.register.mockClear();
+
+    // Act
+    await h.call('settings', 'pauseHotkeys', true);
+    const paused = h.shortcuts.register.mock.calls.length;
+    h.shortcuts.register.mockReturnValueOnce(false);
+    h.win('settings').webContents.emit(
+        'render-process-gone',
+        {},
+        { reason: 'crashed', exitCode: 1 },
+    );
+    const snap = await h.snap();
+
+    // Assert
+    expect(paused).toBe(0);
+    expect(h.shortcuts.register).toHaveBeenCalledTimes(4);
+    expect(snap.hotkeyProblems).toEqual(['join']);
+});
+
+it('hides meeting links and blocks palette and copy in private mode', async () => {
+    // Arrange
+    const h = await bootWidget();
+
+    // Act
+    key(h, 'P');
+    item(h, /Режим приватности/).click?.();
+    key(h, 'J');
+    h.ready();
+    key(h, 'P');
+
+    // Assert
+    expect(h.win('popup').visible).toBe(true);
+    expect(h.shell.openExternal).not.toHaveBeenCalled();
+    expect(h.win('popup').webContents.send).not.toHaveBeenCalledWith(IPC.paletteRequested);
+    expect(item(h, /Copy availability/).enabled).toBe(false);
+    expect(() => item(h, /Подключиться/)).toThrow();
+});
+
+it('uses the same current conference from the tray and the join shortcut', async () => {
+    // Arrange
+    const h = await online();
+
+    // Act
+    item(h, /Подключиться/).click?.();
+    key(h, 'J');
+    h.ready();
+    await vi.advanceTimersByTimeAsync(0);
+
+    // Assert
+    expect(h.shell.openExternal).toHaveBeenCalledTimes(2);
+    expect(h.shell.openExternal).toHaveBeenLastCalledWith(h.events[2].joinUrl);
+});
+
+it('refreshes work events and shares free times from the tray', async () => {
+    // Arrange
+    const h = await online();
+    h.client.fetchCalendarView.mockClear();
+
+    // Act
+    item(h, /Обновить/).click?.();
+    await vi.advanceTimersByTimeAsync(0);
+    item(h, /Copy availability/).click?.();
+    await vi.advanceTimersByTimeAsync(0);
+
+    // Assert
+    expect(h.client.fetchCalendarView).toHaveBeenCalledOnce();
+    expect(h.clipboard.writeText).toHaveBeenCalledOnce();
+    expect(h.notifications.showToast.mock.calls.at(-1)?.[0].title).toBe('Availability copied');
+});
+
+it('copies demo free time with the Russian tray action', async () => {
+    // Arrange
+    const h = await bootWidget(true, 'ru');
+
+    // Act
+    item(h, /Скопировать окна/).click?.();
+    await vi.advanceTimersByTimeAsync(0);
+
+    // Assert
+    expect(h.clipboard.writeText).toHaveBeenCalledOnce();
+});
