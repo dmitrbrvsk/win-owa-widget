@@ -57,6 +57,10 @@ jobs:
         run: ./scripts/ci/test-msix.ps1
       - name: Check version-specific release notes
         run: node scripts/release-notes.mjs --check-all
+      - name: Check release translations and Pages generator
+        run: |
+          python3 scripts/ci/build_pages.py --check
+          python3 scripts/ci/test_pages.py
       - name: Verify bundled dependency licenses and third-party notices
         run: yarn check:licenses
       - name: Check the committed browser demo is up to date
