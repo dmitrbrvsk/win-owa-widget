@@ -407,7 +407,7 @@ The app uses Electron, which embeds Chromium. When idle, two processes run (the 
 
 ## For developers
 
-Requires Node.js 26.14.0 LTS and Yarn 4.18.1. With nvm, the commands below select the pinned Node.js version; on Windows without nvm, install this Node.js version separately. Install Corepack separately. It selects Yarn using `packageManager`.
+Requires Node.js 26.15.1 LTS and Yarn 4.18.1. With nvm, the commands below select the pinned Node.js version; on Windows without nvm, install this Node.js version separately. Install Corepack separately. It selects Yarn using `packageManager`.
 
 Dependencies are locked in `yarn.lock`; CI installs them with `yarn install --immutable`. The project uses ordinary `node_modules`. Automatic third-party package scripts are disabled with `enableScripts: false`; the Electron binary is downloaded separately with `yarn setup:electron`. The finished app uses Electron's embedded Node.js — widget users do not need to install Node.js.
 

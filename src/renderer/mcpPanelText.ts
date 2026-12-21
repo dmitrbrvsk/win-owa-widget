@@ -21,7 +21,7 @@ export const MCP_PANEL_TEXT = {
         provider:
             'AI-клиент может передать прочитанные данные своему провайдеру. Используйте подключение только в соответствии с политикой вашей компании.',
         prerequisite:
-            'Для запуска локального MCP-помощника AI-клиенту нужен Node.js 26.14 или новее в ветке 26.x. Добавьте эту конфигурацию в клиент с поддержкой MCP; OWA Widget должен оставаться запущенным.',
+            'Для запуска локального MCP-помощника AI-клиенту нужен Node.js 26.15.1 или новее в ветке 26.x. Добавьте эту конфигурацию в клиент с поддержкой MCP; OWA Widget должен оставаться запущенным.',
         standalone:
             'Добавьте конфигурацию в MCP-клиент. OWA Widget должен оставаться запущенным. Node.js устанавливать отдельно не требуется.',
         adapterMissing: 'MCP-адаптер еще не установлен',
@@ -64,7 +64,7 @@ export const MCP_PANEL_TEXT = {
         provider:
             'The AI client may send the data it reads to its provider. Use this connection only in accordance with your company policy.',
         prerequisite:
-            'The AI client needs Node.js 26.14 or later within 26.x to start the local MCP helper. Add this configuration to an MCP-compatible client; OWA Widget must remain running.',
+            'The AI client needs Node.js 26.15.1 or later within 26.x to start the local MCP helper. Add this configuration to an MCP-compatible client; OWA Widget must remain running.',
         standalone:
             'Add this configuration to your MCP client. OWA Widget must remain running. A separate Node.js installation is not required.',
         adapterMissing: 'The MCP adapter is not installed yet',
