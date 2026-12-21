@@ -1,0 +1,91 @@
+import nodePath from 'node:path';
+import { afterEach, expect, it, vi } from 'vitest';
+
+import { parseConnection } from '../src/mcp/wire';
+
+const runtime = vi.hoisted(() => ({
+    close: vi.fn<() => Promise<void>>(),
+    createMcpServer: vi.fn(),
+    serveStdio: vi.fn<(factory: () => unknown, options: { onerror: () => void }) => unknown>(),
+}));
+vi.mock('../src/mcp/server', () => ({ createMcpServer: runtime.createMcpServer }));
+vi.mock('@modelcontextprotocol/server/stdio', () => ({
+    StdioServerTransport: class {},
+    serveStdio: runtime.serveStdio,
+}));
+
+const file = nodePath.resolve('fixture', 'connection.json');
+const flag = '--connection-file';
+
+async function launch(args: string[], node = '26.14.0') {
+    vi.resetModules();
+    runtime.serveStdio.mockReturnValue({ close: runtime.close });
+    const proc = {
+        versions: { node },
+        argv: ['node', 'widget', ...args],
+        exitCode: 0,
+        stderr: { write: vi.fn() },
+        once: vi.fn<(signal: string, handler: () => void) => void>(),
+    };
+    vi.stubGlobal('MCP_BUILD_VERSION', 'test');
+    const stub = { ...process, ...proc };
+    vi.stubGlobal('process', stub);
+    await import('../src/mcp');
+    return stub;
+}
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetAllMocks();
+});
+
+it.each([
+    ['25.14.0', [flag, file]],
+    ['26.13.9', [flag, file]],
+    ['26.14.0-rc.1', [flag, file]],
+    ['26.14.0', []],
+    ['26.14.0', ['--other', file]],
+    ['26.14.0', [flag, 'relative.json']],
+    ['26.14.0', [flag, file, 'extra']],
+] as const)('rejects invalid runtime or CLI arguments (%s, %j)', async (node, args) => {
+    const proc = await launch([...args], node);
+    expect(proc.exitCode).toBe(1);
+    expect(proc.stderr.write).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining('MCP unavailable'),
+    );
+    expect(runtime.serveStdio).not.toHaveBeenCalled();
+    expect(proc.once).not.toHaveBeenCalled();
+});
+
+it('creates the configured server and reports shutdown failures without exposing the connection path', async () => {
+    const proc = await launch([flag, file]);
+    expect(proc.exitCode).toBe(0);
+    const [factory, options] = runtime.serveStdio.mock.calls[0];
+    factory();
+    expect(runtime.createMcpServer).toHaveBeenCalledExactlyOnceWith(file, 'test');
+    expect(proc.once.mock.calls.map(([signal]) => signal)).toEqual(['SIGINT', 'SIGTERM']);
+    runtime.close.mockRejectedValueOnce(new Error(file));
+    proc.once.mock.calls[0][1]();
+    await Promise.resolve();
+    expect(runtime.close).toHaveBeenCalledTimes(1);
+    options.onerror();
+    expect(proc.stderr.write).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(proc.stderr.write.mock.calls)).not.toContain('connection.json');
+});
+
+const connection = { format: 1, port: 8000, key: Buffer.alloc(32).toString('base64url') };
+it.each([
+    null,
+    [],
+    { ...connection, format: 0 },
+    { ...connection, port: '8000' },
+    { ...connection, port: 1.5 },
+    { ...connection, port: 0 },
+    { ...connection, port: 65_536 },
+    { ...connection, key: null },
+    { ...connection, extra: true },
+    { ...connection, key: 'a=' },
+    { ...connection, key: 'AAA' },
+])('rejects malformed connection metadata %#', (input) => {
+    expect(() => parseConnection(input)).toThrow(/Invalid bridge/);
+});
