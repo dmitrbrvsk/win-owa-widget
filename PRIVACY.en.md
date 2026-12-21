@@ -2,12 +2,19 @@
 
 [Русский](PRIVACY.md) | English
 
-The Windows app has no analytics or telemetry service. It connects to your configured Exchange server and checks GitHub for updates by default. You can turn off background checks in Settings. The maintainer receives no automatic support reports.
+The Windows app has no analytics or telemetry service. It connects to your configured Exchange server. You control Windows startup and scheduled update checks separately in Settings. The maintainer receives no automatic support reports.
+
+## First launch and upgrades
+
+Version 1.13.0 enables Windows startup and scheduled GitHub checks by default. In builds with a first-run choice screen, both options start off for a new profile. Choose either option on the final step. Skipping or closing the tour discards your selections. Upgrades preserve saved preferences.
+
+- **Start when I sign in to Windows** registers the app for the current Windows user. It opens in the tray at sign-in. To remove the startup entry, turn this option off in Settings and save. If you enabled it for a portable copy, do this before deleting the folder.
+- **Notify about new versions** allows scheduled GitHub checks. Confirm the system prompt to enable them. You can check manually at any time.
 
 ## Where data goes
 
 - **Exchange.** The app authenticates over HTTPS with your configured server using your credentials or Windows sign-in. Calendar sync, directory searches, availability queries, invitations and responses use that server. Your organization's policies govern server records and retention.
-- **Updates.** The app requests the [latest release](https://api.github.com/repos/dmitrbrvsk/win-owa-widget/releases/latest) on startup when due and at most once every 24 hours automatically. GitHub receives the network address and request headers, including the `OWA-Widget` user agent. The request excludes Exchange credentials, cookies and calendar data. Turn off **Settings → Notify about new versions** to check only on demand. Download and installation are manual. See [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+- **Updates.** The app requests the [latest release](https://api.github.com/repos/dmitrbrvsk/win-owa-widget/releases/latest) when you check manually or when scheduled checks are enabled. Scheduled checks run at startup when due and at most once every 24 hours. GitHub receives the network address and request headers, including the `OWA-Widget` user agent. The request excludes Exchange credentials, cookies and calendar data. Turn off **Settings → Notify about new versions** to check only on demand. Download and installation are manual. See [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 - **Calls.** Joining a meeting opens its link in your browser or calling app. The destination service's policy applies. If you confirm creation of a Kontur Talk room, the widget sends your Talk token, a random identifier and the title `OWA Widget` to the configured `*.ktalk.ru` host over HTTPS. The request excludes Exchange credentials, meeting details and attendee addresses. See [Kontur's policy](https://kontur.ru/about/policy).
 - **Local MCP** is off by default. You choose permissions per account. A connected client can receive meeting and directory data within those permissions and may log it or send it to its AI provider. Check both policies before enabling access. Credentials and private notes are excluded. Revoking access cannot recall data already shared. See the [MCP guide](docs/MCP.en.md).
 

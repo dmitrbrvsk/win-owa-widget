@@ -37,6 +37,6 @@ Before [applying](https://signpath.org/apply), check the [Foundation's terms](ht
 - Confirm the roles in the [Code signing policy](../../CODE_SIGNING.en.md) and MFA for all team members on GitHub and, when provisioned, SignPath.
 - Verify that the website and latest release link to both policies after publication. Keep the absolute policy links in both release templates. Include a recent successful release build and verifiable project usage in the application.
 - Review bundled component licenses and [third-party notices](../../THIRD_PARTY_NOTICES.txt). Confirm the scope of Electron and NSIS binaries with the Foundation. Keep the separate Node.js MCP adapter out of the initial request.
-- Disclose the default GitHub update check in the [privacy policy](../../PRIVACY.en.md). Confirm with the Foundation whether the installer must show the policy and offer an opt-out. The current one-click installer has no such screen. Users can disable checks in the app.
+- Check the [privacy policy](../../PRIVACY.en.md) against the build submitted for signing. Version 1.13.0 enables background checks and Windows startup by default. For builds with first-run choices, verify that skipping the tour leaves both options off on a clean profile. Test both NSIS and portable builds.
 
 After approval, configure verified builds, file metadata restrictions and manual approval for each request. Verify the signed files before generating WinGet hashes, checksums and attestations. Keep the unsigned warning until the first verified signed release.
