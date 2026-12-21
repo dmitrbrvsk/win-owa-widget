@@ -6,7 +6,7 @@ The Windows app has no analytics or telemetry service. It connects to your confi
 
 ## First launch and upgrades
 
-Version 1.13.0 enables Windows startup and scheduled GitHub checks by default. In builds with a first-run choice screen, both options start off for a new profile. Choose either option on the final step. Skipping or closing the tour discards your selections. Upgrades preserve saved preferences.
+Version 1.13.0 enables Windows startup and scheduled GitHub checks by default. Starting with version 1.14.0, both options start off for a new profile. Choose either option on the final step. Skipping or closing the tour discards your selections. Upgrades preserve saved preferences.
 
 - **Start when I sign in to Windows** registers the app for the current Windows user. It opens in the tray at sign-in. To remove the startup entry, turn this option off in Settings and save. If you enabled it for a portable copy, do this before deleting the folder.
 - **Notify about new versions** allows scheduled GitHub checks. Confirm the system prompt to enable them. You can check manually at any time.

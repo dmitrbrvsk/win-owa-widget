@@ -11,5 +11,6 @@ foreach ($arch in @('x64', 'arm64')) {
     $dir = "dist/mcp-standalone/$arch"
     Copy-Item THIRD_PARTY_NOTICES.txt "$dir/THIRD_PARTY_NOTICES.txt" -Force
     Copy-Item LICENSE "$dir/LICENSE" -Force
+    if ((Get-Item -LiteralPath "$dir/NODE-LICENSE.txt").Length -eq 0) { throw "Missing Node license for $arch" }
     Compress-Archive -Path "$dir/*" -DestinationPath "release/OWA-Widget-MCP-$version-$arch.zip" -Force
 }

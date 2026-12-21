@@ -1,2 +1,3 @@
 # Unified diff context lines contain a required single-space prefix.
 /.yarn/patches/*.patch -whitespace
+THIRD_PARTY_NOTICES.txt text eol=lf

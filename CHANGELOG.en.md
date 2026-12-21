@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.14.0]
+
 ### Added
 
 - **Update from the widget on Windows.** In a signed installation, select **Download update** and then **Install and restart**. The widget checks SHA-512 and the Authenticode signature. The system prompt shows the version number. After confirmation the widget rechecks the release and signature. Unsigned builds, portable copies and other operating systems use the release page for manual updates.
@@ -15,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - New profiles start with Windows startup and scheduled GitHub update checks off. Choose either option during the introduction or in Settings. Existing preferences are preserved. Both screens now link to the privacy policy.
+- Bundled third-party licenses are available in `resources/THIRD_PARTY_NOTICES.txt` and the MCP ZIP. CI checks the list against the production bundles.
+- Windows builds verify separate unsigned x64 and ARM64 MSIX packages in CI. Public downloads remain EXE and ZIP files.
 
 ## [1.13.0] — 2026-12-20
 
@@ -276,7 +280,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - First-run introduction, light and dark themes, and Russian and English interfaces.
 - RSVP result confirmation and protection against automatic resending when meeting creation has an uncertain outcome.
 
-[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.13.0...master
+[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.14.0...master
+[1.14.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.14.0
 [1.13.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.13.0
 [1.12.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.12.0
 [1.11.1]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.11.1

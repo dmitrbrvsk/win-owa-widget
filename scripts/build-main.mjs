@@ -80,4 +80,6 @@ await Promise.all(
 );
 
 await mkdir(path.join(outdir, 'mcp'), { recursive: true });
-await copyFile('THIRD_PARTY_NOTICES.txt', path.join(outdir, 'mcp/THIRD_PARTY_NOTICES.txt'));
+if (!process.argv.includes('--skip-notices')) {
+    await copyFile('THIRD_PARTY_NOTICES.txt', path.join(outdir, 'mcp/THIRD_PARTY_NOTICES.txt'));
+}
