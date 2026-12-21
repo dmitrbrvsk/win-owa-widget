@@ -1,5 +1,5 @@
 // Validate version-specific notes before a build, or print them for the release artifact.
-import { lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { closeSync, constants, fstatSync, openSync, readdirSync, readFileSync } from 'node:fs';
 
 const versionPattern = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
@@ -8,8 +8,15 @@ function readNotes(version) {
     let notes;
     try {
         const file = new URL(`../${relative}`, import.meta.url);
-        if (!lstatSync(file).isFile()) throw new Error(`${relative} must be a regular file`);
-        notes = readFileSync(file, 'utf8');
+        // Linux validation rejects symlinks at open time. Inspect and read the same handle.
+        const flags = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
+        const fd = openSync(file, flags);
+        try {
+            if (!fstatSync(fd).isFile()) throw new Error(`${relative} must be a regular file`);
+            notes = readFileSync(fd, 'utf8');
+        } finally {
+            closeSync(fd);
+        }
     } catch (error) {
         if (error.code !== 'ENOENT') throw error;
         throw new Error(`Missing ${relative}: add the changes for this version before publishing`, {

@@ -63,6 +63,22 @@ class WorkflowTests(unittest.TestCase):
                 cmd = ["node", "scripts/release-notes.mjs", "--check-all"]
                 self.assertEqual(subprocess.run(cmd, capture_output=True).returncode == 0, body == valid)
 
+    @unittest.skipUnless(hasattr(os, "O_NOFOLLOW"), "requires no-follow opens")
+    def test_reject_linked_notes(self):
+        script = Path("scripts/release-notes.mjs").resolve()
+        with tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+            Path("scripts").mkdir()
+            Path("scripts/release-notes.mjs").write_bytes(script.read_bytes())
+            Path("package.json").write_text('{"version":"2.0.0"}')
+            notes = Path("docs/releases")
+            notes.mkdir(parents=True)
+            (notes / "v2.0.0.md").write_text("## Что изменилось\n- Пункт\n")
+            (notes / "v1.0.0.md").symlink_to("v2.0.0.md")
+            result = subprocess.run(["node", "scripts/release-notes.mjs", "--check-all"],
+                                    capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("ELOOP", result.stderr)
+
     def test_plan(self):
         tag = "v2.0.0-rc.1"
         published = dict(tag_name=tag, id=501, draft=False)
