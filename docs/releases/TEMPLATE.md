@@ -4,6 +4,8 @@
 
 **Скачать:** [x64](https://github.com/dmitrbrvsk/win-owa-widget/releases/download/v<версия>/OWA-Widget-Setup-<версия>.exe) · [ARM64](https://github.com/dmitrbrvsk/win-owa-widget/releases/download/v<версия>/OWA-Widget-Setup-<версия>-arm64.exe) · [Portable](https://github.com/dmitrbrvsk/win-owa-widget/releases/download/v<версия>/OWA-Widget-<версия>-portable-x64.zip)
 
+Мы готовим заявку в [SignPath Foundation](https://signpath.org/) на подпись будущих сборок для Windows. Установщики этой версии выпущены без подписи Authenticode.
+
 [Code signing policy](https://github.com/dmitrbrvsk/win-owa-widget/blob/master/CODE_SIGNING.md) · [Политика конфиденциальности](https://github.com/dmitrbrvsk/win-owa-widget/blob/master/PRIVACY.md)
 
 ## Что изменилось

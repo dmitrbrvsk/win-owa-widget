@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://github.com/dmitrbrvsk/win-owa-widget/actions/workflows/build.yml?query=branch%3Amaster"><img src="https://github.com/dmitrbrvsk/win-owa-widget/actions/workflows/build.yml/badge.svg?branch=master" alt="Build on master"></a>
   <a href="https://github.com/dmitrbrvsk/win-owa-widget/releases/latest"><img src="https://img.shields.io/github/v/release/dmitrbrvsk/win-owa-widget" alt="Latest release"></a>
+  <a href="https://github.com/dmitrbrvsk/win-owa-widget/releases" title="Includes installers, portable archives, MCP adapters, WinGet manifests and checksums"><img src="https://img.shields.io/github/downloads/dmitrbrvsk/win-owa-widget/total?label=release%20downloads" alt="Downloads of all release assets"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
 </p>
 
