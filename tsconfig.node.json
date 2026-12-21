@@ -11,7 +11,7 @@
         "skipLibCheck": true,
         "types": ["node"]
     },
-    "exclude": ["test/updateUi.test.ts"],
+    "exclude": ["test/*Ui.test.ts", "test/uiWidget.ts"],
     "include": [
         "src/main",
         "src/mcp",
