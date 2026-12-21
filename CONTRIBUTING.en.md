@@ -55,6 +55,16 @@ CI runs the same checks. Also:
 
 Formatting rules and preset adaptations are described in [docs/LINTING.en.md](docs/LINTING.en.md).
 
+## Building MSIX packages for Windows
+
+On x64 Windows, install PowerShell 7 and the Windows 10 or 11 SDK with x64 MakeAppx.exe. Run `yarn dist:msix` after `yarn install --immutable`. For a single architecture, run `yarn build` followed by `yarn package:x64:msix` or `yarn package:arm64:msix`.
+
+For a stable version `X.Y.Z`, the outputs are `release/OWA-Widget-X.Y.Z-x64.msix` and `release/OWA-Widget-X.Y.Z-arm64.msix`. The package version is `X.Y.Z.0`. CI skips MSIX packaging for prereleases.
+
+The Windows jobs reuse the unpacked applications prepared for NSIS. The script unpacks each MSIX and checks the executable architecture, manifest and hashes of the executable and app.asar. GitHub Actions retains `msix-x64` and `msix-arm64` for 30 days. These artifacts are excluded from GitHub Releases and WinGet.
+
+**Packages are unsigned.** Local installation requires signing with a certificate trusted by the test machine. Before submitting to Microsoft Store, replace the development identity in the [manifest](build/msix/AppxManifest.xml) with the package name, publisher and publisher display name assigned by Partner Center. Store submission is separate.
+
 ## Code style
 
 - Follow the style of neighboring files and the explicit size and complexity limits in `eslint.config.mjs`.
