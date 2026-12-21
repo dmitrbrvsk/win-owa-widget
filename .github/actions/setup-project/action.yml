@@ -1,0 +1,36 @@
+name: Set up project
+description: Install the pinned Node.js, Corepack and project dependencies
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+        package-manager-cache: false
+
+    - name: Install pinned Corepack
+      shell: bash
+      run: |
+        corepack_dir="$RUNNER_TEMP/owa-corepack"
+        npm install --prefix "$corepack_dir" --no-save --no-package-lock --ignore-scripts corepack@0.36.0
+        printf '%s\n' "$corepack_dir/node_modules/.bin" >> "$GITHUB_PATH"
+
+    # Keep the Windows release build independent of caches from other runs.
+    - name: Locate Yarn package cache
+      if: runner.os == 'Linux'
+      id: yarn-cache
+      shell: bash
+      run: |
+        cache_dir="$(yarn config get cacheFolder)"
+        echo "path=$cache_dir" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Yarn packages
+      if: runner.os == 'Linux'
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      with:
+        path: ${{ steps.yarn-cache.outputs.path }}
+        key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.yarnrc.yml', '.yarn/patches/*.patch') }}
+
+    - name: Install dependencies
+      shell: bash
+      run: yarn install --immutable
