@@ -49,9 +49,11 @@ it('only uploads, attests and publishes the two channel files', () => {
     };
     expect(jobs.checks.uses).toBe('./.github/workflows/checks.yml');
     const checks = readFileSync('.github/workflows/checks.yml', 'utf8');
-    const { windows, 'prepare-release': prepare } = (parse(checks) as {
-        jobs: { windows: { strategy: { matrix: Matrix } }; 'prepare-release': Job };
-    }).jobs;
+    const { windows, 'prepare-release': prepare } = (
+        parse(checks) as {
+            jobs: { windows: { strategy: { matrix: Matrix } }; 'prepare-release': Job };
+        }
+    ).jobs;
     const { release } = jobs;
     const rows = windows.strategy.matrix.include;
     const uploads = (arch: string) =>
