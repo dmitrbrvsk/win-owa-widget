@@ -141,3 +141,49 @@ it('copies demo free time with the Russian tray action', async () => {
     // Assert
     expect(h.clipboard.writeText).toHaveBeenCalledOnce();
 });
+
+it.each(['resume', 'close'])(
+    'only lets settings suspend shortcuts and restores them on %s',
+    async (action) => {
+        // Arrange
+        const h = await bootWidget();
+        await h.call('popup', 'openSettings');
+        const { register, unregisterAll } = h.shortcuts;
+        const keys = () => register.mock.calls.map(([name]) => name);
+        const initial = keys();
+        register.mockClear();
+        unregisterAll.mockClear();
+
+        // Act
+        await h.call('popup', 'pauseHotkeys', true);
+        const unauthorized = unregisterAll.mock.calls.length;
+        await h.call('settings', 'pauseHotkeys', true);
+        await h.call('settings', 'pauseHotkeys', true);
+        await h.call('popup', 'pauseHotkeys', false);
+        const paused = [unregisterAll.mock.calls.length, register.mock.calls.length];
+        if (action === 'resume') await h.call('settings', 'pauseHotkeys', false);
+        else h.win('settings').close();
+
+        // Assert
+        expect(unauthorized).toBe(0);
+        expect(paused).toEqual([1, 0]);
+        expect(initial.length).toBeGreaterThan(0);
+        expect(keys()).toEqual(initial);
+    },
+);
+
+it('registers the configured combinations once and releases them on quit', async () => {
+    // Arrange
+    const h = await bootWidget();
+    const keys = Object.values((await h.snap()).settings.hotkeys).filter(Boolean);
+    const { register, unregisterAll } = h.shortcuts;
+    unregisterAll.mockClear();
+
+    // Act
+    h.app.emit('before-quit');
+    h.app.emit('will-quit');
+
+    // Assert
+    expect(register.mock.calls.map(([name]) => name).toSorted()).toEqual(keys.toSorted());
+    expect(unregisterAll).toHaveBeenCalledOnce();
+});

@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { PeopleChips } from './FrequentChips';
 import { PeopleField } from './PeopleField';
 import { type useCreate } from './useCreate';
@@ -7,21 +9,29 @@ export function MeetingGuests({
     snap,
     form,
     setForm,
-    addPeople,
+    addPeople: addAddresses,
     removePerson,
-    names,
     local,
     taken,
     locked,
     problems,
     frequent,
 }: ReturnType<typeof useCreate>['meetingGuests']) {
+    const [names, setNames] = useState<Record<string, string>>({});
+    function addPeople(
+        kind: 'required' | 'optional',
+        emails: string[],
+        picked?: Record<string, string>,
+    ) {
+        const error = addAddresses(kind, emails);
+        if (!error && picked) setNames((n) => ({ ...n, ...picked }));
+        return error;
+    }
     return (
         <>
             <div className='form-row'>
                 <span className='form-label'>{t.fieldRequiredPeople}</span>
                 <PeopleField
-                    key={snap.selectedAccountId}
                     source={snap.selectedAccountId}
                     label={t.fieldRequiredPeople}
                     t={t}
@@ -46,7 +56,6 @@ export function MeetingGuests({
             <div className='form-row'>
                 <span className='form-label'>{t.fieldOptionalPeople}</span>
                 <PeopleField
-                    key={snap.selectedAccountId}
                     source={snap.selectedAccountId}
                     label={t.fieldOptionalPeople}
                     t={t}

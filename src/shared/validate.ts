@@ -3,18 +3,31 @@
 // trusts what it receives: values are checked, clamped or dropped here.
 import { intIn, MAX_CLIPBOARD, MAX_URL } from './validationFields';
 
-export { isFingerprint, sanitizeSettings, readStoredPin, sanitizeUpdate } from './validateSettings';
+export {
+    FINGERPRINT_RE,
+    isFingerprint,
+    sanitizeSettings,
+    readStoredPin,
+    sanitizeUpdate,
+} from './validateSettings';
 export { parseAvailabilityRequest, parseStatsRequest } from './validateAvailability';
 export { sanitizeEvents } from './validateEvents';
 export {
     MAX_MEETING_ATTENDEES,
     MAX_MEETING_BODY,
+    MAX_MEETING_TITLE,
+    MAX_MEETING_LOCATION,
     parseMeetingRange,
     parseCreateMeeting,
     parseEditMeeting,
     parseCreatePrefill,
 } from './validateMeetings';
-export { parseIsoInstant, MAX_OCCURRENCES, parseRecurrence } from './validateRecurrence';
+export {
+    RECURRENCE_KINDS,
+    parseIsoInstant,
+    MAX_OCCURRENCES,
+    parseRecurrence,
+} from './validateRecurrence';
 export { parsePeopleQuery, parseMeetingReply } from './validateReplies';
 
 export { parseId, parseRsvpAction } from './validationFields';

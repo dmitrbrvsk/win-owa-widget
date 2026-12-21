@@ -40,7 +40,7 @@ export interface LoginForm {
     referer: string;
 }
 
-function fallbackLoginForm(base: string): LoginForm {
+export function fallbackLoginForm(base: string): LoginForm {
     return {
         action: `${base}/owa/auth.owa`,
         hiddenFields: [

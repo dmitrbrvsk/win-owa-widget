@@ -12,9 +12,9 @@ import { fail, isObj, parseId } from './validationFields';
 
 export const MAX_MEETING_ATTENDEES = 100;
 
-const MAX_MEETING_TITLE = 500;
+export const MAX_MEETING_TITLE = 500;
 
-const MAX_MEETING_LOCATION = 500;
+export const MAX_MEETING_LOCATION = 500;
 
 export const MAX_MEETING_BODY = 20_000;
 

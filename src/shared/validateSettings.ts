@@ -12,7 +12,7 @@ const SIZES = ['compact', 'regular', 'large'] as const;
 const REMINDER_STYLES = ['auto', 'system', 'window'] as const;
 
 /** Chromium's certificate fingerprint: "sha256/" + base64 of 32 bytes. */
-const FINGERPRINT_RE = /^sha256\/[A-Za-z0-9+/]{43}=$/;
+export const FINGERPRINT_RE = /^sha256\/[A-Za-z0-9+/]{43}=$/;
 
 // A truncated server address could identify a different host or port.
 const serverText = (v: unknown) =>

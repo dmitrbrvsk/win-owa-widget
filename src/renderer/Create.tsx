@@ -59,6 +59,8 @@ export function Create({ snap }: { snap: Snapshot }) {
         note,
         timeAndRecurrence,
         meetingGuests,
+        guestVersion,
+        resetGuests,
     } = useCreate(snap);
     if (phase === 'done') return <MeetingSaved t={t} done={done} invited={invited} />;
     const withInvitations =
@@ -105,6 +107,7 @@ export function Create({ snap }: { snap: Snapshot }) {
                                 };
                             }}
                             onApply={(template) => {
+                                resetGuests();
                                 patch({
                                     title: template.title,
                                     required: template.requiredAttendees,
@@ -140,7 +143,10 @@ export function Create({ snap }: { snap: Snapshot }) {
 
                     <TimeAndRecurrence {...timeAndRecurrence} />
 
-                    <MeetingGuests {...meetingGuests} />
+                    <MeetingGuests
+                        key={JSON.stringify([snap.selectedAccountId, guestVersion])}
+                        {...meetingGuests}
+                    />
 
                     <div className='form-row'>
                         <label htmlFor='cm-location'>{t.fieldLocation}</label>

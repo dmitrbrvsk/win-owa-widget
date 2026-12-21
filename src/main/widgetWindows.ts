@@ -78,36 +78,46 @@ export function openCreateMeeting(
     accountId = runtime.accounts?.primaryId,
 ) {
     hidePopup();
-    if (
-        appWindows.createWin &&
-        !appWindows.createWin.isDestroyed() &&
-        prefill !== undefined &&
-        runtime.accounts &&
-        windowAccounts.get(appWindows.createWin.webContents)?.id !== accountId
-    ) {
-        appWindows.createWin.close();
+    const current = appWindows.createWin;
+    if (appWindows.closingEditor) {
+        if (prefill) appWindows.closingEditor.next = { prefill, accountId };
+        return;
     }
-    if (appWindows.createWin && !appWindows.createWin.isDestroyed()) {
-        if (prefill !== undefined) {
+    if (current && !current.isDestroyed()) {
+        if (prefill) {
+            if (runtime.accounts && windowAccounts.get(current.webContents)?.id !== accountId) {
+                // close() may return before closed. Never send another account's draft to this renderer.
+                appWindows.closingEditor = { next: { prefill, accountId } };
+                current.close();
+                return;
+            }
             appWindows.pendingPrefill = prefill;
-            if (accountId) windowAccounts.set(appWindows.createWin.webContents, { id: accountId });
-            appWindows.createWin.webContents.send(
-                IPC.snapshot,
-                snapshot(appWindows.createWin.webContents),
-            );
-            appWindows.createWin.webContents.send(IPC.createPrefill, prefill);
+            if (accountId) windowAccounts.set(current.webContents, { id: accountId });
+            current.webContents.send(IPC.snapshot, snapshot(current.webContents));
+            current.webContents.send(IPC.createPrefill, prefill);
         }
-        if (appWindows.createWin.isMinimized()) appWindows.createWin.restore();
-        appWindows.createWin.show();
-        appWindows.createWin.focus();
+        if (current.isMinimized()) current.restore();
+        current.show();
+        current.focus();
         return;
     }
     appWindows.pendingPrefill = prefill ?? null;
-    appWindows.createWin = createMeetingWindow(runtime.service.settings.theme);
-    if (accountId) windowAccounts.set(appWindows.createWin.webContents, { id: accountId });
-    appWindows.createWin.on('closed', () => {
+    const editor = createMeetingWindow(runtime.service.settings.theme);
+    appWindows.createWin = editor;
+    if (accountId) windowAccounts.set(editor.webContents, { id: accountId });
+    editor.once('closed', () => {
+        if (appWindows.createWin !== editor) return;
         appWindows.createWin = undefined;
         appWindows.pendingPrefill = null;
+        const next = appWindows.closingEditor?.next;
+        appWindows.closingEditor = undefined;
+        if (
+            next &&
+            !runtime.quitting &&
+            !runtime.service.settings.privacyMode &&
+            (!next.accountId || runtime.accounts?.has(next.accountId))
+        )
+            openCreateMeeting(next.prefill, next.accountId);
     });
 }
 

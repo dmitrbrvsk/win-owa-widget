@@ -191,3 +191,18 @@ it('applies the notification profile and loads notification history', async () =
     expect(save.mock.calls[0][1].profile).toBe('presentation');
     expect(element('.extra-history').textContent.length).toBeGreaterThan(0);
 });
+
+it('keeps a single notification panel when no account is selected', async () => {
+    // Arrange
+    const { snap } = await demo('lang=en');
+    delete snap.selectedAccountId;
+    await render(h(Settings, { snap }));
+
+    // Act
+    await choose('#notification-profile', 'vacation');
+    await choose('[aria-labelledby="appearance-title"] select', 'dark');
+
+    // Assert
+    expect(document.querySelectorAll('#notification-profile')).toHaveLength(1);
+    expect(element<HTMLSelectElement>('#notification-profile').value).toBe('vacation');
+});

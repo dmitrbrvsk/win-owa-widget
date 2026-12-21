@@ -8,7 +8,7 @@ export const MAX_MAILBOXES = 21;
 
 // ---------- Time zone ----------
 
-interface TimeZoneTime {
+export interface TimeZoneTime {
     /** Minutes added to the zone's base bias while this period lasts. */
     bias: number;
     /** Local wall-clock time of the switch, HH:MM:SS. */
@@ -21,7 +21,7 @@ interface TimeZoneTime {
 }
 
 /** EWS's SerializableTimeZone: UTC = local + bias (a zone east of Greenwich has a negative bias). */
-interface AvailabilityTimeZone {
+export interface AvailabilityTimeZone {
     bias: number;
     standard: TimeZoneTime;
     daylight: TimeZoneTime;

@@ -14,6 +14,7 @@ export {
     extractCanaryFromHtml,
     validCanary,
     type LoginForm,
+    fallbackLoginForm,
     parseLoginForm,
     owaLoginForm,
     formActionOf,
@@ -22,7 +23,7 @@ export {
     isSessionStaleStatus,
 } from './loginForms';
 export { htmlToText } from './htmlText';
-export { parseOwaDate } from './calendarValues';
+export { mapResponseType, parseOwaDate } from './calendarValues';
 type Json = Record<string, unknown>;
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);

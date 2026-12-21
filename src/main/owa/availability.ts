@@ -22,7 +22,13 @@ import { MAX_DEPTH, MAX_SUBJECT_SOURCE, tokens } from './availabilityXml';
 import { walkJson } from './boundedJson';
 import { parseOwaDate } from './parse';
 
-export { MAX_MAILBOXES, availabilityTimeZone, userAvailabilitySoap } from './availabilitySoap';
+export {
+    type TimeZoneTime,
+    type AvailabilityTimeZone,
+    MAX_MAILBOXES,
+    availabilityTimeZone,
+    userAvailabilitySoap,
+} from './availabilitySoap';
 
 // ---------- XML text ----------
 

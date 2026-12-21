@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { dedupeEmails, emailKey, parseAddressList } from '../shared/email';
 import { mergePeople } from '../shared/frequent';
@@ -21,7 +21,14 @@ export type Phase = 'edit' | 'checking' | 'sending' | 'done';
 export function useCreate(snap: Snapshot) {
     const locale = useI18n(snap);
     const { t, lang } = locale;
-    const [form, setForm] = useState<Form>(() => emptyForm());
+    const [form, updateForm] = useState<Form>(() => emptyForm());
+    const [guestVersion, setGuestVersion] = useState(0);
+    const resetGuests = () => setGuestVersion((v) => v + 1);
+    const pristine = useRef(true);
+    function setForm(update: SetStateAction<Form>) {
+        pristine.current = false;
+        updateForm(update);
+    }
     const [phase, setPhase] = useState<Phase>('edit');
     const [error, setError] = useState<string | null>(null);
     const [note, setNote] = useState<string | null>(null);
@@ -30,7 +37,6 @@ export function useCreate(snap: Snapshot) {
     const [done, setDone] = useState<'created' | 'updated'>('created');
     const [titleTouched, setTitleTouched] = useState(false);
     const [problems, setProblems] = useState<{ required?: string; optional?: string }>({});
-    const [names, setNames] = useState<Record<string, string>>({});
     const sending = useRef(false);
     const epoch = useRef(0);
     const { ask, dialog, finish } = useInvitationReview(lang === 'ru', snap.selectedAccountId);
@@ -48,11 +54,13 @@ export function useCreate(snap: Snapshot) {
 
     // The window starts from what it was opened with, and starts over if it is asked to while open.
     useEffect(() => {
-        let alive = true;
+        const opening = epoch.current;
+        const isCurrent = () => pristine.current && epoch.current === opening;
         const apply = (p: CreateMeetingPrefill) => {
             epoch.current += 1;
             finish(false);
             setForm(formFromPrefill(p));
+            resetGuests();
             setPhase('edit');
             setError(null);
             setNote(null);
@@ -60,12 +68,17 @@ export function useCreate(snap: Snapshot) {
             setTitleTouched(false);
             sending.current = false;
         };
-        void api.getCreatePrefill().then((p) => alive && p && apply(p));
+        // An IPC reply can arrive after typing, an account switch or a newer pushed draft.
         const off = api.onCreatePrefill(apply);
-        return () => {
-            alive = false;
-            off();
-        };
+        void api
+            .getCreatePrefill()
+            .then((p) => {
+                if (p && isCurrent()) apply(p);
+            })
+            .catch((e: unknown) => {
+                if (isCurrent()) setError(ipcMessage(e));
+            });
+        return off;
     }, [finish]);
 
     useEffect(() => titleRef.current?.focus(), []);
@@ -95,11 +108,7 @@ export function useCreate(snap: Snapshot) {
     const patchSlot = (next: Slot) => setForm((f) => ({ ...f, slot: next }));
 
     /** Adds addresses to one list; one that is already in the other list moves. Returns a message when the limit is hit. */
-    function addPeople(
-        kind: 'required' | 'optional',
-        emails: string[],
-        picked?: Record<string, string>,
-    ): string | null {
+    function addPeople(kind: 'required' | 'optional', emails: string[]): string | null {
         const other = kind === 'required' ? 'optional' : 'required';
         const keys = new Set(emails.map(emailKey));
         const after =
@@ -111,7 +120,6 @@ export function useCreate(snap: Snapshot) {
             [kind]: dedupeEmails([...f[kind], ...emails]),
             [other]: f[other].filter((e) => !keys.has(emailKey(e))),
         }));
-        if (picked) setNames((n) => ({ ...n, ...picked }));
         setProblems({});
         return null;
     }
@@ -264,6 +272,8 @@ export function useCreate(snap: Snapshot) {
         error,
         note,
         timeAndRecurrence: { form, lang, patch, t, patchSlot },
+        guestVersion,
+        resetGuests,
         meetingGuests: {
             t,
             snap,
@@ -271,7 +281,6 @@ export function useCreate(snap: Snapshot) {
             setForm,
             addPeople,
             removePerson,
-            names,
             local,
             taken,
             locked,

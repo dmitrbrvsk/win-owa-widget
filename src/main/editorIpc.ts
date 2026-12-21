@@ -4,7 +4,7 @@ import { type AppSettings, IPC } from '../shared/types';
 import { parseCreatePrefill, parsePeopleQuery } from '../shared/validate';
 
 import { runtime } from './appRuntime';
-import { appWindows, windowAccounts } from './appWindows';
+import { appWindows, forgetDrafts, windowAccounts } from './appWindows';
 import { calendarContext, calendarFor } from './calendarContext';
 import { handle } from './ipcHandlers';
 import { logPath } from './log';
@@ -21,7 +21,7 @@ export function registerEditorIpc() {
     (runtime.accounts ?? runtime.service).on(
         'settings',
         (_prev: AppSettings, next: AppSettings) => {
-            if (next.privacyMode) appWindows.pendingPrefill = null;
+            if (next.privacyMode) forgetDrafts();
         },
     );
     handle(IPC.openCreateMeeting, (e, prefill) => {

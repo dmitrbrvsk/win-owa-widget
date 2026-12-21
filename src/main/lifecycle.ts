@@ -5,7 +5,7 @@ import { type AppSettings } from '../shared/types';
 import { dropAccountNotifications } from './appReminders';
 import { runtime } from './appRuntime';
 import { clearOpenableLinks } from './appSnapshot';
-import { appWindows, windowAccounts } from './appWindows';
+import { appWindows, forgetDrafts, windowAccounts } from './appWindows';
 import { broadcast } from './broadcast';
 import { type CalendarAccounts } from './calendarAccounts';
 import { calendarEvents } from './calendarContext';
@@ -35,12 +35,7 @@ export function connectCalendar(lifecycle: CalendarAccounts | CalendarService) {
         watches.clear();
         // No selected card, search result, reminder or draft from the previous identity stays on screen.
         cancelPopupRelease();
-        if (
-            !id ||
-            (appWindows.createWin &&
-                windowAccounts.get(appWindows.createWin.webContents)?.id === id)
-        )
-            appWindows.pendingPrefill = null;
+        forgetDrafts(id);
         if (
             !id ||
             (appWindows.pendingCalendarSelection?.eventId &&

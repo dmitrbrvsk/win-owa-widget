@@ -26,7 +26,7 @@ export function resolveNamesSoap(query: string): string {
 </soap:Envelope>`;
 }
 
-interface ResolveResult {
+export interface ResolveResult {
     people: PersonSuggestion[];
     code?: string;
 }

@@ -21,12 +21,18 @@ export {
     recurrenceXml,
 } from './ewsFields';
 export {
+    type CreateOutcome,
     parseCreateItemResponse,
     isTimeZoneCode,
     createFailureText,
     deliveryUncertain,
 } from './ewsResponses';
-export { resolveNamesSoap, parseResolveNames, RESOLVE_QUIET_CODES } from './ewsDirectory';
+export {
+    type ResolveResult,
+    resolveNamesSoap,
+    parseResolveNames,
+    RESOLVE_QUIET_CODES,
+} from './ewsDirectory';
 export {
     type MeetingField,
     changedFields,
