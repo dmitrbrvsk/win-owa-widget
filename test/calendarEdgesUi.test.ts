@@ -53,7 +53,7 @@ it('rolls today forward at midnight and leaves a manually selected day alone', a
     const tomorrow = {
         ...meeting,
         id: 'next',
-        title: 'Tomorrow',
+        title: 'Tuesday architecture session',
         start: new Date(2027, 0, 12, 10).toISOString(),
         end: new Date(2027, 0, 12, 11).toISOString(),
     };
@@ -70,9 +70,9 @@ it('rolls today forward at midnight and leaves a manually selected day alone', a
     const stayed = document.body.textContent;
 
     // Assert
-    expect(next).toContain('Tomorrow');
-    expect(yesterday).not.toContain('Tomorrow');
-    expect(stayed).not.toContain('Tomorrow');
+    expect(next).toContain('Tuesday architecture session');
+    expect(yesterday).not.toContain('Tuesday architecture session');
+    expect(stayed).not.toContain('Tuesday architecture session');
 });
 
 it('joins the live meeting, opens statistics and expands a search hit in the calendar', async () => {
@@ -101,7 +101,7 @@ it('joins the live meeting, opens statistics and expands a search hit in the cal
     );
 });
 
-it('surfaces IPC failures in the popup for a limited time', async () => {
+it('surfaces calendar and privacy IPC failures in the popup', async () => {
     // Arrange
     const { snap, api } = await demo();
     vi.spyOn(api, 'openCalendar').mockRejectedValue(new Error('calendar unavailable'));
