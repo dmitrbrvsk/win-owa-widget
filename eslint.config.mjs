@@ -8,20 +8,14 @@ import {
 // Existing protocol parsers and screen components remain cohesive during the style migration.
 // These explicit ceilings keep their current size/branching visible without weakening new modules.
 const existingLineLimits = {
-    'src/main/accountProfiles.ts': 365,
-    'src/main/calendarAccounts.ts': 365,
     'src/main/calendarService.ts': 1130,
-    'src/main/demo.ts': 500,
     'src/main/index.ts': 2285,
-    'src/main/mcp/controller.ts': 320,
     'src/main/owa/availability.ts': 500,
     'src/main/owa/client.ts': 900,
     'src/main/owa/ewsMeeting.ts': 500,
     'src/main/owa/http.ts': 400,
     'src/main/owa/parse.ts': 600,
-    'src/main/trayRaster.ts': 500,
     'src/renderer/Availability.tsx': 700,
-    'src/renderer/browserDemoApi.ts': 425,
     'src/renderer/Calendar.tsx': 445,
     'src/renderer/Create.tsx': 700,
     'src/renderer/Detail.tsx': 500,
@@ -29,9 +23,6 @@ const existingLineLimits = {
     'src/renderer/Popup.tsx': 670,
     'src/renderer/Settings.tsx': 715,
     'src/renderer/Stats.tsx': 500,
-    'src/shared/availability.ts': 500,
-    'src/shared/meetingConfirm.ts': 400,
-    'src/shared/stats.ts': 400,
 };
 
 const existingComplexity = {
@@ -67,11 +58,6 @@ export default defineConfig(eslintConfig, [
         files: [file],
         rules: { complexity: ['warn', max] },
     })),
-    {
-        files: ['src/main/trayRaster.ts'],
-        // Signed distance functions take explicit geometry and color coordinates.
-        rules: { '@typescript-eslint/max-params': ['warn', { max: 7 }] },
-    },
     {
         files: ['src/main/meetingGate.ts'],
         // The sliding window implementation is private to the consent gate.

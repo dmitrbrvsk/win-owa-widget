@@ -1,6 +1,3 @@
-import { statSync } from 'node:fs';
-import nodePath from 'node:path';
-
 import { writePrivateJson } from '../../mcp/privateFiles';
 import {
     MCP_CAPABILITIES,
@@ -13,6 +10,7 @@ import { RequestGate } from '../limits';
 import { accountBinding, McpAccessStore, NO_MCP_ACCESS } from './accessStore';
 import { type ReadBridge } from './bridge';
 import { type McpCalendarView } from './catalog';
+import { connectionText, standaloneAdapter } from './controllerAdapter';
 import { McpSession } from './controllerSession';
 import { type McpSource, mergeScopes, scopedView, sourceBinding } from './controllerView';
 import { type Toolbox, type ToolContext } from './toolbox';
@@ -77,7 +75,7 @@ export class McpController {
     state(id?: string): McpUiState {
         if (this.access.enabled && this.binding !== this.currentBinding()) this.revoke();
         const running = !!this.bridge && this.access.enabled;
-        const adapter = this.standaloneAdapter();
+        const adapter = standaloneAdapter(this.options);
         const source = this.options.sources?.().find((entry) => entry.id === id);
         const access = this.options.sources
             ? ((source && this.scopes.get(sourceBinding(source))) ?? NO_MCP_ACCESS)
@@ -87,45 +85,16 @@ export class McpController {
             running,
             runtime: this.options.standalone ? 'standalone' : 'node',
             ...(adapter ? { adapter } : {}),
-            configuration: running ? this.connectionText(adapter?.installed ?? true) : '',
+            configuration: running
+                ? connectionText(
+                      this.options,
+                      this.store.connectionFile,
+                      adapter?.installed ?? true,
+                  )
+                : '',
             ...(this.failed ? { error: 'unavailable' as const } : {}),
             demo: this.options.view().demo,
         };
-    }
-
-    private connectionText(adapterInstalled: boolean): string {
-        if (!adapterInstalled) return '';
-        const { standalone, cliPath } = this.options;
-        return JSON.stringify(
-            {
-                mcpServers: {
-                    'owa-widget': {
-                        command: standalone ? cliPath : 'node',
-                        args: [
-                            ...(standalone ? [] : [cliPath]),
-                            '--connection-file',
-                            this.store.connectionFile,
-                        ],
-                    },
-                },
-            },
-            null,
-            2,
-        );
-    }
-
-    private standaloneAdapter(): McpUiState['adapter'] {
-        if (!this.options.standalone) return;
-        const { cliPath } = this.options;
-        const directory = nodePath.dirname(cliPath);
-        try {
-            return {
-                directory,
-                installed: statSync(cliPath, { throwIfNoEntry: false })?.isFile() ?? false,
-            };
-        } catch {
-            return { directory, installed: false };
-        }
     }
 
     async setAccess(raw: unknown, id?: string, check?: () => void): Promise<McpUiState> {

@@ -1,14 +1,7 @@
-import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 
 import { accountOwner } from '../shared/accountOwner';
-import {
-    ACCOUNT_COLORS,
-    accountColor,
-    accountDraft,
-    accountLabel,
-    type AccountSummary,
-} from '../shared/accounts';
+import { accountColor, accountLabel, type AccountSummary } from '../shared/accounts';
 import { type EventChange } from '../shared/changes';
 import { type AppSettings, type AvailabilityRequest, type SyncState } from '../shared/types';
 
@@ -17,21 +10,25 @@ import {
     emptyAccountSettings,
     loadAccountProfiles,
     loadSharedSettings,
-    MIGRATED_ACCOUNT_ID,
     profileSummary,
     readAccountPassword,
-    removeAccountConference,
     type SavedAccount,
     stageAccountPassword,
     writeAccountPassword,
     writeAccountProfiles,
 } from './accountProfiles';
-import { prunePasswords, removeProfileFiles } from './accountRemoval';
+import {
+    aggregateSync,
+    cleanConference,
+    finishRemovals,
+    prepareAccount,
+    validateConnection,
+} from './accountRegistry';
+import { prunePasswords } from './accountRemoval';
 import { combinedAvailability } from './calendarAvailability';
 import { CalendarEventIndex } from './calendarEventIndex';
 import { calendarProfileStorage } from './calendarProfileStorage';
 import { CalendarService } from './calendarService';
-import { log } from './log';
 
 // eslint-disable-next-line unicorn/prefer-event-target -- CalendarService and the application already use named EventEmitter events.
 export class CalendarAccounts extends EventEmitter {
@@ -71,14 +68,7 @@ export class CalendarAccounts extends EventEmitter {
     }
 
     get syncState(): { sync: SyncState; accountId?: string } {
-        const calendars = [...this.runtimes];
-        const cacheWriteFailed =
-            calendars.some(([, calendar]) => calendar.sync.cacheWriteFailed) || undefined;
-        const error = calendars.find(([, calendar]) => calendar.sync.phase === 'error');
-        if (error) return { sync: { ...error[1].sync, cacheWriteFailed }, accountId: error[0] };
-        if (calendars.some(([, calendar]) => calendar.sync.phase === 'syncing'))
-            return { sync: { phase: 'syncing', cacheWriteFailed } };
-        return { sync: { ...this.primary.sync, cacheWriteFailed }, accountId: this.primaryId };
+        return aggregateSync(this.runtimes, this.primary, this.primaryId);
     }
 
     summaries(anonymous = false): AccountSummary[] {
@@ -138,26 +128,8 @@ export class CalendarAccounts extends EventEmitter {
 
     add(raw: unknown) {
         this.finishRemovals();
-        const draft = accountDraft(raw);
-        const owner = accountOwner(draft.settings);
-        if (
-            [...this.profiles.accounts, ...this.profiles.deleting].some(
-                (entry) => accountOwner(entry.settings) === owner,
-            )
-        )
-            throw new Error('Этот аккаунт уже добавлен или ещё удаляется');
-        const id = randomUUID();
-        const used = new Set(this.profiles.accounts.map((profile) => profile.color));
-        const profile: SavedAccount = {
-            id,
-            label: draft.label,
-            color:
-                draft.color ??
-                ACCOUNT_COLORS.find((color) => !used.has(color)) ??
-                ACCOUNT_COLORS[this.profiles.accounts.length % ACCOUNT_COLORS.length],
-            visible: true,
-            settings: draft.settings,
-        };
+        const { profile, password } = prepareAccount(this.profiles, raw);
+        const { id } = profile;
         // Write the profile before accepting a secret. A crash here leaves a manual profile that can
         // be completed in Settings, and an unconfigured manual profile never falls back to Windows.
         this.commit({
@@ -166,13 +138,8 @@ export class CalendarAccounts extends EventEmitter {
             accounts: [...this.profiles.accounts, profile],
         });
         try {
-            if (draft.password) {
-                profile.settings.hasPassword = writeAccountPassword(
-                    id,
-                    profile.settings,
-                    draft.password,
-                );
-            }
+            if (password)
+                profile.settings.hasPassword = writeAccountPassword(id, profile.settings, password);
         } finally {
             const service = this.attach(profile);
             this.revision += 1;
@@ -230,22 +197,7 @@ export class CalendarAccounts extends EventEmitter {
     }
 
     private finishRemovals() {
-        let done = true;
-        for (const profile of this.profiles.deleting) {
-            try {
-                removeProfileFiles(profile, this.global);
-                this.commit({
-                    ...this.profiles,
-                    legacyPending:
-                        profile.id === MIGRATED_ACCOUNT_ID ? false : this.profiles.legacyPending,
-                    deleting: this.profiles.deleting.filter((entry) => entry !== profile),
-                });
-            } catch {
-                done = false;
-                log.warn('accounts: pending account data cleanup');
-            }
-        }
-        return done;
+        return finishRemovals(this.profiles, this.global, (next) => this.commit(next));
     }
 
     private commit(profiles: AccountProfiles) {
@@ -264,18 +216,8 @@ export class CalendarAccounts extends EventEmitter {
     }
 
     finishConferenceCleanup(id: string) {
-        const profile = this.profile(id);
-        if (!profile.conferenceCleanupPending) return true;
-        try {
-            removeAccountConference(id);
-            this.replaceProfile({ ...profile, conferenceCleanupPending: undefined });
-            return true;
-        } catch {
-            log.warn('conference: cleanup will retry before use and on restart');
-            return false;
-        }
+        return cleanConference(this.profile(id), (next) => this.replaceProfile(next));
     }
-
     private saveProfileSettings(id: string | undefined, next: AppSettings, password?: string) {
         const shared = { ...next, account: emptyAccountSettings() };
         const sharedChanged = JSON.stringify(this.global) !== JSON.stringify(shared);
@@ -321,18 +263,7 @@ export class CalendarAccounts extends EventEmitter {
     }
 
     private validateConnection(id: string, settings: AppSettings['account']) {
-        const owner = accountOwner(settings);
-        if (owner === accountOwner(this.profile(id).settings)) return;
-        if (this.profiles.legacyPending && id === MIGRATED_ACCOUNT_ID)
-            throw new Error(
-                'Завершите перенос данных при перезапуске виджета перед сменой аккаунта',
-            );
-        if (
-            [...this.profiles.accounts, ...this.profiles.deleting].some(
-                (entry) => entry.id !== id && accountOwner(entry.settings) === owner,
-            )
-        )
-            throw new Error('Этот аккаунт уже добавлен или ещё удаляется');
+        validateConnection(this.profiles, this.profile(id), settings);
     }
 
     private attach(profile: SavedAccount) {
