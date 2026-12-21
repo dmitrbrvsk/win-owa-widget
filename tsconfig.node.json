@@ -11,7 +11,7 @@
         "skipLibCheck": true,
         "types": ["node"]
     },
-    "exclude": ["test/*Ui.test.ts", "test/uiWidget.ts"],
+    "exclude": ["test/*Ui.test.ts", "test/uiWidget.ts", "test/demoScreen.ts"],
     "include": [
         "src/main",
         "src/mcp",

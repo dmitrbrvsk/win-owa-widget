@@ -14,5 +14,11 @@
         "resolveJsonModule": true,
         "types": ["vite/client"]
     },
-    "include": ["src/renderer", "src/shared", "test/*Ui.test.ts", "test/uiWidget.ts"]
+    "include": [
+        "src/renderer",
+        "src/shared",
+        "test/*Ui.test.ts",
+        "test/uiWidget.ts",
+        "test/demoScreen.ts"
+    ]
 }
