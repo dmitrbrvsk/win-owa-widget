@@ -23,143 +23,156 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - &checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-project
+      - run: yarn lint
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
+      - *checkout
+      - uses: ./.github/actions/setup-project
+      - run: yarn typecheck
+      - run: yarn test:coverage
+
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup-project
       - name: Check version-specific release notes
         run: node scripts/release-notes.mjs --check
-      - name: Install pinned Corepack
-        shell: bash
-        run: |
-          corepack_dir="$RUNNER_TEMP/owa-corepack"
-          npm install --prefix "$corepack_dir" --no-save --no-package-lock --ignore-scripts corepack@0.36.0
-          printf '%s\n' "$corepack_dir/node_modules/.bin" >> "$GITHUB_PATH"
-      - run: yarn install --immutable
-      - run: yarn lint
-      - run: yarn typecheck
-      - run: TZ=Europe/Moscow yarn test:coverage
       - name: Check the committed browser demo is up to date
         run: yarn check:pages-demo
-      # Audit direct and transitive dependencies, including devDependencies: Electron is one.
-      # Production-only auditing would miss the runtime that is packaged with the app.
-      # High and critical advisories block the build.
-      - run: yarn npm audit --all --recursive --severity high
-      # The audit above only reports an advisory against the version that is installed, so the version
-      # that was audited belongs in the log next to it.
-      - name: Electron version covered by the audit
-        run: node -p "require('electron/package.json').version"
+      # Include devDependencies because Electron ships with the app.
+      - name: Audit dependencies for high and critical vulnerabilities
+        run: |
+          node -p "'Electron ' + require('electron/package.json').version"
+          yarn npm audit --all --recursive --severity high
 
-  # Builds the installers. Runs the whole build toolchain over the dependency tree, so it gets no token
-  # that can write; third-party install scripts stay off even here (see .yarnrc.yml).
+  # Start packaging alongside Linux checks. Only prepare-release joins these jobs.
   windows:
-    needs: test
+    name: windows-${{ matrix.name }}
     runs-on: windows-latest
     timeout-minutes: 60
-    outputs:
-      version: ${{ steps.v.outputs.version }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: x64
+            script: package:x64:nsis
+            app: release/win-unpacked
+            file: release/OWA-Widget-Setup-*.exe
+          - name: portable
+            script: package:x64:zip
+            app: release/win-unpacked
+            file: release/OWA-Widget-*-portable-x64.zip
+          - name: arm64
+            script: package:arm64
+            app: release/win-arm64-unpacked
+            file: release/OWA-Widget-Setup-*-arm64.exe
+    env:
+      APP_DIR: ${{ matrix.app }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      # No dependency cache here: this job produces the files that get published, so nothing a
-      # cache could carry in from another run is allowed into it.
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-      # enableScripts: false keeps dependency install scripts off. Electron's installer is started by
-      # hand: it downloads the binary and checks it against the checksums shipped in the package.
-      - name: Install pinned Corepack
-        shell: bash
-        run: |
-          corepack_dir="$RUNNER_TEMP/owa-corepack"
-          npm install --prefix "$corepack_dir" --no-save --no-package-lock --ignore-scripts corepack@0.36.0
-          printf '%s\n' "$corepack_dir/node_modules/.bin" >> "$GITHUB_PATH"
-      - run: yarn install --immutable
-      - run: yarn setup:electron
+      - *checkout
+      - uses: ./.github/actions/setup-project
+      # Only the x64 installer job runs interactive tests on the Windows desktop.
+      - if: matrix.name == 'x64'
+        run: yarn setup:electron
       - name: Check certificate trust and port isolation in Electron
+        if: matrix.name == 'x64'
         run: yarn test:certificate
-      - run: yarn dist
-      - name: Verify separate MCP downloads
+      - run: yarn build:app
+      - run: yarn ${{ matrix.script }}
+      - name: Check Electron fuses and ensure MCP is distributed separately
         shell: pwsh
         run: |
-          foreach ($dir in @('release/win-unpacked', 'release/win-arm64-unpacked')) {
-            if (Test-Path "$dir/resources/mcp") { throw 'The widget package includes MCP adapter files' }
-          }
-          $runtime = (Resolve-Path 'dist/mcp-standalone/x64/owa-widget-mcp.exe').Path
-          $armRuntime = (Resolve-Path 'dist/mcp-standalone/arm64/owa-widget-mcp.exe').Path
-          node scripts/check-mcp-sea.mjs $runtime $armRuntime
-          if ($LASTEXITCODE -ne 0) { throw 'Standalone MCP smoke test failed' }
-          $version = node -p "require('./package.json').version"
-          foreach ($arch in @('x64', 'arm64')) {
-            $dir = "dist/mcp-standalone/$arch"
-            Copy-Item THIRD_PARTY_NOTICES.txt "$dir/THIRD_PARTY_NOTICES.txt" -Force
-            Copy-Item LICENSE "$dir/LICENSE" -Force
-            Compress-Archive -Path "$dir/*" -DestinationPath "release/OWA-Widget-MCP-$version-$arch.zip" -Force
-          }
-      - name: Prepare WinGet manifests for this release
-        shell: pwsh
-        run: |
-          $version = node -p "require('./package.json').version"
-          if ($version -notmatch '^\d+\.\d+\.\d+$') {
-            Write-Host 'Skipping WinGet manifests for a prerelease'
-            exit 0
-          }
-          $manifest = node scripts/generate-winget.mjs
-          if ($LASTEXITCODE -ne 0) { throw 'WinGet manifest generation failed' }
-          if (Get-Command winget -ErrorAction SilentlyContinue) {
-            winget validate --manifest "$manifest" --disable-interactivity
-            if ($LASTEXITCODE -ne 0) { throw 'WinGet manifest validation failed' }
-          } else {
-            Write-Warning 'WinGet CLI unavailable on the runner; validate before submitting to winget-pkgs.'
-          }
-          Compress-Archive -Path release/winget/manifests -DestinationPath "release/OWA-Widget-WinGet-$version.zip" -Force
-      - name: Verify the packaged Electron fuses
-        run: node scripts/check-fuses.mjs "release/win-unpacked/OWA Widget.exe" "release/win-arm64-unpacked/OWA Widget.exe"
-      # Opens the popup and all calendar, settings, creation, free-time and statistics windows on a real
-      # Windows desktop and fails if any page did not render (including the private renderer origin and its IPC sender check).
+          if (Test-Path "$env:APP_DIR/resources/mcp") { throw 'The widget package includes MCP adapter files' }
+          node scripts/check-fuses.mjs "$env:APP_DIR/OWA Widget.exe"
       - name: Smoke test the windows on Windows
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force smoke | Out-Null
-          $env:OWA_DEMO = '1'
-          $env:OWA_SMOKE_SHOT = (Resolve-Path smoke).Path + '\popup.png'
-          # The app exits 0 only when all six pages rendered and the calendar is maximized (see OWA_SMOKE_SHOT in src/main/index.ts).
-          yarn exec electron .
-          if ($LASTEXITCODE -ne 0) { Write-Error "smoke failed with exit code $LASTEXITCODE"; exit 1 }
-      # The built app, not the source tree: starts the unpacked .exe with a throwaway profile (no server
-      # configured, so nothing is sent anywhere) and fails if it exits, or if the log shows a window that
-      # did not load or a page the IPC check turned away (what a blank window looks like).
+        if: matrix.name == 'x64'
+        run: ./scripts/ci/smoke-windows.ps1
       - name: Start the packaged app
-        shell: pwsh
-        run: |
-          $data = Join-Path $env:RUNNER_TEMP 'owa-profile'
-          New-Item -ItemType Directory -Force $data | Out-Null
-          '{"account":{"serverUrl":""}}' | Set-Content -Path (Join-Path $data 'settings.json') -Encoding utf8
-          $exe = (Resolve-Path 'release/win-unpacked/OWA Widget.exe').Path
-          $p = Start-Process -FilePath $exe -ArgumentList "--user-data-dir=$data" -PassThru
-          Start-Sleep -Seconds 15
-          $alive = -not $p.HasExited
-          $log = Get-ChildItem -Path $data -Recurse -Filter 'owa-widget.log' -ErrorAction SilentlyContinue | Select-Object -First 1
-          if ($log) { Get-Content $log.FullName } else { Write-Host 'no log file found' }
-          Get-Process -Name 'OWA Widget' -ErrorAction SilentlyContinue | Stop-Process -Force
-          if (-not $alive) { Write-Error 'the packaged app exited'; exit 1 }
-          if (-not $log) { Write-Error 'the packaged app wrote no log'; exit 1 }
-          $text = Get-Content $log.FullName -Raw
-          if ($text -notmatch 'start: OWA Widget') { Write-Error 'no start entry in the log'; exit 1 }
-          if ($text -notmatch 'renderer ready') { Write-Error 'the packaged UI did not render with CSS and a working preload bridge'; exit 1 }
-          if ($text -match 'page failed to load|renderer gone|preload error|ipc: rejected|uncaught|unhandled') { Write-Error 'the log reports a failure'; exit 1 }
+        if: matrix.name == 'x64'
+        run: ./scripts/ci/check-packaged-app.ps1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: always() && matrix.name == 'x64'
         with:
           name: smoke-screenshots
           path: smoke/*.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-${{ matrix.name }}
+          path: ${{ matrix.file }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  windows-mcp:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup-project
+      # build:main produces the bundled CLI consumed by the standalone builder.
+      - run: yarn build:main
+      - run: yarn build:mcp:standalone
+      - name: Check standalone adapters and package both architectures
+        run: ./scripts/ci/package-mcp.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-mcp
+          path: release/OWA-Widget-MCP-*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  prepare-release:
+    needs: [lint, test, validate, windows, windows-mcp]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - *checkout
+      # The release scripts use only Node built-ins. Keep WinGet validation on Windows.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: windows-*
+          merge-multiple: true
+          path: release
+      - name: Verify the complete set of Windows downloads
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          cd release
+          expected=(
+            "OWA-Widget-Setup-$version.exe"
+            "OWA-Widget-Setup-$version-arm64.exe"
+            "OWA-Widget-$version-portable-x64.zip"
+            "OWA-Widget-MCP-$version-x64.zip"
+            "OWA-Widget-MCP-$version-arm64.zip"
+          )
+          for file in "${expected[@]}"; do
+            if [[ ! -s "$file" ]]; then echo "Missing or empty download: $file"; exit 1; fi
+          done
+          files=(*)
+          if [[ ${#files[@]} -ne ${#expected[@]} ]]; then echo "Unexpected downloads: ${files[*]}"; exit 1; fi
+      - name: Prepare WinGet manifests for this release
+        run: ./scripts/ci/prepare-winget.ps1
       - name: Read version and prepare release notes
         id: v
         shell: bash
@@ -173,6 +186,8 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: OWA-Widget-windows
+          compression-level: 0
+          if-no-files-found: error
           path: |
             release/*.exe
             release/*.zip
@@ -183,7 +198,7 @@ jobs:
   # hand-started republish run. It builds nothing and runs no project code: it only takes the
   # finished files from the job above.
   release:
-    needs: windows
+    needs: prepare-release
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -204,7 +219,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.windows.outputs.version }}
+          VERSION: ${{ needs.prepare-release.outputs.version }}
         run: |
           if gh release view "v${VERSION}" >/dev/null 2>&1; then
             # The tag goes with it: the next step would otherwise publish onto a tag pointing at the old commit.
@@ -217,7 +232,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.windows.outputs.version }}
+          VERSION: ${{ needs.prepare-release.outputs.version }}
         run: |
           if gh release view "v${VERSION}" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
       - name: Verify the checksums
@@ -240,12 +255,31 @@ jobs:
         if: steps.rel.outputs.exists == 'false'
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
-          tag_name: v${{ needs.windows.outputs.version }}
+          tag_name: v${{ needs.prepare-release.outputs.version }}
           target_commitish: ${{ github.sha }} # the tag points at the commit that was built, not at the default branch
-          name: OWA Widget ${{ needs.windows.outputs.version }}
+          name: OWA Widget ${{ needs.prepare-release.outputs.version }}
           generate_release_notes: false
           body_path: release/RELEASE-NOTES.md
           files: |
             release/*.exe
             release/*.zip
             release/SHA256SUMS.txt
+
+  timings:
+    name: Build timings
+    needs: [lint, test, validate, windows, windows-mcp, prepare-release, release]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - *checkout
+      - name: Summarize job and step durations
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" |
+            jq -r -f scripts/ci/build-timings.jq >> "$GITHUB_STEP_SUMMARY"

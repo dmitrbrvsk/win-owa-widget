@@ -39,6 +39,15 @@ function findKtalk(source: string): string | null {
         const at = lower.indexOf(KTALK, from);
         if (at === -1) return null;
         from = at + 1;
+        // Reject partial matches before scanning back over the same host for each suffix.
+        let end = at + KTALK.length;
+        const next = lower[end];
+        if (
+            next !== undefined &&
+            (/[a-z0-9-]/.test(next) || (next === '.' && /[a-z0-9-]/.test(lower[end + 1] ?? '')))
+        ) {
+            continue; // ".ktalk.rus" or ".ktalk.ru.evil.example": the host goes on, it is another one
+        }
         let start = at;
         // A host name is at most 253 characters: walking back further only re-reads the same text for the next match.
         while (start > 0 && at - start < 253 && HOST_CHAR.test(lower[start - 1])) start -= 1;
@@ -47,16 +56,9 @@ function findKtalk(source: string): string | null {
         let from0 = start;
         if (start >= 8 && lower.startsWith('https://', start - 8)) from0 = start - 8;
         else if (start >= 7 && lower.startsWith('http://', start - 7)) from0 = start - 7;
-        let end = at + KTALK.length;
-        const next = lower[end];
         if (next === '/') {
             end += 1;
             while (end < source.length && !PATH_END.test(source[end])) end += 1;
-        } else if (
-            next !== undefined &&
-            (/[a-z0-9-]/.test(next) || (next === '.' && /[a-z0-9-]/.test(lower[end + 1] ?? '')))
-        ) {
-            continue; // ".ktalk.rus" or ".ktalk.ru.evil.example": the host goes on, it is another one
         }
         return source.slice(from0, end);
     }
