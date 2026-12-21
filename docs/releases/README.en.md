@@ -28,6 +28,25 @@ When preparing a version, update both [CHANGELOG.md](../../CHANGELOG.md) and [CH
 
 If CI fails before publication, fix the cause and rebuild with the same version number. Do not reuse an already published number for different contents. Do not list prepared but unpublished versions as completed releases; explain a gap alongside the actual published version when necessary.
 
+## Website release history
+
+Write a short bold introduction and list the changes under `## Что изменилось` and `## Changes`. Keep bullets in the same order and use the same number in both languages. Run `python3 scripts/ci/build_pages.py --check` (Python 3.11+) to validate all pairs. CI runs this check before publishing and syncing.
+
+**Build** calls **Pages** after verifying a stable release. **Release notes** calls it after syncing corrections from `master`. The generator reads published stable tags and dates from GitHub, converts dates to Moscow time and inserts the translated notes into a copy of [docs/index.html](../index.html). Edit both Markdown files. The generated HTML stays in the Pages artifact.
+
+For initial setup, select **Settings → Pages → Build and deployment → Source → GitHub Actions**. To republish without rebuilding the app, run **Actions → Pages → Run workflow** on `master`. Other branches can build the site without deploying it. A failed build leaves the previous site online.
+
+For a local preview, run these commands from the repository root in Bash with GitHub CLI configured and jq installed.
+
+```bash
+tmp=$(mktemp -d)
+gh api --paginate 'repos/dmitrbrvsk/win-owa-widget/releases?per_page=100' | jq -s 'add' > "$tmp/releases.json"
+python3 scripts/ci/build_pages.py --releases "$tmp/releases.json" --output "$tmp/site"
+python3 -m http.server 8000 --bind 127.0.0.1 --directory "$tmp/site"
+```
+
+[http://127.0.0.1:8000/#releases](http://127.0.0.1:8000/#releases)
+
 ## SignPath Foundation application
 
 OWA Widget is an [MIT-licensed](../../LICENSE) Windows tray calendar for on-premises Exchange. It provides meeting reminders, scheduling and invitation responses. The [project website](https://dmitrbrvsk.github.io/win-owa-widget/) includes a demo with fictional data. [GitHub Releases](https://github.com/dmitrbrvsk/win-owa-widget/releases) provides per-user NSIS installers for x64 and ARM64 and a portable x64 ZIP. The [Build workflow](../../.github/workflows/build.yml) publishes checksums and GitHub attestations. For [v1.13.0](https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.13.0), see the [successful release build](https://github.com/dmitrbrvsk/win-owa-widget/actions/runs/50679784401).
@@ -47,4 +66,4 @@ Pull requests run **Build checks**. A push to master queues **Build**, which use
 
 The release job verifies the package set, then stages uploads in a draft. Rerunning the same commit resumes its GitHub Actions draft. A different commit or a manually created draft requires reviewing the target and files before confirming `republish` in a manual Build run. Do not select this option for an unrelated draft. An immutable published release cannot be replaced. Versions with a suffix such as `1.14.0-rc.1` are marked as prereleases and cannot become Latest.
 
-Before syncing published descriptions, run `node scripts/release-notes.mjs --check-all`. The sync job runs only after every versioned Russian description passes validation.
+Before syncing published descriptions, run `node scripts/release-notes.mjs --check-all`. The sync job runs only after both languages pass validation for every version.

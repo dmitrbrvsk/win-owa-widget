@@ -328,3 +328,14 @@ jobs:
         run: |
           gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=all&per_page=100" |
             jq -sr --argjson attempt "$GITHUB_RUN_ATTEMPT" -f scripts/ci/build-timings.jq >> "$GITHUB_STEP_SUMMARY"
+
+  pages:
+    needs: [checks, release-plan, release]
+    if: github.ref == 'refs/heads/master' && needs.release-plan.outputs.prerelease == 'false'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      expected_tag: v${{ needs.checks.outputs.version }}

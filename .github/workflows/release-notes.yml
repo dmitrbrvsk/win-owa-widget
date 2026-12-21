@@ -30,6 +30,7 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: node scripts/release-notes.mjs --check-all
+      - run: python3 scripts/ci/build_pages.py --check
 
   sync:
     needs: validate
@@ -71,3 +72,12 @@ jobs:
               --input "$RUNNER_TEMP/release-body.json" --silent
             echo "$tag: description updated"
           done < "$RUNNER_TEMP/releases.tsv"
+
+  pages:
+    needs: sync
+    if: github.ref == 'refs/heads/master'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

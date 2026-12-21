@@ -317,6 +317,38 @@
     .text-link { color: var(--accent); text-underline-offset: .2em; text-decoration: underline; }
     .text-link:hover { color: var(--ink); }
     .install-links { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-top: 25px; font-size: 14px; }
+    .releases { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 34px; border-bottom: 1px solid var(--line); }
+    .release-controls { position: sticky; top: calc(var(--header-height) + 32px); align-self: start; }
+    .release-controls .section-intro { max-width: 32ch; margin-bottom: 20px; }
+    .release-controls a, .release-body a { font-size: 14px; }
+    .releases:not(:has(.release-list details)) .section-intro { display: none; }
+    .release-list { border-left: 1px solid var(--strong-line); margin-left: 6px; padding-left: 24px; }
+    .release-list details { border-bottom: 1px solid var(--line); }
+    .release-list summary {
+      display: grid; grid-template-columns: 1fr auto; gap: 6px 12px;
+      padding: 18px 0; list-style: none; cursor: pointer; font-size: 18px; font-weight: 650; line-height: 1.32;
+    }
+    .release-list details:first-child summary { padding-top: 0; }
+    .release-list summary::-webkit-details-marker { display: none; }
+    .release-list summary:hover, .release-list details[open] summary { color: var(--accent); }
+    .release-list summary::after {
+      content: "+" / ""; grid-area: 1 / 2 / 3; align-self: center; color: var(--accent); font-size: 22px;
+    }
+    .release-list details[open] summary::after { content: "−" / ""; }
+    .release-meta { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+    .release-meta::before {
+      content: ""; position: absolute; left: -30px; width: 11px; height: 11px;
+      border-radius: 50%; border: 2px solid var(--selected-line); background: var(--page);
+    }
+    .release-list details[open] .release-meta::before { border-color: var(--accent); background: var(--accent); }
+    .release-meta b { color: var(--accent); font: 650 14px/1.5 var(--mono); }
+    .release-meta time { color: var(--muted); font-size: 13px; font-weight: 500; }
+    .release-body { padding: 0 24px 20px 0; color: var(--muted); font-size: 15px; }
+    .release-body ul { margin: 0 0 12px; padding-left: 18px; }
+    .release-body li { overflow-wrap: anywhere; }
+    .release-body li + li { margin-top: 7px; }
+    .release-body li::marker { color: var(--accent); }
+    #all-releases { margin: 22px 0 0 30px; }
     .faq-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 34px; }
     .faq .section-intro { max-width: 33ch; }
     .questions { border-bottom: 1px solid var(--line); }
@@ -345,6 +377,10 @@
       .desktop { min-height: 565px; }
       .desktop-tip { display: none; }
     }
+    @media (min-width: 801px) and (max-width: 980px) {
+      .nav { gap: 14px; }
+      .header .repo-link { display: none; }
+    }
     @media (max-width: 920px) {
       .wrap { width: calc(100% - 56px); }
       .hero-grid { gap: 22px; padding-top: 46px; }
@@ -372,6 +408,11 @@
       .hero-specs li + li::before { content: none; }
       .section { padding-block: 38px; scroll-margin-top: 0; }
       .faq-grid { grid-template-columns: 1fr; gap: 12px; }
+      .releases { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+      .release-controls { position: static; }
+      .release-controls .section-intro { max-width: none; margin-block: 10px 14px; font-size: 15px; }
+      .release-list summary { font-size: 16px; }
+      .release-body { padding-right: 0; }
       .features.section { padding-block: 16px 38px; }
       .features :is(.feature-actions, .feature-icon, .feature-links) { display: none; }
       .feature-overview {
@@ -432,6 +473,7 @@ SOFTWARE.
       <nav class="nav" aria-label="Разделы страницы" data-en-label="Page sections">
         <a href="#features" data-en="Features">Возможности</a>
         <a href="#install" data-en="Installation">Установка</a>
+        <a href="#releases" data-en="Releases">Релизы</a>
         <a href="#faq" data-en="FAQ">Вопросы</a>
       </nav>
       <div class="header-actions">
@@ -461,6 +503,7 @@ SOFTWARE.
           </div>
           <ul class="hero-specs" aria-label="Платформа и лицензия" data-en-label="Platform and license">
             <li>Windows 10 / 11</li><li data-en="x64 and ARM64">x64 и ARM64</li><li data-en="MIT license">Лицензия MIT</li>
+            <li><a class="text-link" href="#releases" data-en="Release history">История релизов</a></li>
           </ul>
         </div>
 
@@ -571,6 +614,20 @@ SOFTWARE.
       </div>
     </section>
 
+    <section class="wrap section releases" id="releases" aria-labelledby="releases-title">
+      <div class="release-controls">
+        <h2 id="releases-title" data-en="Releases">Релизы</h2>
+        <p class="section-intro" data-en="Select a version to see what’s new and what’s fixed.">Выберите версию, чтобы посмотреть, что добавили и исправили.</p>
+        <a class="text-link" href="https://github.com/dmitrbrvsk/win-owa-widget/releases" data-en="All downloads on GitHub">Все сборки на GitHub</a>
+      </div>
+      <div>
+        <div class="release-list" id="release-list">
+          <!-- published-releases -->
+        </div>
+        <button type="button" class="action action-secondary" id="all-releases" aria-controls="release-list" hidden><span data-en="Show all releases">Показать все релизы</span> <span id="release-count"></span></button>
+      </div>
+    </section>
+
     <section class="wrap section faq" id="faq" aria-labelledby="faq-title">
       <div class="faq-grid">
         <div><h2 id="faq-title" data-en="Frequently asked questions">Частые вопросы</h2><p class="section-intro" data-en="The demo, installation, sign-in, and your calendar data.">Демо, установка, подключение и данные календаря.</p></div>
@@ -631,7 +688,7 @@ SOFTWARE.
       <span>Win OWA Widget · MIT</span>
       <nav aria-label="Ссылки проекта" data-en-label="Project links">
         <a href="https://github.com/dmitrbrvsk/win-owa-widget">GitHub</a>
-        <a href="https://github.com/dmitrbrvsk/win-owa-widget/releases" data-en="Releases">Релизы</a>
+        <a href="#releases" data-en="Releases">Релизы</a>
         <a href="https://github.com/dmitrbrvsk/win-owa-widget/blob/master/PRIVACY.md" data-en-href="https://github.com/dmitrbrvsk/win-owa-widget/blob/master/PRIVACY.en.md" data-en="Privacy policy">Конфиденциальность</a>
         <a href="https://github.com/dmitrbrvsk/win-owa-widget/issues" data-en="Report an issue">Сообщить о проблеме</a>
       </nav>
@@ -839,6 +896,20 @@ SOFTWARE.
         sendDemoPreferences();
       });
     }
+    const releases = [...document.querySelectorAll('#release-list details')];
+    const showAllReleases = document.querySelector('#all-releases');
+    const olderReleases = releases.slice(4);
+    document.querySelector('#release-count').textContent = '(' + releases.length + ')';
+    if (olderReleases.length) {
+      for (const entry of olderReleases) entry.hidden = true;
+      showAllReleases.hidden = false;
+      showAllReleases.addEventListener('click', () => {
+        for (const entry of olderReleases) entry.hidden = false;
+        showAllReleases.hidden = true;
+        olderReleases[0].querySelector('summary').focus({ preventScroll: true });
+      });
+    }
+
     function redirectUnavailableAnchor() {
       if (location.hash === '#new-calendar' || (mobileLayout.matches && location.hash === '#demo')) {
         location.replace('#features');
