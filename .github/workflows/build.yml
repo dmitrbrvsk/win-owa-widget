@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [master]
+    branches: [master, feat/msix]
   pull_request:
   # Hand-started runs exist for one case: rebuilding a version whose release is already published.
   # `republish` has to be ticked in the UI, so a push can never carry it (see the release job).
@@ -51,6 +51,9 @@ jobs:
       - uses: ./.github/actions/setup-project
       - name: Test release and timing safeguards
         run: python3 scripts/ci/test_workflow.py
+      - name: Test MSIX manifest and payload checks
+        shell: pwsh
+        run: ./scripts/ci/test-msix.ps1
       - name: Check version-specific release notes
         run: node scripts/release-notes.mjs --check
       - name: Check the committed browser demo is up to date
@@ -100,6 +103,27 @@ jobs:
         run: |
           if (Test-Path "$env:APP_DIR/resources/mcp") { throw 'The widget package includes MCP adapter files' }
           node scripts/check-fuses.mjs "$env:APP_DIR/OWA Widget.exe"
+      # Reuse the NSIS input. Unsigned MSIX artifacts must stay outside the windows-* release set.
+      - name: Pack and verify MSIX
+        id: msix
+        if: matrix.name == 'x64' || matrix.name == 'arm64'
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($version -like '*-*') {
+            Write-Host 'Skipping MSIX for a prerelease'
+            exit 0
+          }
+          ./scripts/package-msix.ps1 -Arch ${{ matrix.name }}
+          "file=release/OWA-Widget-$version-${{ matrix.name }}.msix" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.msix.outputs.file != ''
+        with:
+          name: msix-${{ matrix.name }}
+          path: ${{ steps.msix.outputs.file }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
       - name: Smoke test the windows on Windows
         if: matrix.name == 'x64'
         run: ./scripts/ci/smoke-windows.ps1
