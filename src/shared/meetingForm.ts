@@ -13,7 +13,10 @@ export interface Slot {
     end: string;
     /** Minutes the person last chose or got by editing the end: the end follows the start by this much. */
     duration: number;
-    /** Whole days added to the end above: only an existing meeting longer than a day has them. */
+    /**
+     * Whole days added to the end above. Only a meeting that was longer than a day has them; zero still
+     * means that its end stays on its own date when the clock time is edited.
+     */
     extraDays?: number;
 }
 
@@ -136,12 +139,12 @@ export function slotFromPrefill(prefill: { start?: string; end?: string }, now: 
 }
 
 /** The end this many minutes after the start, whole days counted apart. */
-function withLength({ extraDays: _dropped, ...slot }: Slot, minutes: number): Slot {
+function withLength({ extraDays: before, ...slot }: Slot, minutes: number): Slot {
     const extraDays = Math.floor(minutes / DAY);
     return {
         ...slot,
         end: shiftTime(slot.start, minutes),
-        ...(extraDays > 0 ? { extraDays } : {}),
+        ...(extraDays > 0 || before !== undefined ? { extraDays } : {}),
     };
 }
 
@@ -151,13 +154,19 @@ export function withStart(slot: Slot, start: string): Slot {
     return withLength({ ...slot, start }, length);
 }
 
-/** The end is set by hand: the length becomes whatever it now is. */
-export function withEnd(slot: Slot, end: string): Slot {
-    const next = { ...slot, end };
+/**
+ * The end is set by hand: the length becomes whatever it now is. A meeting over several days keeps the
+ * date it ends on, also when the new time is on the other side of the start or is still being typed.
+ */
+export function withEnd({ extraDays, ...slot }: Slot, end: string): Slot {
+    const lastDay = (extraDays ?? 0) + (slot.end < slot.start ? 1 : 0);
+    const next: Slot = { ...slot, end };
+    if (extraDays !== undefined && lastDay > 0)
+        next.extraDays = end < slot.start ? lastDay - 1 : lastDay;
     return { ...next, duration: slotMinutes(next) ?? slot.duration };
 }
 
-export function withDuration(slot: Slot, minutes: number): Slot {
+export function withDuration({ extraDays: _dropped, ...slot }: Slot, minutes: number): Slot {
     return { ...withLength(slot, minutes), duration: minutes };
 }
 

@@ -7,10 +7,20 @@ export interface SlotResult {
 }
 
 /** Meetings start on the hour or the half hour, by the clock on the wall. */
-export function nextHalfHour(now: number): number {
-    const date = new Date(now);
+function halfHourBefore(time: number): number {
+    const date = new Date(time);
     date.setMinutes(date.getMinutes() >= 30 ? 30 : 0, 0, 0);
-    return date.getTime() === now ? now : date.getTime() + 30 * 60_000;
+    return date.getTime();
+}
+
+export function nextHalfHour(now: number): number {
+    const before = halfHourBefore(now);
+    return before === now ? now : before + 30 * 60_000;
+}
+
+/** Free/busy comes in steps from the start: asking from 14:10 would offer 14:10, 14:40 and so on. */
+export function gridStart(from: number): string {
+    return new Date(halfHourBefore(from)).toISOString();
 }
 
 /** Where to look when the client names no period. */
