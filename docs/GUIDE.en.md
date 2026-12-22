@@ -380,11 +380,13 @@ Use the [bug report form](https://github.com/dmitrbrvsk/win-owa-widget/issues/ne
 
 ## Local MCP (since 1.5.0)
 
-For the new tools in 1.13.0, download the separate MCP adapter from the same release as the widget. No Node.js installation is required. In **Settings → Local MCP**, select an account and confirm access. Basic access covers your schedule, changes and statistics for loaded meetings. An empty list does not guarantee that a time is free.
+Download the separate MCP adapter from the same release as the widget. No Node.js installation is required. In **Settings → Local MCP**, select an account and confirm access. Basic access covers your schedule, changes and statistics for loaded meetings. An empty list does not guarantee that a time is free.
 
 To find a shared slot, enable **Other people free/busy**. To find a colleague by name, also enable **Address book people search**. Meeting titles and details have separate permissions. Privacy mode hides titles and blocks meeting detail requests.
 
-Creating meetings, cancelling meetings you organize and answering invitations are off by default. Even if you grant permission for an account, you must confirm each action in a native dialog. Check company policy before connecting an AI client. [Setup and MCP tools](MCP.en.md).
+Since 1.15.0, an assistant can work with mail: search and read messages, summarize the inbox, download attachments, send mail and change marks and folders. Five separate permissions control this. Privacy mode does not hide mail.
+
+Creating meetings, cancelling meetings you organize, answering invitations and mail access are off by default. Even if you grant permission for an account, you must confirm each action in a native dialog. Check company policy before connecting an AI client. [Setup and MCP tools](MCP.en.md).
 
 ## Security
 
