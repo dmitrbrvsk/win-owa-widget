@@ -8,7 +8,7 @@ import { messagePage, threadPage } from './mailContent';
 import { filterMail, listProgress, mailOnly, mailSince, searchQuery } from './mailFilters';
 import { MailFolderPages } from './mailFolderPages';
 import { conversationJson, senderOf, systemGroups } from './mailFormat';
-import { type FolderRef, type MailHandles } from './mailHandles';
+import { ALL_FOLDERS, type FolderRef, INBOX, type MailHandles } from './mailHandles';
 import { type MailToolDeps } from './mailToolTypes';
 import { type ToolContext } from './toolbox';
 import { chooseAccount } from './toolCommon';
@@ -150,7 +150,10 @@ export class MailReadTools {
         const limit = optionalInt(args, 'limit', 1, 50) ?? previous?.limit ?? 25;
         const only = mailOnly(args) ?? previous?.only;
         const old = previous?.query;
-        const source = await this.source(args, accountId, previous?.source);
+        const source =
+            optionalString(args, 'folder', 200)?.trim().toLowerCase() === 'all'
+                ? ALL_FOLDERS
+                : await this.source(args, accountId, previous?.source);
         const query = searchQuery(args, source, old);
         if (previous && (JSON.stringify(query) !== JSON.stringify(old) || only !== previous.only))
             throw new McpToolError(
@@ -193,6 +196,7 @@ export class MailReadTools {
               })
             : undefined;
         return {
+            searched_folder: source ? (source.name ?? source.system) : INBOX.system,
             threads: matches.map((c) => conversationJson(c, this.handles, accountId, source)),
             more_available: result.page.moreAvailable,
             ...losses(result.page, matches.length),
