@@ -24,7 +24,7 @@ const prompts = {
 
 const sendPrompts = {
     new: ['Отправить письмо?', 'Send this email?'],
-    reply: ['Ответить отправителю?', 'Reply to the sender?'],
+    reply: ['Отправить ответ?', 'Send this reply?'],
     reply_all: ['Ответить всем?', 'Reply to everyone?'],
     forward: ['Переслать письмо?', 'Forward this message?'],
 };
