@@ -143,7 +143,11 @@ export function mockApi(): OwaApi {
             location.hash = '#/popup';
         },
         ...mockMcpApi(),
-        ...mockReportsApi(() => snap.settings.privacyMode, text),
+        ...mockReportsApi(
+            () => snap.settings.privacyMode,
+            () => snap.events,
+            text,
+        ),
         ...mockShortcutsApi(() => snap.events.map(displayEvent), text),
         getMeetingTemplates: async (account) =>
             displayTemplates(templates.get(templateAccount(account)) ?? []),

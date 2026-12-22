@@ -53,12 +53,14 @@ export function demoEvents(): CalendarEvent[] {
         {
             ...ev(0, '00:00', '23:59', 'Дежурство по релизу'),
             isAllDay: true,
+            showAs: 'free',
             start: at(0, '00:00'),
             end: at(1, '00:00'),
         },
         {
             ...ev(0, '00:00', '23:59', 'Отпуск: Павел Никитин'),
             isAllDay: true,
+            showAs: 'free',
             start: at(0, '00:00'),
             end: at(3, '00:00'),
         },
