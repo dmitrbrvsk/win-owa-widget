@@ -26,7 +26,10 @@ export async function combinedAvailability(
         const service = services[index];
         if (service.accountRevision !== revisions[index]) return unknown;
         if (response.status === 'rejected') return unknown;
-        if (response.value.self) return response.value.self.digits;
+        if (response.status === 'fulfilled') {
+            const { self: busy } = response.value;
+            if (busy) return busy.digits;
+        }
         if (service.sync.phase !== 'ok' || !service.sync.lastSuccess) return unknown;
         return availabilityFromEvents(
             service.events,
@@ -36,11 +39,13 @@ export async function combinedAvailability(
             'me',
         ).digits;
     });
+    // An invite can include the selected mailbox. Preserve its identity only when explicitly requested.
+    const me = self && people.some((person) => person.email === self.email) ? self.email : 'me';
     return {
         start: request.start,
         end: request.end,
         slotMinutes: SLOT_MINUTES,
-        self: { email: 'me', digits: mergeOwnBusy(own, slots) },
+        self: { email: me, digits: mergeOwnBusy(own, slots) },
         people: people.filter((person) => person.email !== self?.email),
     };
 }

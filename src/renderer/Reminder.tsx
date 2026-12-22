@@ -14,7 +14,6 @@ export function Reminder({ snap }: { snap: Snapshot }) {
     const now = useNow(5000);
     const [payload, setPayload] = useState<ReminderPayload | null>(null);
     const root = useRef<HTMLDivElement>(null);
-
     const demoLocale = isBrowserDemo ? lang : undefined;
     useEffect(() => {
         let alive = true;
@@ -27,12 +26,10 @@ export function Reminder({ snap }: { snap: Snapshot }) {
             unsubscribe();
         };
     }, [demoLocale]);
-
     // The window grows with its content, bottom edge pinned above the taskbar.
     useLayoutEffect(() => {
         if (root.current) api.resizePopup(root.current.scrollHeight);
     }, [payload]);
-
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             if (e.key === 'Escape') void api.closeWindow();
@@ -40,17 +37,14 @@ export function Reminder({ snap }: { snap: Snapshot }) {
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, []);
-
     if (!payload) return null;
     const { events } = payload;
     const first = events[0];
     const until = minutesBetween(now, new Date(first.start));
-
     const join = (e: CalendarEvent) => {
         const url = joinUrlForActions(e);
         if (url) void api.openUrl(url).then(() => api.closeWindow());
     };
-
     return (
         <div className='reminder' ref={root} role='alertdialog' aria-label={t.reminderTitle(until)}>
             <div className='reminder-head'>
@@ -86,6 +80,15 @@ export function Reminder({ snap }: { snap: Snapshot }) {
                             {e.organizer ? ` · ${e.organizer}` : ''}
                         </div>
                     </div>
+                    <button
+                        className='btn compact'
+                        type='button'
+                        onClick={() => {
+                            void api.openCalendar({ eventId: e.id }).then(() => api.closeWindow());
+                        }}
+                    >
+                        {lang === 'ru' ? 'Подготовиться' : 'Prepare'}
+                    </button>
                     {joinUrlForActions(e) && (
                         <button
                             type='button'

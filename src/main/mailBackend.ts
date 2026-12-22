@@ -6,7 +6,7 @@ import { type MailBackend } from './mailSession';
 export function createMailBackend(deps: {
     demo: () => boolean;
     allowed(): boolean;
-    request<T>(call: (client: OwaClient) => Promise<T>): Promise<T>;
+    request<T>(call: (client: OwaClient) => Promise<T>, confirmed: boolean): Promise<T>;
 }): MailBackend {
     let demo: DemoMailbox | undefined;
     const check = () => {
@@ -18,7 +18,7 @@ export function createMailBackend(deps: {
             check();
             const page = deps.demo()
                 ? (demo ??= new DemoMailbox()).inbox(offset)
-                : await deps.request((client) => client.mail.mailInbox(offset));
+                : await deps.request((client) => client.inboxTransport.mailInbox(offset), false);
             check();
             return page;
         },
@@ -26,7 +26,7 @@ export function createMailBackend(deps: {
             check();
             const message = deps.demo()
                 ? (demo ??= new DemoMailbox()).message(id)
-                : await deps.request((client) => client.mail.mailMessage(id));
+                : await deps.request((client) => client.inboxTransport.mailMessage(id), false);
             check();
             return message;
         },
@@ -37,11 +37,13 @@ export function createMailBackend(deps: {
                 demo.send(input);
                 return;
             }
-            return deps.request((client) =>
-                client.mail.sendMail(input, () => {
-                    check();
-                    beforeSend?.();
-                }),
+            return deps.request(
+                (client) =>
+                    client.inboxTransport.sendMail(input, () => {
+                        check();
+                        beforeSend?.();
+                    }),
+                true,
             );
         },
     };

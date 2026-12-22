@@ -6,16 +6,16 @@ import { oneLine } from '../../shared/text';
 import { type CertInfo } from '../../shared/types';
 import { log, safeUrlForLog } from '../log';
 
-import { certReason, OwaError } from './errors';
+import { inspectCertificate } from './certificateProbe';
+import { OwaError } from './errors';
+import { certificateError, networkMessage } from './httpErrors';
 import { redirectRefusal, requestRefusal } from './redirect';
+import { OwaResponseLimitError } from './responseLimit';
 
-export { OwaError, type OwaErrorKind } from './errors';
+export { configureSession } from './sessionPolicy';
 
-export class OwaResponseLimitError extends OwaError {
-    constructor() {
-        super('server', 'Сервер прислал слишком большой ответ');
-    }
-}
+export { OwaError } from './errors';
+export { OwaResponseLimitError } from './responseLimit';
 
 /** A calendar answer is a few hundred KB; anything bigger is a broken or hostile server. */
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
@@ -35,6 +35,8 @@ export interface HttpRequest {
     headers?: Record<string, string>;
     body?: string;
     timeoutMs?: number;
+    /** Allows a larger answer for a known big download (an email attachment). */
+    maxBytes?: number;
     signal?: AbortSignal;
     /** Response headers prove server reachability and TLS acceptance, even if the body later fails. */
     onResponse?: () => void;
@@ -52,7 +54,8 @@ export interface CredentialPolicy {
 
 /** Shared state the session's certificate hook writes and requests read. */
 export interface CertState {
-    lastUntrusted?: CertInfo;
+    active?: number;
+    current?: { rejected?: CertInfo };
 }
 
 function cancellationError(signal: AbortSignal | undefined): OwaError {
@@ -100,7 +103,13 @@ export function sendRequest(
 
         for (const [k, v] of Object.entries(req.headers ?? {})) request.setHeader(k, v);
 
+        // A verifier callback belongs to the session. Only use it directly if the
+        // request ran alone and the verifier actually observed a new rejection.
+        cert.current = cert.active ? undefined : {};
+        cert.active = (cert.active ?? 0) + 1;
         const cleanup = () => {
+            cert.current = undefined;
+            cert.active = (cert.active ?? 1) - 1;
             // eslint-disable-next-line @typescript-eslint/no-use-before-define -- Cleanup runs only from callbacks after timer and abort handler initialization; the closures deliberately share one teardown path.
             clearTimeout(timer);
             // eslint-disable-next-line @typescript-eslint/no-use-before-define -- Cleanup runs only from callbacks after timer and abort handler initialization; the closures deliberately share one teardown path.
@@ -176,8 +185,9 @@ export function sendRequest(
             let size = 0;
             res.on('data', (c: Buffer) => {
                 size += c.length;
-                if (size > MAX_RESPONSE_BYTES) {
-                    log.warn(`${tag}: response over ${MAX_RESPONSE_BYTES} bytes, aborted`);
+                const limit = req.maxBytes ?? MAX_RESPONSE_BYTES;
+                if (size > limit) {
+                    log.warn(`${tag}: response over ${limit} bytes, aborted`);
                     fail(new OwaResponseLimitError());
                     request.abort();
                     return;
@@ -224,16 +234,21 @@ export function sendRequest(
         });
 
         request.on('error', (err) => {
-            const msg = String(err?.message ?? err);
+            const msg = err?.message ?? err;
             log.warn(`${tag}: ${msg}`);
             if (/ERR_CERT_|ERR_SSL_|ERR_BAD_SSL/i.test(msg)) {
-                const untrusted = cert.lastUntrusted;
-                const text = untrusted
-                    ? `Сертификат сервера ${untrusted.host} ${untrusted.reason}. Выдан «${untrusted.issuer}» для «${untrusted.subject}»`
-                    : 'Защищённое соединение с сервером не удалось установить';
-                const e = new OwaError('certificate', text, undefined, untrusted?.fingerprint);
-                e.cert = untrusted;
-                fail(e);
+                if (settled) return;
+                if (cert.current?.rejected) {
+                    fail(certificateError(cert.current.rejected));
+                } else if (/ERR_CERT_/i.test(msg)) {
+                    // A cached denial has no fingerprint. Never replay the original request.
+                    void inspectCertificate(creds.origin, req.signal).then(
+                        (current) => fail(certificateError(current)),
+                        () => fail(certificateError()),
+                    );
+                } else {
+                    fail(certificateError());
+                }
                 return;
             }
             if (
@@ -253,75 +268,5 @@ export function sendRequest(
 
         if (req.body !== undefined) request.write(req.body);
         request.end();
-    });
-}
-
-function networkMessage(chromiumError: string): string {
-    if (/ERR_NAME_NOT_RESOLVED|ERR_NAME_RESOLUTION_FAILED/.test(chromiumError))
-        return 'Сервер не найден — проверьте адрес или VPN';
-    if (/ERR_INTERNET_DISCONNECTED/.test(chromiumError)) return 'Нет подключения к интернету';
-    if (
-        /ERR_CONNECTION_(REFUSED|TIMED_OUT|RESET|CLOSED|ABORTED)|ERR_ADDRESS_UNREACHABLE|ERR_TIMED_OUT|ERR_SOCKET_NOT_CONNECTED/.test(
-            chromiumError,
-        )
-    )
-        return 'Сервер недоступен — возможно, выключен VPN';
-    if (/ERR_PROXY|ERR_TUNNEL_CONNECTION_FAILED|ERR_UNEXPECTED_PROXY_AUTH/.test(chromiumError))
-        return 'Ошибка прокси-сервера';
-    if (/ERR_(HTTP2|SPDY|QUIC)_/.test(chromiumError))
-        return 'Сервер оборвал соединение (ошибка протокола) — возможно, запрос не пропускает шлюз или прокси';
-    if (
-        /ERR_EMPTY_RESPONSE|ERR_RESPONSE_HEADERS_TRUNCATED|ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_CONTENT_LENGTH_MISMATCH/.test(
-            chromiumError,
-        )
-    )
-        return 'Сервер закрыл соединение, не ответив — возможно, запрос заблокирован';
-    if (/ERR_BLOCKED_BY_(CLIENT|ADMINISTRATOR|RESPONSE)|ERR_ACCESS_DENIED/.test(chromiumError))
-        return 'Запрос заблокирован на этом компьютере или в сети';
-    // An unknown reason: the Chromium code itself is the only useful thing to show, and it is not
-    // text from the server — it is a fixed identifier, so it can be put in front of the person.
-    const code = /\bERR_[A-Z0-9_]{3,60}\b/.exec(chromiumError)?.[0];
-    return code ? `Нет связи с сервером Exchange (${code})` : 'Нет связи с сервером Exchange';
-}
-
-/** Configures a session for one Exchange host: SSO allow-list and certificate pinning. */
-export function configureSession(
-    ses: Session,
-    host: string,
-    opts: { useWindowsAuth: boolean; trustedFingerprint?: string },
-    cert: CertState,
-) {
-    // Ambient Windows credentials (Kerberos / NTLM) only for the configured server.
-    ses.allowNTLMCredentialsForDomains(opts.useWindowsAuth ? host : '');
-    ses.setCertificateVerifyProc((request, callback) => {
-        if (request.errorCode === 0) {
-            callback(-3); // Chromium's own (Windows store) verdict: OK
-            return;
-        }
-        const fp = request.certificate.fingerprint;
-        if (
-            opts.trustedFingerprint &&
-            request.hostname.toLowerCase() === host.toLowerCase() &&
-            fp === opts.trustedFingerprint
-        ) {
-            callback(0);
-            return;
-        }
-        if (request.hostname.toLowerCase() === host.toLowerCase()) {
-            const c = request.certificate;
-            // The names inside a certificate are written by whoever made it: shown and logged as one clean line.
-            cert.lastUntrusted = {
-                host: oneLine(request.hostname, 255),
-                fingerprint: fp,
-                issuer: oneLine(c.issuerName || c.issuer?.commonName || '?', 200),
-                subject: oneLine(c.subjectName || c.subject?.commonName || '?', 200),
-                validTo: new Date(c.validExpiry * 1000).toISOString(),
-                reason: certReason(request.verificationResult, request.errorCode),
-            };
-            log.warn(
-                `certificate for ${request.hostname} rejected: ${request.verificationResult} (${request.errorCode}); issuer "${cert.lastUntrusted.issuer}", fingerprint ${fp}`,
-            );
-        }
-        callback(-3);
     });
 }

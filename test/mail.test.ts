@@ -175,18 +175,13 @@ describe('mail access and send consent', () => {
     });
     it('discards late reads after disabling and re-enabling or switching accounts', async () => {
         const f = fixture();
-        let finish!: (value: { messages: Array<typeof message> }) => void;
-        vi.mocked(f.backend.mailInbox).mockImplementationOnce(
-            () =>
-                new Promise((resolve) => {
-                    finish = resolve;
-                }),
-        );
+        const { promise, resolve } = Promise.withResolvers<{ messages: Array<typeof message> }>();
+        vi.mocked(f.backend.mailInbox).mockReturnValueOnce(promise);
         const pending = f.session.inbox('owner-a', 0);
         f.state.enabled = false;
         f.session.invalidate();
         f.state.enabled = true;
-        finish({ messages: [message] });
+        resolve({ messages: [message] });
         await expect(pending).rejects.toThrow();
     });
     it('cannot send when consent is cancelled or the feature changes during confirmation', async () => {

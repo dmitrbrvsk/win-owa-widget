@@ -7,8 +7,8 @@
 .mail-actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: 10px;
+    align-items: center;
 }
 
 .mail-toolbar {
@@ -18,8 +18,8 @@
 
 .mail-toolbar h1 {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     margin: 0;
 }
 
@@ -35,8 +35,8 @@
 }
 
 .mail-list {
-    border-right: 1px solid var(--line);
     padding-right: 16px;
+    border-right: 1px solid var(--line);
 }
 
 .mail-row {
@@ -44,15 +44,15 @@
     flex-direction: column;
     gap: 7px;
     width: 100%;
-    padding: 14px;
     margin-bottom: 6px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
+    padding: 14px;
     text-align: left;
+    overflow-wrap: anywhere;
     color: var(--fg);
     background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
     cursor: pointer;
-    overflow-wrap: anywhere;
 }
 
 .mail-row.unread {
@@ -69,10 +69,10 @@
 }
 
 .mail-body {
+    margin-top: 20px;
+    line-height: 1.65;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    line-height: 1.65;
-    margin-top: 20px;
 }
 
 .mail-reader h2,
@@ -103,7 +103,7 @@
     }
 
     .mail-list {
-        border-right: 0;
         padding-right: 0;
+        border-right: 0;
     }
 }

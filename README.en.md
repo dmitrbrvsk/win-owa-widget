@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://github.com/dmitrbrvsk/win-owa-widget/actions/workflows/build.yml?query=branch%3Amaster"><img src="https://github.com/dmitrbrvsk/win-owa-widget/actions/workflows/build.yml/badge.svg?branch=master" alt="Build on master"></a>
   <a href="https://github.com/dmitrbrvsk/win-owa-widget/releases/latest"><img src="https://img.shields.io/github/v/release/dmitrbrvsk/win-owa-widget" alt="Latest release"></a>
+  <a href="https://github.com/dmitrbrvsk/win-owa-widget/releases" title="Includes installers, portable archives, MCP adapters, WinGet manifests and checksums"><img src="https://img.shields.io/github/downloads/dmitrbrvsk/win-owa-widget/total?label=release%20downloads" alt="Downloads of all release assets"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
 </p>
 
@@ -86,6 +87,8 @@ Comments and proposed times are sent to the organizer after a native confirmatio
 
 ### 03 / Find a time for your team
 
+**Meeting scheduling** · The **My team** panel shows selected attendees' availability, and **Watch for a slot** looks for a common slot in the background and sends a notification. Before sending an invitation the widget checks the agenda, location, working hours and external addresses. In meeting details you can resolve a conflict with an alternative time, shorten the meeting by 15 minutes or check key replies. The editor offers a permanent video conference link or a Kontur Talk room. [More details](docs/SMART-SCHEDULING.en.md)
+
 Add colleagues from the Exchange address book or select a saved group such as **My team**. Set the duration and view everyone's free/busy grid. The widget suggests suitable slots; selecting one carries the time and participants into a new meeting form.
 
 In the new meeting form, the people and rooms you meet with most are one click away. That list is built and kept only on your computer, separately for each account.
@@ -107,7 +110,7 @@ Click the lock at the bottom of the widget. Titles, names, addresses and notes a
 <details>
 <summary><strong>Connection checks, updates and support reports</strong></summary>
 
-Connection diagnostics show four stages: server → certificate → sign-in → calendar. Preview and copy a safe support report from Settings. New-version notifications are on by default. You can turn them off in Settings and check for updates manually. Scheduled checks run at most daily. Downloading and installing an update remain manual.
+Connection diagnostics show four stages: server → certificate → sign-in → calendar. Preview and copy a safe support report from Settings. In Settings, check manually or enable new-version notifications for at most one scheduled check per day. Signed NSIS installations offer “Download update” and “Install and restart”. Installation requires confirmation in a system dialog. Unsigned and portable copies open the release page.
 
 <p align="center">
   <img src="docs/media/settings-connection-light.png" width="390" alt="Connection settings and four diagnostic stages, marked Not checked in demo mode">
@@ -140,12 +143,12 @@ See how much time meetings take over a week or month, which days are busiest and
    | `OWA-Widget-Setup-<version>-arm64.exe` | Native Windows ARM64 installer |
    | `OWA-Widget-<version>-portable-x64.zip` | No installation: extract and run `OWA Widget.exe` |
 
-2. The installer is **not Authenticode-signed**, so Windows SmartScreen may warn. Before running it, compare its SHA-256 hash with `SHA256SUMS.txt` from the release and verify the build attestation. See the [verification commands](SECURITY.en.md#how-to-verify-a-downloaded-file).
+2. The installer is **not Authenticode-signed**, so Windows SmartScreen may warn. Before running it, compare its SHA-256 hash with `SHA256SUMS.txt` from the release and verify the build attestation. See the [verification commands](SECURITY.en.md#how-to-verify-a-downloaded-file). [Code signing policy](CODE_SIGNING.en.md) · [Privacy policy](PRIVACY.en.md)
 3. Start the app and find its tray icon; on Windows 11, it may be under the **^** arrow. No administrator rights are required. If the interface is in Russian, choose **Настройки → Язык → English** (Settings → Language → English).
 4. In Settings, enter your company's OWA server, such as `mail.company.ru`, rather than your email address. Replace the default `owa.alfabank.ru` with your own server.
 5. Leave both username and password empty for Windows authentication, or enter your OWA credentials. Connect to your corporate VPN if needed.
 
-Updates are manual: download a newer release and run its installer over the existing copy. Portable mode uses an app reminder window by default because Windows notifications are not guaranteed without an installed shortcut. See the [installation and update FAQ](docs/GUIDE.en.md#installation-and-updates).
+In a signed NSIS installation, select “Download update”, then “Install and restart”. Check the version in the system dialog and confirm to proceed. The release page stays the fallback, and the portable archive is updated by extracting it again. Portable mode uses an app reminder window by default because Windows notifications are not guaranteed without an installed shortcut. See the [installation and update FAQ](docs/GUIDE.en.md#installation-and-updates).
 
 ### WinGet
 
@@ -160,7 +163,8 @@ The release pipeline generates WinGet manifests for native x64 and ARM64 install
 | Local cache and notes | Encrypted on disk; notes are not sent to Exchange |
 | Meeting search | Runs locally over already loaded events |
 | Participant groups | Encrypted locally, separately for each account |
-| Update checks | Manual or scheduled requests to GitHub without calendar data or credentials. Scheduled checks are on by default and run at most daily. Installation is manual |
+| Optional Talk rooms | Creating a room sends a personal Talk token to the selected ktalk.ru subdomain after confirmation. No calendar data is sent to Talk |
+| Update checks | Manual or scheduled requests to GitHub without calendar data or credentials. Scheduled checks run at most daily when notifications are enabled. Signed NSIS installations can download on request and install after confirmation. Other builds use manual downloads |
 | Telemetry | None |
 
 Changing the server, trusting an internal certificate and writing meetings require native confirmations. See the [security model and limitations](SECURITY.en.md).
@@ -169,19 +173,23 @@ Privacy mode is available from the lock button, Settings and the tray menu. Conn
 
 ## Local MCP
 
-Version 1.5.0 adds a basic integration with local MCP clients. Access is off by default and requires native consent; meeting titles need a separate permission. Privacy mode also hides titles from MCP.
+Starting with 1.13.0, a local MCP client can show what changed in your schedule, find shared free time and create a meeting. Since 1.15.0, an assistant can also search and read mail, summarize the inbox and send replies. The widget asks for confirmation in a native dialog before every calendar or mailbox change.
 
-A client reads only already loaded meetings and cannot change the calendar. A connected AI client may send this data to its provider: follow your company policy. The standalone MCP adapter for Windows is available as a separate download. It does not require a separate Node.js installation. [Connection setup and limits](docs/MCP.en.md).
+MCP is off by default. Select an account in Settings and grant only the permissions you need. An AI client may send data to its provider, so check your company policy. Download the separate Windows MCP adapter from the same release as the widget. No Node.js installation is required. [Setup and limits](docs/MCP.en.md).
 
 ## Documentation and support
 
 All of the following documents are available in English:
 
 - **[Guide and FAQ](docs/GUIDE.en.md)** — features, compatibility, setup, updates and troubleshooting.
+- **[Meeting scheduling](docs/SMART-SCHEDULING.en.md)** — team availability, slot watch, invitation checks and video conferences.
 - **[Changelog](CHANGELOG.en.md)** — changes in each released version.
 - **[Security and file verification](SECURITY.en.md)** — data handling, download checks, limitations and vulnerability reporting.
 - **[Manual test cases](docs/TEST-CASES.en.md)** — prerequisites, steps and expected results for 147 cases.
 - **[Linting and formatting](docs/LINTING.en.md)** — contributor commands and preset adaptations.
+- **[Contributing](CONTRIBUTING.en.md)** — local setup, checks, pull requests and commit conventions.
+- **[Code of Conduct](CODE_OF_CONDUCT.en.md)** — community standards.
+- **[Discussions](https://github.com/dmitrbrvsk/win-owa-widget/discussions)** — questions and ideas outside a bug report.
 - **[Release instructions](docs/releases/README.en.md)** and **[release notes template](docs/releases/TEMPLATE.en.md)** — the publishing process and English release notes.
 - **[Media notes](docs/media/README.en.md)** and **[dependency patch notes](.yarn/patches/README.en.md)** — how the demos were made and why the local patch exists.
 - **[MIT license](LICENSE)**.
@@ -196,7 +204,7 @@ His Exchange calendar widget for macOS inspired this Windows counterpart. The Wi
 
 ## For developers
 
-Use **Node.js 26.14.0 LTS** and **Yarn 4.18.1** through Corepack. Versions are pinned in `.nvmrc`, `.node-version` and `package.json`; CI uses the same Node.js version.
+Use **Node.js 26.15.1 LTS** and **Yarn 4.18.1** through Corepack. Versions are pinned in `.nvmrc`, `.node-version` and `package.json`; CI uses the same Node.js version.
 
 The app uses Electron, React and TypeScript. The main process handles Exchange, storage, the tray and windows. The renderer communicates through preload/IPC; shared calendar logic is separate from Electron.
 
@@ -218,4 +226,4 @@ yarn build
 
 If you do not use nvm, install the Node.js version pinned in `.nvmrc` before running Corepack. The demo uses fictional meetings and needs no Exchange account. `yarn dev` uses a real account. Run `yarn dist` on Windows with PowerShell 7 to build installers and the portable archive.
 
-See the [developer guide](docs/GUIDE.en.md#for-developers), [release instructions](docs/releases/README.en.md) and [linting guide](docs/LINTING.en.md) before contributing.
+See the [developer guide](docs/GUIDE.en.md#for-developers), [release instructions](docs/releases/README.en.md) and [linting guide](docs/LINTING.en.md) before contributing. See the [contributing guide](CONTRIBUTING.en.md) for local setup, checks and pull request expectations.

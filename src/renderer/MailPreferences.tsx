@@ -20,8 +20,8 @@ export function MailPreferences({
                         {en ? 'Enable mail (experimental)' : 'Включить почту (экспериментально)'}
                         <div className='hint'>
                             {en
-                                ? 'Inbox, reading and sending via Exchange. Off by default. When off, mail is hidden and no mail is requested.'
-                                : 'Входящие, чтение и отправка через Exchange. По умолчанию выключено. При выключении почта скрыта, запросы к письмам не выполняются.'}
+                                ? 'Inbox, reading and sending via Exchange. Off by default. MCP mail access is configured separately.'
+                                : 'Входящие, чтение и отправка через Exchange. По умолчанию выключено. Доступ к почте через MCP настраивается отдельно.'}
                         </div>
                     </div>
                     <Switch

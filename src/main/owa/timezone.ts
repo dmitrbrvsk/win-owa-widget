@@ -76,6 +76,7 @@ const IANA_TO_WINDOWS: Record<string, string> = {
     'Asia/Tokyo': 'Tokyo Standard Time',
     'Asia/Seoul': 'Korea Standard Time',
     'Asia/Bangkok': 'SE Asia Standard Time',
+    'Australia/Perth': 'W. Australia Standard Time',
     'Australia/Sydney': 'AUS Eastern Standard Time',
     'America/New_York': 'Eastern Standard Time',
     'America/Toronto': 'Eastern Standard Time',
@@ -88,14 +89,16 @@ const IANA_TO_WINDOWS: Record<string, string> = {
     'Etc/UTC': 'UTC',
 };
 
-let cached: string | undefined;
+/** Valid only while the system stays in the zone it was read in: a laptop travels. */
+let cached: { iana: string; id: string | undefined } | undefined;
 
-export function windowsTimezoneFromIana(iana: string): string {
-    return IANA_TO_WINDOWS[iana] ?? 'Russian Standard Time';
+export function windowsTimezoneFromIana(iana: string): string | undefined {
+    return Object.hasOwn(IANA_TO_WINDOWS, iana) ? IANA_TO_WINDOWS[iana] : undefined;
 }
 
-export async function windowsTimezoneId(): Promise<string> {
-    if (cached) return cached;
+export async function windowsTimezoneId(): Promise<string | undefined> {
+    const iana = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (cached?.iana === iana && cached.id) return cached.id;
     if (process.platform === 'win32') {
         const fromOs = await new Promise<string | undefined>((resolve) => {
             // Full path: a program with the same name earlier in PATH must not be able to stand in.
@@ -110,10 +113,10 @@ export async function windowsTimezoneId(): Promise<string> {
         });
         // tzutil appends "_dstoff" when automatic DST is disabled; Exchange does not know that suffix.
         if (fromOs) {
-            cached = fromOs.replace(/_dstoff$/i, '');
-            return cached;
+            cached = { iana, id: fromOs.replace(/_dstoff$/i, '') };
+            return cached.id;
         }
     }
-    cached = windowsTimezoneFromIana(Intl.DateTimeFormat().resolvedOptions().timeZone);
-    return cached;
+    cached = { iana, id: windowsTimezoneFromIana(iana) };
+    return cached.id;
 }

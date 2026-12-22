@@ -1,6 +1,44 @@
+export const MCP_CAPABILITIES = [
+    'allowTitles',
+    'allowDetails',
+    'allowPeople',
+    'allowAvailability',
+    'allowCreate',
+    'allowCancel',
+    'allowRespond',
+    'allowMailRead',
+    'allowMailSend',
+    'allowMailMark',
+    'allowMailArrange',
+    'allowMailAttachments',
+] as const;
+export type McpCapability = (typeof MCP_CAPABILITIES)[number];
+
 export interface McpAccess {
     enabled: boolean;
     allowTitles: boolean;
+    /** Attendees, descriptions, locations and join links of meetings. */
+    allowDetails?: boolean;
+    /** Address book lookups and profiles of people. */
+    allowPeople?: boolean;
+    /** Free/busy of other people through Exchange. */
+    allowAvailability?: boolean;
+    /** Creating meetings and sending invitations. */
+    allowCreate?: boolean;
+    /** Cancelling meetings the user organizes. */
+    allowCancel?: boolean;
+    /** Answering invitations. */
+    allowRespond?: boolean;
+    /** Reading mail: folders, conversations, messages and search. */
+    allowMailRead?: boolean;
+    /** Preparing emails; nothing is sent without a native confirmation. */
+    allowMailSend?: boolean;
+    /** Marking conversations read or unread. */
+    allowMailMark?: boolean;
+    /** Moving conversations between folders and flagging them. */
+    allowMailArrange?: boolean;
+    /** Downloading email and meeting attachments. */
+    allowMailAttachments?: boolean;
 }
 export interface McpUiState {
     access: McpAccess;
@@ -22,8 +60,66 @@ export const MCP_TOOL_NAMES = [
     'list_meetings',
     'get_meeting',
     'search_meetings',
+    'get_changes',
+    'get_current_and_next',
+    'list_events',
+    'get_event_details',
+    'find_people',
+    'find_free_slots',
+    'match_event',
+    'get_schedule_stats',
+    'find_events_with_person',
+    'get_my_org',
+    'get_person_profile',
+    'create_meeting',
+    'cancel_meeting',
+    'respond_to_meeting',
+    'get_mail_digest',
+    'list_mail_folders',
+    'list_mail',
+    'search_mail',
+    'get_mail_thread',
+    'get_mail_message',
+    'get_mail_attachment',
+    'prepare_mail',
+    'set_mail_read',
+    'move_mail',
+    'set_mail_flag',
 ] as const;
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
+
+/** Tools that change the calendar or mailbox (every one is confirmed natively first). */
+export const MCP_WRITE_TOOLS = [
+    'create_meeting',
+    'cancel_meeting',
+    'respond_to_meeting',
+    'prepare_mail',
+    'set_mail_read',
+    'set_mail_flag',
+    'move_mail',
+] as const;
+
+export function isMcpWriteTool(tool: string): boolean {
+    return (MCP_WRITE_TOOLS as readonly string[]).includes(tool);
+}
+
+export type McpOptionalCapability = Exclude<McpCapability, 'allowTitles'>;
+
+export const NO_MCP_CAPABILITIES: Record<McpOptionalCapability, boolean> = {
+    allowDetails: false,
+    allowPeople: false,
+    allowAvailability: false,
+    allowCreate: false,
+    allowCancel: false,
+    allowRespond: false,
+    allowMailRead: false,
+    allowMailSend: false,
+    allowMailMark: false,
+    allowMailArrange: false,
+    allowMailAttachments: false,
+};
+
+const ACCESS_KEYS = new Set(['enabled', ...MCP_CAPABILITIES]);
 
 export function parseMcpAccess(raw: unknown): McpAccess {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw))
@@ -32,8 +128,19 @@ export function parseMcpAccess(raw: unknown): McpAccess {
     if (
         typeof r.enabled !== 'boolean' ||
         typeof r.allowTitles !== 'boolean' ||
-        Object.keys(r).some((k) => k !== 'enabled' && k !== 'allowTitles')
+        Object.keys(r).some((k) => !ACCESS_KEYS.has(k))
     )
         throw new Error('Недопустимые разрешения MCP');
-    return { enabled: r.enabled, allowTitles: r.allowTitles };
+    const access: McpAccess = {
+        enabled: r.enabled,
+        allowTitles: r.allowTitles,
+        ...NO_MCP_CAPABILITIES,
+    };
+    for (const name of MCP_CAPABILITIES) {
+        const value = r[name];
+        if (value === undefined) continue;
+        if (typeof value !== 'boolean') throw new TypeError('Недопустимые разрешения MCP');
+        access[name] = value;
+    }
+    return access;
 }

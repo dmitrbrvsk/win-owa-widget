@@ -7,6 +7,7 @@ import { preloadError } from './api';
 import { useSnapshot, useTheme } from './hooks';
 
 import './styles.css';
+import './scheduling.css';
 
 const MiniWidget = lazy(() => import('./MiniWidget').then((m) => ({ default: m.MiniWidget })));
 const Mail = lazy(() => import('./Mail').then((m) => ({ default: m.Mail })));
@@ -105,8 +106,8 @@ function ConnectedApp() {
                     key={
                         route === 'settings'
                             ? snap.selectedAccountId
-                            : route === 'availability' && !snap.accounts
-                              ? snap.participantGroups.account
+                            : route === 'availability'
+                              ? (snap.selectedAccountId ?? snap.participantGroups.account)
                               : undefined
                     }
                     snap={snap}

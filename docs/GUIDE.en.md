@@ -6,6 +6,10 @@
 
 Details about features, connection and diagnostics. New interface demos are in the [README](../README.en.md).
 
+[Meeting preparation, all-day appointments, drag/resize and weekly Focus Time](PLANNING.en.md)
+
+[Meeting scheduling: team, slot watch, invitation checks and video conferences](SMART-SCHEDULING.en.md)
+
 ## Contents
 
 - [Features](#features)
@@ -61,7 +65,7 @@ Under **Settings → Reminders and mini widget**, set the lead time for ordinary
 
 - **Sign-in.** With no login or password supplied, the app uses your Windows account (Kerberos / NTLM, no password needed). With credentials supplied, it uses NTLM or, for older servers, the OWA login form. The address field needs your OWA server (the address in your browser, for example `mail.company.ru`), not an email address. The default is `owa.alfabank.ru`; Settings opens on first launch so you can replace it.
 - **Security.** Windows encrypts the password using DPAPI; it is bound to your server and sent only there. Only HTTPS is allowed; redirects to another host or port are stopped. Changing servers requires a native confirmation dialog. Certificates are checked against the Windows certificate store; trusting an internal certificate requires a native dialog showing its fingerprint. The meeting cache is encrypted. Only `http(s)` links can be opened. See [Security](#security) and [SECURITY.en.md](../SECURITY.en.md).
-- **First-run introduction:** four steps explaining where the icon lives, how to connect and what the app does. Shown once, can be skipped with one click, and can be reopened from Settings.
+- **First-run introduction:** a short tour of the tray icon, connection settings and app features. Shown once, can be skipped with one click, and can be reopened from Settings.
 - Light and dark themes, Russian and English, startup when you sign in to Windows, and three window sizes.
 
 ### Language of native connection dialogs
@@ -100,6 +104,18 @@ Open it using the calendar button in the tray window or “Find free time…” 
 
 Buffers are checked at Exchange's 30-minute resolution; even a short buffer can touch an adjacent slot, so the check is conservative. Local Focus Time protects cached entries named Focus Time, even if Exchange reports free time. Turning that setting off never overrides actual Exchange busy status. Search preferences are not sent to the server: the request remains a list of addresses and dates. Applying a saved group treats its attendees as required. Creating a meeting fills the draft with the selected time and both roles; invitations are sent only after the normal confirmation.
 
+### Meeting scheduling (1.12.0)
+
+See [Meeting scheduling](SMART-SCHEDULING.en.md) for details. In short:
+
+- **My team.** In Find free time, the panel shows availability of a saved group or selected addresses in 30-minute steps and refreshes every two minutes. **Shared 30 min** carries the attendees into the search.
+- **Watch for a slot.** Up to three background watches for a common slot: every five minutes the widget checks all your calendars and everyone selected, including optional attendees. The result appears in the watch panel and in a native notification with **Create meeting** and **Skip** buttons. Notifications require the Work profile and change notifications. The search window is limited to 14 days; quitting, changing calendars or enabling Privacy mode stops a watch.
+- **Share availability.** Choose 1, 2, 5 or 7 days, a minimum interval and a time zone; only dates, times and the time zone are copied. A tray shortcut shares today and tomorrow from 30 minutes.
+- **Invitation checks.** The dialog warns about a missing agenda, location or link, a meeting outside working hours or on a weekend (the working-hours check is skipped for all-day events), external addresses or uncertain attendee availability. Configure internal domains and disabled checks in Settings → Invitation checks.
+- **Resolve a conflict.** Meeting details offer up to three alternative times within seven days, shortening by 15 minutes, and sending the options to the organizer in a **Tentative** reply comment.
+- **Reply check before a meeting.** For your own meeting, enable the last-hour check and mark key attendees.
+- **Video conferences.** The meeting editor saves a permanent HTTPS link or creates a Kontur Talk room on a `*.ktalk.ru` subdomain with a personal key. Creating a room requires native confirmation; the key is stored encrypted and never shown in the interface.
+
 ### Meeting statistics
 
 Open it using the chart button in the tray window or “Meeting statistics…” in the tray menu.
@@ -109,7 +125,7 @@ Open it using the chart button in the tray window or “Meeting statistics…”
 - **Daily chart:** meeting hours for each day, rendered in ordinary HTML without external libraries. A meeting crossing midnight is split between the two days; a meeting extending beyond the period counts only for its portion within it.
 - **“Most often with”:** by hours and meeting count. This uses the meeting organizer: the widget does not request attendee lists (that would require a separate request for every meeting), so one-to-one meetings are not attributed by attendee. The window explains this. Meetings you organize appear on a separate line because they have no other organizer.
 - **Breakdown by platform** (Teams, Zoom, Webex, Google Meet, KTalk, other link, no link) and **your response** (accepted, tentative, organizer, unanswered).
-- **Excluded:** cancelled meetings (including those with a “Cancelled:” prefix) and meetings you declined. All-day entries count as days, not hours; otherwise a week on call would look like 168 hours of meetings.
+- **Excluded:** cancelled meetings (including those with a “Cancelled:” prefix) and meetings you declined, and timed meetings shown as Free. All-day entries count as days, not hours; otherwise a week on call would look like 168 hours of meetings.
 - **Data source.** The widget keeps only the previous 7 days and next 30 days in memory, so meetings for the selected period and the previous period are requested sequentially using `GetCalendarView`, the same request used for normal synchronization. The period is validated before the request: at most 60 days, no more than two years from today; one request at a time, at most 20 per 10 minutes. Nothing else is sent to the server, and data is not sent anywhere else. The response is not cached and does not replace the synchronized list: it lives only in this window.
 - **Meeting Insights:** compare with the previous full period, average hourly occupancy heatmap, recurring and one-off meetings, uninterrupted gaps of 60 minutes or more, transitions with breaks under ten minutes, and time outside work hours. Days with all-day events are excluded from focus estimates. Figures represent scheduled calendar time, including future meetings, not actual attendance.
 - **CSV export:** saves only daily numeric aggregates locally, without names, subjects, addresses or links. Choose a file in the native save dialog. Analytics and export are unavailable in privacy mode.
@@ -181,7 +197,7 @@ Not necessarily. Leave both fields empty to use your Windows account (Kerberos /
 <details>
 <summary><b>Where does my data go? Is there telemetry?</b></summary>
 
-With MCP disabled, calendar data and credentials go only to the Exchange server in Settings. Version 1.5.0 adds opt-in [read-only MCP](MCP.en.md): a connected client may forward permitted meeting data to its provider; credentials remain excluded. Update checks separately ask GitHub for a release version, without calendar data or authentication. Scheduled checks are on by default and can be turned off in Settings. There is no telemetry or automatic installation. Interface pages cannot make network connections. People suggestions, attendee availability, meetings for statistics, newly created meetings and invitation responses also go only to that server. Meeting search is local. See [Security](#security) and [SECURITY.en.md](../SECURITY.en.md).
+With MCP disabled, calendar data and credentials go only to the Exchange server in Settings. If you enable [Local MCP](MCP.en.md), the client may forward permitted data to its provider. Credentials remain excluded. Update checks separately ask GitHub for a release version, without calendar data or authentication. The “Notify about new versions” switch in Settings controls scheduled checks. There is no telemetry or automatic installation. Interface pages cannot make network connections. People suggestions, attendee availability, meetings for statistics, newly created meetings and invitation responses also go only to that server. Meeting search is local. See [Security](#security) and [SECURITY.en.md](../SECURITY.en.md).
 </details>
 
 <details>
@@ -195,7 +211,7 @@ In your Windows profile, encrypted with DPAPI and stored with the server address
 <details>
 <summary><b>Windows SmartScreen warns about the installer. Is that expected?</b></summary>
 
-For now, yes: the installer is not Authenticode-signed. Download only from this repository's [Releases](https://github.com/dmitrbrvsk/win-owa-widget/releases), compare the file's checksum with `SHA256SUMS.txt` (commands in [SECURITY.en.md](../SECURITY.en.md)), and only then choose “More info” → “Run anyway”.
+Unsigned builds can trigger this warning. Download only from this repository's [Releases](https://github.com/dmitrbrvsk/win-owa-widget/releases), compare the file's checksum with `SHA256SUMS.txt` (commands in [SECURITY.en.md](../SECURITY.en.md)), and only then choose “More info” → “Run anyway”.
 </details>
 
 <details>
@@ -207,13 +223,13 @@ The installer (`OWA-Widget-Setup-*.exe`) installs in your user profile without a
 <details>
 <summary><b>How do I update the app?</b></summary>
 
-There are no automatic updates. Download the new version and run its installer over the old one (settings and password are preserved), or extract the new portable archive: the running old version closes automatically.
+Check manually or enable new-version notifications in Settings. On a signed Windows installation, select “Download update”. The “GitHub release” link next to the version opens the release notes and manual downloads. When the download finishes, select “Install and restart” and check the version in the system dialog. After you confirm, the widget checks the latest release and the installer signature again. If both checks pass, the app updates and restarts, keeping your settings and password. For unsigned builds, download and verify the installer from GitHub and run it manually. For portable copies, download and extract the new archive from the release page.
 </details>
 
 <details>
 <summary><b>How do I uninstall the app and remove my data?</b></summary>
 
-For an installed copy, use “Settings → Apps”: the uninstaller removes settings, encrypted password, cache and log. For portable mode, quit the app (“Quit” in the tray menu), then delete its folder and `%APPDATA%\OWA Widget`.
+For an installed copy, use “Settings → Apps”: the uninstaller removes settings, encrypted password, cache and log. If you enabled “Start when I sign in to Windows” for the portable copy, disable it before removing that copy. Quit the app from the tray menu and delete its folder. Only delete `%APPDATA%\OWA Widget` if you no longer need the profile, including for any installed copy.
 </details>
 
 <details>
@@ -360,20 +376,26 @@ Use the [bug report form](https://github.com/dmitrbrvsk/win-owa-widget/issues/ne
 
 **Support report.** Under “Diagnostics”, select “Copy support report”. Expand “Report contents” below to inspect it. The app version, OS, synchronization state and technical codes help locate the problem; server address, credentials and meeting contents are excluded. The report is never sent automatically. It is a separate safe report, not a copy of the full log.
 
-**Update check.** Select “Check for updates” in Settings. The app compares the latest stable release version with the installed one. To receive notifications, enable “Notify about new versions” and confirm consent: it checks at startup if the last attempt was at least 24 hours ago, then at most daily. A Windows notification and widget card offer Update (open the GitHub release) or Later (remind in 24 hours); the card can also skip a version. Download the installer and install manually. There are no background downloads; Exchange credentials and calendar data are not sent to GitHub.
+**Update check.** Select “Check for updates” in Settings to compare your version with the latest stable GitHub release. On new profiles, notifications are off until you enable them. When enabled, scheduled checks run at startup if due and at most once a day. “Update” in a Windows notification opens the release page. In the widget card on a signed Windows installation, select “Download update” and then “Install and restart”. While the download is in progress, you can still open the GitHub release page to download the installer manually. Other builds support manual installation only. Before downloading or after a failure, “Later” postpones the reminder for a day. You can close the widget during or after the download. Installation requires your confirmation. Turning off notifications keeps a download you started visible in Settings. After confirmation the widget rechecks the release, signature and file checksum. If the release was replaced, download the update and confirm installation again. There are no background downloads. Exchange credentials and calendar data are never sent to GitHub.
 
 ## Local MCP (since 1.5.0)
 
-Version 1.5.0 provides optional read-only MCP access for local clients. It needs native consent. Download the standalone Windows adapter separately. It does not require a separate Node.js installation. Titles require additional permission, and privacy mode hides them. Clients see only loaded meetings, not a complete availability result. Follow company policy before connecting an AI client. See the [MCP setup guide](MCP.en.md).
+Download the separate MCP adapter from the same release as the widget. No Node.js installation is required. In **Settings → Local MCP**, select an account and confirm access. Basic access covers your schedule, changes and statistics for loaded meetings. An empty list does not guarantee that a time is free.
+
+To find a shared slot, enable **Other people free/busy**. To find a colleague by name, also enable **Address book people search**. Meeting titles and details have separate permissions. Privacy mode hides titles and blocks meeting detail requests.
+
+Since 1.15.0, an assistant can work with mail: search and read messages, summarize the inbox, download attachments, send mail and change marks and folders. Five separate permissions control this. Privacy mode does not hide mail.
+
+Creating meetings, cancelling meetings you organize, answering invitations and mail access are off by default. Even if you grant permission for an account, you must confirm each action in a native dialog. Check company policy before connecting an AI client. [Setup and MCP tools](MCP.en.md).
 
 ## Security
 
 The app is designed to be entrusted with a corporate email password, so it uses strict safeguards. Key points:
 
-- **Exchange requests go only to your server.** Exchange requests use HTTPS to the configured host and port. A separate GitHub request is made only when you select the update-check button, without Exchange cookies or authentication. There is no telemetry or automatic installation; interface pages cannot make network connections.
+- **Exchange requests go only to your server.** Exchange requests use HTTPS to the configured host and port. The widget contacts GitHub for manual checks, optional scheduled checks, requested downloads and a final check after confirmation. It never sends Exchange cookies or credentials to GitHub. There is no telemetry or automatic installation. Interface pages cannot make network connections.
 - **The password** is encrypted by Windows using DPAPI, bound to its server and never sent to another one. Personal meeting notes are also stored locally in encrypted form and never sent anywhere. Changing servers, trusting an internal certificate and sending invitations require **native dialogs** that the interface page cannot operate.
 - **Untrusted text.** Titles, descriptions, links and server responses are parsed in linear time, size-limited and sanitized. Only `http(s)` links can be opened; unfamiliar sites show their actual host.
-- **Verifiable builds.** The installer is unsigned, but every `.exe` has a checksum and build attestation showing it was built from this repository in GitHub Actions.
+- **Verifiable builds.** Every `.exe` has a checksum and build attestation showing it was built from this repository in GitHub Actions.
 
 See [SECURITY.en.md](../SECURITY.en.md) for the full description, downloaded-file verification, known limitations and vulnerability reporting.
 
@@ -387,7 +409,7 @@ The app uses Electron, which embeds Chromium. When idle, two processes run (the 
 
 ## For developers
 
-Requires Node.js 26.14.0 LTS and Yarn 4.18.1. With nvm, the commands below select the pinned Node.js version; on Windows without nvm, install this Node.js version separately. Install Corepack separately. It selects Yarn using `packageManager`.
+Requires Node.js 26.15.1 LTS and Yarn 4.18.1. With nvm, the commands below select the pinned Node.js version; on Windows without nvm, install this Node.js version separately. Install Corepack separately. It selects Yarn using `packageManager`.
 
 Dependencies are locked in `yarn.lock`; CI installs them with `yarn install --immutable`. The project uses ordinary `node_modules`. Automatic third-party package scripts are disabled with `enableScripts: false`; the Electron binary is downloaded separately with `yarn setup:electron`. The finished app uses Electron's embedded Node.js — widget users do not need to install Node.js.
 
@@ -514,11 +536,11 @@ Different states: light taskbar on the left, dark taskbar on the right, with the
 
 ### First-run introduction
 
-Four steps: where to find the icon, how to connect, what is inside and how reminders work. Opens once and can be closed at any step; available later in Settings.
+The tour shows where to find the icon, how to connect and how reminders work. You can skip it and reopen it later in Settings. In builds with a choice screen, the final step lets you enable Windows startup and scheduled update checks. Skipping it leaves both off for a new profile. The [privacy policy](../PRIVACY.en.md) explains the differences between versions.
 
 <p align="center">
   <img src="screenshots/welcome-light.png" width="360" alt="First introduction step: where the app's icon lives">
-  <img src="screenshots/welcome-dark.png" width="360" alt="Last introduction step, dark theme">
+  <img src="screenshots/welcome-dark.png" width="360" alt="Reminder tour step, dark theme">
 </p>
 
 ### Reminder and settings

@@ -5,11 +5,13 @@ import {
     type UpdatePreferences,
 } from '../shared/updateNotice';
 
+import { ReleaseUnavailable } from './releaseUnavailable';
+
 interface Dependencies {
     check: () => Promise<UpdateCheckResult>;
     save: (prefs: UpdatePreferences) => void;
     changed: () => void;
-    notify: (version: string) => void;
+    notify: (version: string, onShown: () => void) => void;
     dismiss: () => void;
 }
 const POLL_INTERVAL = 60_000;
@@ -19,6 +21,12 @@ export class UpdateNotifications {
     private timer?: ReturnType<typeof setInterval>;
     private pending?: Promise<UpdateCheckResult>;
     private available?: string;
+    private checked?: string;
+    private requested?: string;
+    private manual = false;
+    private pendingManual = false;
+    private needsRecheck = false;
+    private attempt?: { version: string; at: number };
 
     constructor(
         private prefs: UpdatePreferences,
@@ -32,6 +40,7 @@ export class UpdateNotifications {
             (version === this.prefs.snoozedVersion && now < this.prefs.snoozeUntil);
         return {
             enabled: this.prefs.enabled,
+            ...(this.needsRecheck && this.requested ? { needsRecheck: true } : {}),
             availableVersion: this.prefs.enabled && !hidden ? version : undefined,
         };
     }
@@ -46,6 +55,7 @@ export class UpdateNotifications {
         this.save({ ...this.prefs, enabled });
         if (!enabled) {
             this.available = undefined;
+            this.attempt = undefined;
             this.deps.dismiss();
         }
         this.deps.changed();
@@ -63,13 +73,19 @@ export class UpdateNotifications {
     stop() {
         if (this.timer) clearInterval(this.timer);
         this.timer = undefined;
+        this.attempt = undefined;
     }
 
-    check(): Promise<UpdateCheckResult> {
+    check(manual = true): Promise<UpdateCheckResult> {
+        if (!this.pending || manual) this.pendingManual = manual;
         if (this.pending) return this.pending;
         this.pending = this.deps
             .check()
             .then((result) => {
+                this.needsRecheck = false;
+                this.manual = this.pendingManual;
+                this.checked = result.status === 'available' ? result.latestVersion : undefined;
+                if (this.requested !== this.checked) this.requested = undefined;
                 this.available =
                     result.status === 'available' && this.prefs.enabled
                         ? result.latestVersion
@@ -78,14 +94,59 @@ export class UpdateNotifications {
                 return result;
             })
             .catch((error: unknown) => {
-                this.available = undefined;
-                this.deps.changed();
+                // Keep only an explicit download visible while offline. The old offer can
+                // still open its known release page but cannot authorize a download or install.
+                if (error instanceof ReleaseUnavailable && this.requested) {
+                    this.needsRecheck = true;
+                    this.attempt = undefined;
+                    this.deps.dismiss();
+                    this.deps.changed();
+                } else this.invalidate();
                 throw error;
             })
             .finally(() => {
                 this.pending = undefined;
             });
         return this.pending;
+    }
+
+    /** An in-flight request may have read the release before the user confirmed. */
+    async recheckForInstall(version: unknown) {
+        if (this.pending) await this.pending;
+        if (this.confirmed(version)) await this.check();
+    }
+
+    /** Verification may overlap with another window refreshing the release. */
+    async settleCheck() {
+        // A failure has already revoked permission via confirmed() and reached its caller.
+        while (this.pending) {
+            // eslint-disable-next-line no-await-in-loop -- A second request can start as soon as the first one resolves.
+            await this.pending.catch(() => {});
+        }
+    }
+
+    confirmed(version: unknown): version is string {
+        return !this.needsRecheck && this.matches(version);
+    }
+
+    /** An explicit download remains in Settings even if automatic notices are switched off. */
+    keepDownload(version: string) {
+        this.requested = version;
+    }
+
+    invalidate() {
+        this.needsRecheck = false;
+        this.checked = undefined;
+        this.available = undefined;
+        this.requested = undefined;
+        this.attempt = undefined;
+        this.deps.dismiss();
+        this.deps.changed();
+    }
+
+    /** Retain only a user-requested offer when notifications are off. */
+    lastChecked(): string | undefined {
+        return this.manual ? this.checked : this.requested;
     }
 
     async tick(now = Date.now()) {
@@ -95,14 +156,25 @@ export class UpdateNotifications {
             if (!last || now < last || now - last >= UPDATE_CHECK_INTERVAL) {
                 // Persist the attempt before network I/O; restarts and failed VPN checks cannot hammer GitHub.
                 this.save({ ...this.prefs, lastAttempt: now });
-                await this.check();
+                await this.check(false);
             }
             if (!this.timer || !this.prefs.enabled) return;
             const version = this.state(now).availableVersion;
-            if (!version || version === this.prefs.notifiedVersion) return;
-            this.save({ ...this.prefs, notifiedVersion: version });
-            this.deps.changed();
-            this.deps.notify(version);
+            if (!version || this.needsRecheck || version === this.prefs.notifiedVersion) return;
+            // The minute timer must not flood the OS when a toast fails or never reports a result.
+            const lastToast = this.attempt;
+            if (
+                lastToast?.version === version &&
+                now >= lastToast.at &&
+                now - lastToast.at < UPDATE_CHECK_INTERVAL
+            )
+                return;
+            const attempt = { version, at: now };
+            this.attempt = attempt;
+            this.deps.notify(version, () => {
+                if (this.attempt !== attempt || !this.matches(version)) return;
+                this.save({ ...this.prefs, notifiedVersion: version });
+            });
         } catch {
             // A failed scheduled check is silent. Manual checks retain their error UI.
         }
@@ -125,11 +197,22 @@ export class UpdateNotifications {
                       notifiedVersion: undefined,
                   }),
         });
+        this.manual = false;
+        this.pendingManual = false;
+        if (this.needsRecheck) {
+            this.invalidate();
+            return;
+        }
+        this.requested = undefined;
+        this.attempt = undefined;
         this.deps.dismiss();
         this.deps.changed();
     }
 
-    matches(version: unknown): boolean {
-        return typeof version === 'string' && version === this.state().availableVersion;
+    matches(version: unknown): version is string {
+        return (
+            typeof version === 'string' &&
+            (version === this.state().availableVersion || version === this.lastChecked())
+        );
     }
 }

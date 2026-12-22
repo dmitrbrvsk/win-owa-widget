@@ -1,6 +1,7 @@
 import {
     type ConnectionDiagnostics,
     type DiagnosticStage,
+    type DiagnosticStatus,
     type SupportReport,
     type SyncState,
 } from './types';
@@ -67,7 +68,7 @@ export function supportReport(
                           ? connection.stages[k]
                           : 'pending',
                   ]),
-              ) as ConnectionDiagnostics['stages'],
+              ) as Record<DiagnosticStage, DiagnosticStatus>,
               errorKind: kind(connection.errorKind),
               httpStatus:
                   Number.isInteger(connection.httpStatus) &&

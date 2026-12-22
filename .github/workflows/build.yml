@@ -3,237 +3,339 @@ name: Build
 on:
   push:
     branches: [master]
-  pull_request:
-  # Hand-started runs exist for one case: rebuilding a version whose release is already published.
-  # `republish` has to be ticked in the UI, so a push can never carry it (see the release job).
   workflow_dispatch:
     inputs:
       republish:
-        description: Delete the release and tag for the version in package.json, then publish them again
+        description: Replace a published version or explicitly resume a reviewed draft
         type: boolean
         default: false
 
-# Read-only by default. Only the release job below is allowed to write.
 permissions:
   contents: read
 
+# Serialize master builds and description updates. PRs use their own cancellable workflow.
+concurrency:
+  group: widget-release-${{ github.ref }}
+  queue: max
+
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-      - name: Check version-specific release notes
-        run: node scripts/release-notes.mjs --check
-      - name: Install pinned Corepack
-        shell: bash
-        run: |
-          corepack_dir="$RUNNER_TEMP/owa-corepack"
-          npm install --prefix "$corepack_dir" --no-save --no-package-lock --ignore-scripts corepack@0.36.0
-          printf '%s\n' "$corepack_dir/node_modules/.bin" >> "$GITHUB_PATH"
-      - run: yarn install --immutable
-      - run: yarn lint
-      - run: yarn typecheck
-      - run: TZ=Europe/Moscow yarn test
-      # Audit direct and transitive dependencies, including devDependencies: Electron is one.
-      # Production-only auditing would miss the runtime that is packaged with the app.
-      # High and critical advisories block the build.
-      - run: yarn npm audit --all --recursive --severity high
-      # The audit above only reports an advisory against the version that is installed, so the version
-      # that was audited belongs in the log next to it.
-      - name: Electron version covered by the audit
-        run: node -p "require('electron/package.json').version"
-
-  # Builds the installers. Runs the whole build toolchain over the dependency tree, so it gets no token
-  # that can write; third-party install scripts stay off even here (see .yarnrc.yml).
-  windows:
-    needs: test
-    runs-on: windows-latest
-    outputs:
-      version: ${{ steps.v.outputs.version }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      # No dependency cache here: this job produces the files that get published, so nothing a
-      # cache could carry in from another run is allowed into it.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-      # enableScripts: false keeps dependency install scripts off. Electron's installer is started by
-      # hand: it downloads the binary and checks it against the checksums shipped in the package.
-      - name: Install pinned Corepack
-        shell: bash
-        run: |
-          corepack_dir="$RUNNER_TEMP/owa-corepack"
-          npm install --prefix "$corepack_dir" --no-save --no-package-lock --ignore-scripts corepack@0.36.0
-          printf '%s\n' "$corepack_dir/node_modules/.bin" >> "$GITHUB_PATH"
-      - run: yarn install --immutable
-      - run: yarn setup:electron
-      - run: yarn dist
-      - name: Verify separate MCP downloads
-        shell: pwsh
-        run: |
-          foreach ($dir in @('release/win-unpacked', 'release/win-arm64-unpacked')) {
-            if (Test-Path "$dir/resources/mcp") { throw 'The widget package includes MCP adapter files' }
-          }
-          $runtime = (Resolve-Path 'dist/mcp-standalone/x64/owa-widget-mcp.exe').Path
-          $armRuntime = (Resolve-Path 'dist/mcp-standalone/arm64/owa-widget-mcp.exe').Path
-          node scripts/check-mcp-sea.mjs $runtime $armRuntime
-          if ($LASTEXITCODE -ne 0) { throw 'Standalone MCP smoke test failed' }
-          $version = node -p "require('./package.json').version"
-          foreach ($arch in @('x64', 'arm64')) {
-            $dir = "dist/mcp-standalone/$arch"
-            Copy-Item THIRD_PARTY_NOTICES.txt "$dir/THIRD_PARTY_NOTICES.txt" -Force
-            Copy-Item LICENSE "$dir/LICENSE" -Force
-            Compress-Archive -Path "$dir/*" -DestinationPath "release/OWA-Widget-MCP-$version-$arch.zip" -Force
-          }
-      - name: Prepare WinGet manifests for this release
-        shell: pwsh
-        run: |
-          $version = node -p "require('./package.json').version"
-          if ($version -notmatch '^\d+\.\d+\.\d+$') {
-            Write-Host 'Skipping WinGet manifests for a prerelease'
-            exit 0
-          }
-          $manifest = node scripts/generate-winget.mjs
-          if ($LASTEXITCODE -ne 0) { throw 'WinGet manifest generation failed' }
-          if (Get-Command winget -ErrorAction SilentlyContinue) {
-            winget validate --manifest "$manifest" --disable-interactivity
-            if ($LASTEXITCODE -ne 0) { throw 'WinGet manifest validation failed' }
-          } else {
-            Write-Warning 'WinGet CLI unavailable on the runner; validate before submitting to winget-pkgs.'
-          }
-          Compress-Archive -Path release/winget/manifests -DestinationPath "release/OWA-Widget-WinGet-$version.zip" -Force
-      - name: Verify the packaged Electron fuses
-        run: node scripts/check-fuses.mjs "release/win-unpacked/OWA Widget.exe" "release/win-arm64-unpacked/OWA Widget.exe"
-      # Opens the popup and all calendar, settings, creation, free-time and statistics windows on a real
-      # Windows desktop and fails if any page did not render (including the private renderer origin and its IPC sender check).
-      - name: Smoke test the windows on Windows
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force smoke | Out-Null
-          $env:OWA_DEMO = '1'
-          $env:OWA_SMOKE_SHOT = (Resolve-Path smoke).Path + '\popup.png'
-          # The app exits 0 only when all six pages rendered and the calendar is maximized (see OWA_SMOKE_SHOT in src/main/index.ts).
-          yarn exec electron .
-          if ($LASTEXITCODE -ne 0) { Write-Error "smoke failed with exit code $LASTEXITCODE"; exit 1 }
-      # The built app, not the source tree: starts the unpacked .exe with a throwaway profile (no server
-      # configured, so nothing is sent anywhere) and fails if it exits, or if the log shows a window that
-      # did not load or a page the IPC check turned away (what a blank window looks like).
-      - name: Start the packaged app
-        shell: pwsh
-        run: |
-          $data = Join-Path $env:RUNNER_TEMP 'owa-profile'
-          New-Item -ItemType Directory -Force $data | Out-Null
-          '{"account":{"serverUrl":""}}' | Set-Content -Path (Join-Path $data 'settings.json') -Encoding utf8
-          $exe = (Resolve-Path 'release/win-unpacked/OWA Widget.exe').Path
-          $p = Start-Process -FilePath $exe -ArgumentList "--user-data-dir=$data" -PassThru
-          Start-Sleep -Seconds 15
-          $alive = -not $p.HasExited
-          $log = Get-ChildItem -Path $data -Recurse -Filter 'owa-widget.log' -ErrorAction SilentlyContinue | Select-Object -First 1
-          if ($log) { Get-Content $log.FullName } else { Write-Host 'no log file found' }
-          Get-Process -Name 'OWA Widget' -ErrorAction SilentlyContinue | Stop-Process -Force
-          if (-not $alive) { Write-Error 'the packaged app exited'; exit 1 }
-          if (-not $log) { Write-Error 'the packaged app wrote no log'; exit 1 }
-          $text = Get-Content $log.FullName -Raw
-          if ($text -notmatch 'start: OWA Widget') { Write-Error 'no start entry in the log'; exit 1 }
-          if ($text -notmatch 'renderer ready') { Write-Error 'the packaged UI did not render with CSS and a working preload bridge'; exit 1 }
-          if ($text -match 'page failed to load|renderer gone|preload error|ipc: rejected|uncaught|unhandled') { Write-Error 'the log reports a failure'; exit 1 }
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: smoke-screenshots
-          path: smoke/*.png
-      - name: Read version and prepare release notes
-        id: v
-        shell: bash
-        run: |
-          node scripts/release-notes.mjs > release/RELEASE-NOTES.md
-          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Checksums
-        shell: bash
-        working-directory: release
-        run: sha256sum *.exe *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: OWA-Widget-windows
-          path: |
-            release/*.exe
-            release/*.zip
-            release/SHA256SUMS.txt
-            release/RELEASE-NOTES.md
-
-  # Publishes a release when master carries a version that has none yet, or replaces one on a
-  # hand-started republish run. It builds nothing and runs no project code: it only takes the
-  # finished files from the job above.
-  release:
-    needs: windows
+  checks:
     if: github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
     permissions:
-      contents: write # create the release and its tag
-      id-token: write # sign the build provenance
+      contents: read
+      actions: read
+    uses: ./.github/workflows/checks.yml
+    secrets:
+      WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+      WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+
+  release-plan:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      operation: ${{ steps.plan.outputs.operation }}
+      release-id: ${{ steps.plan.outputs.id }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+    steps:
+      - name: Plan publication
+        id: plan
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.checks.outputs.version }}
+          REPUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.republish == true }}
+        run: |
+          set -euo pipefail
+          # A read-only token may not see drafts. Resolve those again before writing.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -sre --arg tag "v$VERSION" --arg replace "$REPUBLISH" '
+              [.[].[] | select(.tag_name == $tag and .draft == false)] |
+              if length > 1 then error("Ambiguous published release")
+              elif length == 0 then "operation=stage"
+              elif $replace != "true" then "operation=skip"
+              elif .[0].immutable then error("Cannot replace an immutable release")
+              else "operation=replace", "id=\(.[0].id)" end
+            ' >> "$GITHUB_OUTPUT"
+          if [[ "$VERSION" == *-* ]]; then echo "prerelease=true"; else echo "prerelease=false"; fi >> "$GITHUB_OUTPUT"
+
+  # No checkout, dependencies or project scripts in the write-enabled job.
+  release:
+    needs: [checks, release-plan]
+    if: github.ref == 'refs/heads/master' && needs.release-plan.outputs.operation != 'skip'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
       attestations: write
+    env:
+      VERSION: ${{ needs.checks.outputs.version }}
+      PRERELEASE: ${{ needs.release-plan.outputs.prerelease }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: OWA-Widget-windows
           path: release
-      # Deleting a published release is destructive, so it takes a run a person started by hand with
-      # the `republish` box ticked: a push carries no inputs at all and so can never reach this step,
-      # which keeps the automatic path unable to touch anything that is already out.
-      - name: Replace the release for this version
-        if: github.event_name == 'workflow_dispatch' && inputs.republish == true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.windows.outputs.version }}
-        run: |
-          if gh release view "v${VERSION}" >/dev/null 2>&1; then
-            # The tag goes with it: the next step would otherwise publish onto a tag pointing at the old commit.
-            gh release delete "v${VERSION}" --cleanup-tag -y
-          else
-            echo "no release v${VERSION} to replace"
-          fi
-      - name: Does the release exist already?
-        id: rel
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.windows.outputs.version }}
-        run: |
-          if gh release view "v${VERSION}" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
       - name: Verify the checksums
-        if: steps.rel.outputs.exists == 'false'
         working-directory: release
-        run: sha256sum --check SHA256SUMS.txt
-      # Lets anyone check that a published file was built from this repository by this workflow:
-      #   gh attestation verify OWA-Widget-Setup-<version>.exe --repo dmitrbrvsk/win-owa-widget
-      # SHA256SUMS.txt is attested as well, because it is what the install instructions tell people to
-      # compare their download against: an unsigned list of hashes vouches for nothing.
+        shell: bash
+        run: |
+          test -s RELEASE-NOTES.md
+          # Match the entire Windows manifest, including the binary marker and the file set.
+          export LC_ALL=C
+          sha256sum --binary *.exe *.zip *.exe.blockmap latest.yml arm64.yml | cmp - <(tr -d '\r' < SHA256SUMS.txt)
       - name: Attest build provenance
-        if: steps.rel.outputs.exists == 'false'
-        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
+          create-storage-record: false
           subject-path: |
             release/*.exe
             release/*.zip
+            release/*.exe.blockmap
+            release/latest.yml
+            release/arm64.yml
             release/SHA256SUMS.txt
-      - name: Publish release
-        if: steps.rel.outputs.exists == 'false'
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+      - name: Create or resume draft
+        if: needs.release-plan.outputs.operation == 'stage'
+        shell: python3 -I {0}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' && inputs.republish == true }}
+        run: |
+          import hashlib, http.client, json, os, subprocess
+          from pathlib import Path
+          from urllib.parse import quote
+
+          env = os.environ
+          repo = env["GH_REPO"]
+          tag = "v" + env["VERSION"]
+          sha = env["GITHUB_SHA"]
+          preview = env["PRERELEASE"] == "true"
+
+          def api(path, method="GET", **data):
+              args = ["gh", "api", f"repos/{repo}/{path}", "-X", method]
+              if data:
+                  args += ["--input", "-"]
+              out = subprocess.check_output(args, input=json.dumps(data).encode() if data else None)
+              return json.loads(out) if out else None
+
+          # Target the exact draft id. Never clobber downloads by tag on a published release.
+          def upload(path):
+              conn = http.client.HTTPSConnection("uploads.github.com", timeout=180)
+              try:
+                  headers = {"Authorization": "Bearer " + env["GH_TOKEN"], "User-Agent": "owa-widget-ci",
+                             "Content-Type": "application/octet-stream", "Content-Length": str(path.stat().st_size)}
+                  with path.open("rb") as stream:
+                      conn.request("POST", f"/repos/{repo}/{release}/assets?name={quote(path.name)}", stream, headers)
+                  response = conn.getresponse()
+                  if response.status != 201:
+                      raise RuntimeError(f"Upload failed for {path.name} (HTTP {response.status})")
+              finally:
+                  conn.close()
+
+          # target_commitish cannot move an existing tag. Do not silently publish mismatched binaries.
+          refs = api("git/matching-refs/tags/" + tag)
+          if any(r["ref"] == "refs/tags/" + tag and r["object"]["sha"] != sha for r in refs):
+              raise RuntimeError("The tag already points to another object")
+
+          rows = subprocess.check_output(["gh", "api", "--paginate", f"repos/{repo}/releases?per_page=100",
+                                          "--jq", '.[] | {tag_name,id,draft,immutable,target_commitish,author:{login:.author.login}} | @json'], text=True)
+          matches = [r for r in map(json.loads, rows.splitlines()) if r["tag_name"] == tag]
+          if len(matches) > 1:
+              raise RuntimeError("Multiple releases for this tag")
+          if matches:
+              draft = matches[0]
+              if not draft["draft"] or draft.get("immutable"):
+                  raise RuntimeError("Release state changed since planning")
+              owned = draft["author"]["login"] == "github-actions[bot]" and draft["target_commitish"] == sha
+              if not owned and env["MANUAL"] != "true":
+                  raise RuntimeError("Review this draft and confirm republish manually")
+          else:
+              draft = api("releases", "POST", tag_name=tag, target_commitish=sha, draft=True,
+                          prerelease=preview, name="OWA Widget " + env["VERSION"])
+          release = "releases/" + str(draft["id"])
+
+          def read_draft():
+              current = api(release)
+              if current["tag_name"] != tag or not current["draft"] or current.get("immutable"):
+                  raise RuntimeError("Draft state changed")
+              return {a["name"]: a for a in current["assets"]}
+
+          root = Path("release")
+          files = [*root.glob("*.exe"), *root.glob("*.zip"), *root.glob("*.exe.blockmap"),
+                   root / "latest.yml", root / "arm64.yml", root / "SHA256SUMS.txt"]
+          existing = read_draft()
+          if existing.keys() - {p.name for p in files}:
+              raise RuntimeError("Review unexpected draft assets before continuing")
+          expected = {}
+          for path in files:
+              with path.open("rb") as stream:
+                  expected[path.name] = "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest()
+              item = existing.get(path.name)
+              if item:
+                  if item.get("digest") == expected[path.name] and item["state"] == "uploaded":
+                      continue
+                  if read_draft()[path.name]["id"] != item["id"]:
+                      raise RuntimeError("Draft asset changed")
+                  api("releases/assets/" + str(item["id"]), "DELETE")
+              upload(path)
+          ready = read_draft()
+          if {n: a.get("digest") for n, a in ready.items()} != expected or any(a["state"] != "uploaded" for a in ready.values()):
+              raise RuntimeError("Incomplete draft or digest mismatch")
+          api(release, "PATCH", draft=False, target_commitish=sha, body=(root / "RELEASE-NOTES.md").read_text(),
+              prerelease=preview, make_latest="false" if preview else "legacy")
+      - name: Replace assets with rollback
+        if: needs.release-plan.outputs.operation == 'replace' && github.event_name == 'workflow_dispatch' && inputs.republish == true
+        shell: python3 -I {0}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_ID: ${{ needs.release-plan.outputs.release-id }}
+        run: |
+          # Only the trusted workflow runs with write permissions. No checkout or project dependencies.
+          import hashlib, json, os, subprocess, tempfile
+          from pathlib import Path
+
+          env = os.environ
+          tag = "v" + env["VERSION"]
+          prefix = f'ci-{env["GITHUB_RUN_ID"]}-{env["GITHUB_RUN_ATTEMPT"]}-'
+          release = "releases/" + env["RELEASE_ID"]
+          ref = "tags/" + tag
+
+          def api(path, method="GET", **data):
+              args = ["gh", "api", f'repos/{env["GH_REPO"]}/{path}', "-X", method]
+              if data:
+                  args += ["--input", "-"]
+              out = subprocess.check_output(args, input=json.dumps(data).encode() if data else None)
+              return json.loads(out) if out else None
+
+          def assets():
+              return {a["name"]: a for a in api(release)["assets"]}
+
+          def asset(a):
+              return "releases/assets/" + str(a["id"])
+
+          def cleanup(items):
+              for item in items:
+                  try:
+                      api(asset(item), "DELETE")
+                  except Exception:
+                      print(f'::warning::Check leftover release asset {item["id"]}')
+
+          original = api(release)
+          if original["tag_name"] != tag or original["draft"] or original.get("immutable"):
+              raise RuntimeError("Cannot replace this release")
+          preview = env["PRERELEASE"] == "true"
+          previous = api("git/ref/" + ref)["object"]["sha"]
+          files = sorted(Path("release").glob("*.exe")) + sorted(Path("release").glob("*.zip"))
+          files.extend(sorted(Path("release").glob("*.exe.blockmap")))
+          files.extend([Path("release/latest.yml"), Path("release/arm64.yml")])
+          files.append(Path("release/SHA256SUMS.txt"))  # Switch the manifest last.
+          notes = Path("release/RELEASE-NOTES.md").read_text()
+          old = {a["name"]: a for a in original["assets"]}
+          if any(name.startswith(prefix) for name in old):
+              raise RuntimeError("Staging names already in use")
+
+          # Upload under temporary names. No published download is touched until all digests match.
+          undo = []
+          backups = []
+          try:
+              with tempfile.TemporaryDirectory(dir='.') as tmp:
+                  staged = [Path(tmp) / (prefix + f.name) for f in files]
+                  for src, dst in zip(files, staged):
+                      dst.hardlink_to(src)
+                  subprocess.run(["gh", "release", "upload", tag, *staged], check=True)
+              ready = assets()
+              for name, item in old.items():
+                  if ready.get(name, {}).get("id") != item["id"]:
+                      raise RuntimeError("Published assets changed during staging")
+              for f in files:
+                  with f.open("rb") as stream:
+                      digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                  if ready[prefix + f.name].get("digest") != "sha256:" + digest:
+                      raise RuntimeError(f"Digest mismatch: {f.name}")
+
+              # Record compensating edits before each request, including ambiguous network failures.
+              for f in files:
+                  if f.name in old:
+                      item = old[f.name]
+                      undo.append((asset(item), {"name": f.name}))
+                      api(asset(item), "PATCH", name=prefix + "old-" + f.name)
+                      backups.append(item)
+                  new = ready[prefix + f.name]
+                  undo.append((asset(new), {"name": prefix + f.name}))
+                  api(asset(new), "PATCH", name=f.name)
+              undo.append((release, {"body": original["body"] or "", "prerelease": original["prerelease"]}))
+              api(release, "PATCH", body=notes, prerelease=preview, **({"make_latest": "false"} if preview else {}))
+              switched = assets()
+              if any(switched[f.name]["id"] != ready[prefix + f.name]["id"] for f in files):
+                  raise RuntimeError("Published asset verification failed")
+              if previous != env["GITHUB_SHA"]:
+                  undo.append(("git/refs/" + ref, {"sha": previous, "force": True}))
+                  api("git/refs/" + ref, "PATCH", sha=env["GITHUB_SHA"], force=True)
+          except BaseException:
+              restored = True
+              for path, data in reversed(undo):
+                  try:
+                      api(path, "PATCH", **data)
+                  except Exception:
+                      restored = False
+                      print(f"::error::Rollback failed for {path}. Inspect backups with prefix {prefix}")
+              if restored:
+                  remaining = assets()
+                  cleanup([remaining[prefix + f.name] for f in files if prefix + f.name in remaining])
+              raise
+          cleanup(backups)
+      - name: Verify published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > "$RUNNER_TEMP/published.json"
+          jq -e --arg tag "$tag" --argjson pre "$PRERELEASE" '
+            .tag_name == $tag and .draft == false and .prerelease == $pre
+          ' "$RUNNER_TEMP/published.json" > /dev/null
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          cd release
+          for file in *.exe *.zip *.exe.blockmap latest.yml arm64.yml SHA256SUMS.txt; do
+            digest=$(sha256sum "$file" | cut -d' ' -f1)
+            jq -e --arg file "$file" --arg sha "sha256:$digest" '
+              any(.assets[]; .name == $file and .state == "uploaded" and .digest == $sha)
+            ' "$RUNNER_TEMP/published.json" > /dev/null
+          done
+
+  timings:
+    name: Build timings
+    needs: [checks, release-plan, release]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          tag_name: v${{ needs.windows.outputs.version }}
-          target_commitish: ${{ github.sha }} # the tag points at the commit that was built, not at the default branch
-          name: OWA Widget ${{ needs.windows.outputs.version }}
-          generate_release_notes: false
-          body_path: release/RELEASE-NOTES.md
-          files: |
-            release/*.exe
-            release/*.zip
-            release/SHA256SUMS.txt
+          persist-credentials: false
+      - name: Summarize job and step durations
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=all&per_page=100" |
+            jq -sr --argjson attempt "$GITHUB_RUN_ATTEMPT" -f scripts/ci/build-timings.jq >> "$GITHUB_STEP_SUMMARY"
+
+  pages:
+    needs: [checks, release-plan, release]
+    if: github.ref == 'refs/heads/master' && needs.release-plan.outputs.prerelease == 'false'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      expected_tag: v${{ needs.checks.outputs.version }}

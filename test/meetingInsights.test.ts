@@ -115,7 +115,7 @@ describe('Meeting Insights', () => {
 
 it('does not expose statistics or export data through IPC in privacy mode', async () => {
     const h = ipcHarness(true);
-    await h.call('setPrivacyMode', true);
+    await h.setPrivacy(true);
     await expect(
         h.call('getStatsEvents', {
             start: new Date(period.start).toISOString(),

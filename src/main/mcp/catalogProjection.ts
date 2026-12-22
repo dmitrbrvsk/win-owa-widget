@@ -11,6 +11,9 @@ export interface McpCalendarView {
     version: string;
     demo: boolean;
     titleAccounts?: ReadonlySet<string>;
+    primaryAccountId?: string;
+    /** Profile ids whose calendars are allowed; absent for a single-account setup. */
+    allowedAccounts?: ReadonlySet<string>;
 }
 
 export type McpPayload = Record<string, unknown>;
@@ -44,6 +47,17 @@ export function catalogEntry(event: CalendarEvent): CatalogEntry | null {
     return { event, start, end };
 }
 
+export function projectEvent(
+    event: CalendarEvent,
+    id: string,
+    titles: boolean,
+    withDetails = false,
+): McpPayload {
+    const entry = catalogEntry(event);
+    if (!entry) throw new Error('Meeting has an invalid interval');
+    return projectMeeting(entry, id, titles, withDetails);
+}
+
 function lastSync(value: unknown): string | null {
     const timestamp = parseIsoInstant(value);
     return timestamp === null ? null : new Date(timestamp).toISOString();
@@ -53,7 +67,7 @@ function lastSync(value: unknown): string | null {
 export function catalogMetadata(view: McpCalendarView, titles: boolean): McpPayload {
     return {
         version: view.version,
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timeZone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
         lastSync: lastSync(view.sync.lastSuccess),
         syncPhase: PHASES.has(view.sync.phase) ? view.sync.phase : 'error',
         errorKind: ERROR_KINDS.has(view.sync.errorKind ?? '') ? view.sync.errorKind : null,
@@ -71,7 +85,12 @@ export function catalogTitle(event: CalendarEvent): string {
 }
 
 /** Every response is rebuilt rather than spreading a CalendarEvent or its future fields. */
-export function projectMeeting(entry: CatalogEntry, id: string, titles: boolean): McpPayload {
+export function projectMeeting(
+    entry: CatalogEntry,
+    id: string,
+    titles: boolean,
+    withDetails = false,
+): McpPayload {
     const { event } = entry;
     return {
         id,
@@ -81,5 +100,15 @@ export function projectMeeting(entry: CatalogEntry, id: string, titles: boolean)
         cancelled: event.isCancelled === true,
         response: RESPONSES.has(event.responseType) ? event.responseType : 'notResponded',
         ...(titles ? { title: catalogTitle(event) } : {}),
+        ...(withDetails && titles
+            ? {
+                  location: event.location ? oneLine(event.location, 300) : undefined,
+                  organizer: event.organizer ? oneLine(event.organizer, 120) : undefined,
+                  organizerEmail: event.organizerEmail,
+                  recurring: event.isRecurring === true,
+                  showAs: event.showAs,
+                  joinUrl: event.joinUrl,
+              }
+            : {}),
     };
 }

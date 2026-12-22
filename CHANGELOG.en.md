@@ -11,8 +11,97 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - Experimental Exchange mail: paged inbox, plain-text reading, reply to sender and new messages with a Sent Items copy.
-- Mail is disabled by default and explicitly enabled in Settings. Disabling hides its entry points, closes its window and blocks new mail requests. Privacy mode also blocks mail.
+- Mail is disabled by default and explicitly enabled in Settings. Disabling hides its entry points, closes its window and blocks new mail requests. Privacy mode closes the mail window. MCP permissions are independent.
 - Native send confirmation with recipients. Uncertain delivery instructs the user to check Sent Items in OWA; sending is never retried automatically.
+
+## [1.15.0] — 2026-12-22
+
+### Added
+
+- **Mail through Local MCP.** An assistant can search and read messages, summarize the inbox, retrieve attachments and send messages. Five permissions are off by default and configured separately for each account. The widget asks for confirmation before sending, moving, marking or flagging mail. [Set up mail access](docs/MCP.en.md#mail)
+
+### Changed
+
+- Builds and CI now use Node.js 26.15.1 LTS. Running MCP from source requires Node.js 26.15.1 or later within 26.x. The standalone MCP archive already includes Node.js.
+- You now have five minutes instead of one to confirm an MCP action in the native dialog, including meeting actions.
+
+### Fixed
+
+- An answer to an invitation is no longer undone by a sync that was already running.
+- Editing a meeting longer than a day keeps its end, and a meeting with a description over 20,000 characters can be edited while the description is left alone. Extra spaces in the subject and location do not count as changes.
+- The pre-send check no longer reports guests as busy because of the meeting being edited. If Exchange gives no address for some guests, the widget refuses to change that guest list, because they would lose their invitation.
+- The meeting card reloads its description and guests after the meeting changes.
+- A duplicated meeting invites the original organizer and no longer invites you.
+- Links in the forms `zoom.us/j/…`, `zoom.us/my/…`, `teams.microsoft.com/meet/…` and `*.webex.com/…/j.php?MTID=…` are recognized.
+- Old invitations reached by the moving load period are no longer announced as new.
+- After a Windows time zone change, meetings load in the new zone without a restart.
+- The time finder, My team, slot watches and the invitation check wait for each other instead of failing.
+- Smart reminder and repeat count fields accept typed values, including −1. A pasted name with a space is looked up in the address book.
+- A series can end on the day of its first meeting, also in the afternoon.
+- In privacy mode, meetings shown as Free no longer take up time.
+- Statistics leave out timed meetings shown as Free, as Meeting Insights does.
+- MCP free time search offers starts at :00 and :30, in the future only.
+- The tray menu is translated into English. Connection errors while changing or cancelling a meeting name that action. Quotes, dashes and other HTML characters are readable in descriptions.
+- The next meeting card and the timeline no longer collapse in a short widget window: the content scrolls and the bottom bar stays in place.
+- The Russian “Video conference” label in the meeting form is no longer cut off.
+- In the web demo, the time search respects calendar meetings and Focus Time suggests a free slot.
+
+## [1.14.0] — 2026-12-21
+
+### Added
+
+- **Update from the widget on Windows.** In a signed installation, select **Download update** and then **Install and restart**. The widget checks SHA-512 and the Authenticode signature. The system prompt shows the version number. After confirmation the widget rechecks the release and signature. Unsigned builds, portable copies and other operating systems use the release page for manual updates.
+
+### Changed
+
+- New profiles start with Windows startup and scheduled GitHub update checks off. Choose either option during the introduction or in Settings. Existing preferences are preserved. Both screens now link to the privacy policy.
+- Bundled third-party licenses are available in `resources/THIRD_PARTY_NOTICES.txt` and the MCP ZIP. CI checks the list against the production bundles.
+- Windows builds verify separate unsigned x64 and ARM64 MSIX packages in CI. Public downloads remain EXE and ZIP files.
+
+## [1.13.0] — 2026-12-20
+
+### Added
+
+- **14 new [Local MCP](docs/MCP.en.md) tools.** Clients can show current and upcoming meetings, calendar changes and schedule statistics, look up colleagues in Exchange and find shared free time. Update the separate MCP adapter to 1.13.0 to use the new tools.
+- **Calendar actions via MCP.** Creating meetings, cancelling meetings you organize and responding to invitations each have a separate permission per account. New permissions default to off. Every action requires native confirmation.
+
+### Fixed
+
+- Exchange certificate trust now includes the server port. You may need to confirm trust again for a nonstandard port. Repeated certificate errors no longer create a network session for every check.
+- Older accounts with oversized domain names no longer block startup. You can correct the address in Settings or remove the account.
+- When an account changes owners and the previous Talk key file is busy, the widget retries removal on the next launch.
+- Each application window can only invoke the commands it needs.
+
+## [1.12.0] — 2026-12-18
+
+### Added
+
+- **My team.** The Find free time window now shows attendees' calendar availability in 30-minute steps and refreshes every two minutes. Select the people you need and click **Shared 30 min**.
+- **Watch for a slot.** Run up to three background watches for a common slot: every five minutes the widget checks all your calendars and everyone selected, including optional attendees. The watch lives in the tray and sends a notification with **Create meeting** and **Skip** actions when a slot appears.
+- **Share availability.** Choose a period (1, 2, 5 or 7 days), a minimum interval and a time zone, or use the tray shortcut for today and tomorrow from 30 minutes.
+- **Invitation checks.** Before sending, the widget checks the agenda, location or link, working hours, external addresses and attendee availability. Configure internal domains and disable individual checks in Settings.
+- **Conflict resolution.** A meeting suggests up to three alternative times within seven days, shortening by 15 minutes, and sending the options to the organizer in a **Tentative** reply.
+- **Reply check before a meeting.** For your own meeting you can enable a check during the last hour and mark key attendees; the widget warns about declines and tentative replies.
+- **Video conferences.** The meeting editor can save a permanent HTTPS room link or create a Kontur Talk room on a `*.ktalk.ru` subdomain with a personal key after native confirmation.
+
+[Scheduling guide](docs/SMART-SCHEDULING.en.md)
+
+## [1.11.1] — 2026-12-16
+
+### Fixed
+
+- The widget retries update notifications at the next daily check if Windows did not confirm that they appeared.
+
+## [1.11.0] — 2026-12-16
+
+### Added
+
+- Meeting cards bring together the agenda, personal notes, open tasks, pinned HTTPS links and context from the previous loaded occurrence.
+- All-day events support inclusive end dates. Added availability and privacy settings in Exchange and presets for time off and lunch.
+- Organizers can move and resize meetings in 15-minute steps in day and week views and review conflicts before confirming.
+- Weekly Focus Time checks availability across connected calendars before creating blocks and suggests replacements for conflicts. The widget reports partial results without automatic retries.
+
+[Planning guide](docs/PLANNING.en.md)
 
 ## [1.10.0] — 2026-12-09
 
@@ -229,7 +318,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - First-run introduction, light and dark themes, and Russian and English interfaces.
 - RSVP result confirmation and protection against automatic resending when meeting creation has an uncertain outcome.
 
-[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.10.0...master
+[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.15.0...master
+[1.15.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.15.0
+[1.14.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.14.0
+[1.13.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.13.0
+[1.12.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.12.0
+[1.11.1]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.11.1
+[1.11.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.11.0
 [1.10.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.10.0
 [1.9.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.9.0
 [1.8.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.8.0

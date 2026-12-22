@@ -1,7 +1,5 @@
 // Reads a snapshot only: no Exchange client, network access or calendar write operations.
-import { randomUUID } from 'node:crypto';
-
-import { type McpAccess } from '../../shared/mcp';
+import { type McpAccess, NO_MCP_CAPABILITIES } from '../../shared/mcp';
 
 import { type CatalogRequest, catalogRequest } from './catalogArguments';
 import {
@@ -13,18 +11,19 @@ import {
     type McpPayload,
     projectMeeting,
 } from './catalogProjection';
+import { OpaqueIds } from './opaqueIds';
 
 export { type McpCalendarView, type McpPayload } from './catalogProjection';
 
-const DISABLED: McpAccess = { enabled: false, allowTitles: false };
-const MAX_IDS = 5000;
+const DISABLED: McpAccess = { enabled: false, allowTitles: false, ...NO_MCP_CAPABILITIES };
 type ListRequest = Extract<CatalogRequest, { period: unknown }>;
 
 export class McpCatalog {
-    private revision = -1;
-    private account = '';
-    private readonly ids = new Map<string, string>();
-    private readonly rawIds = new Map<string, string>();
+    constructor(private readonly ids: OpaqueIds = new OpaqueIds()) {}
+
+    clear(): void {
+        this.ids.clear();
+    }
 
     read(
         tool: string,
@@ -33,14 +32,14 @@ export class McpCatalog {
         access: McpAccess = DISABLED,
     ): McpPayload {
         if (access.enabled !== true) {
-            this.clearIds();
+            this.ids.clear();
             throw new Error('MCP access is disabled');
         }
         const titles = access.allowTitles === true && !view.privacyMode;
         const canReadTitle = (event: CatalogEntry['event']) =>
             titles &&
             (!view.titleAccounts || (!!event.accountId && view.titleAccounts.has(event.accountId)));
-        this.reconcileIds(view);
+        this.ids.reconcile(view.account, view.revision, new Set(view.events.map((e) => e.id)));
         const request = catalogRequest(tool, args, titles);
         const metadata = catalogMetadata(view, titles);
         switch (request.tool) {
@@ -53,35 +52,8 @@ export class McpCatalog {
         }
     }
 
-    private clearIds() {
-        this.ids.clear();
-        this.rawIds.clear();
-    }
-
-    private reconcileIds(view: McpCalendarView) {
-        if (this.revision !== view.revision || this.account !== view.account) {
-            this.revision = view.revision;
-            this.account = view.account;
-            this.clearIds();
-        }
-        // An expired entry cannot stay accessible through an old ID or accumulate a mapping.
-        const present = new Set(view.events.map((event) => event.id));
-        for (const [rawId, id] of this.ids) {
-            if (!present.has(rawId)) {
-                this.ids.delete(rawId);
-                this.rawIds.delete(id);
-            }
-        }
-    }
-
     private opaqueId(rawId: string): string {
-        const existing = this.ids.get(rawId);
-        if (existing) return existing;
-        if (this.ids.size >= MAX_IDS) throw new Error('Calendar result limit reached');
-        const id = randomUUID();
-        this.ids.set(rawId, id);
-        this.rawIds.set(id, rawId);
-        return id;
+        return this.ids.idFor(rawId);
     }
 
     private meeting(
@@ -89,7 +61,7 @@ export class McpCatalog {
         view: McpCalendarView,
         canReadTitle: (event: CatalogEntry['event']) => boolean,
     ): McpPayload {
-        const rawId = this.rawIds.get(id);
+        const rawId = this.ids.rawIdOf(id);
         const event =
             rawId === undefined ? undefined : view.events.find((item) => item.id === rawId);
         const entry = event ? catalogEntry(event) : null;

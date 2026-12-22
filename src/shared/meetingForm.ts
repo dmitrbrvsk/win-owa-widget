@@ -13,6 +13,11 @@ export interface Slot {
     end: string;
     /** Minutes the person last chose or got by editing the end: the end follows the start by this much. */
     duration: number;
+    /**
+     * Whole days added to the end above. Only a meeting that was longer than a day has them; zero still
+     * means that its end stays on its own date when the clock time is edited.
+     */
+    extraDays?: number;
 }
 
 export const DEFAULT_DURATION = 30;
@@ -44,25 +49,27 @@ export function localDate(date: string, time: string, addDays = 0): Date | null 
     return new Date(y, mo - 1, day + addDays, h, mi);
 }
 
+type SlotTimes = Pick<Slot, 'date' | 'start' | 'end' | 'extraDays'>;
+
 /** Start and end as instants. An end before the start is on the next day; an end equal to the start is not a meeting. */
-export function slotRange(
-    slot: Pick<Slot, 'date' | 'start' | 'end'>,
-): { start: Date; end: Date } | null {
+export function slotRange(slot: SlotTimes): { start: Date; end: Date } | null {
+    const days = slot.extraDays ?? 0;
     const start = localDate(slot.date, slot.start);
     const sameDay = localDate(slot.date, slot.end);
     if (!start || !sameDay) return null;
-    if (sameDay > start) return { start, end: sameDay };
-    const nextDay = localDate(slot.date, slot.end, 1);
+    if (sameDay > start || (days > 0 && slot.start === slot.end))
+        return { start, end: localDate(slot.date, slot.end, days)! };
+    const nextDay = localDate(slot.date, slot.end, days + 1);
     return nextDay && sameDay < start && nextDay > start ? { start, end: nextDay } : null;
 }
 
-export function slotMinutes(slot: Pick<Slot, 'date' | 'start' | 'end'>): number | null {
+export function slotMinutes(slot: SlotTimes): number | null {
     const r = slotRange(slot);
     return r ? Math.round((r.end.getTime() - r.start.getTime()) / 60_000) : null;
 }
 
 /** True when the meeting ends on a later date than it starts. */
-export function endsNextDay(slot: Pick<Slot, 'date' | 'start' | 'end'>): boolean {
+export function endsNextDay(slot: SlotTimes): boolean {
     const r = slotRange(slot);
     return !!r && dateText(r.end) !== dateText(r.start);
 }
@@ -105,9 +112,24 @@ export function slotFromPrefill(prefill: { start?: string; end?: string }, now: 
         end && !Number.isNaN(end.getTime())
             ? Math.round((end.getTime() - start.getTime()) / 60_000)
             : DEFAULT_DURATION;
-    // The form shows one date: a meeting of a day or more is shortened to fit, a reversed one gets the default.
-    const duration = minutes > 0 ? Math.min(minutes, DAY - 1) : DEFAULT_DURATION;
+    const duration = minutes > 0 ? minutes : DEFAULT_DURATION; // a reversed one gets the default
     const startText = timeText(start);
+    if (end && duration >= DAY) {
+        // Calendar days, not 24-hour ones: a clock change must not move the end.
+        const endText = timeText(end);
+        const days = Math.round(
+            (Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) -
+                Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) /
+                86_400_000,
+        );
+        return {
+            date: dateText(start),
+            start: startText,
+            end: endText,
+            duration,
+            extraDays: endText < startText ? days - 1 : days,
+        };
+    }
     return {
         date: dateText(start),
         start: startText,
@@ -116,20 +138,36 @@ export function slotFromPrefill(prefill: { start?: string; end?: string }, now: 
     };
 }
 
+/** The end this many minutes after the start, whole days counted apart. */
+function withLength({ extraDays: before, ...slot }: Slot, minutes: number): Slot {
+    const extraDays = Math.floor(minutes / DAY);
+    return {
+        ...slot,
+        end: shiftTime(slot.start, minutes),
+        ...(extraDays > 0 || before !== undefined ? { extraDays } : {}),
+    };
+}
+
 /** The start moves and the end follows, keeping the length the person had. */
 export function withStart(slot: Slot, start: string): Slot {
     const length = slotMinutes(slot) ?? slot.duration;
-    return { ...slot, start, end: shiftTime(start, length) };
+    return withLength({ ...slot, start }, length);
 }
 
-/** The end is set by hand: the length becomes whatever it now is. */
-export function withEnd(slot: Slot, end: string): Slot {
-    const next = { ...slot, end };
+/**
+ * The end is set by hand: the length becomes whatever it now is. A meeting over several days keeps the
+ * date it ends on, also when the new time is on the other side of the start or is still being typed.
+ */
+export function withEnd({ extraDays, ...slot }: Slot, end: string): Slot {
+    const lastDay = (extraDays ?? 0) + (slot.end < slot.start ? 1 : 0);
+    const next: Slot = { ...slot, end };
+    if (extraDays !== undefined && lastDay > 0)
+        next.extraDays = end < slot.start ? lastDay - 1 : lastDay;
     return { ...next, duration: slotMinutes(next) ?? slot.duration };
 }
 
-export function withDuration(slot: Slot, minutes: number): Slot {
-    return { ...slot, end: shiftTime(slot.start, minutes), duration: minutes };
+export function withDuration({ extraDays: _dropped, ...slot }: Slot, minutes: number): Slot {
+    return { ...withLength(slot, minutes), duration: minutes };
 }
 
 // ---------- Recipients ----------

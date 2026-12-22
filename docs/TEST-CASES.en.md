@@ -10,8 +10,8 @@ a countdown on the icon itself, reminders, one-click joining, invitation respons
 meeting creation, and a search for times when attendees are free.
 
 The app reads the calendar, not mail. Calendar operations and credentials go only to the Exchange
-server configured in Settings. A separate request to GitHub happens only when you click
-**Check for updates**. There is no telemetry, scheduled update check, or automatic installation.
+server configured in Settings. The widget checks GitHub releases on request and on a schedule
+when notifications are enabled. There is no telemetry or automatic installation.
 
 For product details, see the [README](../README.en.md), [user guide](GUIDE.en.md), and
 [security model](../SECURITY.en.md). Select English in **Settings → Language** when testing the
@@ -48,11 +48,11 @@ Choose one of the three application assets; each release also includes `SHA256SU
 3. **Portable x64 build:** `OWA-Widget-<version>-portable-x64.zip`. Extract it to any folder and run
    `OWA Widget.exe`. It creates no Start menu shortcut, so Windows notifications are not guaranteed.
 
-**Verify the checksum before running a downloaded file.** The installer has no signing certificate,
-so SmartScreen may warn about it. In PowerShell, run
+**Verify the checksum before running a downloaded file.** SmartScreen may flag an unsigned build.
+For signed builds, check the signature and publisher. In PowerShell, run
 `Get-FileHash .\OWA-Widget-Setup-<version>.exe -Algorithm SHA256` and compare the result with that
 file's entry in `SHA256SUMS.txt` on the release page. Use the corresponding filename for ARM64 or
-portable assets. Only after a match should you choose **More info → Run anyway**. For provenance
+portable assets. Do not run a file with a mismatched checksum or invalid signature. For provenance
 verification and its limits, see [SECURITY.en.md](../SECURITY.en.md#how-to-verify-a-downloaded-file).
 
 ## Reporting a bug
@@ -1542,15 +1542,15 @@ for example `НАСТР-03`. The original Cyrillic IDs are retained in this tran
 - **Expected result:** The app never presents either link as Teams or Zoom. It either does not make the URL clickable or honestly displays `evil.example` beside it.
 - **Priority:** high
 
-### БЕЗОП-05 — Calendar traffic stays on Exchange; update checks require a click
+### БЕЗОП-05 — Separate Exchange and GitHub requests
 - **ID:** БЕЗОП-05
-- **Title:** Calendar traffic stays on Exchange; update checks require a click
+- **Title:** Separate Exchange and GitHub requests
 - **Preconditions:** A network-monitoring tool is available, for example the Network tab in Windows Resource Monitor.
 - **Steps:**
-  1. Launch the app, connect to the server, and use it for ten minutes: refresh the calendar, search, create a meeting, and find free time. Do not click Check for updates yet.
+  1. Disable update notifications and restart the app. Refresh the calendar, search, create a meeting, and find free time over ten minutes. Do not click Check for updates yet.
   2. Inspect the destinations contacted by the app process.
   3. Click **Settings → Updates → Check for updates**, then inspect the new request and its session.
-- **Expected result:** Calendar operations use only the configured Exchange server over HTTPS. Startup, opening Settings, and ordinary calendar use cause no update, analytics, or unrelated-site requests. Clicking Check for updates explicitly makes one request to the fixed GitHub releases API in a separate session, without Exchange cookies, credentials, or calendar contents. It does not download or install an update automatically. Links deliberately opened by the tester run in the separate default browser.
+- **Expected result:** Calendar operations use only the configured Exchange server over HTTPS. With notifications disabled, startup, opening Settings and ordinary calendar use do not trigger update checks. Clicking Check for updates explicitly makes one request to the fixed GitHub releases API in a separate session, without Exchange cookies, credentials, or calendar contents. It does not download or install an update automatically. Links deliberately opened by the tester run in the separate default browser.
 - **Priority:** high
 
 ### БЕЗОП-06 — Password is not stored as plaintext
@@ -1725,10 +1725,14 @@ Start with these areas:
 - Copy the support report and expand its contents: version, operating system, stages, and
   technical codes are present; login, password, URLs, certificate details, paths, and meeting
   contents are absent. Check clipboard behavior on Windows.
-- Startup and opening Settings must cause no GitHub request. Clicking Check for updates makes
+- With notifications enabled, check for one startup request on a fresh profile and no repeat on restart within 24 hours. With notifications disabled, startup and opening Settings must cause no GitHub request. Clicking Check for updates makes
   exactly one request in an isolated session without cookies or authentication. Test current and
   newer versions, no internet, GitHub rate limiting, oversized responses, and redirects.
   Downloading and installation must not start automatically.
+- On signed Windows x64 and ARM64 installations, start a download from a scheduled offer and disable notifications. Progress and installation remain visible in Settings. Check cancellation, retry from another window and preservation of settings and the account after restart.
+- On a test channel, replace the installer under the same tag before confirmation. The old file must never launch. Download again and confirm separately. Repeat with a missing digest and an unexpected publisher. Both must block installation. Check for one localized error in each language and its removal after a successful retry.
+- During a slow download, open the GitHub release page from both the widget and Settings. Repeat in Settings after a manual check with notifications off. The download continues without restarting.
+- Publish a newer version before download. The old request must not be offered for retry. Check again, then select “Later”. The card disappears from the widget and Settings for a day. An obsolete up-to-date status must not return. Two simultaneous installation requests must produce only one prompt.
 
 ## Large calendar window
 
@@ -1774,3 +1778,34 @@ Start with these areas:
   with the place under the location; a click adds it. Under another account this person is not
   suggested. In Privacy mode there are no buttons. “Forget frequent people” in Diagnostics clears
   what was remembered (organizers from the calendar are still suggested).
+
+## Meeting scheduling (1.12.0)
+
+- **My team.** Open Find free time, add two or three addresses and open **My team**: statuses appear in 30-minute steps along with the next free window. Wait about two minutes: the update time changes. Select attendees and click **Find 30 min**: only they remain in the search.
+- **Watch for a slot.** Choose a week and duration, open **Watch for a slot**, set hours and click **Start watch**. Start four watches: the fourth is rejected with a message. Stop one: the button counter decreases. Wait for a match: a "A time opened up" notification arrives with **Create meeting** and **Skip** buttons; notifications require the Work profile and change notifications. **Skip** looks for the next option, **Create meeting** opens the draft at that time after rechecking. Close and reopen the search window: the watch continues. Enable Privacy mode: the watch stops.
+- **Share availability.** Open **Share availability**, choose 7 days, a 30-minute interval and the UTC zone: the text is recalculated and contains only dates, times and the zone. Click **Copy** and paste into an empty file: only text is copied, with no meeting titles or addresses. Use the tray shortcut: today and tomorrow from 30 minutes are copied.
+- **Invitation checks.** Create a meeting with an attendee, no description or location, outside working hours: the **Review invitation** window shows warnings. **Back to meeting** returns to the form, **Continue to confirmation** opens the normal native dialog. Fill in the description and location: warnings disappear. In Settings → **Invitation checks**, set internal domains as a comma-separated list and apply: an external address in the same domain is no longer warned about. Disable an individual check and save: that warning disappears.
+- **Resolve conflict.** Open **Resolve conflict** on a meeting with an overlap and click **Find another time**: up to three options within seven days appear. For an organizer, selecting an option opens the editor with the new time; **Shorten by 15 min** is available only when it resolves the conflict. For someone else's invitation, a **Tentative** reply with options sends them in the comment after confirmation.
+- **Reply check.** In your own meeting, open **Favorites, replies, category and checklist**, enable the last-hour check, mark a key attendee and click **Save locally**. Reopen the card: the setting and marks persist. In the last hour before a meeting with a decline or tentative reply, a notification appears.
+- **Video conferences.** In the meeting editor click **Add video conference**, choose **Personal meeting link**, enter `https://team.ktalk.ru/myroom` and save. The link is inserted into **Location** or the description; a second click is disabled with a **Link already added** hint. Enter `http://…` — rejected. Choose **New Talk room**, enter `team.ktalk.ru` and a key: creating a room requires native confirmation and the key is never shown in the interface. On a connection error, check Talk rooms before retrying. **Forget settings** clears the saved configuration.
+- **All-day event.** Create an all-day meeting on a weekday: no working-hours warning appears. A regular meeting outside working hours is still warned about.
+
+## Local MCP and Exchange connections (1.13.0)
+
+- Upgrade the widget and [adapter](MCP.en.md) on a test account with MCP enabled in 1.12.0. Verify the client lists 18 tools and the new permissions are off. Call `get_current_and_next`. Without title permission, the result must omit meeting titles.
+- Enable directory search for only the first of two connected accounts. A `find_people` call specifying the second account must be denied. Enable availability and check that `find_free_slots` excludes times when any attendee is busy.
+- Enable meeting creation. Dismiss the native prompt from `create_meeting` and check that Exchange has no new meeting. Retry and confirm with a test recipient. Test cancelling your meeting and responding to a test invitation. Each action requires its own permission and separate confirmation.
+- On a test server with an internal certificate, grant trust for one port. Verify that trust does not carry over to another port or account.
+
+## Mail through MCP (1.15.0)
+
+Use a test mailbox and test recipients.
+
+- Upgrade the widget and [adapter](MCP.en.md) from 1.14.0. The client lists 29 tools, the five mail permissions are off, and `list_mail` is refused.
+- Allow reading. Call `list_mail` with `limit: 1` and follow `next_cursor` twice: messages do not repeat. Open a message with a list and paragraphs: line breaks are kept.
+- Look for a message outside the inbox with `search_mail`, first without a folder and then with `folder: "all"`. Only the second search finds it. `searched_folder` shows the scope.
+- Download a file over 150 KB and compare its checksum with the original. Try downloading a message attached to another message.
+- Dismiss the `prepare_mail` dialog: Sent Items has no new message. Retry and confirm.
+- Use `reply_all` with an explicit `to`. Only that address receives the message, not the original sender or Cc. Repeat without `to` for a message with more than 20 recipients: the dialog lists every address.
+- Open the `move_mail` dialog and confirm after two minutes: the messages move. Revoke the permission while the dialog is open and confirm: nothing moves.
+- During a long series of mail reads, open a meeting card and answer an invitation: the widget does not report too many requests.

@@ -12,19 +12,35 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-notes-${{ github.ref }}
-  cancel-in-progress: false
+  group: widget-release-${{ github.ref }}
+  queue: max
 
 jobs:
-  sync:
+  validate:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: node scripts/release-notes.mjs --check-all
+      - run: python3 scripts/ci/build_pages.py --check
+
+  sync:
+    needs: validate
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
+      - *checkout
       # No dependency installation or project code runs with this token. Markdown is JSON data.
       # Only an existing published release's body is patched: tags, dates and assets are untouched.
       - name: Sync descriptions of published releases
@@ -41,6 +57,7 @@ jobs:
             [[ "$id" =~ ^[0-9]+$ ]] || exit 1
             notes="docs/releases/$tag.md"
             [[ -f "$notes" ]] || continue
+            [[ ! -L "$notes" ]] || exit 1
             if [[ ! -s "$notes" ]]; then
               echo "Empty release notes: $notes" >&2
               exit 1
@@ -55,3 +72,12 @@ jobs:
               --input "$RUNNER_TEMP/release-body.json" --silent
             echo "$tag: description updated"
           done < "$RUNNER_TEMP/releases.tsv"
+
+  pages:
+    needs: sync
+    if: github.ref == 'refs/heads/master'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

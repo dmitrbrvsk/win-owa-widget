@@ -58,20 +58,13 @@ it.each(['owner', 'revision', 'privacy'])(
     'expires consent after a pending %s change',
     async (kind) => {
         const { source, state, owner } = context();
-        let approve!: (answer: number) => void;
-        const pending = confirmAccountRecovery(
-            source,
-            owner,
-            () =>
-                new Promise((resolve) => {
-                    approve = resolve;
-                }),
-        );
+        const approval = Promise.withResolvers<number>();
+        const pending = confirmAccountRecovery(source, owner, () => approval.promise);
         if (kind === 'owner') source.settings.account.username = 'other-user';
         if (kind === 'owner') source.settings.account.useWindowsAuth = false;
         if (kind === 'revision') state.revision += 1;
         if (kind === 'privacy') source.settings.privacyMode = true;
-        approve(1);
+        approval.resolve(1);
         await expect(pending).rejects.toThrow(/Аккаунт изменился/);
         expect(source.recoverAccountData).not.toHaveBeenCalled();
     },

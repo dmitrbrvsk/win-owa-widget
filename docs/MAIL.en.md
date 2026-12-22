@@ -1,6 +1,8 @@
 # Experimental Exchange mail
 
-Mail is off by default, including after updating an existing installation. Unless explicitly enabled, the widget stays calendar-only: mail entry points are hidden and no mail requests run. The setting is global; the mailbox is selected inside the mail window.
+The mail window is off by default. The setting is global. Select the mailbox in the mail window.
+
+[MCP mail access](MCP.en.md#mail) is configured separately. Disabling the mail window or turning on privacy mode does not revoke MCP permissions.
 
 ## Try it
 
@@ -24,7 +26,7 @@ Attachments, reply-all, forwarding, other folders, server drafts, mailbox-wide s
 
 ## Data and delivery
 
-Mail is fetched only in its open window, on user action. Message contents and drafts are not written to disk, broadcast in calendar snapshots or exposed through MCP. Switching accounts clears the view. Reading is restricted to IDs recently listed for the selected mailbox.
+This module fetches mail only in its open window, on user action. Message contents and drafts are not written to disk, broadcast in calendar snapshots or passed from this window to MCP. Switching accounts clears the view. Reading is restricted to IDs recently listed for the selected mailbox.
 
 The main process validates fields and recipients, limits requests and requires native send consent. The dialog shows the account, recipients, subject and first 2,000 body characters. Initial limits are 20 send requests and 100 recipients per hour.
 

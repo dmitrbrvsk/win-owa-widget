@@ -7,6 +7,7 @@ import { expect, it, vi } from 'vitest';
 import { demoEvents } from '../src/main/demo';
 import { type McpCalendarView } from '../src/main/mcp/catalog';
 import { McpController } from '../src/main/mcp/controller';
+import { MCP_TOOL_NAMES } from '../src/shared/mcp';
 
 it.each(['node', 'standalone'] as const)(
     'runs the %s CLI through stdio, permissions, the real bridge and calendar projection',
@@ -125,12 +126,7 @@ it.each(['node', 'standalone'] as const)(
             );
             const listed = await exchange('tools/list', {});
             const toolList = listed.result as { tools: Array<{ name: string }> };
-            expect(toolList.tools.map((tool) => tool.name)).toEqual([
-                'get_status',
-                'list_meetings',
-                'get_meeting',
-                'search_meetings',
-            ]);
+            expect(toolList.tools.map((tool) => tool.name)).toEqual([...MCP_TOOL_NAMES]);
             const beforeInvalid = viewRead.mock.calls.length;
             for (const request of [
                 { name: 'get_status', arguments: { unexpected: true } },

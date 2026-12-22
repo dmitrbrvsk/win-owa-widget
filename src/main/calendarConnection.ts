@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto';
+
+import { serverKey } from '../shared/serverUrl';
 import { type AccountSettings, type SyncState } from '../shared/types';
 
 import { OwaError } from './owa/errors';
@@ -16,20 +19,31 @@ export function describeSyncError(
     return { error: e instanceof Error ? e.message : String(e), errorKind: 'other' };
 }
 
-/** The pinned fingerprint applies to one host only. */
+/** The pinned fingerprint applies to one host and port only. */
 export function trustedFingerprintFor(a: AccountSettings, serverUrl: string): string | undefined {
-    const host = hostOf(serverUrl);
-    return a.trustedCertFingerprint && a.trustedCertHost?.toLowerCase() === host.toLowerCase()
-        ? a.trustedCertFingerprint
-        : undefined;
+    const host = serverKey(serverUrl);
+    return host && a.trustedCertHost?.toLowerCase() === host ? a.trustedCertFingerprint : undefined;
 }
 
-function hostOf(serverUrl: string): string {
-    try {
-        return new URL(/^https?:\/\//i.test(serverUrl) ? serverUrl : `https://${serverUrl}`)
-            .hostname;
-    } catch {
-        return '';
+/**
+ * Chromium caches certificate verdicts per session, including failures. Replacing the verifier,
+ * closing sockets and clearing cookies do not invalidate them. Rotate both sessions together,
+ * including when returning to an earlier policy, but reuse them for ordinary reconnects.
+ */
+export class CalendarSessions {
+    private policy?: string;
+    private partition = '';
+
+    constructor(private readonly prefix: string) {}
+
+    options(account: AccountSettings, serverUrl: string, purpose: 'sync' | 'test') {
+        const trustedFingerprint = trustedFingerprintFor(account, serverUrl);
+        const policy = JSON.stringify([serverKey(serverUrl), trustedFingerprint]);
+        if (this.policy !== policy) {
+            this.partition = `${this.prefix}-${randomUUID()}`;
+            this.policy = policy;
+        }
+        return { partition: `${this.partition}-${purpose}`, trustedFingerprint };
     }
 }
 

@@ -44,8 +44,9 @@ it('minifies shipped Node bundles and emits only local external source maps', ()
     for (const file of ['main/index.js', 'preload/index.js', 'mcp/index.cjs']) {
         const code = read(file);
         expect(code).not.toContain('sourceMappingURL');
-        // Template literals and legal notices can retain newlines even in a minified bundle.
-        expect(code.split('\n').length).toBeLessThan(200);
+        // Template literals and legal notices can retain newlines even in a minified bundle;
+        // electron-updater brings its own set of multiline diagnostics strings.
+        expect(code.split('\n').length).toBeLessThan(300);
         const map = JSON.parse(read(`${file}.map`)) as {
             sources: string[];
             sourcesContent: string[];
@@ -53,10 +54,13 @@ it('minifies shipped Node bundles and emits only local external source maps', ()
         expect(map.sources.length).toBeGreaterThan(0);
         expect(map.sourcesContent.length).toBe(map.sources.length);
     }
-    // Baseline 388 KB plus calendar, metadata recovery, reminder and retry logic (399 KB combined).
-    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(402_000);
+    // The refactored calendar and updater use ~691 KB. Exchange mail and MCP add ~54 KB,
+    // the translated tray menu, HTML entities and meeting fixes ~3 KB.
+    // The opt-in desktop inbox adds 13.75 KB for EWS, IPC and the demo mailbox.
+    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(764_000);
     expect(Buffer.byteLength(read('preload/index.js'))).toBeLessThan(10_000);
-    expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(530_000);
+    // SDK 2.6, OpenTelemetry and the 11 additional mail schemas (~535 KB).
+    expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(538_000);
 });
 
 it('keeps English Zod validation and the real SDK while excluding unused locale implementations', () => {
@@ -99,6 +103,7 @@ it('loads each screen through a flat JavaScript route chunk and keeps entry code
     for (const name of [
         'Popup',
         'Calendar',
+        'Mail',
         'Settings',
         'Welcome',
         'Reminder',

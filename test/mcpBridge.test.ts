@@ -8,7 +8,14 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { startReadBridge } from '../src/main/mcp/bridge';
 import { callBridge } from '../src/mcp/bridgeClient';
 import { readConnection, writePrivateJson } from '../src/mcp/privateFiles';
-import { BRIDGE_PATH, REQUEST_CONTEXT, RESPONSE_CONTEXT, seal, unseal } from '../src/mcp/wire';
+import {
+    BRIDGE_PATH,
+    MAX_REQUEST_BYTES,
+    REQUEST_CONTEXT,
+    RESPONSE_CONTEXT,
+    seal,
+    unseal,
+} from '../src/mcp/wire';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -110,7 +117,9 @@ describe('private read bridge', () => {
 
     it('rejects oversized input before reading calendar data and closes revoked connections', async () => {
         const { server, file, calls } = await bridge();
-        expect((await post(server.connection.port, 'x'.repeat(17 * 1024))).status).toBe(403);
+        expect((await post(server.connection.port, 'x'.repeat(MAX_REQUEST_BYTES + 1))).status).toBe(
+            403,
+        );
         expect(calls).toEqual([]);
         server.close();
         await expect(callBridge(file, 'get_status', {})).rejects.toThrow('MCP unavailable');

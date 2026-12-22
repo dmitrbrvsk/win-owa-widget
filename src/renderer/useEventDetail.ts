@@ -1,0 +1,183 @@
+import { useEffect, useMemo, useState } from 'react';
+
+import { isEffectivelyCancelled, joinUrlForActions } from '../shared/events';
+import { type Dict, type Lang } from '../shared/i18n';
+import { meetingCopy } from '../shared/meetingMenu';
+import {
+    type CalendarEvent,
+    type EventAttendee,
+    type EventDetails,
+    type RsvpAction,
+} from '../shared/types';
+
+import { api, isBrowserDemo } from './api';
+import { ipcMessage } from './hooks';
+import { type ReplyMode } from './ReplyPanel';
+
+// Exchange attendees do not have separate IDs; retain identity and distinguish repeated entries.
+function keyedAttendees(attendees: EventAttendee[]) {
+    const occurrences = new Map<string, number>();
+    return attendees.map((attendee) => {
+        const identity = JSON.stringify([attendee.email, attendee.name, attendee.kind]);
+        const occurrence = occurrences.get(identity) ?? 0;
+        occurrences.set(identity, occurrence + 1);
+        return { attendee, key: `${identity}:${occurrence}` };
+    });
+}
+
+export interface Props {
+    account: string;
+    event: CalendarEvent;
+    /** The whole calendar: the card says when this meeting overlaps another. */
+    events: CalendarEvent[];
+    t: Dict;
+    lang: Lang;
+    onClose: () => void;
+    onExpand?: () => void;
+    onJoin: (e: CalendarEvent) => void;
+    toast: (msg: string) => void;
+}
+
+export function useEventDetail({
+    account,
+    event,
+    events,
+    t,
+    lang,
+    onClose,
+    onExpand,
+    onJoin,
+    toast,
+}: Props) {
+    const [details, setDetails] = useState<EventDetails | null>(null);
+    const [failed, setFailed] = useState(false);
+    const [showAll, setShowAll] = useState(false);
+    const [showAllOptional, setShowAllOptional] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [reply, setReply] = useState<ReplyMode | null>(null);
+    const link = joinUrlForActions(event);
+    const cancelled = isEffectivelyCancelled(event);
+    const canRespond = !!event.changeKey && !event.isOrganizer && !cancelled;
+
+    const demoLocale = isBrowserDemo ? lang : undefined;
+    useEffect(() => {
+        let alive = true;
+        api.getDetails(event.id)
+            .then((d) => {
+                if (!alive) return;
+                setDetails(d);
+                setFailed(false);
+            })
+            .catch(() => alive && setFailed(true));
+        return () => {
+            alive = false;
+        };
+        // A new version of the meeting may have another description and other people.
+    }, [event.id, event.changeKey, demoLocale]);
+
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [onClose]);
+
+    const required = useMemo(
+        () => keyedAttendees(details?.attendees.filter((a) => a.kind === 'required') ?? []),
+        [details],
+    );
+    const optional = useMemo(
+        () => keyedAttendees(details?.attendees.filter((a) => a.kind === 'optional') ?? []),
+        [details],
+    );
+    const COLLAPSE = 6;
+    const visible = useMemo(
+        () => (showAll ? required : required.slice(0, COLLAPSE)),
+        [required, showAll],
+    );
+    const visibleOptional = useMemo(
+        () => (showAllOptional ? optional : optional.slice(0, COLLAPSE)),
+        [optional, showAllOptional],
+    );
+    const body = details?.bodyText ?? '';
+
+    /** Calls the meeting off. The question itself is a Windows dialog the main process opens. */
+    async function callOff() {
+        setBusy(true);
+        try {
+            const res = await api.cancelMeeting(event.id);
+            toast(res.status === 'cancelled' ? t.cancelMeetingNote : t.cancelMeetingDone);
+            if (res.status !== 'cancelled') onClose();
+        } catch (e) {
+            toast(`${t.cancelMeetingFailed}: ${ipcMessage(e)}`);
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function respond(action: RsvpAction) {
+        setBusy(true);
+        try {
+            await api.respond(event.id, action);
+            toast(t.answered);
+        } catch (e) {
+            toast(ipcMessage(e));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    const copy = async (text: string) => {
+        await api.copyText(text);
+        toast(t.copied);
+    };
+
+    // Exactly what the native "Copy…" menu puts on the clipboard: a title kept as it came, with its
+    // tabs and newlines, is pasted into a chat as several separate messages.
+    const { link: clipLink, all: clipAll } = meetingCopy(event, lang);
+
+    return {
+        event,
+        onClose,
+        t,
+        cancelled,
+        onExpand,
+        lang,
+        link,
+        onJoin,
+        clipLink,
+        copy,
+        clipAll,
+        account,
+        details,
+        toast,
+        events,
+        meetingActions: {
+            event,
+            busy,
+            toast,
+            lang,
+            t,
+            callOff,
+            canRespond,
+            respond,
+            reply,
+            setReply,
+            events,
+        },
+        meetingDescription: {
+            failed: failed && !details,
+            details,
+            t,
+            required,
+            visible,
+            COLLAPSE,
+            setShowAll,
+            showAll,
+            optional,
+            visibleOptional,
+            setShowAllOptional,
+            showAllOptional,
+            body,
+        },
+    };
+}

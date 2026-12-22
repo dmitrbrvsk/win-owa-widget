@@ -1,4 +1,7 @@
-import { isEmail } from './email';
+import { criticalList } from './attendance';
+import { copiedGuests } from './copiedGuests';
+import { parseRules, type Rules } from './invitationChecks';
+import { safeUrl } from './meetingUrl';
 import { fold } from './search';
 import { clean } from './text';
 import { type CalendarEvent, type CreateMeetingPrefill, type EventDetails } from './types';
@@ -14,6 +17,9 @@ export const COLORS = {
 } as const;
 export const PROFILES = ['work', 'vacation', 'presentation', 'quiet'] as const;
 export interface ExtraPreferences {
+    checks?: Rules;
+    focusMinutes?: number;
+    focusCount?: number;
     smart: boolean;
     normal: number;
     important: number;
@@ -22,11 +28,13 @@ export interface ExtraPreferences {
     mini: boolean;
 }
 export interface MeetingExtras {
+    trackReplies?: string[];
     favorite: boolean;
     important: boolean;
     category: string;
     color: keyof typeof COLORS;
     tasks: Array<{ id: string; text: string; done: boolean }>;
+    links?: Array<{ title: string; url: string }>;
 }
 function object(raw: unknown): Record<string, unknown> {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw))
@@ -34,7 +42,7 @@ function object(raw: unknown): Record<string, unknown> {
     return raw as Record<string, unknown>;
 }
 function bool(value: unknown): boolean {
-    if (typeof value !== 'boolean') throw new Error('Invalid boolean');
+    if (typeof value !== 'boolean') throw new TypeError('Invalid boolean');
     return value;
 }
 function string(value: unknown, max: number): string {
@@ -50,15 +58,27 @@ function choice<T extends string>(value: unknown, values: readonly T[]): T {
     if (!values.includes(value as T)) throw new Error('Invalid choice');
     return value as T;
 }
+function numericChoice(value: unknown, values: readonly number[]): number {
+    if (typeof value !== 'number' || !values.includes(value))
+        throw new Error('Invalid focus preference');
+    return value;
+}
 export function parsePreferences(raw: unknown): ExtraPreferences {
     const p = object(raw);
     return {
+        ...(p.checks === undefined ? {} : { checks: parseRules(p.checks) }),
         smart: bool(p.smart),
         normal: minutes(p.normal),
         important: minutes(p.important),
         recurring: minutes(p.recurring),
         profile: choice(p.profile, PROFILES),
         mini: bool(p.mini),
+        ...(p.focusMinutes === undefined
+            ? {}
+            : { focusMinutes: numericChoice(p.focusMinutes, [30, 60, 90, 120]) }),
+        ...(p.focusCount === undefined
+            ? {}
+            : { focusCount: numericChoice(p.focusCount, [1, 2, 3, 4, 5]) }),
     };
 }
 export function mergeExtraPreferences(current: ExtraPreferences, patch: unknown): ExtraPreferences {
@@ -77,13 +97,28 @@ export function parseMeetingExtras(raw: unknown): MeetingExtras {
     });
     if (new Set(tasks.map((t) => t.id)).size !== tasks.length) throw new Error('Duplicate task');
     return {
+        ...(m.trackReplies === undefined ? {} : { trackReplies: criticalList(m.trackReplies) }),
         favorite: bool(m.favorite),
         important: bool(m.important),
         category: string(m.category, 40).trim(),
         color: choice(m.color, Object.keys(COLORS) as Array<keyof typeof COLORS>),
         tasks,
+        ...(m.links === undefined ? {} : { links: parsePreparationLinks(m.links) }),
     };
 }
+function parsePreparationLinks(raw: unknown) {
+    if (!Array.isArray(raw) || raw.length > 10) throw new Error('Не больше 10 ссылок');
+    const links = raw.map((entry: unknown) => {
+        const link = object(entry);
+        const url = safeUrl(string(link.url, 2048));
+        if (!url?.startsWith('https://')) throw new Error('Нужна ссылка HTTPS');
+        return { title: string(link.title, 100).trim(), url };
+    });
+    if (new Set(links.map((link) => link.url)).size !== links.length)
+        throw new Error('Ссылка уже закреплена');
+    return links;
+}
+
 /** Apply only this editor's changes. Reject conflicting edits to the same field. */
 export function mergeMeetingExtras(
     current: MeetingExtras,
@@ -101,12 +136,15 @@ export function mergeMeetingExtras(
             throw new Error('Локальные данные встречи изменились. Откройте карточку заново.');
         return next[key];
     };
+    const trackReplies = field('trackReplies');
     return {
+        ...(trackReplies ? { trackReplies } : {}),
         favorite: field('favorite'),
         important: field('important'),
         category: field('category'),
         color: field('color'),
         tasks: field('tasks'),
+        ...(current.links || original.links || next.links ? { links: field('links') } : {}),
     };
 }
 
@@ -137,7 +175,7 @@ export interface ExtraHistory {
 export function parseHistory(raw: unknown): ExtraHistory {
     const h = object(raw);
     const at = string(h.at, 40);
-    if (!Number.isFinite(Date.parse(at))) throw new Error('Invalid date');
+    if (!Number.isFinite(Date.parse(at))) throw new TypeError('Invalid date');
     return {
         key: string(h.key, 4096),
         title: string(h.title, 500),
@@ -195,14 +233,7 @@ export function duplicateDraft(
     if (e.isAllDay || length <= 0 || length >= 86_400_000)
         throw new Error('Unsupported meeting duration');
     const start = Math.ceil((now.getTime() + 60_000) / 1_800_000) * 1_800_000;
-    const addresses = (kind: 'required' | 'optional') => [
-        ...new Set(
-            details.attendees
-                .filter((a) => a.kind === kind && isEmail(a.email ?? ''))
-                .map((a) => a.email!.toLowerCase()),
-        ),
-    ];
-    const attendees = addresses('required');
+    const { attendees, optional } = copiedGuests(e, details);
     const sourceBody = details.bodyText?.replaceAll(/\r\n?/g, '\n');
     const body = sourceBody === undefined ? undefined : clean(sourceBody, sourceBody.length).trim();
     const bodyTruncated = body !== undefined && body.length > MAX_MEETING_BODY;
@@ -219,7 +250,7 @@ export function duplicateDraft(
         start: new Date(start).toISOString(),
         end: new Date(start + length).toISOString(),
         attendees,
-        optional: addresses('optional').filter((a) => !attendees.includes(a)),
+        optional,
     };
 }
 export interface SearchFilters {

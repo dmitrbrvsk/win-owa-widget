@@ -7,6 +7,7 @@ import { usesMeetingPages } from '../shared/meetingPages';
 import { layoutDay, visibleRange, type WeekScale, type Workday } from '../shared/timeline';
 import { type CalendarEvent } from '../shared/types';
 
+import { calendarDropProps, type TimeProposal } from './CalendarDrag';
 import { DenseDayTimeline } from './DenseDayTimeline';
 import { FreeBlocks } from './FreeTime';
 import { TimelineMeeting } from './TimelineMeeting';
@@ -15,6 +16,7 @@ import { useCalendarScale } from './useCalendarScale';
 const GRID_INSET = 22; // Top margin and bottom padding around the hours.
 
 interface Props {
+    onReschedule?: TimeProposal;
     events: CalendarEvent[];
     day: Date;
     now: Date;
@@ -46,6 +48,7 @@ export function Timeline({
     selectedId,
     free = [],
     scale = 'compact',
+    onReschedule,
 }: Props) {
     const noted = useMemo(() => new Set(noteIds), [noteIds]);
     const isToday = sameDay(day, now);
@@ -68,7 +71,7 @@ export function Timeline({
 
     // Scroll to an hour before the first meeting (or an hour before now).
     const scrollTarget = useMemo(() => {
-        const anchors = [...blocks.map((b) => b.startMin)];
+        const anchors = blocks.map((b) => b.startMin);
         const first = isToday
             ? Math.min(
                   nowMin,
@@ -76,21 +79,21 @@ export function Timeline({
               )
             : (anchors[0] ?? range0.startMin);
         return Math.max(0, y(first - 60));
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- Reposition only when the selected meeting changes, preserving manual scrolling.
+        // eslint-disable-next-line react-x/exhaustive-deps -- Reposition only when the selected meeting changes, preserving manual scrolling.
     }, [blocks, isToday, nowMin, range0.startMin, hourPx]);
 
     const dayKey = day.toDateString();
     useLayoutEffect(() => {
         if (ref.current) ref.current.scrollTop = scrollTarget;
         // Only when switching day or when the content first arrives, not on every tick.
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- Reposition only when the selected meeting changes, preserving manual scrolling.
+        // eslint-disable-next-line react-x/exhaustive-deps -- Reposition only when the selected meeting changes, preserving manual scrolling.
     }, [dayKey, blocks.length === 0, paged]);
 
     useLayoutEffect(() => {
         const block = blocks.find((item) => item.event.id === selectedId);
         if (block && ref.current) ref.current.scrollTop = Math.max(0, y(block.startMin - 60));
         // A selection scrolls once; background sync and clock ticks preserve the person's scroll position.
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- Reposition only when the selected meeting changes, preserving manual scrolling.
+        // eslint-disable-next-line react-x/exhaustive-deps -- Reposition only when the selected meeting changes, preserving manual scrolling.
     }, [selectedId, dayKey, paged]);
 
     if (paged) {
@@ -123,6 +126,7 @@ export function Timeline({
             )}
             <div
                 className='tl-inner'
+                {...calendarDropProps(events, day, range0.startMin, hourPx, onReschedule)}
                 style={{ height: (lastHour - firstHour) * hourPx + 12, marginTop: 10 }}
             >
                 {isToday && (
@@ -148,6 +152,9 @@ export function Timeline({
                         <TimelineMeeting
                             key={b.event.id}
                             block={b}
+                            day={day}
+                            hourPx={hourPx}
+                            onReschedule={onReschedule}
                             noted={noted}
                             t={t}
                             lang={lang}

@@ -33,9 +33,9 @@ it('opens a duplicate with a bounded description and protects the draft in priva
         body: prefix,
         bodyTruncated: true,
     });
-    await h.call('setPrivacyMode', true);
+    await h.callFrom(window, 'setPrivacyMode', true);
     await expect(h.callFrom(window, 'getCreatePrefill')).resolves.toBeNull();
-    await h.call('setPrivacyMode', false);
+    await h.callFrom(window, 'setPrivacyMode', false);
     await expect(h.callFrom(window, 'getCreatePrefill')).resolves.toBeNull();
 });
 
@@ -94,7 +94,7 @@ it('isolates local metadata and history from other accounts and private mode', a
     await expect(
         h.call('saveMeetingExtras', account, 'unknown', data, EMPTY_MEETING),
     ).rejects.toThrow();
-    await h.call('setPrivacyMode', true);
+    await h.setPrivacy(true);
     await expect(h.call('getMeetingExtras', account, id)).rejects.toThrow();
     await expect(h.call('getExtraHistory', account)).rejects.toThrow();
     expect(
@@ -109,7 +109,7 @@ it('attendee lookup caches each version and cannot exhaust the quota for details
     const attendees = [{ name: 'Alex', kind: 'required', response: 'accepted' }];
     const fetchDetails = vi.fn(async () => ({ attendees, bodyText: 'Private body' }));
     const respond = vi.fn(async () => {});
-    Object.assign(h.service, { client: { fetchDetails, respond } });
+    h.mockCalendar({ client: { fetchDetails, respond } });
 
     expect(await h.call('getAttendeesForSearch', meeting.id)).toEqual(attendees);
     await h.call('getAttendeesForSearch', meeting.id);
@@ -125,6 +125,6 @@ it('attendee lookup caches each version and cannot exhaust the quota for details
     expect(await h.call('getDetails', meeting.id)).toHaveProperty('bodyText', 'Private body');
     await h.call('respond', meeting.id, 'accept');
     expect(respond).toHaveBeenCalledOnce();
-    await h.call('setPrivacyMode', true);
+    await h.setPrivacy(true);
     await expect(h.call('getAttendeesForSearch', meeting.id)).resolves.toEqual([]);
 });

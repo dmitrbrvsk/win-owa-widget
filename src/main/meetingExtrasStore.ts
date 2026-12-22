@@ -31,11 +31,13 @@ interface Loaded {
 
 function hasExtras(extras: MeetingExtras) {
     return (
+        !!extras.trackReplies ||
         extras.favorite ||
         extras.important ||
         !!extras.category ||
         extras.color !== EMPTY_MEETING.color ||
-        extras.tasks.length > 0
+        extras.tasks.length > 0 ||
+        (extras.links?.length ?? 0) > 0
     );
 }
 

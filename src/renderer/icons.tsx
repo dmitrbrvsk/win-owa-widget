@@ -2,6 +2,9 @@
 import * as React from 'react';
 
 const P: Record<string, React.ReactNode> = {
+    external: (
+        <path d='M13 4h7v7m0-7L10 14M9 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4' />
+    ),
     command: <path d='m5 6 6 6-6 6M13 18h6' />,
     expand: <path d='M9 3H3v6M15 3h6v6M3 15v6h6M21 15v6h-6' />,
     lock: (
@@ -158,7 +161,7 @@ const FILLED: Record<string, React.ReactNode> = {
 export function Icon({
     name,
     size = 16,
-    color,
+    color = 'currentColor',
     weight = 1.8,
 }: {
     name: string;
@@ -174,8 +177,8 @@ export function Icon({
             width={size}
             height={size}
             viewBox='0 0 24 24'
-            fill={filled ? (color ?? 'currentColor') : 'none'}
-            stroke={filled ? undefined : (color ?? 'currentColor')}
+            fill={filled ? color : 'none'}
+            stroke={filled ? undefined : color}
             strokeWidth={weight}
             strokeLinecap='round'
             strokeLinejoin='round'

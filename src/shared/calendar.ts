@@ -1,4 +1,4 @@
-import { startOfDay } from './events';
+import { eventsOnDay, startOfDay } from './events';
 import { type CalendarEvent, type CalendarSelection } from './types';
 import { parseId } from './validate';
 
@@ -31,7 +31,7 @@ export function dateOfCalendarDay(raw: string): Date {
 export function parseCalendarSelection(raw: unknown): CalendarSelection {
     if (raw === undefined || raw === null) return {};
     if (typeof raw !== 'object' || Array.isArray(raw))
-        throw new Error('Недопустимый выбор в календаре');
+        throw new TypeError('Недопустимый выбор в календаре');
     const value = raw as Record<string, unknown>;
     return {
         day: value.day === undefined ? undefined : checkedDay(value.day),
@@ -53,4 +53,22 @@ export function calendarView(
         day,
         eventId: event?.id ?? null,
     };
+}
+
+export interface CalendarCardSelection {
+    id: string;
+    direct: boolean;
+}
+
+/** A reminder can open one hidden card. The schedule still respects the account filters. */
+export function calendarDayView(
+    day: Date,
+    shownEvents: CalendarEvent[],
+    events: CalendarEvent[],
+    selection: CalendarCardSelection | null,
+) {
+    const dayEvents = eventsOnDay(shownEvents, day);
+    const candidates = selection?.direct ? events : dayEvents;
+    const selected = selection ? candidates.find((event) => event.id === selection.id) : undefined;
+    return { dayEvents, selected, selectedId: selected?.id };
 }

@@ -1,7 +1,7 @@
 {
     "compilerOptions": {
         "target": "ES2022",
-        "lib": ["ES2023", "DOM", "DOM.Iterable"],
+        "lib": ["ES2024", "DOM", "DOM.Iterable"],
         "module": "ESNext",
         "moduleResolution": "Bundler",
         "jsx": "react-jsx",
@@ -12,7 +12,13 @@
         "isolatedModules": true,
         "skipLibCheck": true,
         "resolveJsonModule": true,
-        "types": []
+        "types": ["vite/client"]
     },
-    "include": ["src/renderer", "src/shared"]
+    "include": [
+        "src/renderer",
+        "src/shared",
+        "test/*Ui.test.ts",
+        "test/uiWidget.ts",
+        "test/demoScreen.ts"
+    ]
 }

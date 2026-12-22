@@ -1,5 +1,6 @@
 import { type IpcMainInvokeEvent, type WebContents } from 'electron';
 
+import { previousOccurrence } from '../shared/calendarPlanning';
 import { IPC } from '../shared/types';
 import { parseId } from '../shared/validate';
 
@@ -46,7 +47,7 @@ export function registerMeetingData({
     const extraEvent = (id: unknown) => {
         if (eventTarget) return eventTarget(id);
         const key = parseId(id);
-        if (!service.events.some((e) => e.id === key)) throw new Error('Meeting not loaded');
+        if (service.events.every((e) => e.id !== key)) throw new Error('Meeting not loaded');
         return { calendar: service, id: key };
     };
     const localRead = () => {
@@ -59,6 +60,28 @@ export function registerMeetingData({
         localAccount(calendarFor(e.sender), account);
         const target = extraEvent(id);
         return extras.get(target.calendar.participantGroupState().account, target.id);
+    });
+    handle(IPC.getPreparation, (e, account, id) => {
+        localRead();
+        localAccount(calendarFor(e.sender), account);
+        const target = extraEvent(id);
+        const owner = target.calendar.participantGroupState().account;
+        const event = target.calendar.events.find((item) => item.id === target.id);
+        if (!event) throw new Error('Meeting not loaded');
+        const previous = previousOccurrence(event, target.calendar.events);
+        return {
+            note: target.calendar.getNote(target.id),
+            extras: extras.get(owner, target.id),
+            ...(previous
+                ? {
+                      previous: {
+                          start: previous.start,
+                          note: target.calendar.getNote(previous.id),
+                          tasks: extras.get(owner, previous.id).tasks.filter((task) => !task.done),
+                      },
+                  }
+                : {}),
+        };
     });
     handle(IPC.saveMeetingExtras, (e, account, id, raw, base) => {
         groupWrite();

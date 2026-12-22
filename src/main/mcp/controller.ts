@@ -1,39 +1,33 @@
-import { statSync } from 'node:fs';
-import nodePath from 'node:path';
-
 import { writePrivateJson } from '../../mcp/privateFiles';
-import { type McpAccess, type McpUiState, parseMcpAccess } from '../../shared/mcp';
-import { type SyncState } from '../../shared/types';
+import {
+    MCP_CAPABILITIES,
+    type McpAccess,
+    type McpUiState,
+    parseMcpAccess,
+} from '../../shared/mcp';
 import { RequestGate } from '../limits';
 
 import { accountBinding, McpAccessStore, NO_MCP_ACCESS } from './accessStore';
-import { type ReadBridge, startReadBridge } from './bridge';
-import { type McpCalendarView, McpCatalog } from './catalog';
+import { type ReadBridge } from './bridge';
+import { type McpCalendarView } from './catalog';
+import { connectionText, standaloneAdapter } from './controllerAdapter';
+import { McpSession } from './controllerSession';
+import { type McpSource, mergeScopes, scopedView, sourceBinding } from './controllerView';
+import { type Toolbox, type ToolContext } from './toolbox';
 
 interface ControllerOptions {
     directory: string;
     cliPath: string;
     standalone?: boolean;
-    view(): McpCalendarView;
-    confirm(access: McpAccess, label?: string): Promise<boolean>;
-    sources?(): McpSource[];
-}
-
-interface McpSource {
-    id: string;
-    owner: string;
-    label: string;
-    revision: number;
-    sync: SyncState;
-}
-
-function sourceBinding(source: McpSource) {
-    return accountBinding(JSON.stringify([source.id, source.owner]), false);
+    view: () => McpCalendarView;
+    confirm: (access: McpAccess, label?: string) => Promise<boolean>;
+    sources?: () => McpSource[];
+    /** Handles the tools beyond the original four. */
+    tools?: (context: ToolContext) => Toolbox | Promise<Toolbox>;
 }
 
 export class McpController {
     private readonly store: McpAccessStore;
-    private catalog = new McpCatalog();
     private readonly consentGate = new RequestGate(1, 3, 60_000);
     private access = { ...NO_MCP_ACCESS };
     private scopes = new Map<string, McpAccess>();
@@ -66,7 +60,7 @@ export class McpController {
                         ]),
                 ),
             );
-            this.updateScopedAccess();
+            this.access = mergeScopes(this.scopes);
         } else {
             this.access = this.store.load(this.binding);
         }
@@ -81,7 +75,7 @@ export class McpController {
     state(id?: string): McpUiState {
         if (this.access.enabled && this.binding !== this.currentBinding()) this.revoke();
         const running = !!this.bridge && this.access.enabled;
-        const adapter = this.standaloneAdapter();
+        const adapter = standaloneAdapter(this.options);
         const source = this.options.sources?.().find((entry) => entry.id === id);
         const access = this.options.sources
             ? ((source && this.scopes.get(sourceBinding(source))) ?? NO_MCP_ACCESS)
@@ -91,46 +85,16 @@ export class McpController {
             running,
             runtime: this.options.standalone ? 'standalone' : 'node',
             ...(adapter ? { adapter } : {}),
-            configuration:
-                running && (adapter?.installed ?? true)
-                    ? JSON.stringify(
-                          {
-                              mcpServers: {
-                                  'owa-widget': {
-                                      command: this.options.standalone
-                                          ? this.options.cliPath
-                                          : 'node',
-                                      args: [
-                                          ...(this.options.standalone
-                                              ? []
-                                              : [this.options.cliPath]),
-                                          '--connection-file',
-                                          this.store.connectionFile,
-                                      ],
-                                  },
-                              },
-                          },
-                          null,
-                          2,
-                      )
-                    : '',
+            configuration: running
+                ? connectionText(
+                      this.options,
+                      this.store.connectionFile,
+                      adapter?.installed ?? true,
+                  )
+                : '',
             ...(this.failed ? { error: 'unavailable' as const } : {}),
             demo: this.options.view().demo,
         };
-    }
-
-    private standaloneAdapter(): McpUiState['adapter'] {
-        if (!this.options.standalone) return undefined;
-        const { cliPath } = this.options;
-        const directory = nodePath.dirname(cliPath);
-        try {
-            return {
-                directory,
-                installed: statSync(cliPath, { throwIfNoEntry: false })?.isFile() ?? false,
-            };
-        } catch {
-            return { directory, installed: false };
-        }
     }
 
     async setAccess(raw: unknown, id?: string, check?: () => void): Promise<McpUiState> {
@@ -142,7 +106,8 @@ export class McpController {
         const { revision } = this.options.view();
         const widening =
             next.enabled &&
-            (!this.access.enabled || (next.allowTitles && !this.access.allowTitles));
+            (!this.access.enabled ||
+                MCP_CAPABILITIES.some((name) => next[name] && !this.access[name]));
         if (widening) {
             const release = this.consentGate.enter();
             try {
@@ -179,33 +144,49 @@ export class McpController {
         if (!source) throw new Error('Аккаунт не найден');
         const key = sourceBinding(source);
         const previous = this.scopes.get(key) ?? NO_MCP_ACCESS;
-        if (previous.enabled === next.enabled && previous.allowTitles === next.allowTitles) {
+        if (
+            previous.enabled === next.enabled &&
+            MCP_CAPABILITIES.every((name) => previous[name] === next[name])
+        ) {
             if (!next.enabled) this.scopedConsentEpoch += 1;
             return this.state(id);
         }
-        if (next.enabled && (!previous.enabled || (next.allowTitles && !previous.allowTitles))) {
-            const release = this.consentGate.enter();
-            const { epoch, scopedConsentEpoch } = this;
-            try {
-                if (!(await this.options.confirm(next, source.label))) return this.state(id);
-                check?.();
-                const current = this.options.sources?.().find((entry) => entry.id === id);
-                if (
-                    epoch !== this.epoch ||
-                    scopedConsentEpoch !== this.scopedConsentEpoch ||
-                    !current ||
-                    sourceBinding(current) !== key ||
-                    current.revision !== source.revision
-                )
-                    throw new Error('MCP permission request expired');
-            } finally {
-                release();
-            }
-        }
+        const widened =
+            next.enabled &&
+            (!previous.enabled || MCP_CAPABILITIES.some((name) => next[name] && !previous[name]));
+        if (widened && !(await this.confirmScope(id, source, next, key, check)))
+            return this.state(id);
         if (next.enabled) this.scopes.set(key, next);
         else this.scopes.delete(key);
         await this.applyScopes();
         return this.state(id);
+    }
+
+    private async confirmScope(
+        id: string | undefined,
+        source: McpSource,
+        next: McpAccess,
+        key: string,
+        check?: () => void,
+    ): Promise<boolean> {
+        const release = this.consentGate.enter();
+        const { epoch, scopedConsentEpoch } = this;
+        try {
+            if (!(await this.options.confirm(next, source.label))) return false;
+            check?.();
+            const current = this.options.sources?.().find((entry) => entry.id === id);
+            if (
+                epoch !== this.epoch ||
+                scopedConsentEpoch !== this.scopedConsentEpoch ||
+                !current ||
+                sourceBinding(current) !== key ||
+                current.revision !== source.revision
+            )
+                throw new Error('MCP permission request expired');
+            return true;
+        } finally {
+            release();
+        }
     }
 
     async removeSource(id: string, owner: string) {
@@ -213,18 +194,11 @@ export class McpController {
         if (this.scopes.delete(key)) await this.applyScopes();
     }
 
-    private updateScopedAccess() {
-        this.access = {
-            enabled: this.scopes.size > 0,
-            allowTitles: [...this.scopes.values()].some((access) => access.allowTitles),
-        };
-    }
-
     private async applyScopes() {
         this.close();
         try {
             this.store.saveScopes(this.scopes);
-            this.updateScopedAccess();
+            this.access = mergeScopes(this.scopes);
             this.failed = false;
             if (this.access.enabled) await this.restart();
         } catch {
@@ -238,31 +212,7 @@ export class McpController {
     private calendarView(): McpCalendarView {
         const view = this.options.view();
         if (!this.options.sources) return view;
-        const allowed = this.options
-            .sources()
-            .filter((source) => this.scopes.has(sourceBinding(source)));
-        const ids = new Set(allowed.map((entry) => entry.id));
-        const titleAccounts = new Set(
-            allowed
-                .filter((source) => this.scopes.get(sourceBinding(source))?.allowTitles)
-                .map((entry) => entry.id),
-        );
-        const error = allowed.find((source) => source.sync.phase === 'error');
-        const last = allowed.map(({ sync }) => sync.lastSuccess);
-        let phase: SyncState['phase'] = 'idle';
-        if (error) phase = 'error';
-        else if (allowed.some(({ sync }) => sync.phase === 'syncing')) phase = 'syncing';
-        else if (allowed.length && allowed.every(({ sync }) => sync.phase === 'ok')) phase = 'ok';
-        return {
-            ...view,
-            events: view.events.filter((event) => event.accountId && ids.has(event.accountId)),
-            titleAccounts,
-            sync: {
-                phase,
-                lastSuccess: last.every(Boolean) ? last.toSorted()[0] : undefined,
-                errorKind: error?.sync.errorKind,
-            },
-        };
+        return scopedView(view, this.options.sources(), this.scopes);
     }
 
     /** Account changes revoke immediately, including while a confirmation/startup is pending. */
@@ -282,7 +232,6 @@ export class McpController {
         this.bridge?.close();
         this.bridge = undefined;
         this.access = { ...NO_MCP_ACCESS };
-        this.catalog = new McpCatalog();
         try {
             this.store.removeConnection();
         } catch {
@@ -291,13 +240,16 @@ export class McpController {
     }
 
     private async restart(): Promise<void> {
-        const { epoch } = this;
-        const { binding } = this;
-        const bridge = await startReadBridge((tool, args) => {
-            if (epoch !== this.epoch || !this.access.enabled || binding !== this.currentBinding())
-                throw new Error('MCP access revoked');
-            return this.catalog.read(tool, args, this.calendarView(), this.access);
+        const { epoch, binding } = this;
+        const session = new McpSession({
+            view: () => this.calendarView(),
+            access: () => this.access,
+            accessFor: (accountId) => this.accessFor(accountId),
+            isActive: () =>
+                epoch === this.epoch && binding === this.currentBinding() && this.access.enabled,
+            ...(this.options.tools ? { getTools: this.options.tools } : {}),
         });
+        const bridge = await session.open();
         if (epoch !== this.epoch || binding !== this.currentBinding()) {
             bridge.close();
             return;
@@ -309,5 +261,11 @@ export class McpController {
             bridge.close();
             throw new Error('MCP connection unavailable');
         }
+    }
+
+    private accessFor(accountId: string | undefined): McpAccess {
+        if (!this.options.sources) return this.access;
+        const source = this.options.sources().find((entry) => entry.id === accountId);
+        return source ? (this.scopes.get(sourceBinding(source)) ?? NO_MCP_ACCESS) : NO_MCP_ACCESS;
     }
 }

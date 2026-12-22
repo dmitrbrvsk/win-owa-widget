@@ -182,7 +182,6 @@ export function createAvailability(theme: ThemePref): BrowserWindow {
     return win;
 }
 
-/** Meeting statistics: a resizable window with the day chart and the breakdowns; same hardening as the settings. */
 export function createMailWindow(theme: ThemePref): BrowserWindow {
     const win = new BrowserWindow({
         width: 1180,
@@ -201,6 +200,7 @@ export function createMailWindow(theme: ThemePref): BrowserWindow {
     return win;
 }
 
+/** Meeting statistics: a resizable window with the day chart and the breakdowns; same hardening as the settings. */
 export function createStats(theme: ThemePref): BrowserWindow {
     const win = new BrowserWindow({
         width: 980,

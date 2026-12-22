@@ -24,7 +24,7 @@ function fixture(raw?: Partial<UpdatePreferences>) {
         save: vi.fn((prefs: UpdatePreferences) => {
             persisted = prefs;
         }),
-        notify: vi.fn(),
+        notify: vi.fn((_version: string, onShown: () => void) => onShown()),
         changed: vi.fn(),
         dismiss: vi.fn(),
     };
@@ -42,6 +42,22 @@ afterEach(() => {
 });
 
 describe('update notifications', () => {
+    it('does not start scheduled checks after a manual check on a new profile', async () => {
+        const { c, deps } = fixture();
+        c.start();
+        await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL);
+        expect(deps.check).not.toHaveBeenCalled();
+        await expect(c.check()).resolves.toEqual(release());
+        await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL);
+        expect(deps.check).toHaveBeenCalledOnce();
+        expect(deps.notify).not.toHaveBeenCalled();
+        expect(c.state().enabled).toBe(false);
+        c.setEnabled(true);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(deps.check).toHaveBeenCalledTimes(2);
+        c.stop();
+    });
+
     it('does not contact GitHub on startup or later with a saved opt-out', async () => {
         const { c, deps } = fixture({ enabled: false });
         c.start();
@@ -51,13 +67,13 @@ describe('update notifications', () => {
         c.stop();
     });
 
-    it('checks by default at startup, notifies once per version, and checks at most daily', async () => {
-        const { c, deps, prefs } = fixture();
+    it('checks after opt-in at startup, notifies once per version, and checks at most daily', async () => {
+        const { c, deps, prefs } = fixture({ enabled: true });
         expect(c.state().enabled).toBe(true);
         c.start();
         await vi.advanceTimersByTimeAsync(0);
         expect(deps.check).toHaveBeenCalledOnce();
-        expect(deps.notify).toHaveBeenCalledExactlyOnceWith('1.7.0');
+        expect(deps.notify).toHaveBeenCalledExactlyOnceWith('1.7.0', expect.any(Function));
         expect(prefs().lastAttempt).toBe(start);
         expect(c.state().availableVersion).toBe('1.7.0');
         await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL - 60_000);
@@ -67,7 +83,7 @@ describe('update notifications', () => {
         expect(deps.notify).toHaveBeenCalledOnce();
         deps.check.mockResolvedValue(release('1.8.0'));
         await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL);
-        expect(deps.notify).toHaveBeenLastCalledWith('1.8.0');
+        expect(deps.notify).toHaveBeenLastCalledWith('1.8.0', expect.any(Function));
         c.stop();
     });
 
@@ -90,7 +106,7 @@ describe('update notifications', () => {
         expect(deps.notify).toHaveBeenCalledTimes(2);
         deps.check.mockResolvedValue(release('1.8.0'));
         await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL);
-        expect(deps.notify).toHaveBeenLastCalledWith('1.8.0');
+        expect(deps.notify).toHaveBeenLastCalledWith('1.8.0', expect.any(Function));
         c.stop();
     });
 
@@ -113,24 +129,37 @@ describe('update notifications', () => {
 
     it('disabling while a request is pending suppresses notices and future checks', async () => {
         const { c, deps } = fixture({ enabled: true });
-        let complete!: (result: UpdateCheckResult) => void;
-        deps.check.mockImplementation(
-            () =>
-                new Promise((resolve) => {
-                    complete = resolve;
-                }),
-        );
+        const request = Promise.withResolvers<UpdateCheckResult>();
+        deps.check.mockImplementation(() => request.promise);
         c.start();
         const manual = c.check();
         expect(deps.check).toHaveBeenCalledOnce();
         c.setEnabled(false);
-        complete(release());
+        request.resolve(release());
         await manual;
         await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL * 2);
         expect(deps.notify).not.toHaveBeenCalled();
         expect(deps.dismiss).toHaveBeenCalledOnce();
         expect(deps.check).toHaveBeenCalledOnce();
         c.stop();
+    });
+
+    it('keeps the version from a manual check when notifications are off', async () => {
+        const { c, deps } = fixture({ enabled: false });
+        const result = await c.check();
+        expect(result.status).toBe('available');
+        expect(c.state()).toEqual({ enabled: false, availableVersion: undefined });
+        expect(c.lastChecked()).toBe('1.7.0');
+        expect(c.matches('1.7.0')).toBe(true);
+        expect(c.matches('1.8.0')).toBe(false);
+        deps.check.mockResolvedValue({
+            status: 'current',
+            currentVersion: '1.7.0',
+            latestVersion: '1.7.0',
+        });
+        await c.check();
+        expect(c.lastChecked()).toBeUndefined();
+        expect(c.matches('1.7.0')).toBe(false);
     });
 
     it('does not contact GitHub if the attempt cannot be persisted', async () => {
@@ -170,7 +199,7 @@ it('requires native consent before re-enabling automatic checks through IPC', as
     expect(h.confirm).not.toHaveBeenCalled();
     await h.call('openSettings');
     const [settings] = h.windows;
-    expect(h.snapshotUpdate().updateNotice?.enabled).toBe(true);
+    expect(h.snapshotUpdate().updateNotice?.enabled).toBe(false);
     await h.callFrom(settings, 'setUpdateNotifications', false);
     expect(h.snapshotUpdate().updateNotice?.enabled).toBe(false);
     expect(h.confirm).not.toHaveBeenCalled();

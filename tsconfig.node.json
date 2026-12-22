@@ -1,7 +1,7 @@
 {
     "compilerOptions": {
         "target": "ES2022",
-        "lib": ["ES2023"],
+        "lib": ["ES2024"],
         "module": "ESNext",
         "moduleResolution": "Bundler",
         "strict": true,
@@ -11,13 +11,16 @@
         "skipLibCheck": true,
         "types": ["node"]
     },
+    "exclude": ["test/*Ui.test.ts", "test/uiWidget.ts", "test/demoScreen.ts"],
     "include": [
         "src/main",
         "src/mcp",
         "src/preload",
         "src/shared",
         "test",
+        "knip.ts",
         "vite.config.ts",
-        "vitest.config.ts"
+        "vitest.config.ts",
+        "knip.ts"
     ]
 }

@@ -1,0 +1,67 @@
+import { BrowserWindow, clipboard } from 'electron';
+import { setTimeout as delay } from 'node:timers/promises';
+
+import { linksInText, safeUrl } from '../shared/meetingUrl';
+import { IPC } from '../shared/types';
+import { parseClipboardText, parseId, parseRsvpAction, parseUrlArg } from '../shared/validate';
+
+import { openExternal } from './appActions';
+import { runtime } from './appRuntime';
+import { allowLink, openableLinks, snapshot } from './appSnapshot';
+import { appWindows } from './appWindows';
+import { eventTarget, syncCalendars } from './calendarContext';
+import { handle } from './ipcHandlers';
+import { log } from './log';
+import { hidePopup, openMeetingMenu } from './popupWindow';
+
+/** Optional: a slow answer about the own address must not hold the card back. */
+const OWN_ADDRESS_WAIT_MS = 1500;
+
+export function registerCalendarIpc() {
+    handle(IPC.getSnapshot, (e) => snapshot(e.sender));
+    handle(IPC.syncNow, () => syncCalendars('manual'));
+    handle(IPC.getDetails, async (_e, id) => {
+        if (runtime.service.settings.privacyMode) return { attendees: [] };
+        const target = eventTarget(id);
+        const revision = target.calendar.accountRevision;
+        const [details, self] = await Promise.all([
+            target.calendar.details(target.id),
+            Promise.race([target.calendar.ownAddress(), delay(OWN_ADDRESS_WAIT_MS, undefined)]),
+        ]);
+        if (revision !== target.calendar.accountRevision)
+            throw new Error('Аккаунт изменился: откройте карточку заново');
+        if (runtime.service.settings.privacyMode) return { attendees: [] };
+        // The description is served to the window, which makes its links clickable: the same links, and
+        // only those, may be opened afterwards.
+        if (details?.bodyText) for (const u of linksInText(details.bodyText)) allowLink(u);
+        return self ? { ...details, self } : details;
+    });
+    handle(IPC.getAttendeesForSearch, async (_e, raw) => {
+        if (runtime.service.settings.privacyMode) return [];
+        const { calendar, id } = eventTarget(raw);
+        const revision = calendar.accountRevision;
+        const attendees = await calendar.attendeesForSearch(id);
+        if (revision !== calendar.accountRevision)
+            throw new Error('Аккаунт изменился. Повторите поиск.');
+        return runtime.service.settings.privacyMode ? [] : attendees;
+    });
+    handle(IPC.respond, (_e, raw, action) => {
+        const { calendar, id } = eventTarget(raw);
+        return calendar.respond(id, parseRsvpAction(action));
+    });
+    handle(IPC.openUrl, async (_e, url) => {
+        const arg = parseUrlArg(url);
+        const safe = arg ? safeUrl(arg) : null;
+        if (safe && openableLinks.has(safe)) await openExternal(safe);
+        else if (arg) log.warn('openUrl: refused a link the app did not hand to the window');
+        hidePopup();
+    });
+    handle(IPC.copyText, (_e, text) => clipboard.writeText(parseClipboardText(text)));
+    handle(IPC.meetingMenu, (e, id) => {
+        if (runtime.service.settings.privacyMode) return;
+        const eventId = parseId(id);
+        const win = BrowserWindow.fromWebContents(e.sender);
+        if (win && (win === appWindows.popup || win === appWindows.calendarWin))
+            openMeetingMenu(win, eventId);
+    });
+}

@@ -72,15 +72,7 @@ const { useSnapshot } = await vi.importActual<{
     useSnapshot: () => { snap: Snapshot | null; error: string | null };
 }>('../src/renderer/hooks');
 
-const deferred = () => {
-    let resolve!: (value: Snapshot) => void;
-    let reject!: (error: unknown) => void;
-    const promise = new Promise<Snapshot>((fulfill, fail) => {
-        resolve = fulfill;
-        reject = fail;
-    });
-    return { promise, resolve, reject };
-};
+const deferred = () => Promise.withResolvers<Snapshot>();
 const full = (sequence = 1, eventsRevision = 1): FullSnapshotMessage => ({
     sequence,
     eventsRevision,

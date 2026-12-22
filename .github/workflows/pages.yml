@@ -1,0 +1,93 @@
+name: Pages
+
+on:
+  workflow_call:
+    inputs:
+      expected_tag:
+        description: Stable release just verified by Build
+        required: false
+        type: string
+        default: ''
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths:
+      - 'docs/**'
+      # Release notes calls this workflow after syncing descriptions.
+      - '!docs/releases/**'
+      - 'scripts/ci/build_pages.py'
+      - 'scripts/ci/test_pages.py'
+      - '.github/workflows/pages.yml'
+
+permissions:
+  contents: read
+
+# Keep manual and automated deployments in order. Never cancel a release workflow.
+concurrency:
+  group: site-pages-${{ github.ref }}
+  queue: max
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Keep the original build name when only the deployment is retried.
+    outputs:
+      artifact_name: github-pages-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Rebuild current content even when retrying an older publication.
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - name: Check release translations and generator
+        run: |
+          python3 scripts/ci/build_pages.py --check
+          python3 scripts/ci/test_pages.py
+      - name: Read published versions
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_TAG: ${{ inputs.expected_tag }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+              jq -s 'add | map({tag_name, published_at, draft, prerelease})' > "$RUNNER_TEMP/releases.json"
+            if [[ -z "$EXPECTED_TAG" ]] || jq -e --arg tag "$EXPECTED_TAG" '
+              any(.[]; .tag_name == $tag and .draft == false and .prerelease == false)
+            ' "$RUNNER_TEMP/releases.json" > /dev/null; then
+              break
+            fi
+            if [[ $attempt != 3 ]]; then sleep 10; fi
+          done
+      - name: Generate the static site
+        env:
+          EXPECTED_TAG: ${{ inputs.expected_tag }}
+        run: |
+          python3 scripts/ci/build_pages.py --releases "$RUNNER_TEMP/releases.json" \
+            --expect "$EXPECTED_TAG" --output "$RUNNER_TEMP/site"
+      - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/master'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact_name }}

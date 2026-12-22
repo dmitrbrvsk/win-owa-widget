@@ -5,15 +5,18 @@
 The project uses `arui-presets-lint`: ESLint with type-aware checks, Stylelint and Prettier. These tools are development dependencies and are not bundled into the app.
 
 ```sh
-yarn lint          # Check JS/TS, CSS and formatting without editing files
+yarn lint          # Check JS/TS, CSS, formatting, unused code and secrets
+yarn lint:unused   # Find unused files, exports and dependencies (knip)
+yarn lint:secrets  # Find accidentally committed secrets (secretlint)
 yarn lint:fix      # Apply lint fixes and format code
 yarn format        # Format code only
 yarn typecheck
-yarn test
+yarn test          # Run tests
+yarn test:coverage # Run tests with minimum coverage thresholds
 yarn build
 ```
 
-After applying automatic fixes, review the diff and run type checks and tests. Some syntax changes require manual corrections. CI runs `yarn lint` and allows no warnings.
+After applying automatic fixes, review the diff and run type checks and tests. Some syntax changes require manual corrections. CI runs `yarn lint` and allows no warnings. `knip` rules live in `knip.ts`, `secretlint` rules in `.secretlintrc.json`.
 
 ## Preset adaptations
 

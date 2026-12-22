@@ -11,6 +11,8 @@ import { type Snapshot } from '../shared/types';
 
 import { api, isBrowserDemo } from './api';
 import { ipcMessage, useI18n } from './hooks';
+import { CheckControls } from './InvitationReview';
+import { NumberField } from './NumberField';
 
 const tr = (lang: Lang, ru: string, en: string) => (lang === 'ru' ? ru : en);
 
@@ -125,15 +127,12 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                             ['Обычные', 'Важные', 'Повторяющиеся'][i],
                             ['Normal', 'Important', 'Recurring'][i],
                         )}
-                        <input
-                            type='number'
+                        <NumberField
                             min={-1}
                             max={60}
                             disabled={busy}
                             value={prefs[key]}
-                            onChange={(e) =>
-                                setChanges((p) => ({ ...p, [key]: Number(e.target.value) }))
-                            }
+                            onChange={(value) => setChanges((p) => ({ ...p, [key]: value }))}
                         />
                     </label>
                 ))}
@@ -153,6 +152,11 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                 />{' '}
                 {tr(lang, 'Мини-виджет поверх окон', 'Always-on-top mini widget')}
             </label>
+            <CheckControls
+                value={prefs.checks}
+                ru={lang === 'ru'}
+                save={(checks) => setChanges((p) => ({ ...p, checks }))}
+            />
             <button
                 className='btn'
                 type='button'

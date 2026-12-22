@@ -38,13 +38,13 @@ describe('main snapshot transport wiring', () => {
         h.service.events = demoEvents().map((event) => ({ ...event, title: 'SECRET_MEETING' }));
         h.service.settings.language = 'en';
         await h.call('getSnapshot');
-        await h.call('setPrivacyMode', true);
+        await h.setPrivacy(true);
         const masked = h.snapshotUpdate();
-        expect(masked.events?.[0].title).toBe('Busy');
+        expect(masked.events?.[0].title).toBe('Free');
         expect(JSON.stringify(masked)).not.toContain('SECRET_MEETING');
         h.service.settings.language = 'ru';
-        expect(h.snapshotUpdate().events?.[0].title).toBe('Занято');
-        await h.call('setPrivacyMode', false);
+        expect(h.snapshotUpdate().events?.[0].title).toBe('Свободно');
+        await h.setPrivacy(false);
         expect(h.snapshotUpdate().events?.[0].title).toBe('SECRET_MEETING');
     });
 

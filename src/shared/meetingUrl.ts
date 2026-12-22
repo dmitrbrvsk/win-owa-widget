@@ -12,9 +12,14 @@ const END = String.raw`[^\s<"')\]]`;
 
 const PATTERNS: Array<[RegExp, MeetingPlatform]> = [
     [new RegExp(String.raw`https://teams\.microsoft\.com/l/meetup-join/${END}+`), 'teams'],
+    [new RegExp(String.raw`https://teams\.microsoft\.com/meet/${END}+`), 'teams'],
     [new RegExp(String.raw`https://teams\.live\.com/meet/${END}+`), 'teams'],
-    [new RegExp(String.raw`https://[a-z0-9-]+\.zoom\.us/j/${END}+`), 'zoom'],
+    [new RegExp(String.raw`https://(?:[a-z0-9-]+\.)?zoom\.us/(?:j|my|w)/${END}+`), 'zoom'],
     [new RegExp(String.raw`https://[a-z0-9-]+\.webex\.com/(?:meet|j|wc)/${END}+`), 'webex'],
+    [
+        new RegExp(String.raw`https://[a-z0-9-]+\.webex\.com/[a-z0-9._-]{1,64}/j\.php\?${END}+`),
+        'webex',
+    ],
     [
         new RegExp(String.raw`https://meet\.google\.com/[a-z]{3}-[a-z]{4}-[a-z]{3}${END}*`),
         'googleMeet',
@@ -31,32 +36,40 @@ const KTALK = '.ktalk.ru';
 const HOST_CHAR = /[a-z0-9.-]/;
 const PATH_END = /[\s<"')\]]/;
 
+function ktalkHostStart(lower: string, at: number) {
+    let start = at;
+    // A host name is at most 253 characters: walking back further only re-reads the same text for the next match.
+    while (start > 0 && at - start < 253 && HOST_CHAR.test(lower[start - 1])) start -= 1;
+    while (start < at && (lower[start] === '.' || lower[start] === '-')) start += 1;
+    return start;
+}
+
 /** `team.ktalk.ru/room` with or without a scheme. Walks back from ".ktalk.ru" instead of scanning forward from every position. */
 function findKtalk(source: string): string | null {
-    const lower = source.toLowerCase();
+    // Fold ASCII only. Unicode case conversion can change offsets into the original invitation.
+    const lower = source.replaceAll(/[A-Z]/g, (char) => char.toLowerCase());
     let from = 0;
     for (;;) {
         const at = lower.indexOf(KTALK, from);
         if (at === -1) return null;
         from = at + 1;
-        let start = at;
-        // A host name is at most 253 characters: walking back further only re-reads the same text for the next match.
-        while (start > 0 && at - start < 253 && HOST_CHAR.test(lower[start - 1])) start -= 1;
-        while (start < at && (lower[start] === '.' || lower[start] === '-')) start += 1;
-        if (start === at) continue; // ".ktalk.ru" without a name in front of it
-        let from0 = start;
-        if (start >= 8 && lower.startsWith('https://', start - 8)) from0 = start - 8;
-        else if (start >= 7 && lower.startsWith('http://', start - 7)) from0 = start - 7;
+        // Reject partial matches before scanning back over the same host for each suffix.
         let end = at + KTALK.length;
         const next = lower[end];
-        if (next === '/') {
-            end += 1;
-            while (end < source.length && !PATH_END.test(source[end])) end += 1;
-        } else if (
+        if (
             next !== undefined &&
             (/[a-z0-9-]/.test(next) || (next === '.' && /[a-z0-9-]/.test(lower[end + 1] ?? '')))
         ) {
             continue; // ".ktalk.rus" or ".ktalk.ru.evil.example": the host goes on, it is another one
+        }
+        const start = ktalkHostStart(lower, at);
+        if (start === at) continue; // ".ktalk.ru" without a name in front of it
+        let from0 = start;
+        if (start >= 8 && lower.startsWith('https://', start - 8)) from0 = start - 8;
+        else if (start >= 7 && lower.startsWith('http://', start - 7)) from0 = start - 7;
+        if (next === '/') {
+            end += 1;
+            while (end < source.length && !PATH_END.test(source[end])) end += 1;
         }
         return source.slice(from0, end);
     }
@@ -162,7 +175,7 @@ export function safeUrl(raw: string | undefined | null): string | null {
         if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
         if (u.username || u.password) return null; // https://trusted.example@evil.example/ looks right and is not
         if (!u.hostname) return null;
-        return u.toString();
+        return u.href;
     } catch {
         return null;
     }

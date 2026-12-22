@@ -1,38 +1,34 @@
-import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 
 import { accountOwner } from '../shared/accountOwner';
-import {
-    ACCOUNT_COLORS,
-    accountColor,
-    accountDraft,
-    accountLabel,
-    type AccountSummary,
-} from '../shared/accounts';
+import { accountColor, accountLabel, type AccountSummary } from '../shared/accounts';
 import { type EventChange } from '../shared/changes';
 import { type AppSettings, type AvailabilityRequest, type SyncState } from '../shared/types';
 
 import {
     type AccountProfiles,
-    discardLegacyArtifact,
     emptyAccountSettings,
     loadAccountProfiles,
     loadSharedSettings,
-    MIGRATED_ACCOUNT_ID,
     profileSummary,
     readAccountPassword,
-    removeAccountPasswordFiles,
     type SavedAccount,
     stageAccountPassword,
     writeAccountPassword,
     writeAccountProfiles,
 } from './accountProfiles';
-import { removeProfileFiles } from './accountRemoval';
+import {
+    aggregateSync,
+    cleanConference,
+    finishRemovals,
+    prepareAccount,
+    validateConnection,
+} from './accountRegistry';
+import { prunePasswords } from './accountRemoval';
 import { combinedAvailability } from './calendarAvailability';
 import { CalendarEventIndex } from './calendarEventIndex';
 import { calendarProfileStorage } from './calendarProfileStorage';
 import { CalendarService } from './calendarService';
-import { log } from './log';
 
 // eslint-disable-next-line unicorn/prefer-event-target -- CalendarService and the application already use named EventEmitter events.
 export class CalendarAccounts extends EventEmitter {
@@ -53,7 +49,8 @@ export class CalendarAccounts extends EventEmitter {
         this.empty.on('settings', (before, after) => this.emit('settings', before, after));
         this.finishRemovals();
         for (const profile of this.profiles.accounts) {
-            this.prunePasswords(profile);
+            prunePasswords(profile, this.profiles.legacyPending);
+            this.finishConferenceCleanup(profile.id);
             this.attach(profile);
         }
         this.eventIndex.update(this.runtimes, this.profiles.accounts);
@@ -71,14 +68,7 @@ export class CalendarAccounts extends EventEmitter {
     }
 
     get syncState(): { sync: SyncState; accountId?: string } {
-        const calendars = [...this.runtimes];
-        const cacheWriteFailed =
-            calendars.some(([, calendar]) => calendar.sync.cacheWriteFailed) || undefined;
-        const error = calendars.find(([, calendar]) => calendar.sync.phase === 'error');
-        if (error) return { sync: { ...error[1].sync, cacheWriteFailed }, accountId: error[0] };
-        if (calendars.some(([, calendar]) => calendar.sync.phase === 'syncing'))
-            return { sync: { phase: 'syncing', cacheWriteFailed } };
-        return { sync: { ...this.primary.sync, cacheWriteFailed }, accountId: this.primaryId };
+        return aggregateSync(this.runtimes, this.primary, this.primaryId);
     }
 
     summaries(anonymous = false): AccountSummary[] {
@@ -138,26 +128,8 @@ export class CalendarAccounts extends EventEmitter {
 
     add(raw: unknown) {
         this.finishRemovals();
-        const draft = accountDraft(raw);
-        const owner = accountOwner(draft.settings);
-        if (
-            [...this.profiles.accounts, ...this.profiles.deleting].some(
-                (entry) => accountOwner(entry.settings) === owner,
-            )
-        )
-            throw new Error('Этот аккаунт уже добавлен или ещё удаляется');
-        const id = randomUUID();
-        const used = new Set(this.profiles.accounts.map((profile) => profile.color));
-        const profile: SavedAccount = {
-            id,
-            label: draft.label,
-            color:
-                draft.color ??
-                ACCOUNT_COLORS.find((color) => !used.has(color)) ??
-                ACCOUNT_COLORS[this.profiles.accounts.length % ACCOUNT_COLORS.length],
-            visible: true,
-            settings: draft.settings,
-        };
+        const { profile, password } = prepareAccount(this.profiles, raw);
+        const { id } = profile;
         // Write the profile before accepting a secret. A crash here leaves a manual profile that can
         // be completed in Settings, and an unconfigured manual profile never falls back to Windows.
         this.commit({
@@ -166,13 +138,8 @@ export class CalendarAccounts extends EventEmitter {
             accounts: [...this.profiles.accounts, profile],
         });
         try {
-            if (draft.password) {
-                profile.settings.hasPassword = writeAccountPassword(
-                    id,
-                    profile.settings,
-                    draft.password,
-                );
-            }
+            if (password)
+                profile.settings.hasPassword = writeAccountPassword(id, profile.settings, password);
         } finally {
             const service = this.attach(profile);
             this.revision += 1;
@@ -195,7 +162,7 @@ export class CalendarAccounts extends EventEmitter {
     }
 
     setVisible(id: unknown, visible: unknown) {
-        if (typeof visible !== 'boolean') throw new Error('Недопустимый фильтр');
+        if (typeof visible !== 'boolean') throw new TypeError('Недопустимый фильтр');
         this.replaceProfile({ ...this.profile(id), visible });
         this.changed();
     }
@@ -230,22 +197,7 @@ export class CalendarAccounts extends EventEmitter {
     }
 
     private finishRemovals() {
-        let done = true;
-        for (const profile of this.profiles.deleting) {
-            try {
-                removeProfileFiles(profile, this.global);
-                this.commit({
-                    ...this.profiles,
-                    legacyPending:
-                        profile.id === MIGRATED_ACCOUNT_ID ? false : this.profiles.legacyPending,
-                    deleting: this.profiles.deleting.filter((entry) => entry !== profile),
-                });
-            } catch {
-                done = false;
-                log.warn('accounts: pending account data cleanup');
-            }
-        }
-        return done;
+        return finishRemovals(this.profiles, this.global, (next) => this.commit(next));
     }
 
     private commit(profiles: AccountProfiles) {
@@ -263,20 +215,9 @@ export class CalendarAccounts extends EventEmitter {
         });
     }
 
-    private prunePasswords(profile: SavedAccount) {
-        try {
-            removeAccountPasswordFiles(profile.id, profile);
-            if (
-                profile.id === MIGRATED_ACCOUNT_ID &&
-                profile.passwordFile !== undefined &&
-                this.profiles.legacyPending
-            )
-                discardLegacyArtifact('secret.bin');
-        } catch {
-            log.warn('accounts: unused password file cleanup will retry on restart');
-        }
+    finishConferenceCleanup(id: string) {
+        return cleanConference(this.profile(id), (next) => this.replaceProfile(next));
     }
-
     private saveProfileSettings(id: string | undefined, next: AppSettings, password?: string) {
         const shared = { ...next, account: emptyAccountSettings() };
         const sharedChanged = JSON.stringify(this.global) !== JSON.stringify(shared);
@@ -287,11 +228,14 @@ export class CalendarAccounts extends EventEmitter {
                 JSON.stringify(saved.settings) !== JSON.stringify(next.account))
         ) {
             const profile = { ...saved, settings: next.account };
+            if (accountOwner(saved.settings) !== accountOwner(next.account))
+                profile.conferenceCleanupPending = true;
             if (password !== undefined)
                 profile.passwordFile = stageAccountPassword(saved, next.account, password);
             // The registry selects the credential only when the profile and shared settings commit together.
             this.replaceProfile(profile, shared);
-            if (password !== undefined) this.prunePasswords(profile);
+            if (password !== undefined) prunePasswords(profile, this.profiles.legacyPending);
+            this.finishConferenceCleanup(profile.id);
         } else if (sharedChanged) {
             this.commit({ ...this.profiles, shared });
         }
@@ -319,18 +263,7 @@ export class CalendarAccounts extends EventEmitter {
     }
 
     private validateConnection(id: string, settings: AppSettings['account']) {
-        const owner = accountOwner(settings);
-        if (owner === accountOwner(this.profile(id).settings)) return;
-        if (this.profiles.legacyPending && id === MIGRATED_ACCOUNT_ID)
-            throw new Error(
-                'Завершите перенос данных при перезапуске виджета перед сменой аккаунта',
-            );
-        if (
-            [...this.profiles.accounts, ...this.profiles.deleting].some(
-                (entry) => entry.id !== id && accountOwner(entry.settings) === owner,
-            )
-        )
-            throw new Error('Этот аккаунт уже добавлен или ещё удаляется');
+        validateConnection(this.profiles, this.profile(id), settings);
     }
 
     private attach(profile: SavedAccount) {

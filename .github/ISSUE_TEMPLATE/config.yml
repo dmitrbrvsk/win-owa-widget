@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Безопасность и сообщения об уязвимостях / Security policy
+    url: https://github.com/dmitrbrvsk/win-owa-widget/blob/master/SECURITY.md
+    about: Порядок приватного сообщения об уязвимости / How to report a vulnerability privately
+  - name: Вопросы и идеи / Discussions
+    url: https://github.com/dmitrbrvsk/win-owa-widget/discussions
+    about: Обсуждения, вопросы и предложения / Questions, ideas and general discussions
