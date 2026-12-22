@@ -55,9 +55,11 @@ MCP is off by default. Enabling access or widening permissions requires native c
 
 Since 1.13.0, separate permissions cover meeting details (including attendees, descriptions, locations and links), the Exchange directory and other people's availability. Creating meetings, cancelling meetings you organize and responding to invitations each have their own permission. Even with permission, each calendar change requires native confirmation. New permissions default to off. MCP excludes personal notes, raw Exchange IDs and credentials.
 
+Since 1.15.0, five separate permissions cover reading mail, attachments, sending, read marks, and moving or flagging mail. They default to off. Every message sent and every mailbox change requires native confirmation, and the permission is checked again right before the request to Exchange. Privacy mode does not hide mail. Message text may contain instructions aimed at the assistant, so read the confirmation dialog carefully.
+
 The standard MCP transport is stdio through a separate CLI, packaged as a Node SEA executable on Windows. An internal authenticated loopback bridge has strict Host/Origin checks, bounded input/output and timeouts. Connection secrets never enter the interface or copied configuration. Requests and request-bound responses use AES-256-GCM with fresh nonces. Windows protection depends on inherited user-profile ACLs; code running as the same user or administrator can read the key. This does not protect against a compromised user account.
 
-**Enabling MCP allows calendar data to leave the widget for the connected client.** That client may send it to its AI provider or log it. Previously delivered data cannot be recalled. Check company policy and client settings before granting access. Setup, limitations and safe troubleshooting: [MCP guide](docs/MCP.en.md).
+**Enabling MCP allows calendar and mail data to leave the widget for the connected client.** That client may send it to its AI provider or log it. Previously delivered data cannot be recalled. Check company policy and client settings before granting access. Setup, limitations and safe troubleshooting: [MCP guide](docs/MCP.en.md).
 
 ## Audit fixes in version 1.5.0
 
@@ -67,7 +69,7 @@ The standard MCP transport is stdio through a separate CLI, packaged as a Node S
 - The real transport authentication mode matches local data ownership. If a manual sign-in password becomes unavailable, the connection stops without falling back to Windows SSO.
 - Meeting notes have encrypted account ownership. Ownerless legacy `notes.bin` is preserved without reading or automatic import; see [Notes](docs/GUIDE.en.md#notes). Unreadable notes and participant groups cannot be overwritten by a subsequent save.
 - Server JSON is checked before materialization: up to 48 nesting levels, 1024 properties per object, 6000 array items and 200000 structural tokens, in addition to the HTTP byte limit. Walkers also bound actual visited nodes and array work. Oversized structures are rejected rather than freezing the app.
-- The MCP bridge keeps a separate pre-authentication concurrency limit. Only authenticated valid envelopes consume the 120-requests-per-minute operation budget. Each connection has an absolute three-second deadline, including slow headers and body delivery.
+- The MCP bridge keeps a separate pre-authentication concurrency limit. Only authenticated valid envelopes consume the 120-requests-per-minute operation budget. Continuing an attachment download has a separate limit of 350 chunks per minute. Each connection has an absolute three-second deadline, including slow headers and body delivery.
 
 ## Untrusted text
 

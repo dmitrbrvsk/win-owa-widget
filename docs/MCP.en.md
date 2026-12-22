@@ -2,7 +2,7 @@
 
 [Русский](MCP.md) | English
 
-**Basic tools have been available since 1.5.0.** Version 1.13.0 adds 14 tools. To upgrade, close the MCP client, replace the adapter in the folder shown in widget settings with the one from the same release and reconnect your client.
+**Basic tools have been available since 1.5.0.** Version 1.13.0 added 14 tools, and version 1.15.0 adds 11 mail tools. To upgrade, close the MCP client, replace the adapter in the folder shown in widget settings with the one from the same release and reconnect your client.
 
 MCP is off by default. Each account has separate permissions for meeting titles and details, directory searches, availability, calendar actions and five mail permissions. Every request to create or cancel a meeting or respond to an invitation requires native confirmation. The widget must be running. The adapter does not launch Electron or connect to Exchange itself.
 

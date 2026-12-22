@@ -8,9 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.15.0] — 2026-12-22
+
 ### Added
 
-- **Mail through Local MCP.** An assistant can search and read messages, summarize the inbox, retrieve attachments and prepare replies. Five permissions are off by default and configured separately for each account. The widget asks for confirmation before sending, moving, marking or flagging mail. [Set up mail access](docs/MCP.en.md#mail)
+- **Mail through Local MCP.** An assistant can search and read messages, summarize the inbox, retrieve attachments and send messages. Five permissions are off by default and configured separately for each account. The widget asks for confirmation before sending, moving, marking or flagging mail. [Set up mail access](docs/MCP.en.md#mail)
+
+### Changed
+
+- Builds and CI now use Node.js 26.15.1 LTS. Running MCP from source requires Node.js 26.15.1 or later within 26.x. The standalone MCP archive already includes Node.js.
+- You now have five minutes instead of one to confirm an MCP action in the native dialog, including meeting actions.
 
 ### Fixed
 
@@ -29,18 +36,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Statistics leave out timed meetings shown as Free, as Meeting Insights does.
 - MCP free time search offers starts at :00 and :30, in the future only.
 - The tray menu is translated into English. Connection errors while changing or cancelling a meeting name that action. Quotes, dashes and other HTML characters are readable in descriptions.
-
-### Changed
-
-- Builds and CI now use Node.js 26.15.1 LTS. Running MCP from source requires Node.js 26.15.1 or later within 26.x. The standalone MCP archive already includes Node.js.
-
-### Fixed
-
 - The next meeting card and the timeline no longer collapse in a short widget window: the content scrolls and the bottom bar stays in place.
 - The Russian “Video conference” label in the meeting form is no longer cut off.
 - In the web demo, the time search respects calendar meetings and Focus Time suggests a free slot.
 
-## [1.14.0]
+## [1.14.0] — 2026-12-21
 
 ### Added
 
@@ -312,7 +312,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - First-run introduction, light and dark themes, and Russian and English interfaces.
 - RSVP result confirmation and protection against automatic resending when meeting creation has an uncertain outcome.
 
-[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.14.0...master
+[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.15.0...master
+[1.15.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.15.0
 [1.14.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.14.0
 [1.13.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.13.0
 [1.12.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.12.0
