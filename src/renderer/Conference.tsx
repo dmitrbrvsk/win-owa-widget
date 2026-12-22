@@ -100,7 +100,7 @@ export function Conference({ source, ru, demo, location, body, insert }: Props) 
         });
     return (
         <div className='form-row'>
-            <span>{header}</span>
+            <span className='form-label'>{header}</span>
             <div className='schedule-line'>
                 {current && (
                     <button

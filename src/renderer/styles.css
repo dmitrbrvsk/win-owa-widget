@@ -358,6 +358,22 @@ svg.ico {
     flex-direction: column;
 }
 
+/* Cards keep their height in a short window; the timeline takes what is left and never collapses. */
+.popup-scroll {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.popup-scroll > * {
+    flex-shrink: 0;
+}
+
+.popup-scroll > .timeline {
+    min-height: 220px;
+}
+
 /* ---------- Search ---------- */
 .searchbox {
     flex: 1;
@@ -2006,7 +2022,7 @@ select.field {
 
 .form-row {
     display: grid;
-    grid-template-columns: 104px minmax(0, 1fr);
+    grid-template-columns: 124px minmax(0, 1fr);
     gap: 12px;
     align-items: start;
     padding: 6px 0;
@@ -3239,6 +3255,10 @@ textarea.field {
     display: none;
 }
 
+.focus-card .row {
+    gap: 6px;
+}
+
 .focus-card select {
     min-width: 76px;
 }
@@ -3696,6 +3716,11 @@ textarea.field {
     gap: 4px;
     min-width: 0;
     font-size: 12px;
+}
+
+.av-smart-field > label {
+    display: flex;
+    flex-direction: column;
 }
 
 .av-smart-range {
