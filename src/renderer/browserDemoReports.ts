@@ -1,11 +1,25 @@
 import { demoAvailability, demoStatsEvents } from '../main/demo';
+import { availabilityFromEvents } from '../shared/availability';
 import { statsCsv } from '../shared/statsCsv';
-import { type OwaApi } from '../shared/types';
+import { type AvailabilityResult, type CalendarEvent, type OwaApi } from '../shared/types';
 
 import { type DemoText, localizedAvailability, localizedEvent } from './browserDemoCopy';
 
+/** The own row repeats the demo calendar. Days without demo meetings are free, not unknown. */
+function ownAvailability({ start, end, self }: AvailabilityResult, events: CalendarEvent[]) {
+    const own = availabilityFromEvents(
+        events,
+        Date.parse(start),
+        Date.parse(end),
+        new Date(),
+        self?.email ?? 'me',
+    );
+    return { ...own, digits: own.digits.replaceAll('4', '0') };
+}
+
 export function mockReportsApi(
     privacy: () => boolean,
+    events: () => CalendarEvent[],
     text: DemoText,
 ): Pick<OwaApi, 'getAvailability' | 'getStatsEvents' | 'exportMeetingStats'> {
     return {
@@ -14,7 +28,7 @@ export function mockReportsApi(
             const result = demoAvailability(r);
             return {
                 ...result,
-                self: result.self && localizedAvailability(result.self, text),
+                self: localizedAvailability(ownAvailability(result, events()), text),
                 people: result.people.map((person) => localizedAvailability(person, text)),
             };
         },
