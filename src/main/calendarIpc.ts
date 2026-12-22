@@ -1,4 +1,5 @@
 import { BrowserWindow, clipboard } from 'electron';
+import { setTimeout as delay } from 'node:timers/promises';
 
 import { linksInText, safeUrl } from '../shared/meetingUrl';
 import { IPC } from '../shared/types';
@@ -13,6 +14,9 @@ import { handle } from './ipcHandlers';
 import { log } from './log';
 import { hidePopup, openMeetingMenu } from './popupWindow';
 
+/** Optional: a slow answer about the own address must not hold the card back. */
+const OWN_ADDRESS_WAIT_MS = 1500;
+
 export function registerCalendarIpc() {
     handle(IPC.getSnapshot, (e) => snapshot(e.sender));
     handle(IPC.syncNow, () => syncCalendars('manual'));
@@ -20,14 +24,17 @@ export function registerCalendarIpc() {
         if (runtime.service.settings.privacyMode) return { attendees: [] };
         const target = eventTarget(id);
         const revision = target.calendar.accountRevision;
-        const details = await target.calendar.details(target.id);
+        const [details, self] = await Promise.all([
+            target.calendar.details(target.id),
+            Promise.race([target.calendar.ownAddress(), delay(OWN_ADDRESS_WAIT_MS, undefined)]),
+        ]);
         if (revision !== target.calendar.accountRevision)
             throw new Error('Аккаунт изменился: откройте карточку заново');
         if (runtime.service.settings.privacyMode) return { attendees: [] };
         // The description is served to the window, which makes its links clickable: the same links, and
         // only those, may be opened afterwards.
         if (details?.bodyText) for (const u of linksInText(details.bodyText)) allowLink(u);
-        return details;
+        return self ? { ...details, self } : details;
     });
     handle(IPC.getAttendeesForSearch, async (_e, raw) => {
         if (runtime.service.settings.privacyMode) return [];

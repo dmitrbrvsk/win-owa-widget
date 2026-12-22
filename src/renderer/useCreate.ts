@@ -9,7 +9,13 @@ import { type CreateMeetingInput, type CreateMeetingPrefill, type Snapshot } fro
 import { MAX_MEETING_ATTENDEES } from '../shared/validate';
 
 import { api } from './api';
-import { emptyForm, type Form, formFromPrefill, recurrenceOf } from './createFormState';
+import {
+    emptyForm,
+    type Form,
+    formFromPrefill,
+    originalMeeting,
+    recurrenceOf,
+} from './createFormState';
 import { useFrequent } from './FrequentChips';
 import { ipcMessage, useI18n } from './hooks';
 import { useInvitationReview } from './InvitationReview';
@@ -198,6 +204,7 @@ export function useCreate(snap: Snapshot) {
                 snap,
                 (req, source) => api.getAvailability(req, source),
                 lang === 'ru',
+                originalMeeting(form, snap.events),
             );
             if (epoch.current !== revision) return;
             if (warnings.length && !(await ask(warnings))) {
@@ -228,7 +235,7 @@ export function useCreate(snap: Snapshot) {
         } finally {
             if (epoch.current === revision) sending.current = false;
         }
-    }, [ask, build, form.editChangeKey, form.editId, lang, phase, snap, t, titleMissing]);
+    }, [ask, build, form, lang, phase, snap, t, titleMissing]);
 
     // Esc closes (a suggestion list that is open takes the first Esc); Ctrl+Enter sends.
     useEffect(() => {

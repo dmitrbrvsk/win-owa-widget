@@ -1,7 +1,12 @@
 import { dedupeEmails } from '../shared/email';
 import { dateText, defaultSlot, type Slot, slotFromPrefill } from '../shared/meetingForm';
 import { type ShowAs } from '../shared/meetingOptions';
-import { type CreateMeetingPrefill, type Recurrence, type RecurrenceKind } from '../shared/types';
+import {
+    type CalendarEvent,
+    type CreateMeetingPrefill,
+    type Recurrence,
+    type RecurrenceKind,
+} from '../shared/types';
 
 export interface Form {
     isAllDay: boolean;
@@ -26,6 +31,8 @@ export interface Form {
     editId?: string;
     editRecurring?: boolean;
     editChangeKey?: string;
+    /** Who was invited when the editor opened. */
+    editGuests?: string[];
 }
 
 export function emptyForm(now = new Date()): Form {
@@ -70,7 +77,14 @@ export function formFromPrefill(p: CreateMeetingPrefill, now = new Date()): Form
         editId: p.editId,
         editRecurring: p.editRecurring,
         editChangeKey: p.editChangeKey,
+        ...(p.editId ? { editGuests: [...(p.attendees ?? []), ...(p.optional ?? [])] } : {}),
     };
+}
+
+/** The meeting being edited as the calendar shows it now, whatever the form says. */
+export function originalMeeting(f: Form, events: readonly CalendarEvent[]) {
+    const event = f.editId ? events.find((e) => e.id === f.editId) : undefined;
+    return event && { start: event.start, end: event.end, emails: f.editGuests ?? [] };
 }
 
 export const REPEATS: readonly RecurrenceKind[] = [

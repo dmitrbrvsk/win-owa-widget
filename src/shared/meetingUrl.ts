@@ -12,9 +12,14 @@ const END = String.raw`[^\s<"')\]]`;
 
 const PATTERNS: Array<[RegExp, MeetingPlatform]> = [
     [new RegExp(String.raw`https://teams\.microsoft\.com/l/meetup-join/${END}+`), 'teams'],
+    [new RegExp(String.raw`https://teams\.microsoft\.com/meet/${END}+`), 'teams'],
     [new RegExp(String.raw`https://teams\.live\.com/meet/${END}+`), 'teams'],
-    [new RegExp(String.raw`https://[a-z0-9-]+\.zoom\.us/j/${END}+`), 'zoom'],
+    [new RegExp(String.raw`https://(?:[a-z0-9-]+\.)?zoom\.us/(?:j|my|w)/${END}+`), 'zoom'],
     [new RegExp(String.raw`https://[a-z0-9-]+\.webex\.com/(?:meet|j|wc)/${END}+`), 'webex'],
+    [
+        new RegExp(String.raw`https://[a-z0-9-]+\.webex\.com/[a-z0-9._-]{1,64}/j\.php\?${END}+`),
+        'webex',
+    ],
     [
         new RegExp(String.raw`https://meet\.google\.com/[a-z]{3}-[a-z]{4}-[a-z]{3}${END}*`),
         'googleMeet',

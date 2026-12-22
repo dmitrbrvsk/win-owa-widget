@@ -67,6 +67,8 @@ export interface EventDetails {
     attendees: EventAttendee[];
     /** Plain text only: markup from an invitation never reaches the window. */
     bodyText?: string;
+    /** The signed-in person's own address, when Exchange tells it: a copy must not invite them. */
+    self?: string;
 }
 
 export interface ReminderPayload {

@@ -4,6 +4,7 @@ import { MAX_OCCURRENCES } from '../shared/validate';
 import { REPEATS } from './createFormState';
 import { CreateTimeFields } from './CreateTimeFields';
 import { MeetingOptionsFields } from './MeetingOptionsFields';
+import { NumberField } from './NumberField';
 import { type useCreate } from './useCreate';
 
 export function TimeAndRecurrence({
@@ -51,24 +52,13 @@ export function TimeAndRecurrence({
                                     <option value='until'>{t.repeatUntil}</option>
                                 </select>
                                 {form.endKind === 'count' ? (
-                                    <input
-                                        type='number'
+                                    <NumberField
                                         className='field repeat-count'
                                         min={1}
                                         max={MAX_OCCURRENCES}
                                         aria-label={t.repeatTimes}
                                         value={form.count}
-                                        onChange={(e) =>
-                                            patch({
-                                                count: Math.min(
-                                                    MAX_OCCURRENCES,
-                                                    Math.max(
-                                                        1,
-                                                        Math.trunc(Number(e.target.value) || 1),
-                                                    ),
-                                                ),
-                                            })
-                                        }
+                                        onChange={(count) => patch({ count })}
                                     />
                                 ) : (
                                     <input

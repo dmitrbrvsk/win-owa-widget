@@ -111,13 +111,13 @@ describe('form dates and times', () => {
         expect(slotFromPrefill({ start: at(14, 0, 9).toISOString() }, at(10, 0)).duration).toBe(30);
         expect(slotFromPrefill({}, at(10, 12)).start).toBe('10:30');
         expect(slotFromPrefill({ start: 'garbage' }, at(10, 12)).start).toBe('10:30');
-        // a day or more is shortened to what the form can show; a reversed range gets the default
+        // a day or more keeps its length; a reversed range gets the default
         expect(
             slotFromPrefill(
                 { start: at(9, 0).toISOString(), end: at(9, 0, 9).toISOString() },
                 at(8, 0),
             ).duration,
-        ).toBe(1439);
+        ).toBe(2880);
         expect(
             slotFromPrefill(
                 { start: at(9, 0).toISOString(), end: at(8, 0).toISOString() },

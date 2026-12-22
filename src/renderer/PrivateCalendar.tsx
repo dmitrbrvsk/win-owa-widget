@@ -128,7 +128,9 @@ export function PrivateCalendar({ snap }: { snap: Snapshot }) {
                                       ? t.conflictDeclined
                                       : e.responseType === 'tentative'
                                         ? t.tentative
-                                        : t.privacyBusy}
+                                        : e.showAs === 'free'
+                                          ? t.freeBlock
+                                          : t.privacyBusy}
                             </strong>
                         </div>
                     ))

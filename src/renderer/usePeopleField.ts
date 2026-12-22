@@ -174,7 +174,7 @@ export function usePeopleField({
 
     function onPaste(e: ClipboardEvent<HTMLInputElement>) {
         const text = e.clipboardData.getData('text');
-        if (!text.includes('@') && !/[\s,;]/.test(text.trim())) return; // one plain word: typed as usual
+        if (!text.includes('@') && !/[,;\r\n]/.test(text.trim())) return; // a name: typed as usual, to be looked up
         e.preventDefault();
         onDraft(commit(`${draft} ${text}`, 'enter'));
     }
