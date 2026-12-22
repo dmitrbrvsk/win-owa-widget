@@ -12,6 +12,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **Mail through Local MCP.** An assistant can search and read messages, summarize the inbox, retrieve attachments and prepare replies. Five permissions are off by default and configured separately for each account. The widget asks for confirmation before sending, moving, marking or flagging mail. [Set up mail access](docs/MCP.en.md#mail)
 
+### Fixed
+
+- An answer to an invitation is no longer undone by a sync that was already running.
+- Editing a meeting longer than a day keeps its end, and a meeting with a description over 20,000 characters can be edited while the description is left alone. Extra spaces in the subject and location do not count as changes.
+- The pre-send check no longer reports guests as busy because of the meeting being edited. If Exchange gives no address for some guests, the widget refuses to change that guest list, because they would lose their invitation.
+- The meeting card reloads its description and guests after the meeting changes.
+- A duplicated meeting invites the original organizer and no longer invites you.
+- Links in the forms `zoom.us/j/…`, `zoom.us/my/…`, `teams.microsoft.com/meet/…` and `*.webex.com/…/j.php?MTID=…` are recognized.
+- Old invitations reached by the moving load period are no longer announced as new.
+- After a Windows time zone change, meetings load in the new zone without a restart.
+- The time finder, My team, slot watches and the invitation check wait for each other instead of failing.
+- Smart reminder and repeat count fields accept typed values, including −1. A pasted name with a space is looked up in the address book.
+- A series can end on the day of its first meeting, also in the afternoon.
+- In privacy mode, meetings shown as Free no longer take up time.
+- Statistics leave out timed meetings shown as Free, as Meeting Insights does.
+- MCP free time search offers starts at :00 and :30, in the future only.
+- The tray menu is translated into English. Connection errors while changing or cancelling a meeting name that action. Quotes, dashes and other HTML characters are readable in descriptions.
+
 ### Changed
 
 - Builds and CI now use Node.js 26.15.1 LTS. Running MCP from source requires Node.js 26.15.1 or later within 26.x. The standalone MCP archive already includes Node.js.

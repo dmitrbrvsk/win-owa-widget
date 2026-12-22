@@ -1,4 +1,5 @@
 import { EXCHANGE_SHOW_AS } from '../../shared/meetingOptions';
+import { oneLine } from '../../shared/text';
 import { type EditMeetingInput, type MeetingBefore } from '../../shared/types';
 
 import { attendees, soapInstant, timeZoneContext, xmlText } from './ewsFields';
@@ -26,6 +27,9 @@ export type MeetingField = keyof typeof FIELD_URI;
 const sameList = (a: readonly string[], b: readonly string[]) =>
     a.length === b.length && a.every((x, i) => x.toLowerCase() === b[i].toLowerCase());
 
+const tidy = (text: string) => oneLine(text, 1000);
+const tidyBody = (text: string) => text.replaceAll(/\r\n?/g, '\n').trim();
+
 /**
  * What actually differs between the meeting as it is and the meeting as the person just described it.
  * Only these fields are sent: an UpdateItem that re-sets every field would tell Exchange the meeting
@@ -36,8 +40,9 @@ const sameList = (a: readonly string[], b: readonly string[]) =>
  */
 export function changedFields(before: MeetingBefore, after: EditMeetingInput): MeetingField[] {
     const out: MeetingField[] = [];
-    if (before.title !== after.title) out.push('title');
-    if (before.body !== after.body) out.push('body');
+    // The form tidies spaces and line breaks: that alone is not a change to mail everyone about.
+    if (tidy(before.title) !== tidy(after.title)) out.push('title');
+    if (tidyBody(before.body) !== tidyBody(after.body)) out.push('body');
     const timeMoved =
         Date.parse(before.start) !== Date.parse(after.start) ||
         Date.parse(before.end) !== Date.parse(after.end);
@@ -45,7 +50,7 @@ export function changedFields(before: MeetingBefore, after: EditMeetingInput): M
     if (!!before.isAllDay !== !!after.isAllDay) out.push('isAllDay');
     if ((before.showAs ?? 'busy') !== (after.showAs ?? 'busy')) out.push('showAs');
     if (!!before.isPrivate !== !!after.isPrivate) out.push('isPrivate');
-    if (before.location !== after.location) out.push('location');
+    if (tidy(before.location) !== tidy(after.location)) out.push('location');
     if (!sameList(before.requiredAttendees, after.requiredAttendees)) out.push('requiredAttendees');
     if (!sameList(before.optionalAttendees, after.optionalAttendees)) out.push('optionalAttendees');
     return out;

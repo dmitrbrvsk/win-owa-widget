@@ -1,3 +1,4 @@
+import { type AttendeeKind } from './calendarTypes';
 import { type MeetingOptions } from './meetingOptions';
 
 export interface ParticipantGroup {
@@ -66,6 +67,8 @@ export interface MeetingBefore extends MeetingOptions {
     body: string;
     requiredAttendees: string[];
     optionalAttendees: string[];
+    /** Lists holding people Exchange gave no e-mail for: resending such a list would uninvite them. */
+    withoutEmail?: AttendeeKind[];
 }
 
 /** What another window may ask the "Create meeting" form to start with. Everything is optional. */

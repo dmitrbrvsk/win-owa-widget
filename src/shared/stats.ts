@@ -160,7 +160,7 @@ function meetingInPeriod(e: CalendarEvent, period: StatsPeriod) {
  * Everything the statistics window shows, from the meetings of one period.
  *
  * What is left out: meetings that are cancelled (by the flag or by Exchange's "Отменено:" prefix)
- * and ones the person declined — they took no time. A meeting id that repeats (a cached list and a
+ * and ones the person declined — they took no time — and timed entries shown as free. A meeting id that repeats (a cached list and a
  * fresh answer can both hold it) is counted once. All-day entries count as days, never as hours, so
  * a week of duty does not read as 168 hours in meetings. A meeting that crosses midnight or sticks
  * out of the period contributes only its overlapping part, and to each day only that day's share.
@@ -201,6 +201,9 @@ export function meetingStats(
             }
             continue;
         }
+
+        // Shown as free: it takes no time, exactly as Meeting Insights counts it.
+        if (e.showAs === 'free') continue;
 
         const h = (to - from) / HOUR_MS;
         meetings += 1;

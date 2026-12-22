@@ -71,11 +71,12 @@ export class CalendarMeetings {
         this.runtime.events = this.runtime.events.map((event) =>
             event.id === e.id ? { ...event, responseType } : event,
         );
+        this.runtime.answersDuringSync.set(e.id, responseType);
         this.runtime.emit('changed');
         if (!this.runtime.demo) {
             const { generation } = this.runtime;
             setTimeout(() => {
-                if (generation === this.runtime.generation) void this.runtime.syncNow('manual');
+                void this.refreshAfterChange(generation);
             }, 1500);
         }
     }
@@ -141,10 +142,13 @@ export class CalendarMeetings {
             occurrence = item.occurrence;
         }
         this.runtime.assertGeneration(generation);
+        // Exchange may list the organizer among the attendees; nobody invites themselves.
+        const guests = details.attendees.filter((a) => a.response !== 'organizer');
         const of = (kind: 'required' | 'optional') =>
-            details.attendees
+            guests
                 .filter((a) => a.kind === kind && isEmail(a.email ?? ''))
                 .map((a) => normalizeEmail(a.email!));
+        const withoutEmail = guests.filter((a) => !isEmail(a.email ?? '')).map((a) => a.kind);
         return {
             id: e.id,
             changeKey: e.changeKey,
@@ -159,6 +163,7 @@ export class CalendarMeetings {
             body: details.bodyText ?? '',
             requiredAttendees: dedupeEmails(of('required')),
             optionalAttendees: dedupeEmails(of('optional')),
+            ...(withoutEmail.length ? { withoutEmail } : {}),
         };
     }
 

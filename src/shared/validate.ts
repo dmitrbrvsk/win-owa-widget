@@ -17,6 +17,7 @@ export {
     MAX_MEETING_BODY,
     MAX_MEETING_TITLE,
     MAX_MEETING_LOCATION,
+    assertBodyLength,
     parseMeetingRange,
     parseCreateMeeting,
     parseEditMeeting,

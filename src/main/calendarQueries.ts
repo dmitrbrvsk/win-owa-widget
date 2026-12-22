@@ -11,8 +11,11 @@ import { type CalendarRuntime } from './calendarRuntime';
 import { demoAvailability, demoOrg, demoPeople, demoProfile, demoStatsEvents } from './demo';
 import { RequestGate } from './limits';
 import { describeError, log } from './log';
+import { SerialQueue } from './serialQueue';
 
 export class CalendarQueries {
+    /** The grid, the team panel, a slot watch and the invitation check may ask at once: they take turns. */
+    private readonly availabilityQueue = new SerialQueue();
     /** Free/busy lookups: one at a time and 30 in ten minutes, whatever the window asks for. */
     private readonly availabilityGate = new RequestGate(1, 30, 10 * 60_000);
     private readonly peopleGate = new RequestGate(1, 30, 10 * 60_000);
@@ -42,7 +45,16 @@ export class CalendarQueries {
      * Free/busy for the people in `req` (already validated) and, when the server tells, the user's
      * own mailbox. Demo mode answers with fictional data and makes no request.
      */
-    async availability(req: AvailabilityRequest): Promise<AvailabilityResult> {
+    availability(req: AvailabilityRequest): Promise<AvailabilityResult> {
+        const { generation } = this.runtime;
+        return this.availabilityQueue.run(async () => {
+            // A request that waited for its turn belongs to the account it was made for.
+            this.runtime.assertGeneration(generation);
+            return this.requestAvailability(req);
+        });
+    }
+
+    private async requestAvailability(req: AvailabilityRequest): Promise<AvailabilityResult> {
         const release = this.availabilityGate.enter();
         try {
             if (this.runtime.demo) return demoAvailability(req);

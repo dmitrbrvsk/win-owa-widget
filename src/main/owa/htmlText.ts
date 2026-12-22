@@ -6,6 +6,33 @@ const ENTITIES: Record<string, string> = {
     quot: '"',
     apos: "'",
     '#39': "'",
+    laquo: '«',
+    raquo: '»',
+    ldquo: '“',
+    rdquo: '”',
+    bdquo: '„',
+    lsquo: '‘',
+    rsquo: '’',
+    sbquo: '‚',
+    mdash: '—',
+    ndash: '–',
+    hellip: '…',
+    bull: '•',
+    middot: '·',
+    ensp: ' ',
+    emsp: ' ',
+    thinsp: ' ',
+    shy: '',
+    sect: '§',
+    deg: '°',
+    plusmn: '±',
+    times: '×',
+    euro: '€',
+    copy: '©',
+    reg: '®',
+    trade: '™',
+    larr: '←',
+    rarr: '→',
 };
 
 /** Bodies come from strangers; nothing below may take more than linear time on hostile input. */
@@ -19,7 +46,10 @@ function removeBlocks(html: string, name: string): string {
     let out = '';
     let pos = 0;
     for (;;) {
-        const a = lower.indexOf(open, pos);
+        let a = lower.indexOf(open, pos);
+        // `<head` also begins `<header>`, which is ordinary text.
+        while (a >= 0 && !/[\s/>]/.test(lower[a + open.length] ?? '>'))
+            a = lower.indexOf(open, a + open.length);
         if (a === -1) break;
         const b = lower.indexOf(close, a);
         out += html.slice(pos, a);
@@ -77,10 +107,10 @@ export function htmlToText(input: string): string {
         .replaceAll(/<\/t[dh]>/gi, '\t')
         .replaceAll(/<[^<>]*>/g, '')
         .replaceAll(/&(#?\w{1,12});/g, (m, e: string) => {
-            if (ENTITIES[e]) return ENTITIES[e];
+            if (Object.hasOwn(ENTITIES, e)) return ENTITIES[e];
             if (e.startsWith('#')) {
                 const code =
-                    e[1] === 'x'
+                    e[1]?.toLowerCase() === 'x'
                         ? Number.parseInt(e.slice(2), 16)
                         : Number.parseInt(e.slice(1), 10);
                 return Number.isInteger(code) && code > 0 && code <= 0x10_ff_ff

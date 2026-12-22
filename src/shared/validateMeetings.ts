@@ -18,6 +18,8 @@ export const MAX_MEETING_LOCATION = 500;
 
 export const MAX_MEETING_BODY = 20_000;
 
+const BODY_TOO_LONG = `Описание: не длиннее ${MAX_MEETING_BODY} символов`;
+
 /** A meeting longer than a week, or one more than two years from now, is a typo or an attack, not a plan. */
 const MAX_MEETING_LENGTH_MS = 7 * 24 * 3_600_000;
 
@@ -39,13 +41,20 @@ function lineField(v: unknown, max: number, what: string, required: boolean): st
     return t;
 }
 
-function bodyField(v: unknown): string {
+/** An untouched description may be longer than the form accepts; the main process checks a changed one. */
+const MAX_EXISTING_BODY = 100_000;
+
+function bodyField(v: unknown, max = MAX_MEETING_BODY): string {
     if (v === undefined || v === null) return '';
-    if (typeof v !== 'string' || v.length > MAX_MEETING_BODY * 4)
-        return fail('Описание: недопустимое значение');
-    const t = clean(v.replaceAll(/\r\n?/g, '\n'), MAX_MEETING_BODY * 2).trim();
-    if (t.length > MAX_MEETING_BODY) fail(`Описание: не длиннее ${MAX_MEETING_BODY} символов`);
+    if (typeof v !== 'string' || v.length > max * 4) return fail('Описание: недопустимое значение');
+    const t = clean(v.replaceAll(/\r\n?/g, '\n'), max * 2).trim();
+    if (t.length > max) fail(BODY_TOO_LONG);
     return t;
+}
+
+/** Rejects a description that was changed and is over the limit of the form. */
+export function assertBodyLength(body: string): void {
+    if (body.length > MAX_MEETING_BODY) fail(BODY_TOO_LONG);
 }
 
 function addressesField(v: unknown, max: number, what: string): string[] {
@@ -89,11 +98,15 @@ export function parseMeetingRange(from: unknown, to: unknown, allDay = false, no
  * Normalize text and recipients and validate the event range before confirmation.
  * Time-only changes use parseMeetingRange without reprocessing Exchange content.
  */
-export function parseCreateMeeting(raw: unknown, now: Date = new Date()): CreateMeetingInput {
+export function parseCreateMeeting(
+    raw: unknown,
+    now: Date = new Date(),
+    maxBody = MAX_MEETING_BODY,
+): CreateMeetingInput {
     if (!isObj(raw)) return fail('Недопустимые данные встречи');
     const title = lineField(raw.title, MAX_MEETING_TITLE, 'Тема', true);
     const location = lineField(raw.location, MAX_MEETING_LOCATION, 'Место', false);
-    const body = bodyField(raw.body);
+    const body = bodyField(raw.body, maxBody);
 
     const required = dedupeEmails(
         addressesField(raw.requiredAttendees, MAX_MEETING_ATTENDEES, 'Обязательные'),
@@ -129,7 +142,7 @@ export function parseCreateMeeting(raw: unknown, now: Date = new Date()): Create
  */
 export function parseEditMeeting(raw: unknown, now: Date = new Date()): EditMeetingInput {
     if (!isObj(raw)) return fail('Недопустимые данные встречи');
-    return { id: parseId(raw.id), ...parseCreateMeeting(raw, now) };
+    return { id: parseId(raw.id), ...parseCreateMeeting(raw, now, MAX_EXISTING_BODY) };
 }
 
 /**

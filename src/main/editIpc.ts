@@ -1,10 +1,10 @@
 import { checkedTime } from '../shared/alternatives';
 import { replyBody } from '../shared/replyText';
-import { IPC } from '../shared/types';
-import { parseEditMeeting, parseMeetingReply } from '../shared/validate';
+import { type EditMeetingInput, IPC, type MeetingBefore } from '../shared/types';
+import { assertBodyLength, parseEditMeeting, parseMeetingReply } from '../shared/validate';
 
 import { OwaError } from './owa/errors';
-import { changedFields } from './owa/ewsMeeting';
+import { changedFields, type MeetingField } from './owa/ewsMeeting';
 import { uiLang } from './appActions';
 import { runtime } from './appRuntime';
 import { calendarContext, calendarEvents, eventTarget } from './calendarContext';
@@ -14,6 +14,19 @@ import { log } from './log';
 import { confirmCancellation, confirmChange, confirmReply } from './meetingDialogs';
 import { type MeetingGate } from './meetingGate';
 import { openCreateMeeting } from './widgetWindows';
+
+/** Exchange replaces a whole attendee list: one with people we cannot address must not be resent. */
+function assertEditable(
+    before: MeetingBefore,
+    after: EditMeetingInput,
+    fields: readonly MeetingField[],
+) {
+    if (fields.includes('body')) assertBodyLength(after.body);
+    if (before.withoutEmail?.some((kind) => fields.includes(`${kind}Attendees`)))
+        throw new Error(
+            'У части участников нет адреса почты: при изменении списка они потеряли бы приглашение. Измените участников в Outlook или OWA',
+        );
+}
 
 export function registerEditIpc(meetingGate: MeetingGate) {
     handle(IPC.openEditMeeting, async (_e, id, slot) => {
@@ -63,6 +76,7 @@ export function registerEditIpc(meetingGate: MeetingGate) {
                     throw new Error(STALE_MEETING_MESSAGE);
                 const fields = changedFields(before, after);
                 if (!fields.length) throw new Error('Во встрече ничего не изменилось');
+                assertEditable(before, after, fields);
                 // Everyone who is invited now, plus anyone being removed: the server tells them all.
                 const told = new Set(
                     [
