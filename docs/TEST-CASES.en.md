@@ -1796,3 +1796,16 @@ Start with these areas:
 - Enable directory search for only the first of two connected accounts. A `find_people` call specifying the second account must be denied. Enable availability and check that `find_free_slots` excludes times when any attendee is busy.
 - Enable meeting creation. Dismiss the native prompt from `create_meeting` and check that Exchange has no new meeting. Retry and confirm with a test recipient. Test cancelling your meeting and responding to a test invitation. Each action requires its own permission and separate confirmation.
 - On a test server with an internal certificate, grant trust for one port. Verify that trust does not carry over to another port or account.
+
+## Mail through MCP (1.15.0)
+
+Use a test mailbox and test recipients.
+
+- Upgrade the widget and [adapter](MCP.en.md) from 1.14.0. The client lists 29 tools, the five mail permissions are off, and `list_mail` is refused.
+- Allow reading. Call `list_mail` with `limit: 1` and follow `next_cursor` twice: messages do not repeat. Open a message with a list and paragraphs: line breaks are kept.
+- Look for a message outside the inbox with `search_mail`, first without a folder and then with `folder: "all"`. Only the second search finds it. `searched_folder` shows the scope.
+- Download a file over 150 KB and compare its checksum with the original. Try downloading a message attached to another message.
+- Dismiss the `prepare_mail` dialog: Sent Items has no new message. Retry and confirm.
+- Use `reply_all` with an explicit `to`. Only that address receives the message, not the original sender or Cc. Repeat without `to` for a message with more than 20 recipients: the dialog lists every address.
+- Open the `move_mail` dialog and confirm after two minutes: the messages move. Revoke the permission while the dialog is open and confirm: nothing moves.
+- During a long series of mail reads, open a meeting card and answer an invitation: the widget does not report too many requests.

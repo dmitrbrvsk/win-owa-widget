@@ -111,6 +111,31 @@ it('changes only the clock time of the end of a long meeting', () => {
     expect(slotRange(withEnd(slot, '17:00'))!.end).toEqual(local(13, 17));
 });
 
+it.each([
+    [at(11, 10), at(13, 18), ['09:00'], at(13, 9)],
+    [at(11, 10), at(13, 9), ['11:00'], at(13, 11)],
+    [at(11, 10), at(13, 9), ['10:00'], at(13, 10)],
+    // Typing passes through other times and an empty field.
+    [at(11, 10), at(12, 10), ['01:00', '', '11:00'], at(12, 11)],
+    [at(11, 10), at(13, 18), ['', '01:00', '17:00'], at(13, 17)],
+])('keeps the last day of a long meeting (%s - %s, typed %j)', (start, end, typed, expected) => {
+    const { slot } = formFromPrefill({ start, end });
+    const edited = typed.reduce(withEnd, slot);
+
+    expect(slotRange(edited)).toEqual({ start: new Date(start), end: new Date(expected) });
+    const moved = slotRange(withStart(withStart(edited, ''), '08:00'))!;
+    expect(moved.end.getTime() - moved.start.getTime()).toBe(
+        Date.parse(expected) - Date.parse(start),
+    );
+});
+
+it('leaves an ordinary meeting free to end on the same or the next day', () => {
+    const { slot } = formFromPrefill({ start: at(11, 22), end: at(12, 1) });
+
+    expect(slotRange(withEnd(slot, '23:00'))!.end).toEqual(local(11, 23));
+    expect(slotRange(withEnd(slot, '02:00'))!.end).toEqual(local(12, 2));
+});
+
 const before = {
     id: 'id',
     title: 'Sync  plan',
