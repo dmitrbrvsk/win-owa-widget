@@ -34,7 +34,9 @@ export function Popup({ snap }: { snap: Snapshot }) {
         <div className='popup'>
             <PopupHeader {...popupHeader} />
             <div className='popup-body'>
-                <PopupSchedule {...popupSchedule} />
+                <div className='popup-scroll scroll'>
+                    <PopupSchedule {...popupSchedule} />
+                </div>
 
                 <PopupFooter {...popupFooter} />
             </div>

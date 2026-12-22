@@ -12,6 +12,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Builds and CI now use Node.js 26.15.1 LTS. Running MCP from source requires Node.js 26.15.1 or later within 26.x. The standalone MCP archive already includes Node.js.
 
+### Fixed
+
+- The next meeting card and the timeline no longer collapse in a short widget window: the content scrolls and the bottom bar stays in place.
+- The Russian “Video conference” label in the meeting form is no longer cut off.
+- In the web demo, the time search respects calendar meetings and Focus Time suggests a free slot.
+
 ## [1.14.0]
 
 ### Added
