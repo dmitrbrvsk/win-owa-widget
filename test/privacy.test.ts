@@ -12,6 +12,7 @@ import { tooltipFor } from '../src/shared/trayTooltip';
 const now = new Date();
 const event = {
     ...demoEvents()[0],
+    showAs: 'busy' as const,
     title: 'SECRET_TITLE',
     organizer: 'SECRET_NAME',
     organizerEmail: 'secret@example.com',

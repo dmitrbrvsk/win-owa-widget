@@ -6,6 +6,7 @@ import {
     type CertInfo,
     type ConnectionDiagnostics,
     type EventDetails,
+    type ResponseType,
     type SyncState,
 } from '../shared/types';
 
@@ -44,6 +45,8 @@ export class CalendarRuntime {
     client?: OwaClient;
     probe?: OwaClient;
     generation = 0;
+    /** Answers sent since the running sync started: its older list must not undo them. */
+    readonly answersDuringSync = new Map<string, ResponseType>();
     readonly scheduler: SyncScheduler;
     inFlight?: Promise<void>;
     /** Wrong password latches automatic sync off, so a domain account is not locked out by retries. */

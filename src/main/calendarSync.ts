@@ -1,4 +1,6 @@
+import { localCalendarRange } from '../shared/availability';
 import { diffEvents } from '../shared/changes';
+import { addDays } from '../shared/events';
 import { participantGroupAccount } from '../shared/participantGroups';
 import { type CalendarEvent } from '../shared/types';
 
@@ -62,6 +64,9 @@ async function doSync(runtime: CalendarRuntime) {
     if (!runtime.client) return;
 
     const { generation } = runtime;
+    runtime.answersDuringSync.clear();
+    // The cached list does not say when it was loaded: after a restart, assume a long weekend ago.
+    const previousSuccess = runtime.sync.lastSuccess ?? addDays(new Date(), -3);
     runtime.setSync({ ...runtime.sync, phase: 'syncing' });
     let events: CalendarEvent[];
     try {
@@ -81,7 +86,12 @@ async function doSync(runtime: CalendarRuntime) {
 
     runtime.untrusted = undefined;
     const before = runtime.events;
-    runtime.events = events.toSorted((a, b) => a.start.localeCompare(b.start));
+    runtime.events = events
+        .map((event) => {
+            const responseType = runtime.answersDuringSync.get(event.id);
+            return responseType ? { ...event, responseType } : event;
+        })
+        .toSorted((a, b) => a.start.localeCompare(b.start));
     let cacheWriteFailed = false;
     try {
         const owner = participantGroupAccount(runtime.settings.account);
@@ -94,6 +104,11 @@ async function doSync(runtime: CalendarRuntime) {
     log.info(`sync: ok, ${events.length} events`);
     runtime.setSync({ phase: 'ok', lastSuccess: new Date().toISOString() }, cacheWriteFailed);
     // What moved, was cancelled or newly arrived since the list the widget showed a moment ago.
-    const changes = diffEvents(before, runtime.events, new Date());
+    const changes = diffEvents(
+        before,
+        runtime.events,
+        new Date(),
+        localCalendarRange(new Date(previousSuccess)).end,
+    );
     if (changes.length) runtime.emit('changes', changes);
 }
