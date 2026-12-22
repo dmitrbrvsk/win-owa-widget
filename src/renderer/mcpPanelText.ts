@@ -15,9 +15,14 @@ export const MCP_PANEL_TEXT = {
             allowCreate: 'Создание встреч (с подтверждением)',
             allowCancel: 'Отмена своих встреч (с подтверждением)',
             allowRespond: 'Ответы на приглашения (с подтверждением)',
+            allowMailRead: 'Чтение почты: папки, переписки, письма, поиск',
+            allowMailSend: 'Подготовка писем (отправка с подтверждением)',
+            allowMailMark: 'Отметки прочитано / не прочитано',
+            allowMailArrange: 'Перемещение писем по папкам и флажки',
+            allowMailAttachments: 'Скачивание вложений писем',
         } as Record<McpCapability, string>,
         capabilityHint:
-            'Каждое изменение календаря и каждое приглашение подтверждаются в системном окне OWA Widget. Приглашения и ответы уходят от вашего имени только после подтверждения.',
+            'OWA Widget запросит подтверждение перед отправкой письма, изменением календаря, перемещением писем или изменением их отметок.',
         provider:
             'AI-клиент может передать прочитанные данные своему провайдеру. Используйте подключение только в соответствии с политикой вашей компании.',
         prerequisite:
@@ -40,6 +45,7 @@ export const MCP_PANEL_TEXT = {
         copy: 'Скопировать конфигурацию',
         copied: 'Конфигурация скопирована',
         loadError: 'Не удалось проверить состояние Local MCP. Повторите попытку.',
+        retry: 'Слишком много запросов на изменение прав. Повторите через {s} с. Отключить доступ можно сразу.',
         updateError:
             'Не удалось изменить разрешения Local MCP. Обновите состояние и повторите попытку.',
         copyError: 'Не удалось скопировать конфигурацию. Повторите попытку.',
@@ -58,9 +64,14 @@ export const MCP_PANEL_TEXT = {
             allowCreate: 'Create meetings (with confirmation)',
             allowCancel: 'Cancel own meetings (with confirmation)',
             allowRespond: 'Answer invitations (with confirmation)',
+            allowMailRead: 'Read mail: folders, conversations, messages, search',
+            allowMailSend: 'Prepare emails (sending with confirmation)',
+            allowMailMark: 'Mark read / unread',
+            allowMailArrange: 'Move mail between folders and flag it',
+            allowMailAttachments: 'Download email attachments',
         } as Record<McpCapability, string>,
         capabilityHint:
-            'Every calendar change and every invitation is confirmed in a native OWA Widget dialog. Invitations and answers go out in your name only after you confirm.',
+            'OWA Widget asks you to confirm each calendar change and every request to send, move, mark or flag mail.',
         provider:
             'The AI client may send the data it reads to its provider. Use this connection only in accordance with your company policy.',
         prerequisite:
@@ -83,6 +94,7 @@ export const MCP_PANEL_TEXT = {
         copy: 'Copy configuration',
         copied: 'Configuration copied',
         loadError: 'Could not check Local MCP status. Try again.',
+        retry: 'Too many permission requests. Try again in {s} seconds. You can turn access off now.',
         updateError: 'Could not change Local MCP access. Refresh its status and try again.',
         copyError: 'Could not copy the configuration. Try again.',
     },

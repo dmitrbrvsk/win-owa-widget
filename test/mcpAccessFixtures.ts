@@ -5,6 +5,7 @@ import { afterEach, vi } from 'vitest';
 
 import { type McpCalendarView } from '../src/main/mcp/catalog';
 import { McpController } from '../src/main/mcp/controller';
+import { NO_MCP_CAPABILITIES } from '../src/shared/mcp';
 
 export const closers: Array<() => void> = [];
 
@@ -44,12 +45,7 @@ export function setup(confirm = vi.fn(async () => true), standalone = false) {
 export const full = (enabled: boolean, allowTitles: boolean) => ({
     enabled,
     allowTitles,
-    allowDetails: false,
-    allowPeople: false,
-    allowAvailability: false,
-    allowCreate: false,
-    allowCancel: false,
-    allowRespond: false,
+    ...NO_MCP_CAPABILITIES,
 });
 
 export const readOnly = full(true, false);

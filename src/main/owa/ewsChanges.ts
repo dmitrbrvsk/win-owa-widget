@@ -1,8 +1,9 @@
 import { EXCHANGE_SHOW_AS } from '../../shared/meetingOptions';
 import { type EditMeetingInput, type MeetingBefore } from '../../shared/types';
 
-import { attendees, SOAP_NS, soapInstant, timeZoneContext, xmlText } from './ewsFields';
+import { attendees, soapInstant, timeZoneContext, xmlText } from './ewsFields';
 import { type CreateOutcome, FAILURES } from './ewsResponses';
+import { soapEnvelope } from './payloads';
 
 // ---------- UpdateItem: changing a meeting that already exists ----------
 
@@ -104,22 +105,17 @@ export function updateMeetingSoap(
                 : `<t:SetItemField><t:FieldURI FieldURI="${FIELD_URI[f]}"/><t:CalendarItem>${fieldValue(f, after)}</t:CalendarItem></t:SetItemField>`,
         )
         .join('');
-    return `<?xml version="1.0" encoding="utf-8"?>
-<soap:Envelope ${SOAP_NS}>
-  <soap:Header>
-    <t:RequestServerVersion Version="Exchange2013_SP1"/>${zone}
-  </soap:Header>
-  <soap:Body>
-    <m:UpdateItem MessageDisposition="SaveOnly" ConflictResolution="${before.occurrence ? 'NeverOverwrite' : 'AutoResolve'}" SendMeetingInvitationsOrCancellations="${withPeople ? 'SendToAllAndSaveCopy' : 'SendToNone'}">
+    return soapEnvelope(
+        `<m:UpdateItem MessageDisposition="SaveOnly" ConflictResolution="${before.occurrence ? 'NeverOverwrite' : 'AutoResolve'}" SendMeetingInvitationsOrCancellations="${withPeople ? 'SendToAllAndSaveCopy' : 'SendToNone'}">
       <m:ItemChanges>
         <t:ItemChange>
           <t:ItemId Id="${xmlText(before.id)}"${ck}/>
           <t:Updates>${updates}</t:Updates>
         </t:ItemChange>
       </m:ItemChanges>
-    </m:UpdateItem>
-  </soap:Body>
-</soap:Envelope>`;
+    </m:UpdateItem>`,
+        zone,
+    );
 }
 
 /**
@@ -129,21 +125,13 @@ export function updateMeetingSoap(
  */
 export function cancelMeetingSoap(id: string, changeKey: string | undefined): string {
     const ck = changeKey ? ` ChangeKey="${xmlText(changeKey)}"` : '';
-    return `<?xml version="1.0" encoding="utf-8"?>
-<soap:Envelope ${SOAP_NS}>
-  <soap:Header>
-    <t:RequestServerVersion Version="Exchange2013_SP1"/>
-  </soap:Header>
-  <soap:Body>
-    <m:CreateItem MessageDisposition="SendAndSaveCopy">
+    return soapEnvelope(`<m:CreateItem MessageDisposition="SendAndSaveCopy">
       <m:Items>
         <t:CancelCalendarItem>
           <t:ReferenceItemId Id="${xmlText(id)}"${ck}/>
         </t:CancelCalendarItem>
       </m:Items>
-    </m:CreateItem>
-  </soap:Body>
-</soap:Envelope>`;
+    </m:CreateItem>`);
 }
 
 const UPDATE_FAILURES: Record<string, string> = {

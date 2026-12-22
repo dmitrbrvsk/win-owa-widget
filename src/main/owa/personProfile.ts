@@ -3,6 +3,7 @@ import { clean, oneLine } from '../../shared/text';
 
 import { jsonObject as obj, walkJson } from './boundedJson';
 import { xmlText } from './ewsMeeting';
+import { soapEnvelope } from './payloads';
 import { type OrgPerson } from './peopleOrg';
 import { xmlAttr, xmlTokens } from './xml';
 
@@ -22,17 +23,9 @@ export interface PersonProfile {
 
 /** EWS `ResolveNames` with the full contact from the address book (title, department, manager). */
 export function resolveNamesContactSoap(email: string): string {
-    return `<?xml version="1.0" encoding="utf-8"?>
-<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:t="http://schemas.microsoft.com/exchange/services/2006/types" xmlns:m="http://schemas.microsoft.com/exchange/services/2006/messages">
-  <soap:Header>
-    <t:RequestServerVersion Version="Exchange2013_SP1"/>
-  </soap:Header>
-  <soap:Body>
-    <m:ResolveNames ReturnFullContactData="true" SearchScope="ActiveDirectory" ContactDataShape="AllProperties">
+    return soapEnvelope(`<m:ResolveNames ReturnFullContactData="true" SearchScope="ActiveDirectory" ContactDataShape="AllProperties">
       <m:UnresolvedEntry>${xmlText(email)}</m:UnresolvedEntry>
-    </m:ResolveNames>
-  </soap:Body>
-</soap:Envelope>`;
+    </m:ResolveNames>`);
 }
 
 const XML_FIELD_KEYS: Record<string, string> = {

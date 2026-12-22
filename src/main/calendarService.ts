@@ -22,6 +22,7 @@ import {
 } from '../shared/types';
 
 import { type MeetingField } from './owa/ewsMeeting';
+import { type MailClient } from './owa/mailClient';
 import { type OrgHierarchy, type PersonProfile } from './owa/people';
 import { CalendarDiagnostics } from './calendarDiagnostics';
 import { CalendarMeetings } from './calendarMeetings';
@@ -180,6 +181,10 @@ export class CalendarService extends EventEmitter {
     }
     personProfile(email: string): Promise<PersonProfile | undefined> {
         return this.directory.personProfile(email);
+    }
+    /** `check` accompanies only a change the person has confirmed; it runs right before the request. */
+    withMail<T>(call: (mail: MailClient) => Promise<T>, check?: () => void): Promise<T> {
+        return this.runtime.requestMail((client) => call(client.mail(check)), check !== undefined);
     }
     ownAddress(): Promise<string | undefined> {
         return this.directory.ownAddress();
