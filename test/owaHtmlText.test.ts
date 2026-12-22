@@ -48,7 +48,7 @@ describe('invitation HTML to plain text', () => {
         ['2 < 3 &amp; 4 &gt; 1', '2 < 3 & 4 > 1'],
         ['Before<script>hidden', 'Before'],
         ['Before<!-- hidden', 'Before'],
-        ['Before<a title="unfinished', 'Before'],
+        ["<a href='https://ex.com'>Join</a>", 'Join (https://ex.com)'],
         ['<link rel="icon">Plan', 'Plan'],
     ])('extracts readable text from %s', (html, expected) => {
         // Act
