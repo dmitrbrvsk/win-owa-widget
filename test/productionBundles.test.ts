@@ -58,7 +58,7 @@ it('minifies shipped Node bundles and emits only local external source maps', ()
     expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(746_000);
     expect(Buffer.byteLength(read('preload/index.js'))).toBeLessThan(10_000);
     // SDK 2.6, OpenTelemetry and the 11 additional mail schemas (~535 KB).
-    expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(537_000);
+    expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(538_000);
 });
 
 it('keeps English Zod validation and the real SDK while excluding unused locale implementations', () => {

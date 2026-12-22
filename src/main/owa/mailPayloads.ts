@@ -28,9 +28,12 @@ export function propertyUri(field: string) {
     return { __type: 'PropertyUri:#Exchange', FieldURI: field };
 }
 
-export function distinguished(id: SystemFolder) {
+export function distinguished(id: SystemFolder | typeof WHOLE_MAILBOX) {
     return { __type: 'DistinguishedFolderId:#Exchange', Id: id };
 }
+
+/** Search scope covering every folder of the mailbox. Not a target for lists or moves. */
+export const WHOLE_MAILBOX = 'msgfolderroot';
 
 /** A folder argument: system alias, otherwise an Exchange folder id. */
 export function folderTarget(raw = 'inbox'): string {
@@ -200,7 +203,8 @@ export function getItemPayload(ref: MailItemRef, timeZoneId: string) {
         Header: header('V2017_08_18', timeZoneId),
         Body: {
             __type: 'GetItemRequest:#Exchange',
-            ItemShape: READING_SHAPE,
+            // One more than a reply may address, so a longer list is still recognized as incomplete.
+            ItemShape: { ...READING_SHAPE, MaximumRecipientsToReturn: 101 },
             ItemIds: [itemId(ref)],
             ShapeName: 'ItemNormalizedBody',
             InternetMessageId: null,

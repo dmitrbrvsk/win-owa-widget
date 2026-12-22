@@ -4,7 +4,7 @@ import { checkKeys, optionalInt, optionalString } from '../../shared/mcpArgs';
 import { McpToolError } from '../../shared/mcpErrors';
 import { type MailMessage } from '../owa/mailTypes';
 
-import { type MailHandles } from './mailHandles';
+import { ALL_FOLDERS, type FolderRef, type MailHandles } from './mailHandles';
 import { attachmentList, bodyHash, messagesJson } from './mailMessages';
 import { type MailToolDeps } from './mailToolTypes';
 
@@ -15,6 +15,11 @@ function prefix(messages: MailMessage[], length: number) {
     return createHash('sha256')
         .update(JSON.stringify(messages.slice(0, length).map((m) => m.ref.id)))
         .digest('base64');
+}
+
+/** A hit of a mailbox-wide search may be in Deleted Items, so it must stay readable. */
+function readsDeleted(source: FolderRef) {
+    return source.system === 'deleteditems' || source.id === ALL_FOLDERS.id;
 }
 
 export async function threadPage(
@@ -33,7 +38,7 @@ export async function threadPage(
     const limit = optionalInt(args, 'max_messages', 1, 20) ?? old?.limit ?? 10;
     const start = old?.position ?? 0;
     const end = Math.min(start + limit, MAX_THREAD);
-    const thread = await deps.thread(id, end, accountId, source.system === 'deleteditems');
+    const thread = await deps.thread(id, end, accountId, readsDeleted(source));
     const { messages, totalMessageCount } = thread;
     if (old && old.prefix !== prefix(messages, start))
         throw new McpToolError('unavailable', 'Thread changed. Start again without cursor.');

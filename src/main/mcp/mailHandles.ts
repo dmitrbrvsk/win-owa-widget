@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { McpToolError } from '../../shared/mcpErrors';
-import { folderTarget, SYSTEM_FOLDERS } from '../owa/mailPayloads';
+import { folderTarget, SYSTEM_FOLDERS, WHOLE_MAILBOX } from '../owa/mailPayloads';
 import { type SearchQueryInput } from '../owa/mailSearchPayloads';
 import { type MailConversation, type MailFolder, type MailItemRef } from '../owa/mailTypes';
 
@@ -32,6 +32,7 @@ export interface FolderRef {
 }
 
 export const INBOX: FolderRef = { id: 'inbox', system: 'inbox' };
+export const ALL_FOLDERS: FolderRef = { id: WHOLE_MAILBOX, name: 'all' };
 
 interface Values {
     folder: FolderRef;
