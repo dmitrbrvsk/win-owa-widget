@@ -1,11 +1,12 @@
 // OWA service.svc search requests: a search session and its pages. Pure builders.
 import { parseBound } from '../../shared/mcpArgs';
 
-import { folderBase, propertyUri } from './mailPayloads';
+import { distinguished, folderBase, propertyUri, WHOLE_MAILBOX } from './mailPayloads';
 import { header } from './payloads';
 
 function searchScope(folder: string | undefined) {
-    const target = folderBase(folder || 'inbox');
+    const target =
+        folder === WHOLE_MAILBOX ? distinguished(WHOLE_MAILBOX) : folderBase(folder || 'inbox');
     return [
         {
             __type: 'PrimaryMailboxSearchScopeType:#Exchange',

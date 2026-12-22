@@ -84,6 +84,11 @@ async function refresh(
     return current;
 }
 
+/** ReplyAllToItem brings the original To and Cc along; an explicit list means exactly these people. */
+function effectiveKind(kind: string, to: readonly string[]) {
+    return (kind === 'reply_all' && to.length ? 'reply' : kind) as MailDraft['kind'];
+}
+
 export async function outgoingOf(
     args: Record<string, unknown>,
     handles: MailHandles,
@@ -114,7 +119,7 @@ export async function outgoingOf(
     if (!to.length && (kindRaw === 'new' || kindRaw === 'forward'))
         throw new McpToolError('invalid_argument', 'to is required');
     return {
-        kind: kindRaw as MailDraft['kind'],
+        kind: effectiveKind(kindRaw, to),
         original,
         reference: original?.ref,
         to,

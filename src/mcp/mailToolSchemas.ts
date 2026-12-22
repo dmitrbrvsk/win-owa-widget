@@ -45,7 +45,9 @@ export const mailSchemas = {
         since: z.string().max(40).optional(),
         until: z.string().max(40).optional(),
         has_attachments: z.boolean().optional(),
-        folder,
+        folder: folder.describe(
+            'Defaults to the inbox only. Use all for the whole mailbox, a folder alias or a folder_id.',
+        ),
         only,
         limit: z.number().int().min(1).max(50).optional(),
         cursor,
@@ -107,7 +109,7 @@ export const mailDescriptions = {
     list_mail:
         'Conversations in a folder, newest first. Pass next_cursor as cursor to keep the folder and filters. Requires the mail read permission.',
     search_mail:
-        'Search conversations by text, sender, date and attachments. Pass next_cursor as cursor to continue the search. Requires the mail read permission.',
+        'Search conversations by text, sender, date and attachments. Searches only the inbox unless folder is set; use folder all for the whole mailbox. Pass next_cursor as cursor to continue the search. Requires the mail read permission.',
     get_mail_thread:
         'Messages of one conversation with text bodies and attachment names. Keep thread_id and pass next_cursor as cursor. For truncated text or more attachments use get_mail_message. Requires the mail read permission.',
     get_mail_message:
