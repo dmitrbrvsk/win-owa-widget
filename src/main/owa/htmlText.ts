@@ -88,7 +88,12 @@ function visibleText(html: string): string {
             continue;
         }
         const end = tagEnd(html, start);
-        if (end < 0) break;
+        if (end < 0) {
+            // Incomplete tags such as a trailing "<a" are visible plain text.
+            const tail = html.slice(start);
+            if (!/^<(script|style|head)(?=[\s/]|$)/i.test(tail)) parts.push(tail);
+            break;
+        }
         pos = end + 1;
         const tag = html.slice(start + 1, end);
         const name = /^\/?[a-z][\w:-]*(?=[\s/]|$)/i.exec(tag)?.[0].toLowerCase() ?? '';
