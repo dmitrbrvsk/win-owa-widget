@@ -70,3 +70,32 @@ it('terminates a pending request at its deadline without leaking connection deta
     expect(String(error)).toContain('MCP unavailable');
     expect(String(error)).not.toContain(h.path);
 });
+
+it.each([
+    ['prepare_mail', 300_000],
+    ['move_mail', 300_000],
+    ['set_mail_read', 300_000],
+    ['set_mail_flag', 300_000],
+    ['create_meeting', 300_000],
+    ['list_mail', 60_000],
+])('leaves %s enough time for its native dialog', async (tool, deadline) => {
+    // Arrange
+    vi.useFakeTimers();
+    const h = connection();
+    const listeners = new Map<string, (e: Error) => void>();
+    const destroy = vi.fn((e: Error) => listeners.get('error')?.(e));
+    const listen = (name: string, handler: (e: Error) => void) => listeners.set(name, handler);
+    send.mockReturnValue({ on: listen, once: listen, end: vi.fn(), destroy });
+
+    // Act
+    const result = callBridge(h.path, tool, {}).catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(deadline - 1);
+    const early = destroy.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(1);
+    await result;
+    h.remove();
+
+    // Assert
+    expect(early).toBe(0);
+    expect(destroy).toHaveBeenCalledOnce();
+});

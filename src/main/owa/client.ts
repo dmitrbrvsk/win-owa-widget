@@ -33,6 +33,7 @@ import {
     updateMeetingSoap,
 } from './ewsMeeting';
 import { OwaError } from './http';
+import { createMailClient, type MailClient } from './mailClient';
 import { calendarItemSoap, GET_ITEM_ACTION, verifiedCalendarItem } from './occurrence';
 import { type OwaClientOptions } from './owaSession';
 import { OwaTransport } from './owaTransport';
@@ -56,6 +57,9 @@ export class OwaClient {
     constructor(options: OwaClientOptions) {
         this.transport = new OwaTransport(options);
         this.calendar = new CalendarReader(this.transport);
+    }
+    mail(check?: () => void): MailClient {
+        return createMailClient(this.transport.mailTransport(check));
     }
     get base() {
         return this.transport.base;

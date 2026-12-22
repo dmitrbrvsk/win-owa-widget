@@ -7,8 +7,10 @@ import { type CalendarAccounts } from '../calendarAccounts';
 import { type CalendarService } from '../calendarService';
 
 import { createCalendarToolbox } from './calendarToolsFactory';
+import { compositeToolbox } from './compositeToolbox';
 import { mcpConsent } from './consent';
 import { McpController } from './controller';
+import { createMailToolbox } from './mailToolsFactory';
 
 export async function createAppMcp(
     service: CalendarService,
@@ -32,6 +34,7 @@ export async function createAppMcp(
                 ? 'saved-accounts'
                 : participantGroupAccount(service.settings.account),
             revision: accounts ? 0 : service.accountRevision,
+            primaryAccountId: accounts?.primaryId,
             events: accounts?.events ?? service.events,
             privacyMode: service.settings.privacyMode,
             sync: service.sync,
@@ -59,7 +62,11 @@ export async function createAppMcp(
                     };
                 })),
         confirm: (access, label) => confirm(mcpConsent(access, english(), label)),
-        tools: () => createCalendarToolbox({ service, accounts, confirm, english }),
+        tools: () =>
+            compositeToolbox(
+                createCalendarToolbox({ service, accounts, confirm, english }),
+                createMailToolbox({ service, accounts, confirm, english }),
+            ),
     });
     if (accounts) {
         const revoke = (id: string, owner: string) => {

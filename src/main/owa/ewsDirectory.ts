@@ -2,8 +2,9 @@ import { emailKey, isEmail } from '../../shared/email';
 import { oneLine } from '../../shared/text';
 import { type PersonSuggestion } from '../../shared/types';
 
-import { SOAP_NS, xmlText } from './ewsFields';
+import { xmlText } from './ewsFields';
 import { ewsHead } from './ewsResponses';
+import { soapEnvelope } from './payloads';
 import { xmlTokens } from './xml';
 
 // ---------- ResolveNames ----------
@@ -13,17 +14,9 @@ import { xmlTokens } from './xml';
  * alias, address). `ReturnFullContactData="false"`: only the mailbox is needed.
  */
 export function resolveNamesSoap(query: string): string {
-    return `<?xml version="1.0" encoding="utf-8"?>
-<soap:Envelope ${SOAP_NS}>
-  <soap:Header>
-    <t:RequestServerVersion Version="Exchange2013_SP1"/>
-  </soap:Header>
-  <soap:Body>
-    <m:ResolveNames ReturnFullContactData="false" SearchScope="ActiveDirectory">
+    return soapEnvelope(`<m:ResolveNames ReturnFullContactData="false" SearchScope="ActiveDirectory">
       <m:UnresolvedEntry>${xmlText(query)}</m:UnresolvedEntry>
-    </m:ResolveNames>
-  </soap:Body>
-</soap:Envelope>`;
+    </m:ResolveNames>`);
 }
 
 export interface ResolveResult {
