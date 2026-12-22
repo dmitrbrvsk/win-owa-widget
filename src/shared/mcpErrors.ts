@@ -1,5 +1,7 @@
 export const MCP_ERROR_CODES = [
     'setting_disabled',
+    'cancelled',
+    'send_rejected',
     'invalid_argument',
     'not_found',
     'not_supported',

@@ -10,16 +10,12 @@ import { inspectCertificate } from './certificateProbe';
 import { OwaError } from './errors';
 import { certificateError, networkMessage } from './httpErrors';
 import { redirectRefusal, requestRefusal } from './redirect';
+import { OwaResponseLimitError } from './responseLimit';
 
 export { configureSession } from './sessionPolicy';
 
 export { OwaError } from './errors';
-
-export class OwaResponseLimitError extends OwaError {
-    constructor() {
-        super('server', 'Сервер прислал слишком большой ответ');
-    }
-}
+export { OwaResponseLimitError } from './responseLimit';
 
 /** A calendar answer is a few hundred KB; anything bigger is a broken or hostile server. */
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
@@ -39,6 +35,8 @@ export interface HttpRequest {
     headers?: Record<string, string>;
     body?: string;
     timeoutMs?: number;
+    /** Allows a larger answer for a known big download (an email attachment). */
+    maxBytes?: number;
     signal?: AbortSignal;
     /** Response headers prove server reachability and TLS acceptance, even if the body later fails. */
     onResponse?: () => void;
@@ -187,8 +185,9 @@ export function sendRequest(
             let size = 0;
             res.on('data', (c: Buffer) => {
                 size += c.length;
-                if (size > MAX_RESPONSE_BYTES) {
-                    log.warn(`${tag}: response over ${MAX_RESPONSE_BYTES} bytes, aborted`);
+                const limit = req.maxBytes ?? MAX_RESPONSE_BYTES;
+                if (size > limit) {
+                    log.warn(`${tag}: response over ${limit} bytes, aborted`);
                     fail(new OwaResponseLimitError());
                     request.abort();
                     return;

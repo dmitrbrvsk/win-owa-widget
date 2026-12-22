@@ -1,47 +1,9 @@
-import { serveStdio, StdioServerTransport } from '@modelcontextprotocol/server/stdio';
-import { PassThrough } from 'node:stream';
 import { expect, it, vi } from 'vitest';
 
-import { type BridgeCall, createMcpServer } from '../src/mcp/server';
-import { MCP_TOOL_NAMES } from '../src/shared/mcp';
+import { type BridgeCall } from '../src/mcp/server';
+import { MCP_TOOL_NAMES, MCP_WRITE_TOOLS } from '../src/shared/mcp';
 
-async function connect(bridge: BridgeCall) {
-    const input = new PassThrough();
-    const output = new PassThrough();
-    const handle = serveStdio(() => createMcpServer('/private/connection.json', 'test', bridge), {
-        transport: new StdioServerTransport(input, output, { maxBufferSize: 64 * 1024 }),
-    });
-    let sequence = 0;
-    const exchange = async (method: string, params: Record<string, unknown>) => {
-        sequence += 1;
-        const id = sequence;
-        const response = new Promise<Record<string, unknown>>((resolve) => {
-            let buffered = '';
-            const consume = (chunk: Buffer) => {
-                buffered += chunk.toString('utf8');
-                const lines = buffered.split('\n');
-                buffered = lines.pop() ?? '';
-                for (const line of lines) {
-                    const message = JSON.parse(line) as Record<string, unknown>;
-                    if (message.id !== id) continue;
-                    output.off('data', consume);
-                    resolve(message);
-                    return;
-                }
-            };
-            output.on('data', consume);
-        });
-        input.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
-        return response;
-    };
-    await exchange('initialize', {
-        protocolVersion: '2025-11-25',
-        capabilities: {},
-        clientInfo: { name: 'test', version: '1' },
-    });
-    input.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`);
-    return { exchange, close: () => handle.close() };
-}
+import { connect } from './mcpStdioSession';
 
 it('advertises the calendar tools with strict input schemas over real SDK stdio', async () => {
     const bridge = vi.fn<BridgeCall>().mockResolvedValue({ metadata: { demo: true } });
@@ -58,9 +20,7 @@ it('advertises the calendar tools with strict input schemas over real SDK stdio'
         expect(result.tools.map((tool) => tool.name)).toEqual([...MCP_TOOL_NAMES]);
         for (const tool of result.tools) {
             expect(tool.inputSchema.additionalProperties).toBe(false);
-            const write = ['create_meeting', 'cancel_meeting', 'respond_to_meeting'].includes(
-                tool.name,
-            );
+            const write = (MCP_WRITE_TOOLS as readonly string[]).includes(tool.name);
             expect(tool.annotations.readOnlyHint).toBe(!write);
             expect(tool.annotations.destructiveHint).toBe(write);
         }
@@ -70,6 +30,7 @@ it('advertises the calendar tools with strict input schemas over real SDK stdio'
             '/private/connection.json',
             'get_status',
             {},
+            expect.any(AbortSignal),
         );
     } finally {
         await session.close();

@@ -85,9 +85,10 @@ export class OwaSession {
         );
     }
 
-    async send(req: HttpRequest): Promise<HttpResponse> {
+    async send(req: HttpRequest, check?: () => void): Promise<HttpResponse> {
         await this.ready;
         this.assertActive(req.signal);
+        check?.();
         const response = await sendRequest(
             this.ses,
             {

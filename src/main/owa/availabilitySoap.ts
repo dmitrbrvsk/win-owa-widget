@@ -2,7 +2,7 @@ import { SLOT_MINUTES } from '../../shared/availability';
 import { isEmail } from '../../shared/email';
 
 import { xmlText } from './ewsMeeting';
-import { owaLocalDate } from './payloads';
+import { owaLocalDate, soapEnvelope } from './payloads';
 /** The user's own mailbox is asked for in addition to the (at most 20) people the user typed. */
 export const MAX_MAILBOXES = 21;
 
@@ -150,13 +150,7 @@ export function userAvailabilitySoap(
             return `<t:MailboxData><t:Email><t:Address>${xmlText(e)}</t:Address></t:Email><t:AttendeeType>Required</t:AttendeeType><t:ExcludeConflicts>false</t:ExcludeConflicts></t:MailboxData>`;
         })
         .join('');
-    return `<?xml version="1.0" encoding="utf-8"?>
-<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:t="http://schemas.microsoft.com/exchange/services/2006/types" xmlns:m="http://schemas.microsoft.com/exchange/services/2006/messages">
-  <soap:Header>
-    <t:RequestServerVersion Version="Exchange2013_SP1"/>
-  </soap:Header>
-  <soap:Body>
-    <m:GetUserAvailabilityRequest>
+    return soapEnvelope(`<m:GetUserAvailabilityRequest>
       ${timeZoneXml(tz, 'TimeZone')}
       <m:MailboxDataArray>${mailboxes}</m:MailboxDataArray>
       <t:FreeBusyViewOptions>
@@ -164,7 +158,5 @@ export function userAvailabilitySoap(
         <t:MergedFreeBusyIntervalInMinutes>${intervalMinutes}</t:MergedFreeBusyIntervalInMinutes>
         <t:RequestedView>DetailedMerged</t:RequestedView>
       </t:FreeBusyViewOptions>
-    </m:GetUserAvailabilityRequest>
-  </soap:Body>
-</soap:Envelope>`;
+    </m:GetUserAvailabilityRequest>`);
 }

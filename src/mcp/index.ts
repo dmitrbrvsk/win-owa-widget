@@ -2,6 +2,7 @@ import { serveStdio, StdioServerTransport } from '@modelcontextprotocol/server/s
 import path from 'node:path';
 
 import { createMcpServer } from './server';
+import { MAX_STDIO_BYTES } from './wire';
 
 declare const MCP_BUILD_VERSION: string;
 
@@ -27,7 +28,7 @@ function start(): void {
     const connectionFile = args[1];
     const handle = serveStdio(() => createMcpServer(connectionFile, MCP_BUILD_VERSION), {
         transport: new StdioServerTransport(process.stdin, process.stdout, {
-            maxBufferSize: 64 * 1024,
+            maxBufferSize: MAX_STDIO_BYTES,
         }),
         onerror: reportError,
     });

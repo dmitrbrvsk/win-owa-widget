@@ -11,6 +11,7 @@ export interface McpCalendarView {
     version: string;
     demo: boolean;
     titleAccounts?: ReadonlySet<string>;
+    primaryAccountId?: string;
     /** Profile ids whose calendars are allowed; absent for a single-account setup. */
     allowedAccounts?: ReadonlySet<string>;
 }

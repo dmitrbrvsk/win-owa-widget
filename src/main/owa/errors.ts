@@ -18,6 +18,17 @@ export class OwaError extends Error {
     }
 }
 
+const unsent = new WeakSet<object>();
+
+/** Records that the failed operation never reached the server, keeping the original error intact. */
+export function markUnsent(error: unknown): void {
+    if (error instanceof Error) unsent.add(error);
+}
+
+export function isUnsent(error: unknown): boolean {
+    return error instanceof Error && unsent.has(error);
+}
+
 /** Retry-After is a delay in seconds or an HTTP date. */
 export function retryAfter(
     value: string | string[] | undefined,
