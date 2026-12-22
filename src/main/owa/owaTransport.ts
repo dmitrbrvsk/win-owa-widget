@@ -32,6 +32,16 @@ async function trackSubmission<T>(
     }
 }
 
+/** What may have happened when the answer to a change was lost, by operation. */
+const UNCERTAIN: Record<string, string> = {
+    CreateItem:
+        'Нет ответа от сервера: встреча могла быть создана. Проверьте календарь, прежде чем отправлять ещё раз',
+    UpdateItem:
+        'Нет ответа от сервера: изменения могли сохраниться. Проверьте календарь, прежде чем менять встречу ещё раз',
+    CancelCalendarItem:
+        'Нет ответа от сервера: встреча могла быть отменена. Проверьте календарь, прежде чем отменять ещё раз',
+};
+
 export class OwaTransport extends OwaSession {
     // ---------- service.svc ----------
 
@@ -158,7 +168,7 @@ export class OwaTransport extends OwaSession {
             if (changes && mayHaveReached && deliveryUncertain(e)) {
                 throw new OwaError(
                     'network',
-                    'Нет ответа от сервера: встреча могла быть создана. Проверьте календарь, прежде чем отправлять ещё раз',
+                    UNCERTAIN[what] ?? UNCERTAIN.CreateItem,
                     undefined,
                     (e as OwaError).detail,
                 );

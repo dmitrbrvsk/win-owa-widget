@@ -64,7 +64,14 @@ function outsideHours({ isAllDay, start, end }: CreateMeetingInput, { settings }
     return weekend || Date.parse(start) < from.getTime() || Date.parse(end) > to.getTime();
 }
 
-function classify(result: AvailabilityResult, email: string) {
+/** The meeting being edited, as it is in the calendar: its own guests are busy because of it. */
+export interface OriginalMeeting {
+    start: string;
+    end: string;
+    emails: readonly string[];
+}
+
+function classify(result: AvailabilityResult, email: string, original?: OriginalMeeting) {
     const row =
         result.self && emailKey(result.self.email) === emailKey(email)
             ? result.self
@@ -74,7 +81,19 @@ function classify(result: AvailabilityResult, email: string) {
         (Date.parse(result.end) - Date.parse(result.start)) / (result.slotMinutes * 60_000),
     );
     if (row.digits.length < slots) return 'unknown';
-    const status = new Set(Array.from(row.digits.slice(0, slots), statusOfDigit));
+    const step = result.slotMinutes * 60_000;
+    const invited = original?.emails.some((known) => emailKey(known) === emailKey(email));
+    const status = new Set(
+        Array.from(row.digits.slice(0, slots), (digit, i) => {
+            const from = Date.parse(result.start) + i * step;
+            const own =
+                invited &&
+                from < Date.parse(original!.end) &&
+                from + step > Date.parse(original!.start);
+            const found = statusOfDigit(digit);
+            return own && (found === 'busy' || found === 'tentative') ? 'free' : found;
+        }),
+    );
     if (status.has('oof')) return 'away';
     if (status.has('busy')) return 'busy';
     if (status.has('nodata')) return 'unknown';
@@ -83,7 +102,13 @@ function classify(result: AvailabilityResult, email: string) {
 }
 
 type Load = (r: AvailabilityRequest, source?: string) => Promise<AvailabilityResult>;
-async function checkPeople(input: CreateMeetingInput, snap: Snapshot, load: Load, ru: boolean) {
+async function checkPeople(
+    input: CreateMeetingInput,
+    snap: Snapshot,
+    load: Load,
+    ru: boolean,
+    original?: OriginalMeeting,
+) {
     const required = input.requiredAttendees;
     const people = [...required, ...input.optionalAttendees];
     const labels = ru
@@ -112,7 +137,7 @@ async function checkPeople(input: CreateMeetingInput, snap: Snapshot, load: Load
             // eslint-disable-next-line no-await-in-loop -- Keep batches within the service's single-request gate.
             const result = await load({ start, end, emails }, snap.selectedAccountId);
             for (const email of emails) {
-                const status = classify(result, email);
+                const status = classify(result, email, original);
                 if (status === 'free' || (status === 'busy' && !required.includes(email))) continue;
                 groups[status].push(email);
             }
@@ -144,6 +169,7 @@ export async function invitationChecks(
     snap: Snapshot,
     load: Load,
     ru: boolean,
+    original?: OriginalMeeting,
 ) {
     const out: string[] = [];
     if (!input.requiredAttendees.length && !input.optionalAttendees.length) return out;
@@ -160,6 +186,6 @@ export async function invitationChecks(
     if (enabled('domains')) {
         checkDomains(input, snap, ru, out);
     }
-    if (enabled('availability')) out.push(...(await checkPeople(input, snap, load, ru)));
+    if (enabled('availability')) out.push(...(await checkPeople(input, snap, load, ru, original)));
     return out;
 }

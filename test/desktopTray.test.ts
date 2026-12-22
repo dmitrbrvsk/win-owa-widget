@@ -21,11 +21,11 @@ function key(h: Widget, keyName: string) {
     shortcut[1]();
 }
 it.each([
-    [/Создать встречу/, 'create'],
+    [/New meeting/, 'create'],
     [/Calendar/, 'calendar'],
-    [/Найти свободное/, 'availability'],
-    [/Статистика/, 'stats'],
-    [/Настройки/, 'settings'],
+    [/Find free time/, 'availability'],
+    [/statistics/, 'stats'],
+    [/Settings/, 'settings'],
 ] as const)('opens %s from the system tray', async (label, route) => {
     // Arrange
     const h = await bootWidget();
@@ -40,7 +40,7 @@ it.each([
 it('toggles the popup with the global shortcut and requests its palette', async () => {
     // Arrange
     const h = await bootWidget();
-    item(h, /Открыть/).click?.();
+    item(h, /Open/).click?.();
 
     // Act
     key(h, 'W');
@@ -85,7 +85,7 @@ it('hides meeting links and blocks palette and copy in private mode', async () =
 
     // Act
     key(h, 'P');
-    item(h, /Режим приватности/).click?.();
+    item(h, /Privacy mode/).click?.();
     key(h, 'J');
     h.ready();
     key(h, 'P');
@@ -95,7 +95,7 @@ it('hides meeting links and blocks palette and copy in private mode', async () =
     expect(h.shell.openExternal).not.toHaveBeenCalled();
     expect(h.win('popup').webContents.send).not.toHaveBeenCalledWith(IPC.paletteRequested);
     expect(item(h, /Copy availability/).enabled).toBe(false);
-    expect(() => item(h, /Подключиться/)).toThrow();
+    expect(() => item(h, /Join/)).toThrow();
 });
 
 it('uses the same current conference from the tray and the join shortcut', async () => {
@@ -103,7 +103,7 @@ it('uses the same current conference from the tray and the join shortcut', async
     const h = await online();
 
     // Act
-    item(h, /Подключиться/).click?.();
+    item(h, /Join/).click?.();
     key(h, 'J');
     h.ready();
     await vi.advanceTimersByTimeAsync(0);
@@ -119,7 +119,7 @@ it('refreshes work events and shares free times from the tray', async () => {
     h.client.fetchCalendarView.mockClear();
 
     // Act
-    item(h, /Обновить/).click?.();
+    item(h, /Refresh/).click?.();
     await vi.advanceTimersByTimeAsync(0);
     item(h, /Copy availability/).click?.();
     await vi.advanceTimersByTimeAsync(0);

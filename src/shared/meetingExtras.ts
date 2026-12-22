@@ -1,5 +1,5 @@
 import { criticalList } from './attendance';
-import { isEmail } from './email';
+import { copiedGuests } from './copiedGuests';
 import { parseRules, type Rules } from './invitationChecks';
 import { safeUrl } from './meetingUrl';
 import { fold } from './search';
@@ -233,14 +233,7 @@ export function duplicateDraft(
     if (e.isAllDay || length <= 0 || length >= 86_400_000)
         throw new Error('Unsupported meeting duration');
     const start = Math.ceil((now.getTime() + 60_000) / 1_800_000) * 1_800_000;
-    const addresses = (kind: 'required' | 'optional') => [
-        ...new Set(
-            details.attendees
-                .filter((a) => a.kind === kind && isEmail(a.email ?? ''))
-                .map((a) => a.email!.toLowerCase()),
-        ),
-    ];
-    const attendees = addresses('required');
+    const { attendees, optional } = copiedGuests(e, details);
     const sourceBody = details.bodyText?.replaceAll(/\r\n?/g, '\n');
     const body = sourceBody === undefined ? undefined : clean(sourceBody, sourceBody.length).trim();
     const bodyTruncated = body !== undefined && body.length > MAX_MEETING_BODY;
@@ -257,7 +250,7 @@ export function duplicateDraft(
         start: new Date(start).toISOString(),
         end: new Date(start + length).toISOString(),
         attendees,
-        optional: addresses('optional').filter((a) => !attendees.includes(a)),
+        optional,
     };
 }
 export interface SearchFilters {

@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 
-import { duration } from '../shared/format';
+import { duration, localDateText } from '../shared/format';
 import { type Dict, type Lang } from '../shared/i18n';
 import {
     dateText,
@@ -35,6 +35,10 @@ export function CreateTimeFields({
     const range = form.isAllDay ? allDayRange(form.slot.date, form.lastDate) : slotRange(form.slot);
     const minutes = slotMinutes(form.slot);
     const lengthText = minutes ? duration(minutes, t) : '';
+    let endText = '';
+    if (range && form.slot.extraDays)
+        endText = ` · ${lang === 'ru' ? 'до' : 'until'} ${localDateText(range.end, lang, 'dayMonthLong')}`;
+    else if (endsNextDay(form.slot)) endText = ` · ${t.endsNextDay}`;
     return (
         <React.Fragment>
             {' '}
@@ -114,9 +118,7 @@ export function CreateTimeFields({
                                 className={`msg${range ? ' sec' : ' bad'}`}
                                 role={range ? undefined : 'alert'}
                             >
-                                {range
-                                    ? `${lengthText}${endsNextDay(form.slot) ? ` · ${t.endsNextDay}` : ''}`
-                                    : t.timeInvalid}
+                                {range ? `${lengthText}${endText}` : t.timeInvalid}
                             </span>
                         </div>
                     )}

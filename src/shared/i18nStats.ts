@@ -55,7 +55,8 @@ export const ruStats = {
     statsDaysN: (n: number) => `${n} ${plural(n, 'день', 'дня', 'дней')}`,
     statsPercent: (n: number) => `${n}%`,
     statsNothing: 'нет',
-    statsCancelledNote: 'Отменённые встречи и те, от которых вы отказались, не считаются.',
+    statsCancelledNote:
+        'Отменённые встречи, те, от которых вы отказались, и встречи со статусом «Свободен» не считаются.',
 };
 
 export const enStats: typeof ruStats = {
@@ -113,5 +114,6 @@ export const enStats: typeof ruStats = {
     statsDaysN: (n) => `${n} ${n === 1 ? 'day' : 'days'}`,
     statsPercent: (n) => `${n}%`,
     statsNothing: 'none',
-    statsCancelledNote: 'Cancelled meetings and the ones you declined are not counted.',
+    statsCancelledNote:
+        'Cancelled meetings, the ones you declined and the ones shown as Free are not counted.',
 };

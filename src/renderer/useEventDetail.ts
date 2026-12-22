@@ -63,12 +63,17 @@ export function useEventDetail({
     useEffect(() => {
         let alive = true;
         api.getDetails(event.id)
-            .then((d) => alive && setDetails(d))
+            .then((d) => {
+                if (!alive) return;
+                setDetails(d);
+                setFailed(false);
+            })
             .catch(() => alive && setFailed(true));
         return () => {
             alive = false;
         };
-    }, [event.id, demoLocale]);
+        // A new version of the meeting may have another description and other people.
+    }, [event.id, event.changeKey, demoLocale]);
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -160,7 +165,7 @@ export function useEventDetail({
             events,
         },
         meetingDescription: {
-            failed,
+            failed: failed && !details,
             details,
             t,
             required,

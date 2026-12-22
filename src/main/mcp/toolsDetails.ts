@@ -12,7 +12,7 @@ import { McpToolError } from '../../shared/mcpErrors';
 import { oneLine } from '../../shared/text';
 import { type CalendarEvent, type EventAttendee, type EventDetails } from '../../shared/types';
 
-import { findFreeSlots } from './freeSlots';
+import { findFreeSlots, upcomingWeek } from './freeSlots';
 import { type ToolContext } from './toolbox';
 import {
     chooseAccount,
@@ -120,7 +120,7 @@ export async function findFreeSlotsTool(
         requested,
     );
     const now = deps.now().getTime();
-    const period = periodRange(args, { from: now, to: now + 7 * 86_400_000 }, 14 * 86_400_000);
+    const period = periodRange(args, upcomingWeek(now), 14 * 86_400_000);
     if (Math.abs(period.from - now) > 3 * 366 * 86_400_000)
         throw new McpToolError('invalid_argument', 'The period is too far from today');
     const availability = await deps.availability(
@@ -130,7 +130,7 @@ export async function findFreeSlotsTool(
     // No calendar behind the account is not "everybody is free".
     if (!availability) throw new McpToolError('unavailable', 'Account is not configured.');
     return {
-        slots: findFreeSlots(availability, period.from, period.to, duration),
+        slots: findFreeSlots(availability, Math.max(period.from, now), period.to, duration),
         people: availability.people.map((person) => ({
             email: person.email,
             failed: person.failed === true,

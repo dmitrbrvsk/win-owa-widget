@@ -87,7 +87,8 @@ export function parseRecurrence(v: unknown, startMs: number, now: Date = new Dat
         // Noon of that local day: a date is a day, and midnight could fall on the day before in another zone.
         const until = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12).getTime();
         if (Number.isNaN(until)) return fail('Дата окончания: недопустимое значение');
-        if (until < startMs) fail('Повторения заканчиваются раньше, чем встреча начинается');
+        const dayEnd = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 1).getTime();
+        if (dayEnd <= startMs) fail('Повторения заканчиваются раньше, чем встреча начинается');
         if (until - now.getTime() > MAX_SERIES_END_MS)
             fail('Повторения не могут идти дальше двух лет от сегодняшнего дня');
         end = { kind: 'until', date };

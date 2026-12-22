@@ -17,13 +17,18 @@ export interface EventChange {
  * Compares the meetings the widget showed with the ones the server just returned. A meeting that is
  * over is not worth a notification, and neither is anything when there was nothing to compare with
  * (the first sync of an account).
+ *
+ * The loaded period moves forward every day. `loadedUntil` is where it ended last time: a meeting past
+ * it was simply not loaded before, so an old unanswered invitation there is not a new one.
  */
 export function diffEvents(
     before: CalendarEvent[],
     after: CalendarEvent[],
     now: Date,
+    loadedUntil?: Date,
 ): EventChange[] {
     if (before.length === 0) return [];
+    const known = loadedUntil?.getTime() ?? Infinity;
     const old = new Map(before.map((e) => [e.id, e]));
     const changes: EventChange[] = [];
     for (const e of after) {
@@ -31,7 +36,12 @@ export function diffEvents(
         const was = old.get(e.id);
         if (!was) {
             // Something new that is waiting for an answer: an invitation from someone else.
-            if (e.responseType === 'notResponded' && !e.isOrganizer && !isEffectivelyCancelled(e))
+            if (
+                e.responseType === 'notResponded' &&
+                !e.isOrganizer &&
+                !isEffectivelyCancelled(e) &&
+                Date.parse(e.start) < known
+            )
                 changes.push({ kind: 'invited', event: e });
             continue;
         }

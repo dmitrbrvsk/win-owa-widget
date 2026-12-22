@@ -6,6 +6,19 @@ export interface SlotResult {
     end: string;
 }
 
+/** Meetings start on the hour or the half hour, by the clock on the wall. */
+export function nextHalfHour(now: number): number {
+    const date = new Date(now);
+    date.setMinutes(date.getMinutes() >= 30 ? 30 : 0, 0, 0);
+    return date.getTime() === now ? now : date.getTime() + 30 * 60_000;
+}
+
+/** Where to look when the client names no period. */
+export function upcomingWeek(now: number) {
+    const from = nextHalfHour(now);
+    return { from, to: from + 7 * 86_400_000 };
+}
+
 /** Exchange MergedFreeBusy: '0' is free; anything else (tentative, busy, OOF, unknown) is not. */
 function slotBusy(digit: string | undefined): boolean {
     return digit !== '0';

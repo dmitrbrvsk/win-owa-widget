@@ -18,6 +18,33 @@ import {
     openStats,
 } from './widgetWindows';
 
+const LABELS = {
+    ru: {
+        open: 'Открыть',
+        join: 'Подключиться',
+        create: 'Создать встречу…',
+        refresh: 'Обновить',
+        findTime: 'Найти свободное время…',
+        copyFree: 'Скопировать окна на сегодня и завтра',
+        stats: 'Статистика встреч…',
+        privacy: 'Режим приватности',
+        settings: 'Настройки…',
+        quit: 'Выход',
+    },
+    en: {
+        open: 'Open',
+        join: 'Join',
+        create: 'New meeting…',
+        refresh: 'Refresh',
+        findTime: 'Find free time…',
+        copyFree: 'Copy availability for today and tomorrow',
+        stats: 'Meeting statistics…',
+        privacy: 'Privacy mode',
+        settings: 'Settings…',
+        quit: 'Quit',
+    },
+} as const;
+
 function copyFreeTime() {
     const revision = calendarRevision();
     return quickCopy(
@@ -33,12 +60,13 @@ function copyFreeTime() {
 
 export function updateTrayMenu() {
     if (!runtime.tray) return;
+    const text = LABELS[uiLang()];
     const join = runtime.service.settings.privacyMode
         ? []
         : joinCandidates(calendarEvents(), new Date());
     runtime.tray.setContextMenu(
         Menu.buildFromTemplate([
-            { label: 'Открыть', click: showPopup, ...runtime.hotkeys.hint('open') },
+            { label: text.open, click: showPopup, ...runtime.hotkeys.hint('open') },
             {
                 label: dict(uiLang()).hotkeyPalette,
                 click: openPalette,
@@ -48,44 +76,41 @@ export function updateTrayMenu() {
             // A link to an unfamiliar site shows where it goes, as the buttons in the windows do.
             // The title is a stranger's text: one line, so it cannot run into the item's shortcut column or below it.
             ...join.map((e) => ({
-                label: `Подключиться${e.platform === 'generic' ? ` (${urlHost(joinUrlForActions(e)) ?? '?'})` : ''}: ${oneLine(displayTitle(e), 40)}`,
+                label: `${text.join}${e.platform === 'generic' ? ` (${urlHost(joinUrlForActions(e)) ?? '?'})` : ''}: ${oneLine(displayTitle(e), 40)}`,
                 click: () => {
                     void openExternal(joinUrlForActions(e)!);
                 },
                 ...(join.length === 1 ? runtime.hotkeys.hint('join') : {}),
             })),
             {
-                label: 'Создать встречу…',
+                label: text.create,
                 click: () => openCreateMeeting(),
                 ...runtime.hotkeys.hint('create'),
             },
             {
-                label: 'Обновить',
+                label: text.refresh,
                 click: () => {
                     void syncCalendars('manual');
                 },
             },
-            { label: 'Найти свободное время…', click: openAvailability },
+            { label: text.findTime, click: openAvailability },
             {
-                label:
-                    uiLang() === 'ru'
-                        ? 'Скопировать окна на сегодня и завтра'
-                        : 'Copy availability for today and tomorrow',
+                label: text.copyFree,
                 enabled: !runtime.service.settings.privacyMode,
                 click: () => {
                     void copyFreeTime();
                 },
             },
-            { label: 'Статистика встреч…', click: openStats },
+            { label: text.stats, click: openStats },
             { type: 'separator' as const },
             {
-                label: 'Режим приватности',
+                label: text.privacy,
                 type: 'checkbox' as const,
                 checked: runtime.service.settings.privacyMode,
                 click: () => runtime.service.setPrivacyMode(!runtime.service.settings.privacyMode),
             },
-            { label: 'Настройки…', click: openSettings },
-            { label: 'Выход', role: 'quit' as const },
+            { label: text.settings, click: openSettings },
+            { label: text.quit, role: 'quit' as const },
         ]),
     );
 }
