@@ -1,3 +1,5 @@
+import { tagEnd } from '../../shared/htmlText';
+
 const ENTITIES: Record<string, string> = {
     nbsp: ' ',
     amp: '&',
@@ -38,75 +40,80 @@ const ENTITIES: Record<string, string> = {
 /** Bodies come from strangers; nothing below may take more than linear time on hostile input. */
 const MAX_BODY_CHARS = 400_000;
 
-/** Drops `<name …>…</name>` blocks with indexOf, so an unclosed tag cannot trigger repeated rescans. */
-function removeBlocks(html: string, name: string): string {
-    const lower = html.toLowerCase();
-    const open = `<${name}`;
-    const close = `</${name}>`;
-    let out = '';
+const HIDDEN_BLOCKS = new Map([
+    ['script', /<\/script\s*>/gi],
+    ['style', /<\/style\s*>/gi],
+    ['head', /<\/head\s*>/gi],
+]);
+
+function linkTarget(tag: string) {
+    if (tag.length > 4000) return;
+    // Skip quoted values so text in a title cannot supply the href.
+    for (const match of tag.matchAll(
+        /"[^"]*"|'[^']*'|\shref\s*=\s*(?:"(https?:[^"<>]+)"|'(https?:[^'<>]+)')/gi,
+    )) {
+        const href = match[1] ?? match[2];
+        if (href) return href;
+    }
+}
+
+function separator(name: string) {
+    if (name === 'br' || /^\/(p|div|tr|li|h[1-6])$/.test(name)) return '\n';
+    if (name === 'li') return '• ';
+    if (name === '/td' || name === '/th') return '\t';
+    return '';
+}
+
+/** Collect text directly from the original string. Case folding the entire body can shift offsets. */
+function visibleText(html: string): string {
+    const parts: string[] = [];
+    let link: { start: number; href: string } | undefined;
     let pos = 0;
-    for (;;) {
-        let a = lower.indexOf(open, pos);
-        // `<head` also begins `<header>`, which is ordinary text.
-        while (a >= 0 && !/[\s/>]/.test(lower[a + open.length] ?? '>'))
-            a = lower.indexOf(open, a + open.length);
-        if (a === -1) break;
-        const b = lower.indexOf(close, a);
-        out += html.slice(pos, a);
-        if (b === -1) {
-            pos = html.length; // never closed: everything after it is part of the block
+    while (pos < html.length) {
+        const start = html.indexOf('<', pos);
+        if (start === -1) {
+            parts.push(html.slice(pos));
             break;
         }
-        pos = b + close.length;
-    }
-    return out + html.slice(pos);
-}
-
-/** `<a href="https://…">label</a>` → `label (https://…)`, in one pass with indexOf so unclosed tags cost nothing extra. */
-function linkText(html: string): string {
-    const lower = html.toLowerCase();
-    let out = '';
-    let pos = 0;
-    let gt = -2; // next '>' at or after the current anchor (-1: there is none, so there is no further tag at all)
-    let close = -2; // next '</a>'
-    for (;;) {
-        let a = lower.indexOf('<a', pos);
-        while (a >= 0 && !/\s/.test(lower[a + 2] ?? '')) a = lower.indexOf('<a', a + 2);
-        if (a < 0) break;
-        if (gt !== -1 && gt < a) gt = lower.indexOf('>', a);
-        if (gt < 0) break;
-        const tag = html.slice(a, gt + 1);
-        const href =
-            tag.length <= 4000 && !tag.includes('<', 1)
-                ? /\shref="(https?:[^"<>]+)"/i.exec(tag)?.[1]
-                : undefined;
-        if (href === undefined) {
-            out += html.slice(pos, a + 2);
-            pos = a + 2;
+        parts.push(html.slice(pos, start));
+        if (html.startsWith('<!--', start)) {
+            const end = html.indexOf('-->', start + 4);
+            if (end === -1) break;
+            pos = end + 3;
             continue;
         }
-        if (close !== -1 && close < gt) close = lower.indexOf('</a>', gt);
-        if (close < 0) break; // never closed, and no later anchor can be closed either
-        const label = html
-            .slice(gt + 1, close)
-            .replaceAll(/<[^<>]*>/g, '')
-            .trim();
-        out += html.slice(pos, a) + (label && label !== href ? `${label} (${href})` : href);
-        pos = close + 4;
+        if (!/[a-z/!?]/i.test(html[start + 1] ?? '')) {
+            parts.push('<');
+            pos = start + 1;
+            continue;
+        }
+        const end = tagEnd(html, start);
+        if (end < 0) break;
+        pos = end + 1;
+        const tag = html.slice(start + 1, end);
+        const name = /^\/?[a-z][\w:-]*(?=[\s/]|$)/i.exec(tag)?.[0].toLowerCase() ?? '';
+        const closing = HIDDEN_BLOCKS.get(name);
+        if (closing) {
+            closing.lastIndex = pos;
+            if (!closing.test(html)) break;
+            pos = closing.lastIndex;
+        } else if (name === 'a') {
+            const href = linkTarget(tag);
+            link = href ? { start: parts.length, href } : undefined;
+        } else if (name === '/a' && link) {
+            const label = parts.splice(link.start).join('').trim();
+            parts.push(label && label !== link.href ? `${label} (${link.href})` : link.href);
+            link = undefined;
+        } else parts.push(separator(name));
     }
-    return out + html.slice(pos);
+    return parts.join('');
 }
 
+/** Plain text only. Decoded entities can contain literal angle brackets. */
 export function htmlToText(input: string): string {
-    let html = input.length > MAX_BODY_CHARS ? input.slice(0, MAX_BODY_CHARS) : input;
-    for (const tag of ['script', 'style', 'head']) html = removeBlocks(html, tag);
-    const decodedText = linkText(html)
-        .replaceAll(/<br\s{0,16}\/?>/gi, '\n')
-        .replaceAll(/<\/(p|div|tr|li|h[1-6])>/gi, '\n')
-        .replaceAll(/<li[^<>]*>/gi, '• ')
-        .replaceAll(/<\/t[dh]>/gi, '\t')
-        .replaceAll(/<[^<>]*>/g, '')
-        .replaceAll(/&(#?\w{1,12});/g, (m, e: string) => {
+    const decodedText = visibleText(input.slice(0, MAX_BODY_CHARS)).replaceAll(
+        /&(#?\w{1,12});/g,
+        (m, e: string) => {
             if (Object.hasOwn(ENTITIES, e)) return ENTITIES[e];
             if (e.startsWith('#')) {
                 const code =
@@ -118,7 +125,8 @@ export function htmlToText(input: string): string {
                     : m;
             }
             return m;
-        });
+        },
+    );
     // Line by line: a regex for "spaces before a newline" rescans a long run of spaces from every position.
     return decodedText
         .split('\n')
