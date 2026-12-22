@@ -4,14 +4,8 @@
 import { EXCHANGE_SHOW_AS } from '../../shared/meetingOptions';
 import { type CreateMeetingInput } from '../../shared/types';
 
-import {
-    attendees,
-    recurrenceXml,
-    SOAP_NS,
-    soapInstant,
-    timeZoneContext,
-    xmlText,
-} from './ewsFields';
+import { attendees, recurrenceXml, soapInstant, timeZoneContext, xmlText } from './ewsFields';
+import { soapEnvelope } from './payloads';
 
 export {
     CREATE_ITEM_ACTION,
@@ -66,19 +60,14 @@ export function createMeetingSoap(m: CreateMeetingInput, timeZoneId?: string): s
         attendees('OptionalAttendees', m.optionalAttendees),
         recurrenceXml(m.recurrence, m.start),
     ].filter(Boolean);
-    return `<?xml version="1.0" encoding="utf-8"?>
-<soap:Envelope ${SOAP_NS}>
-  <soap:Header>
-    <t:RequestServerVersion Version="Exchange2013_SP1"/>${zone}
-  </soap:Header>
-  <soap:Body>
-    <m:CreateItem SendMeetingInvitations="${withPeople ? 'SendToAllAndSaveCopy' : 'SendToNone'}">
+    return soapEnvelope(
+        `<m:CreateItem SendMeetingInvitations="${withPeople ? 'SendToAllAndSaveCopy' : 'SendToNone'}">
       <m:Items>
         <t:CalendarItem>
           ${parts.join('\n          ')}
         </t:CalendarItem>
       </m:Items>
-    </m:CreateItem>
-  </soap:Body>
-</soap:Envelope>`;
+    </m:CreateItem>`,
+        zone,
+    );
 }

@@ -1,13 +1,36 @@
 import { randomUUID } from 'node:crypto';
 
-import { retryAfter } from './errors';
+import { markUnsent, retryAfter } from './errors';
 import { deliveryUncertain } from './ewsMeeting';
 import { type HttpResponse, OwaError } from './http';
+import { createMailTransport, isAttachmentLogin, type MailTransport } from './mailTransport';
 import { OwaSession } from './owaSession';
 import { isSessionStaleStatus } from './parse';
 import { formEncode } from './payloads';
+import { windowsTimezoneId } from './timezone';
 
 const OWA_BUILD = '15.2.1748.10';
+
+/**
+ * `run` calls the check right before every attempt, and repeats an attempt only after the server
+ * turned the previous one down. So an error without a passed check means that nothing was submitted.
+ */
+async function trackSubmission<T>(
+    check: (() => void) | undefined,
+    run: (check: () => void) => Promise<T>,
+): Promise<T> {
+    let submitted = false;
+    try {
+        return await run(() => {
+            submitted = false;
+            check?.();
+            submitted = true;
+        });
+    } catch (error) {
+        if (!submitted) markUnsent(error);
+        throw error;
+    }
+}
 
 export class OwaTransport extends OwaSession {
     // ---------- service.svc ----------
@@ -17,6 +40,7 @@ export class OwaTransport extends OwaSession {
         payload: unknown,
         mode: 'header' | 'body',
         extra?: {
+            check?: () => void;
             query?: Record<string, string>;
             headers?: Record<string, string>;
             signal?: AbortSignal;
@@ -40,14 +64,17 @@ export class OwaTransport extends OwaSession {
             ...extra?.headers,
         };
         if (mode === 'header') headers['X-OWA-UrlPostData'] = formEncode(json);
-        return this.send({
-            method: 'POST',
-            url: this.url(`/owa/service.svc?${qs.toString()}`),
-            headers,
-            body: mode === 'body' ? json : '',
-            timeoutMs: 30_000,
-            signal: extra?.signal,
-        });
+        return this.send(
+            {
+                method: 'POST',
+                url: this.url(`/owa/service.svc?${qs.toString()}`),
+                headers,
+                body: mode === 'body' ? json : '',
+                timeoutMs: 30_000,
+                signal: extra?.signal,
+            },
+            extra?.check,
+        );
     }
 
     /** Runs `call`, re-authenticating once when the session went stale. */
@@ -57,10 +84,13 @@ export class OwaTransport extends OwaSession {
         { snippetChars = 300, signal }: { snippetChars?: number; signal?: AbortSignal } = {},
     ): Promise<HttpResponse> {
         let res = await call();
-        if (isSessionStaleStatus(res.status)) {
+        const login = () => what === 'GetFileAttachment' && isAttachmentLogin(res);
+        if (isSessionStaleStatus(res.status) || login()) {
             this.canary = undefined;
             await this.authenticate(signal);
             res = await call();
+            if (login())
+                throw new OwaError('server', 'OWA returned a sign-in page instead of a file.');
         }
         if (res.status < 200 || res.status >= 300) {
             const snippet = res.text().slice(0, snippetChars);
@@ -92,19 +122,22 @@ export class OwaTransport extends OwaSession {
         action: string,
         what: string,
         timeoutMs: number,
-        changes = false,
+        changes: boolean | { check?: () => void } = false,
     ): Promise<HttpResponse> {
         if (!this.canary) await this.authenticate();
         let mayHaveReached = false;
         const call = async () => {
             mayHaveReached = true;
-            const res = await this.send({
-                method: 'POST',
-                url: this.url('/EWS/Exchange.asmx'),
-                headers: { 'Content-Type': 'text/xml; charset=utf-8', SOAPAction: action },
-                body: soap,
-                timeoutMs,
-            });
+            const res = await this.send(
+                {
+                    method: 'POST',
+                    url: this.url('/EWS/Exchange.asmx'),
+                    headers: { 'Content-Type': 'text/xml; charset=utf-8', SOAPAction: action },
+                    body: soap,
+                    timeoutMs,
+                },
+                typeof changes === 'object' ? changes.check : undefined,
+            );
             // 401 / 440 / 449: the server turned the request down before doing anything, so repeating it cannot double it.
             if (isSessionStaleStatus(res.status)) mayHaveReached = false;
             return res;
@@ -132,6 +165,36 @@ export class OwaTransport extends OwaSession {
             }
             throw e;
         }
+    }
+
+    mailTransport(check?: () => void): MailTransport {
+        return createMailTransport({
+            service: (action, payload) =>
+                trackSubmission(check, (guard) =>
+                    this.withSession(
+                        () =>
+                            this.service(
+                                action,
+                                payload,
+                                action === 'UpdateItem' || action === 'MoveItem'
+                                    ? 'body'
+                                    : 'header',
+                                { check: guard },
+                            ),
+                        action,
+                    ),
+                ),
+            ensureCanary: () => this.ensureCanary(),
+            send: (req) => this.send(req),
+            withSession: (call, what) => this.withSession(call, what, { snippetChars: 3000 }),
+            ewsSend: (soap, action) =>
+                trackSubmission(check, (guard) =>
+                    this.ews(soap, action, 'CreateItem', 30_000, { check: guard }),
+                ),
+            url: (path) => this.url(path),
+            base: this.base,
+            timeZone: async () => (await windowsTimezoneId()) ?? 'UTC',
+        });
     }
 
     availability(body: string) {

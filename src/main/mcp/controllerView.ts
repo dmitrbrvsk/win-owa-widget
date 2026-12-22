@@ -1,5 +1,5 @@
 // Builds the calendar view an MCP call may see: scoped by allowed accounts and their grants.
-import { type McpAccess } from '../../shared/mcp';
+import { MCP_CAPABILITIES, type McpAccess, NO_MCP_CAPABILITIES } from '../../shared/mcp';
 import { type SyncState } from '../../shared/types';
 
 import { accountBinding } from './accessStore';
@@ -19,17 +19,15 @@ export function sourceBinding(source: McpSource) {
 
 /** One permission per account for a multi-account setup, merged for the dashboard. */
 export function mergeScopes(scopes: ReadonlyMap<string, McpAccess>): McpAccess {
-    const merged: McpAccess = { enabled: scopes.size > 0, allowTitles: false };
-    for (const access of scopes.values()) {
-        if (access.allowTitles) merged.allowTitles = true;
-        merged.allowDetails = (merged.allowDetails ?? false) || access.allowDetails === true;
-        merged.allowPeople = (merged.allowPeople ?? false) || access.allowPeople === true;
-        merged.allowAvailability =
-            (merged.allowAvailability ?? false) || access.allowAvailability === true;
-        merged.allowCreate = (merged.allowCreate ?? false) || access.allowCreate === true;
-        merged.allowCancel = (merged.allowCancel ?? false) || access.allowCancel === true;
-        merged.allowRespond = (merged.allowRespond ?? false) || access.allowRespond === true;
-    }
+    const merged: McpAccess = {
+        enabled: scopes.size > 0,
+        allowTitles: false,
+        ...NO_MCP_CAPABILITIES,
+    };
+    const grants = Array.from(scopes.values());
+    for (const name of MCP_CAPABILITIES)
+        if (name !== 'allowTitles') merged[name] = grants.some((access) => access[name] === true);
+    merged.allowTitles = grants.some((access) => access.allowTitles === true);
     return merged;
 }
 

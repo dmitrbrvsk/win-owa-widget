@@ -5,9 +5,6 @@ import { parseIsoInstant } from '../../shared/validate';
 import { OwaError } from './errors';
 import { escapeXml } from './payloads';
 
-export const SOAP_NS =
-    'xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:t="http://schemas.microsoft.com/exchange/services/2006/types" xmlns:m="http://schemas.microsoft.com/exchange/services/2006/messages"';
-
 export const CREATE_ITEM_ACTION =
     '"http://schemas.microsoft.com/exchange/services/2006/messages/CreateItem"';
 

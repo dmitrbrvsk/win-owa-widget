@@ -5,6 +5,7 @@ import { McpToolError, toolErrorPayload } from '../../shared/mcpErrors';
 import { type ReadBridge, startReadBridge } from './bridge';
 import { type McpCalendarView, McpCatalog } from './catalog';
 import { ChangeFeed } from './changeFeed';
+import { mailAccountList } from './mailAccounts';
 import { OpaqueIds } from './opaqueIds';
 import { type Toolbox, type ToolContext } from './toolbox';
 
@@ -19,6 +20,7 @@ export interface SessionOptions {
 }
 
 export class McpSession {
+    private readonly mailAccounts = new Map<string, string>();
     private readonly feed = new ChangeFeed();
     private readonly ids = new OpaqueIds((rawId, id) => this.feed.rememberId(rawId, id));
     private readonly catalog = new McpCatalog(this.ids);
@@ -31,25 +33,39 @@ export class McpSession {
     async open(): Promise<ReadBridge> {
         const { getTools } = this.options;
         this.toolbox = getTools ? await getTools(this.context(this.options.view())) : undefined;
-        return startReadBridge((tool, args) => this.call(tool, args));
+        return startReadBridge(
+            (tool, args, connected, approved) => this.call(tool, args, connected, approved),
+            () => this.toolbox?.close?.(),
+        );
     }
 
     private assertActive(): void {
         if (!this.options.isActive()) throw new Error('MCP access revoked');
     }
 
-    private context(view: McpCalendarView): ToolContext {
+    private context(view: McpCalendarView, connected?: () => boolean): ToolContext {
         return {
             view,
             access: this.options.access(),
             ids: this.ids,
+            mailAccounts: this.mailAccounts,
             feed: this.feed,
             accessFor: (accountId) => this.options.accessFor(accountId),
-            assertActive: () => this.assertActive(),
+            assertActive: () => {
+                this.assertActive();
+                // A prompt can outlive the local client or its request deadline.
+                if (connected && !connected())
+                    throw new McpToolError('unavailable', 'MCP request ended.');
+            },
         };
     }
 
-    private async call(tool: string, args: unknown): Promise<Record<string, unknown>> {
+    private async call(
+        tool: string,
+        args: unknown,
+        connected?: () => boolean,
+        onApproved?: () => void,
+    ): Promise<Record<string, unknown>> {
         this.assertActive();
         if (!this.options.access().enabled) throw new Error('MCP access disabled');
         // A fresh snapshot each call: account switches, privacy mode and sync are seen immediately.
@@ -61,11 +77,20 @@ export class McpSession {
         }
         this.ids.reconcile(view.account, view.revision, new Set(view.events.map((e) => e.id)));
         this.feed.observe(view.events);
-        if (LEGACY_TOOLS.has(tool))
-            return this.catalog.read(tool, args, view, this.options.access());
+        if (LEGACY_TOOLS.has(tool)) {
+            const result = this.catalog.read(tool, args, view, this.options.access());
+            if (tool === 'get_status') {
+                const accounts = mailAccountList(this.context(view));
+                if (accounts.length) result.mail_accounts = accounts;
+            }
+            return result;
+        }
         if (!this.toolbox) throw new Error('Invalid MCP operation');
         try {
-            const handled = await this.toolbox.handle(tool, args, this.context(view));
+            const handled = await this.toolbox.handle(tool, args, {
+                ...this.context(view, connected),
+                onApproved,
+            });
             if (handled !== undefined) return handled;
             throw new Error('Invalid MCP operation');
         } catch (error) {

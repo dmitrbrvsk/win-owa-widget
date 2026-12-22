@@ -10,6 +10,7 @@ import {
 } from '../shared/types';
 
 import { OwaClient } from './owa/client';
+import { markUnsent } from './owa/errors';
 import { OwaError } from './owa/http';
 import { AccountData } from './accountData';
 import { AttendeeSearch } from './attendeeSearch';
@@ -17,6 +18,7 @@ import { CalendarSessions, describeSyncError, offlineSyncState } from './calenda
 import { synchronize } from './calendarSync';
 import { RequestGate } from './limits';
 import { describeError, log } from './log';
+import { RequestQueue } from './requestQueue';
 import { clearEventCache, loadEventCache, loadPassword, loadSettings, saveSettings } from './store';
 import { SyncScheduler } from './syncScheduler';
 
@@ -62,6 +64,8 @@ export class CalendarRuntime {
      * a flood of requests against the signed-in account.
      */
     readonly requestGate = new RequestGate(3, 120, 10 * 60_000);
+    /** Mail tools have a budget of their own: a busy assistant must not block meeting cards and answers. */
+    private readonly mailQueue = new RequestQueue(3, 600, 10 * 60_000);
     readonly attendeeSearch = new AttendeeSearch();
 
     constructor(
@@ -188,6 +192,28 @@ export class CalendarRuntime {
             throw error;
         } finally {
             release?.();
+        }
+    }
+
+    /** Mail for MCP. A failure before `call` starts is marked: the server has not seen the request. */
+    async requestMail<T>(call: (client: OwaClient) => Promise<T>, confirmed: boolean): Promise<T> {
+        const { generation } = this;
+        let started = false;
+        try {
+            const release = await this.mailQueue.enter(confirmed);
+            try {
+                // The account may have changed while the request was waiting for its turn.
+                this.assertGeneration(generation);
+                return await this.request((client) => {
+                    started = true;
+                    return call(client);
+                });
+            } finally {
+                release();
+            }
+        } catch (error) {
+            if (!started) markUnsent(error);
+            throw error;
         }
     }
 

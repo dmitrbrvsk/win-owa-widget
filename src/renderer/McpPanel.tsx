@@ -38,6 +38,31 @@ function accessWith(state: McpUiState | null): McpAccess {
     return { enabled: false, allowTitles: false, ...state?.access };
 }
 
+// IPC can deliver an Error created in a different JavaScript context.
+function waitSeconds(reason: unknown) {
+    if (
+        !reason ||
+        typeof reason !== 'object' ||
+        !('message' in reason) ||
+        typeof reason.message !== 'string'
+    )
+        return 0;
+    const match = /подождите (\d{1,2}) с$/.exec(reason.message);
+    return match ? Number(match[1]) : 0;
+}
+
+function errorHint(error: PanelError, seconds: number, text: PanelText) {
+    return error === 'updateError' && seconds > 0
+        ? text.retry.replace('{s}', String(seconds))
+        : text[error];
+}
+
+function visibleConfiguration(state: McpUiState | null, error: PanelError | null) {
+    return state?.running && state.error !== 'unavailable' && error !== 'updateError'
+        ? state.configuration
+        : '';
+}
+
 export function McpPanel({ snap }: { snap: Snapshot }) {
     const { lang } = useI18n(snap);
     const text = TEXT[lang];
@@ -45,6 +70,7 @@ export function McpPanel({ snap }: { snap: Snapshot }) {
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<PanelError | null>(null);
+    const [retrySeconds, setRetrySeconds] = useState(0);
     const [copied, setCopied] = useState(false);
     const mounted = useRef(false);
     const changing = useRef(false);
@@ -92,13 +118,16 @@ export function McpPanel({ snap }: { snap: Snapshot }) {
         setBusy(true);
         setError(null);
         setCopied(false);
-        if (!access.enabled) setState({ ...state, access, running: false, configuration: '' });
+        setRetrySeconds(0);
         try {
             const next = await api.setMcpAccess(access);
             if (mounted.current && revision.current === current) setState(next);
-        } catch {
+        } catch (reason) {
+            // A rejected grant leaves the previous session live. Recover its effective grants.
+            const actual = await api.getMcpState().catch(() => {});
             if (mounted.current && revision.current === current) {
-                setState(null);
+                setState(actual ?? { ...state, error: 'unavailable' });
+                setRetrySeconds(waitSeconds(reason));
                 setError('updateError');
             }
         } finally {
@@ -124,7 +153,8 @@ export function McpPanel({ snap }: { snap: Snapshot }) {
     const unavailable = !state || state.error === 'unavailable';
     const status = panelStatus(state, loading, busy, text);
     const controlsDisabled = controlsLocked(state, loading, busy);
-    const configuration = state?.running ? state.configuration : '';
+    const configuration = visibleConfiguration(state, error);
+    const permissionLocked = controlsDisabled || !enabled || unavailable;
 
     return (
         <section aria-label='Local MCP'>
@@ -152,7 +182,7 @@ export function McpPanel({ snap }: { snap: Snapshot }) {
                         <input
                             type='checkbox'
                             checked={state?.access.allowTitles ?? false}
-                            disabled={controlsDisabled || !enabled}
+                            disabled={permissionLocked}
                             onChange={(event) => {
                                 void changeAccess({
                                     ...accessWith(state),
@@ -170,7 +200,7 @@ export function McpPanel({ snap }: { snap: Snapshot }) {
                             <input
                                 type='checkbox'
                                 checked={state?.access[name] ?? false}
-                                disabled={controlsDisabled || !enabled}
+                                disabled={permissionLocked}
                                 onChange={(event) => {
                                     void changeAccess({
                                         ...accessWith(state),
@@ -221,7 +251,7 @@ export function McpPanel({ snap }: { snap: Snapshot }) {
                 />
                 {error && (
                     <div className='setting-row msg bad' role='alert'>
-                        {text[error]}
+                        {errorHint(error, retrySeconds, text)}
                     </div>
                 )}
                 {configuration && (

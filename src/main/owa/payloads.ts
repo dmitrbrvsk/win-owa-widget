@@ -10,10 +10,10 @@ export interface FolderIdentifier {
     changeKey?: string;
 }
 
-function header(timezoneId: string) {
+export function header(version: string, timezoneId: string) {
     return {
         __type: 'JsonRequestHeaders:#Exchange',
-        RequestServerVersion: 'V2017_08_18',
+        RequestServerVersion: version,
         TimeZoneContext: {
             __type: 'TimeZoneContext:#Exchange',
             TimeZoneDefinition: { __type: 'TimeZoneDefinitionType:#Exchange', Id: timezoneId },
@@ -44,7 +44,7 @@ export function calendarViewPayload(
         : { __type: 'DistinguishedFolderId:#Exchange', Id: 'calendar' };
     return {
         __type: 'GetCalendarViewJsonRequest:#Exchange',
-        Header: header(timezoneId),
+        Header: header('V2017_08_18', timezoneId),
         Body: {
             __type: 'GetCalendarViewRequest:#Exchange',
             CalendarId: { __type: 'TargetFolderId:#Exchange', BaseFolderId: baseFolderId },
@@ -61,7 +61,7 @@ export function calendarEventPayload(
 ) {
     return {
         __type: 'GetCalendarEventJsonRequest:#Exchange',
-        Header: header(timezoneId),
+        Header: header('V2017_08_18', timezoneId),
         Body: {
             __type: 'GetCalendarEventRequest:#Exchange',
             EventIds: [
@@ -85,6 +85,18 @@ export function calendarEventPayload(
             },
         },
     };
+}
+
+export function soapEnvelope(body: string, zone = '') {
+    return `<?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:t="http://schemas.microsoft.com/exchange/services/2006/types" xmlns:m="http://schemas.microsoft.com/exchange/services/2006/messages">
+  <soap:Header>
+    <t:RequestServerVersion Version="Exchange2013_SP1"/>${zone}
+  </soap:Header>
+  <soap:Body>
+    ${body}
+  </soap:Body>
+</soap:Envelope>`;
 }
 
 export function escapeXml(s: string): string {
@@ -118,21 +130,13 @@ export function rsvpSoap(
     const text = message
         ? `\n          <t:NewBodyContent BodyType="Text">${escapeXml(message)}</t:NewBodyContent>`
         : '';
-    return `<?xml version="1.0" encoding="utf-8"?>
-<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:t="http://schemas.microsoft.com/exchange/services/2006/types" xmlns:m="http://schemas.microsoft.com/exchange/services/2006/messages">
-  <soap:Header>
-    <t:RequestServerVersion Version="Exchange2013_SP1"/>
-  </soap:Header>
-  <soap:Body>
-    <m:CreateItem MessageDisposition="SendAndSaveCopy">
+    return soapEnvelope(`<m:CreateItem MessageDisposition="SendAndSaveCopy">
       <m:Items>
         <t:${el}>
           <t:ReferenceItemId Id="${escapeXml(itemId)}"${ck}/>${text}
         </t:${el}>
       </m:Items>
-    </m:CreateItem>
-  </soap:Body>
-</soap:Envelope>`;
+    </m:CreateItem>`);
 }
 
 /** Version conflicts: answer the current version instead of failing. */
