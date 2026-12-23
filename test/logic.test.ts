@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dueReminders } from '../src/main/reminders';
+import { dueReminders, ReminderScheduler } from '../src/main/reminders';
 import {
     displayTitle,
     joinCandidates,
@@ -100,11 +100,44 @@ describe('events', () => {
 describe('reminders', () => {
     it('fires at the lead time and clusters close starts', () => {
         const a = ev(t(10, 49), t(11, 30));
-        const b = ev(t(10, 55), t(11, 30));
+        const b = ev(t(10, 50), t(11, 30));
         const c = ev(t(11, 30), t(12));
         const shown = new Set<string>();
         expect(dueReminders([a, b, c], NOW, 1, shown).map((e) => e.id)).toEqual([a.id, b.id]);
         expect(dueReminders([c], NOW, 1, shown)).toEqual([]);
+    });
+
+    it.each([
+        [1, ['10:59 first', '11:09 second']],
+        [5, ['10:55 first', '11:05 second']],
+        [10, ['10:50 first+second']],
+    ])('reminds of a meeting ten minutes later in time, lead %i min', (lead, expected) => {
+        // Arrange
+        const events = [
+            ev(t(11), t(11, 5), { id: 'first' }),
+            ev(t(11, 10), t(11, 40), { id: 'second' }),
+        ];
+        const log: string[] = [];
+        let now = new Date(NOW);
+        const scheduler = new ReminderScheduler(
+            () => events,
+            () => lead,
+            (due, acknowledge) => {
+                log.push(
+                    `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')} ${due.map((e) => e.id).join('+')}`,
+                );
+                acknowledge(due);
+            },
+        );
+
+        // Act
+        for (let minute = 0; minute < 40; minute++) {
+            now = new Date(NOW.getTime() + minute * 60_000);
+            scheduler.tick(now);
+        }
+
+        // Assert
+        expect(log).toEqual(expected);
     });
 
     it('can be disabled and skips declined meetings', () => {

@@ -13,6 +13,7 @@ import {
     recurrenceText,
     shown,
 } from './confirmationFields';
+import { pastStartNotice } from './pastStart';
 import { type CreateMeetingInput, type EditMeetingInput, type MeetingBefore } from './types';
 
 export {
@@ -37,7 +38,7 @@ function invitationDetails(
     return [
         `${ru ? 'Тема' : 'Subject'}: ${field(m.title)}`,
         `${ru ? 'Когда' : 'When'}: ${meetingWhen(m, lang, timeZone)}`,
-
+        ...pastStartNotice(m, ru),
         ...confirmationOptions(m, lang),
         ...(m.location ? [`${ru ? 'Место' : 'Location'}: ${field(m.location)}`] : []),
         // The description goes out with the invitation too, so its beginning is shown (one line, clipped).
@@ -157,7 +158,13 @@ export function meetingChangeText(
             `${ru ? 'Станет' : 'Becomes'}: ${meetingWhen(after, lang, timeZone)}`,
         );
     }
-    lines.push(...optionChanges(before, after, fields, lang));
+    lines.push(
+        ...pastStartNotice(after, ru, {
+            start: before.start,
+            emails: before.requiredAttendees.concat(before.optionalAttendees),
+        }),
+        ...optionChanges(before, after, fields, lang),
+    );
     if (fields.includes('location'))
         lines.push(changeLine(ru ? 'Место' : 'Location', before.location, after.location, ru));
     if (fields.includes('body'))

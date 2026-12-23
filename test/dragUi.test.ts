@@ -9,11 +9,18 @@ import {
     ReschedulePreview,
     ResizeHandle,
 } from '../src/renderer/CalendarDrag';
+import styles from '../src/renderer/styles.css?raw';
 
 import { demo, element, press } from './demoScreen';
 import { click, key, meeting, render } from './uiWidget';
 
 vi.mock('../src/renderer/api', () => ({ api: {}, isBrowserDemo: true, preloadError: null }));
+function applyCalendarStyles() {
+    const style = document.createElement('style');
+    style.textContent = styles;
+    document.body.append(style);
+}
+
 const day = new Date(2027, 0, 11);
 const event = {
     ...meeting,
@@ -158,38 +165,101 @@ it.each(['en', 'ru'] as const)(
     },
 );
 
-it.each([false, true])(
-    'snaps pointer movement to quarters and honors cancellation %s',
-    async (cancel) => {
+it.each([
+    [false, false],
+    [true, false],
+    [true, true],
+])('shows snapped minutes on resize (short: %s, cancel: %s)', async (short, cancel) => {
+    // Arrange
+    await demo();
+    const propose = vi.fn();
+    applyCalendarStyles();
+    await render(h(ResizeHandle, { event, hourPx: 60, lang: 'ru', short, onProposal: propose }));
+    const handle = element('button');
+    Object.assign(handle, { setPointerCapture: vi.fn(), releasePointerCapture: vi.fn() });
+    const fire = async (type: string, clientY: number) => {
+        await act(async () => {
+            handle.dispatchEvent(new PointerEvent(type, { bubbles: true, clientY, pointerId: 1 }));
+        });
+    };
+
+    // Act
+    await fire('pointerdown', 10);
+    await fire('pointermove', 38);
+    const delta = element('.resize-delta');
+    const { fontSize } = getComputedStyle(handle);
+    if (cancel) await fire('pointercancel', 38);
+    await fire('pointerup', 38);
+
+    // Assert
+    expect(delta.textContent).toBe('+30');
+    expect(fontSize).not.toBe('0px');
+    expect(handle.textContent).toBe(short ? '' : '⋯');
+    expect(propose).toHaveBeenCalledTimes(cancel ? 0 : 1);
+    if (!cancel)
+        expect(propose.mock.calls[0][1]).toEqual({
+            start: Date.parse(event.start),
+            end: Date.parse(event.end) + 1_800_000,
+        });
+});
+
+it.each([
+    [2, 1],
+    [6, 0],
+])('opens the meeting on a press of the handle that moved %i px', async (moved, opened) => {
+    // Arrange
+    await demo();
+    const propose = vi.fn();
+    const open = vi.fn();
+    await render(
+        h(ResizeHandle, {
+            event,
+            hourPx: 60,
+            lang: 'ru',
+            short: true,
+            onProposal: propose,
+            onOpen: open,
+        }),
+    );
+    const handle = element('button');
+    Object.assign(handle, { setPointerCapture: vi.fn(), releasePointerCapture: vi.fn() });
+
+    // Act
+    await act(async () => {
+        for (const [type, clientY] of [
+            ['pointerdown', 10],
+            ['pointerup', 10 + moved],
+        ] as const)
+            handle.dispatchEvent(new PointerEvent(type, { bubbles: true, clientY, pointerId: 1 }));
+    });
+
+    // Assert
+    expect(open).toHaveBeenCalledTimes(opened);
+    expect(propose).not.toHaveBeenCalled();
+    expect(handle.className).toContain('short');
+});
+
+it.each([5, 10, 15])(
+    'ends the weekly resize handle before the next meeting after %i minutes',
+    async (minutes) => {
         // Arrange
-        await demo();
-        const propose = vi.fn();
-        await render(h(ResizeHandle, { event, hourPx: 60, lang: 'ru', onProposal: propose }));
-        const handle = element('button');
-        Object.assign(handle, { setPointerCapture: vi.fn(), releasePointerCapture: vi.fn() });
-        const fire = async (type: string, clientY: number) => {
-            await act(async () => {
-                handle.dispatchEvent(
-                    new PointerEvent(type, { bubbles: true, clientY, pointerId: 1 }),
-                );
-            });
-        };
+        const { snap } = await demo();
+        applyCalendarStyles();
+        const boundary = new Date(2027, 0, 11, 10, minutes).toISOString();
+        snap.events = [
+            { ...event, end: boundary },
+            { ...meeting, id: 'next', start: boundary },
+        ];
 
         // Act
-        await fire('pointerdown', 10);
-        await fire('pointermove', 38);
-        const delta = handle.textContent;
-        if (cancel) await fire('pointercancel', 38);
-        await fire('pointerup', 38);
+        await render(h(Calendar, { snap }));
+        await press('.calendar-modes button', 1);
+        const handle = element('.week-track .calendar-resize-handle');
+        const next = element('.week-event', 1);
 
         // Assert
-        expect(delta).toBe('+30');
-        expect(handle.textContent).toBe('⋯');
-        expect(propose).toHaveBeenCalledTimes(cancel ? 0 : 1);
-        if (!cancel)
-            expect(propose.mock.calls[0][1]).toEqual({
-                start: Date.parse(event.start),
-                end: Date.parse(event.end) + 1_800_000,
-            });
+        expect(handle.style.top).toBe(next.style.top);
+        expect(getComputedStyle(handle).transform).toBe('translateY(-100%)');
+        expect(handle.style.maxHeight).toBe(`${(minutes * 54) / 60}px`);
     },
 );

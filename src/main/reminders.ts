@@ -6,7 +6,7 @@ import { relevantTimed, startOf } from '../shared/events';
 import { MAX_CALENDAR_EVENTS } from '../shared/limits';
 import { type CalendarEvent } from '../shared/types';
 
-/** Meetings starting within 10 minutes of each other are shown in one reminder. */
+/** Meetings starting at most this far apart may share one reminder. */
 const CLUSTER_WINDOW_MS = 10 * 60_000;
 /** A reminder missed while asleep still shows if the meeting started less than this ago. */
 const LATE_GRACE_MS = 5 * 60_000;
@@ -44,12 +44,15 @@ export function dueReminders(
         .toSorted((a, b) => a.start.localeCompare(b.start));
     if (!due.length || typeof leadMinutes === 'function') return due;
     const first = startOf(due[0]).getTime();
-    // Fold in meetings that start soon after the first one, even if their own time has not come.
+    // Fold in meetings that start soon after the first one, even if their own time has not come. A folded
+    // meeting is not announced again, so one that starts later than the lead time keeps its own reminder:
+    // with "1 minute before", 10:00 must not swallow the reminder of 10:10.
+    const window = Math.min(CLUSTER_WINDOW_MS, leadMinutes * 60_000);
     const cluster = relevantTimed(events).filter((e) => {
         const s = startOf(e).getTime();
         return (
             s >= first &&
-            s - first <= CLUSTER_WINDOW_MS &&
+            s - first <= window &&
             !shown.has(reminderKey(e)) &&
             s > now.getTime() - LATE_GRACE_MS
         );

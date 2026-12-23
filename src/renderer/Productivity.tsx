@@ -11,9 +11,9 @@ import {
 } from '../shared/events';
 import { duration, hm, range } from '../shared/format';
 import {
+    calendarDayLoaded,
     type CalendarMode,
     canSuggestFocus,
-    dateIsLoaded,
     dayBriefing,
     focusPrefill,
     focusSlot,
@@ -77,7 +77,7 @@ export function CalendarOverview({
             aria-label={ru ? 'Месяц' : 'Month'}
         >
             {days.map((date) => {
-                const loaded = dateIsLoaded(date, snap.sync, snap.demo);
+                const loaded = calendarDayLoaded(date, snap);
                 const list = eventsOnDay(snap.events, date)
                     .filter((e) => !isEffectivelyCancelled(e) && e.responseType !== 'declined')
                     .toSorted((a, b) => Date.parse(a.start) - Date.parse(b.start));
@@ -146,7 +146,7 @@ export function DailyBriefing({ snap, now }: { snap: Snapshot; now: Date }) {
     const [expanded, setExpanded] = useState(
         now.getHours() >= hour - 1 && now.getHours() < hour + 2,
     );
-    if (!dateIsLoaded(day, snap.sync, snap.demo)) return null;
+    if (!calendarDayLoaded(day, snap)) return null;
     const summary = dayBriefing(snap.events, day, workdayOf(snap), now);
     return (
         <details

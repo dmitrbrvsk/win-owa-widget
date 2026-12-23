@@ -12,6 +12,8 @@ import { api } from './api';
 import { ipcMessage } from './hooks';
 
 const DRAG_TYPE = 'application/x-owa-calendar-event';
+/** A pointer that moved less than this was a click, not a drag. */
+const CLICK_SLOP_PX = 4;
 export type TimeProposal = (event: CalendarEvent, span: Span) => void;
 export function calendarDragProps(
     event: CalendarEvent,
@@ -89,25 +91,29 @@ export function ResizeHandle({
     event,
     hourPx,
     onProposal,
+    onOpen,
+    short = false,
     lang,
     style,
 }: {
     event: CalendarEvent;
     hourPx: number;
     onProposal: TimeProposal;
+    /** A press without a drag: the handle covers part of the meeting, which must stay clickable. */
+    onOpen?: (event: CalendarEvent) => void;
+    short?: boolean;
     lang: Lang;
     style?: React.CSSProperties;
 }) {
-    const pointer = useRef<{
-        id: number;
-        y: number;
-    } | null>(null);
+    const pointer = useRef<{ id: number; y: number } | null>(null);
     const [delta, setDelta] = useState(0);
     if (!editableTime(event)) return null;
     const label =
         lang === 'ru'
             ? 'Изменить длительность: потяните или нажмите стрелку вверх/вниз'
             : 'Resize: drag or press Up/Down';
+    const grip = short ? null : '⋯';
+    const deltaText = delta > 0 ? `+${delta}` : String(delta);
     const propose = (change: number) => {
         const start = Date.parse(event.start);
         const end = Date.parse(event.end) + change * 60_000;
@@ -117,7 +123,7 @@ export function ResizeHandle({
     return (
         <button
             type='button'
-            className='calendar-resize-handle'
+            className={`calendar-resize-handle${short ? ' short' : ''}`}
             style={style}
             aria-label={`${label}: ${displayTitle(event)}`}
             title={label}
@@ -151,6 +157,10 @@ export function ResizeHandle({
                 setDelta(0);
                 if (active?.id !== up.pointerId) return;
                 up.currentTarget.releasePointerCapture(up.pointerId);
+                if (Math.abs(up.clientY - active.y) < CLICK_SLOP_PX) {
+                    onOpen?.(event);
+                    return;
+                }
                 propose(Math.round(((up.clientY - active.y) * 60) / hourPx / 15) * 15);
             }}
             onPointerCancel={() => {
@@ -158,7 +168,7 @@ export function ResizeHandle({
                 setDelta(0);
             }}
         >
-            {delta ? `${delta > 0 ? '+' : ''}${delta}` : '⋯'}
+            {delta ? <span className='resize-delta'>{deltaText}</span> : grip}
         </button>
     );
 }

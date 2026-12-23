@@ -260,6 +260,8 @@ export class CalendarRuntime {
         this.rebuildClient();
         log.info('cache: cleared on request');
         this.events = [];
+        // The last successful range belonged to the discarded events, even if refresh fails.
+        this.sync = { ...this.sync, lastSuccess: undefined };
         if (this.profile) this.profile.clearCache();
         else clearEventCache();
         this.emit('cacheCleared');

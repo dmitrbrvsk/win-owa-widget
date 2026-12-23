@@ -3,7 +3,7 @@ import * as React from 'react';
 import { calendarDateValue } from '../shared/calendar';
 import { displayTitle, eventsOnDay, isEffectivelyCancelled, sameDay } from '../shared/events';
 import { hm } from '../shared/format';
-import { dateIsLoaded, overviewDays } from '../shared/productivity';
+import { calendarDayLoaded, overviewDays } from '../shared/productivity';
 import { layoutDay, visibleRange, type WeekScale } from '../shared/timeline';
 import { type CalendarEvent, type Snapshot } from '../shared/types';
 
@@ -43,7 +43,7 @@ export function WeekOverview({
             date,
             allDay: events.filter((e) => e.isAllDay),
             blocks: layoutDay(events, date),
-            loaded: dateIsLoaded(date, snap.sync, snap.demo),
+            loaded: calendarDayLoaded(date, snap),
         };
     });
     const { startMin, endMin } = visibleRange(
@@ -130,7 +130,8 @@ export function WeekOverview({
                             />
                         ))}
                         {blocks.map(({ event, startMin: from, endMin: to, lane, lanes }) => {
-                            const eventHeight = Math.max(18, ((to - from) * hourPx) / 60);
+                            const durationPx = ((to - from) * hourPx) / 60;
+                            const eventHeight = Math.max(18, durationPx);
                             // Two borders, two padding pixels, a 2px gap and a 14px time line.
                             const titleLines = Math.floor((eventHeight - 20) / 14);
                             return (
@@ -174,9 +175,13 @@ export function WeekOverview({
                                             event={event}
                                             hourPx={hourPx}
                                             onProposal={onReschedule}
+                                            onOpen={onEvent}
+                                            short={titleLines < 1}
                                             lang={lang}
                                             style={{
-                                                top: ((to - startMin) * hourPx) / 60 - 9,
+                                                // Anchor to the real end, even when the card has a minimum height.
+                                                top: ((to - startMin) * hourPx) / 60,
+                                                maxHeight: durationPx,
                                                 left: `${(lane * 100) / lanes}%`,
                                                 width: `${100 / lanes}%`,
                                             }}

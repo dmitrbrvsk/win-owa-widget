@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Free slots appear only for days loaded across all accounts. The schedule stays visible during refresh. After a cache reset, free slots return once sync succeeds.
+- The resize handle on a short meeting no longer overlaps the next meeting in the weekly calendar. Clicking the handle opens the meeting and dragging shows the change in minutes.
+- A meeting that starts later than its neighbour by more than the reminder time gets its own reminder. It used to be lost.
+- Creating a meeting, changing its start or adding attendees triggers a warning if the meeting started more than five minutes ago.
+
 ### Security
 
 - **Local MCP shows what will be sent.** New meeting confirmations include availability, recipients and the full description. Replies show the complete comment (up to 1000 characters) and the organizer's email address or a warning if it is unknown. Replies stop if the invitation changes during confirmation.

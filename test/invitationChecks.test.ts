@@ -1,6 +1,7 @@
-import { expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { CHECKS, invitationChecks, parseRules } from '../src/shared/invitationChecks';
+import { meetingChangeText } from '../src/shared/meetingConfirm';
 import { DEFAULT_PREFERENCES } from '../src/shared/meetingExtras';
 import {
     type AvailabilityRequest,
@@ -25,6 +26,30 @@ const load = async (r: AvailabilityRequest) => ({
     ...r,
     slotMinutes: 30,
     people: r.emails.map((email, i) => ({ email, digits: i ? '30' : '02' })),
+});
+beforeEach(() => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 14, 12), toFake: ['Date'] });
+});
+afterEach(() => {
+    vi.useRealTimers();
+});
+it('warns about a start that has passed even with every optional check off', async () => {
+    // Arrange
+    const checks = { domains: '', disabled: [...CHECKS] };
+    const quiet = { ...snap, extraPreferences: { ...DEFAULT_PREFERENCES, checks } };
+    const past = { ...input, start: new Date(2026, 11, 14, 10).toISOString() };
+    const original = { start: past.start, end: past.end, emails: past.requiredAttendees };
+    const justBegun = { ...input, start: new Date(2026, 11, 14, 11, 57).toISOString() };
+
+    // Act
+    const issues = await invitationChecks(past, quiet, load, true);
+    const untouched = await invitationChecks(past, quiet, load, true, original);
+    const recent = await invitationChecks(justBegun, quiet, load, true);
+
+    // Assert
+    expect(issues).toEqual(['Время начала встречи уже прошло']);
+    expect(untouched).toEqual([]);
+    expect(recent).toEqual([]);
 });
 it('checks all six warning cases without submitting an invitation', async () => {
     const issues = await invitationChecks(input, snap, load, false);
@@ -78,4 +103,45 @@ it('does not report work hours for an all-day meeting on a work day', async () =
     expect((await invitationChecks(timed, snap, free, false)).join(' ')).toContain(
         'Outside work hours',
     );
+});
+
+it.each(['requiredAttendees', 'optionalAttendees'] as const)(
+    'warns in both dialogs for a new guest in %s without moving a past meeting',
+    async (field) => {
+        // Arrange
+        const checks = { domains: '', disabled: [...CHECKS] };
+        const quiet = { ...snap, extraPreferences: { ...DEFAULT_PREFERENCES, checks } };
+        const past = {
+            ...input,
+            id: 'review',
+            start: new Date(2026, 11, 14, 9).toISOString(),
+            end: new Date(2026, 11, 14, 10).toISOString(),
+        };
+        const original = { ...past, emails: past.requiredAttendees };
+        const edit = { ...past, [field]: [...past[field], 'new@corp.ru'] };
+        const notice = 'The meeting start time has already passed';
+
+        // Act
+        const warnings = await invitationChecks(edit, quiet, load, false, original);
+        const confirm = meetingChangeText(past, edit, [field], 'en');
+
+        // Assert
+        expect(warnings).toEqual([notice]);
+        expect(confirm.detail).toContain(notice);
+    },
+);
+
+it('does not warn for removals, role changes or case changes alone', async () => {
+    // Arrange
+    const past = { ...input, id: 'review', start: new Date(2026, 11, 14, 9).toISOString() };
+    const original = { ...past, emails: past.requiredAttendees };
+    const edit = { ...past, requiredAttendees: [], optionalAttendees: ['B@corp.ru'] };
+
+    // Act
+    const warnings = await invitationChecks(edit, snap, load, false, original);
+    const confirm = meetingChangeText(past, edit, ['requiredAttendees', 'optionalAttendees'], 'en');
+
+    // Assert
+    expect(warnings).not.toContain('The meeting start time has already passed');
+    expect(confirm.detail).not.toContain('The meeting start time has already passed');
 });

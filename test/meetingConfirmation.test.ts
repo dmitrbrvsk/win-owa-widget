@@ -11,6 +11,18 @@ import {
 import { meeting } from './createFixtures';
 
 describe('confirmation text', () => {
+    it.each([
+        ['ru', 'Время начала встречи уже прошло'],
+        ['en', 'The meeting start time has already passed'],
+    ] as const)('warns when the meeting starts in the past (%s)', (lang, notice) => {
+        const hour = 3_600_000;
+        const at = (offset: number) => ({
+            start: new Date(Date.now() + offset).toISOString(),
+            end: new Date(Date.now() + offset + hour).toISOString(),
+        });
+        expect(meetingConfirmText(meeting(at(-4 * hour)), lang).detail).toContain(notice);
+        expect(meetingConfirmText(meeting(at(hour)), lang).detail).not.toContain(notice);
+    });
     it.each(['ru', 'en'] as const)(
         'describes a personal appointment without promising invitations (%s)',
         (lang) => {

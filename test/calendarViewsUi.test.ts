@@ -145,3 +145,31 @@ it.each(['ru', 'en'] as const)(
         );
     },
 );
+
+it.each([true, false])(
+    'keeps cached meetings without offering unverified gaps (all day: %s)',
+    async (isAllDay) => {
+        // Arrange
+        const { snap } = await demo();
+        snap.demo = false;
+        snap.sync = { phase: 'error', error: 'Offline' };
+        snap.events = [
+            isAllDay
+                ? {
+                      ...meeting,
+                      isAllDay,
+                      start: new Date(2027, 0, 11).toISOString(),
+                      end: new Date(2027, 0, 12).toISOString(),
+                  }
+                : meeting,
+        ];
+
+        // Act
+        await render(h(Calendar, { snap }));
+
+        // Assert
+        expect(element('.calendar-schedule').textContent).toContain(meeting.title);
+        expect(document.querySelector('.dayfree, .free-blk, .focus-card')).toBeNull();
+        if (isAllDay) expect(document.body.textContent).toContain(t.dayNotLoaded);
+    },
+);

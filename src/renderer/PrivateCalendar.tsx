@@ -4,6 +4,7 @@ import { isEffectivelyCancelled, sameDay } from '../shared/events';
 import { range } from '../shared/format';
 import { MEETINGS_PER_PAGE } from '../shared/meetingPages';
 import { privateEvent } from '../shared/privacy';
+import { calendarDayLoaded } from '../shared/productivity';
 import { type Snapshot } from '../shared/types';
 
 import { AccountFilters, useCalendarEvents } from './AccountControls';
@@ -135,7 +136,9 @@ export function PrivateCalendar({ snap }: { snap: Snapshot }) {
                         </div>
                     ))
                 ) : (
-                    <div className='empty'>{t.noMeetings}</div>
+                    <div className='empty'>
+                        {calendarDayLoaded(day, snap) ? t.noMeetings : t.dayNotLoaded}
+                    </div>
                 )}
             </div>
         </main>
