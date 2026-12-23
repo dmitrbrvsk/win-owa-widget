@@ -113,7 +113,7 @@ export function Reminder({ snap }: { snap: Snapshot }) {
                     {joinUrlForActions(e) && (
                         <button
                             type='button'
-                            className='btn primary'
+                            className='btn primary join-btn'
                             title={urlHost(joinUrlForActions(e))}
                             style={{ background: eventColor(e), color: contrast(eventColor(e)) }}
                             onClick={() => join(e)}

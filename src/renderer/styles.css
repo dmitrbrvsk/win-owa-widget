@@ -166,6 +166,22 @@ svg.ico {
 }
 
 /* ---------- Buttons ---------- */
+
+/* Even line heights keep the text baseline stable inside 24px and 32px controls. */
+.btn,
+.icon-btn,
+.field.hotkey,
+.datenav .title {
+    line-height: 18px;
+}
+
+.btn.compact,
+.quick-chip,
+.pill,
+.link-btn {
+    line-height: 16px;
+}
+
 .icon-btn {
     width: var(--field-height);
     height: var(--field-height);
@@ -200,7 +216,16 @@ svg.ico {
     box-shadow:
         inset 0 0 0 1px var(--line),
         0 1px 0 var(--line);
+    text-align: center;
     white-space: nowrap;
+}
+
+/* The meeting host can be longer than the available width. */
+.btn.join-btn {
+    max-width: 100%;
+    white-space: normal;
+    text-wrap: balance;
+    word-break: break-all;
 }
 
 .btn:hover {
@@ -717,6 +742,14 @@ svg.ico {
     display: flex;
     align-items: center;
     gap: 6px;
+}
+
+.banner .actions:has(> .join-btn) {
+    flex-wrap: wrap;
+}
+
+.banner .actions > .tnum.grow {
+    flex-basis: 90px;
 }
 
 .banner .progress {
@@ -3251,10 +3284,11 @@ textarea.field {
 .quick-chip {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 4px;
-    max-width: 220px;
-    height: 24px;
-    padding: 0 9px 0 7px;
+    max-width: min(220px, 100%);
+    height: var(--target-size);
+    padding: 0 8px;
     border: 1px solid var(--line);
     border-radius: 12px;
     font-size: 12px;
@@ -3544,6 +3578,10 @@ details.productivity-card[open] {
     display: flex;
     flex-direction: column;
     gap: 4px;
+}
+
+.week-head .overview-event {
+    display: block;
 }
 
 .week-head.today {
@@ -4151,6 +4189,7 @@ input[type='checkbox'] {
 }
 
 .mini-widget .btn {
+    display: inline-block;
     max-width: 100%;
     margin-top: 6px;
     overflow: hidden;

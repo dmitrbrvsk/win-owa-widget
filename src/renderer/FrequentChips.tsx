@@ -61,13 +61,13 @@ export function PeopleChips({
                     <button
                         key={p.email}
                         type='button'
-                        className='quick-chip nowrap'
+                        className='quick-chip'
                         title={`${t.frequentAdd(p.name)} <${p.email}>`}
                         aria-label={t.frequentAdd(p.name)}
                         onClick={() => onAdd(p)}
                     >
                         <Icon name='plus' size={12} />
-                        {p.name}
+                        <span className='nowrap'>{p.name}</span>
                     </button>
                 ))}
             </div>
@@ -95,13 +95,13 @@ export function PlaceChips({
                     <button
                         key={p}
                         type='button'
-                        className='quick-chip nowrap'
+                        className='quick-chip'
                         title={t.frequentPlace(p)}
                         aria-label={t.frequentPlace(p)}
                         onClick={() => onPick(p)}
                     >
                         <Icon name='pin' size={12} />
-                        {p}
+                        <span className='nowrap'>{p}</span>
                     </button>
                 ))}
             </div>
