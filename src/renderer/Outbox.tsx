@@ -1,38 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { dateText, localDate } from '../shared/meetingForm';
+import { localDate } from '../shared/meetingForm';
 import { type Delivery, type Letter, type OutboxItem, readRecipients } from '../shared/outbox';
 import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
-import { ipcMessage, useNow } from './hooks';
+import { ipcMessage } from './hooks';
 import { Icon } from './icons';
 import { DeliveryFooter, deliveryMessage } from './OutboxFooter';
-import { type Draft, type Kept, KeptLetters, Queue, useOutbox } from './OutboxQueue';
-
-function tomorrow() {
-    const day = new Date();
-    day.setDate(day.getDate() + 1);
-    return `${dateText(day)}T09:00`;
-}
-
-const empty: Draft = { to: '', cc: '', subject: '', body: '' };
-const filled = (draft: Draft) => Object.values(draft).some(Boolean);
+import { KeptLetters, Queue, useOutbox } from './OutboxQueue';
+import { empty, filled, useMailDraft, useSender } from './useMailDraft';
 
 export function OutboxButton({ snap, ru }: { snap: Snapshot; ru: boolean }) {
-    const [sender, setSender] = useState<{ id: string; revision?: number }>();
-    const select = (id: string) =>
-        setSender({
-            id,
-            revision: snap.accounts?.find((a) => a.id === id)?.ownerRevision,
-        });
-    const current =
-        sender &&
-        (snap.demo
-            ? sender.id === 'demo'
-            : snap.accounts?.some(
-                  (a) => a.id === sender.id && a.ownerRevision === sender.revision,
-              ));
+    const { sender, select, close } = useSender(snap);
     const title = ru ? 'Написать письмо и открыть исходящие' : 'Compose and view outbox';
     if (snap.settings.privacyMode) return null;
     return (
@@ -47,11 +27,11 @@ export function OutboxButton({ snap, ru }: { snap: Snapshot; ru: boolean }) {
             >
                 <Icon name='mail' />
             </button>
-            {current && (
+            {sender && (
                 <Compose
                     snap={snap}
                     ru={ru}
-                    close={() => setSender(undefined)}
+                    close={close}
                     account={sender.id}
                     setAccount={select}
                 />
@@ -74,20 +54,30 @@ function Compose({
     setAccount: (id: string) => void;
 }) {
     const dialog = useRef<HTMLDialogElement>(null);
-    const [draft, setDraft] = useState(empty);
-    const [kept, setKept] = useState<Kept[]>([]);
-    const [scheduled, setScheduled] = useState(false);
-    const [when, setWhen] = useState(tomorrow);
-    const [undo, setUndo] = useState<Delivery['undo']>(20);
+    const {
+        draft,
+        setDraft,
+        kept,
+        setKept,
+        scheduled,
+        setScheduled,
+        when,
+        setWhen,
+        undo,
+        setUndo,
+        canDiscard,
+    } = useMailDraft(snap, account);
     const [busy, setBusy] = useState(false);
     const { items, setItems, readError } = useOutbox(account, busy);
     const [actionError, setError] = useState('');
     const error = actionError || readError;
     const [message, setMessage] = useState<'' | keyof ReturnType<typeof deliveryMessage>>('');
-    const now = useNow(1000);
     useEffect(() => {
         dialog.current?.showModal();
     }, []);
+    function requestClose() {
+        if (!busy && canDiscard(ru)) close();
+    }
     async function send() {
         setError('');
         setMessage('');
@@ -148,7 +138,7 @@ function Compose({
             aria-label={ru ? 'Исходящие' : 'Outbox'}
             onCancel={(e) => {
                 e.preventDefault();
-                if (!busy) close();
+                requestClose();
             }}
         >
             <div className='row'>
@@ -156,7 +146,12 @@ function Compose({
                     {ru ? 'Новое письмо' : 'New email'}
                     {snap.demo ? ' · DEMO' : ''}
                 </h2>
-                <button type='button' className='btn compact' disabled={busy} onClick={close}>
+                <button
+                    type='button'
+                    className='btn compact'
+                    disabled={busy}
+                    onClick={requestClose}
+                >
                     {ru ? 'Закрыть' : 'Close'}
                 </button>
             </div>
@@ -182,7 +177,9 @@ function Compose({
                     </select>
                 </label>
             )}
-            <Queue items={items} busy={busy} ru={ru} cancel={cancel} now={now} />
+            {items.length > 0 && (
+                <Queue key={items[0].id} items={items} busy={busy} ru={ru} cancel={cancel} />
+            )}
             {error && <div role='alert'>{error}</div>}
             {message && (message !== 'queued' || items.length > 0) && (
                 <div role='status'>{deliveryMessage(ru)[message]}</div>

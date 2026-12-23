@@ -214,7 +214,7 @@ export function meetingCancelText(
         count > 0
             ? ru
                 ? `Встреча будет отменена, и ${count} ${attendeesRu(count)} придёт уведомление об отмене. Вернуть её будет нельзя — только создать заново.`
-                : `The meeting is called off and ${count} ${count === 1 ? 'attendee' : 'attendees'} are told. It cannot be brought back — only created again.`
+                : `The meeting will be cancelled and ${count} ${count === 1 ? 'attendee' : 'attendees'} will be notified. You cannot undo this cancellation.`
             : ru
               ? 'Участников нет: встреча просто исчезнет из вашего календаря.'
               : 'There are no attendees: the meeting simply leaves your calendar.',

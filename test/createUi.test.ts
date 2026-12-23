@@ -288,3 +288,13 @@ it('sends private time off through the inclusive last day as an exclusive local 
         'work',
     );
 });
+
+it('clears the missing subject alert as soon as the subject is corrected', async () => {
+    const { title } = await openForm({ title: '' });
+    await click(t.saveMeeting);
+    expect(document.body.textContent).toContain(t.titleRequired);
+    await typeText(title, ' '.repeat(3));
+    expect(document.body.textContent).toContain(t.titleRequired);
+    await typeText(title, 'Updated subject');
+    expect(document.body.textContent).not.toContain(t.titleRequired);
+});

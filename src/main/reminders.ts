@@ -83,14 +83,6 @@ interface ReminderOptions {
     persistence?: ReminderPersistence;
 }
 
-function alreadyHandled(decision: ReminderDecision, time: number, start: number) {
-    return (
-        decision.snoozedUntil === undefined ||
-        decision.snoozedUntil > time ||
-        time >= start + LATE_GRACE_MS
-    );
-}
-
 export class ReminderScheduler {
     private state?: ReminderState;
     private readonly pending = new Map<string, number>();
@@ -150,6 +142,38 @@ export class ReminderScheduler {
         return previous && previous.expiresAt > time ? previous : undefined;
     }
 
+    private history(
+        events: CalendarEvent[],
+        state: ReminderState,
+        time: number,
+        lead: number | ((event: CalendarEvent) => number),
+    ) {
+        const recorded = this.options.recorded?.();
+        const shown = new Set<string>();
+        const repeats: CalendarEvent[] = [];
+        for (const event of events) {
+            const start = startOf(event).getTime();
+            if (start <= time - RETENTION_MS || start > time + 60 * 60_000 + CLUSTER_WINDOW_MS)
+                continue;
+            const key = reminderKey(event);
+            const digest = decisionKey(key);
+            const decision = state.get(digest) ?? this.previousDecision(event, time);
+            if (this.pending.has(digest) || decision || recorded?.has(key)) shown.add(key);
+            // An explicit snooze has its own deadline, even when the meeting has started.
+            const until = decision?.snoozedUntil;
+            if (
+                until !== undefined &&
+                time >= until &&
+                time < until + LATE_GRACE_MS &&
+                time < Date.parse(event.end) &&
+                !this.pending.has(digest) &&
+                (typeof lead === 'number' ? lead : lead(event)) >= 0
+            )
+                repeats.push(event);
+        }
+        return { shown, repeats };
+    }
+
     tick(now = new Date()) {
         const state = this.load();
         const time = now.getTime();
@@ -160,21 +184,7 @@ export class ReminderScheduler {
 
         const events = this.getEvents();
         const lead = this.getLead();
-        const recorded = this.options.recorded?.();
-        const shown = new Set<string>();
-        for (const event of events) {
-            const start = startOf(event).getTime();
-            if (start <= time - RETENTION_MS || start > time + 60 * 60_000 + CLUSTER_WINDOW_MS)
-                continue;
-            const key = reminderKey(event);
-            const digest = decisionKey(key);
-            const decision = state.get(digest) ?? this.previousDecision(event, time);
-            if (
-                this.pending.has(digest) ||
-                (decision ? alreadyHandled(decision, time, start) : recorded?.has(key))
-            )
-                shown.add(key);
-        }
+        const { shown, repeats } = this.history(events, state, time, lead);
         const missed = relevantTimed(events).filter((e) => {
             const age = time - startOf(e).getTime();
             return (
@@ -189,9 +199,16 @@ export class ReminderScheduler {
             this.options.missed(missed);
         }
         const due = dueReminders(events, now, lead, shown);
+        if (repeats.length) {
+            due.push(...relevantTimed(repeats));
+            due.sort((a, b) => a.start.localeCompare(b.start));
+        }
         if (!due.length) return;
         for (const e of due)
-            this.pending.set(decisionKey(reminderKey(e)), startOf(e).getTime() + LATE_GRACE_MS);
+            this.pending.set(
+                decisionKey(reminderKey(e)),
+                Math.max(time, startOf(e).getTime()) + LATE_GRACE_MS,
+            );
         this.show(due, (delivered) => {
             if (state !== this.state) return;
             const fresh = delivered.filter((e) => this.pending.has(decisionKey(reminderKey(e))));
@@ -199,20 +216,17 @@ export class ReminderScheduler {
         });
     }
 
-    /** Show these meetings again after `minutes`, capped at the start with a short minimum delay. */
+    /** Show these meetings again after `minutes`, while they are still active. */
     snooze(events: CalendarEvent[], minutes: number, now = new Date()) {
         const state = this.load();
         for (const e of events) {
             const start = startOf(e).getTime();
-            const until = Math.max(
-                Math.min(now.getTime() + minutes * 60_000, start),
-                now.getTime() + 30_000,
-            );
+            const until = now.getTime() + minutes * 60_000;
             const key = decisionKey(reminderKey(e));
             this.pending.delete(key);
             state.set(key, {
                 expiresAt: start + RETENTION_MS,
-                snoozedUntil: until < start + LATE_GRACE_MS ? until : undefined,
+                snoozedUntil: until < Date.parse(e.end) ? until : undefined,
             });
         }
         this.persist(state);

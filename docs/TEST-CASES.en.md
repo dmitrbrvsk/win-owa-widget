@@ -805,7 +805,8 @@ for example `НАСТР-03`. The original Cyrillic IDs are retained in this tran
   1. Select **Snooze for 10 min** in the dropdown.
   2. Click **Snooze**.
   3. Measure the elapsed time.
-- **Expected result:** The notification disappears and returns in approximately 10 minutes, no later than the meeting start. Leaving the dropdown untouched snoozes for five minutes.
+  4. Repeat the check one minute before the meeting starts and 35 seconds after it starts.
+- **Expected result:** The reminder returns approximately 10 minutes after the click, even if the meeting has started. The default interval is five minutes. The reminder does not return if the meeting has ended.
 - **Priority:** high
 
 ### НАПОМ-04 — Portable build uses its own reminder window

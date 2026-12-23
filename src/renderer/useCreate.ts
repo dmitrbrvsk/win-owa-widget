@@ -1,24 +1,19 @@
-import { type SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { dedupeEmails, emailKey, parseAddressList } from '../shared/email';
 import { mergePeople } from '../shared/frequent';
 import { invitationChecks } from '../shared/invitationChecks';
 import { localPeople, type Slot, slotMinutes, slotRange } from '../shared/meetingForm';
 import { allDayRange } from '../shared/meetingOptions';
-import { type CreateMeetingInput, type CreateMeetingPrefill, type Snapshot } from '../shared/types';
+import { type CreateMeetingInput, type Snapshot } from '../shared/types';
 import { MAX_MEETING_ATTENDEES } from '../shared/validate';
 
 import { api } from './api';
-import {
-    emptyForm,
-    type Form,
-    formFromPrefill,
-    originalMeeting,
-    recurrenceOf,
-} from './createFormState';
+import { type Form, originalMeeting, recurrenceOf } from './createFormState';
 import { useFrequent } from './FrequentChips';
 import { ipcMessage, useI18n } from './hooks';
 import { useInvitationReview } from './InvitationReview';
+import { useMeetingDraft } from './useMeetingDraft';
 
 const DONE_CLOSE_MS = 1800;
 
@@ -27,14 +22,8 @@ export type Phase = 'edit' | 'checking' | 'sending' | 'done';
 export function useCreate(snap: Snapshot) {
     const locale = useI18n(snap);
     const { t, lang } = locale;
-    const [form, updateForm] = useState<Form>(() => emptyForm());
     const [guestVersion, setGuestVersion] = useState(0);
     const resetGuests = () => setGuestVersion((v) => v + 1);
-    const pristine = useRef(true);
-    function setForm(update: SetStateAction<Form>) {
-        pristine.current = false;
-        updateForm(update);
-    }
     const [phase, setPhase] = useState<Phase>('edit');
     const [error, setError] = useState<string | null>(null);
     const [note, setNote] = useState<string | null>(null);
@@ -44,28 +33,19 @@ export function useCreate(snap: Snapshot) {
     const [titleTouched, setTitleTouched] = useState(false);
     const [problems, setProblems] = useState<{ required?: string; optional?: string }>({});
     const sending = useRef(false);
-    const epoch = useRef(0);
     const { ask, dialog, finish } = useInvitationReview(lang === 'ru', snap.selectedAccountId);
-    useEffect(
-        () => () => {
-            epoch.current += 1;
-        },
-        [snap.selectedAccountId],
-    );
     const titleRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         document.title = t.createMeeting;
     }, [t]);
 
-    // The window starts from what it was opened with, and starts over if it is asked to while open.
-    useEffect(() => {
-        const opening = epoch.current;
-        const isCurrent = () => pristine.current && epoch.current === opening;
-        const apply = (p: CreateMeetingPrefill) => {
-            epoch.current += 1;
+    const { form, setForm, epoch } = useMeetingDraft(
+        snap,
+        phase === 'edit' || phase === 'checking',
+        lang === 'ru',
+        () => {
             finish(false);
-            setForm(formFromPrefill(p));
             resetGuests();
             setPhase('edit');
             setError(null);
@@ -73,19 +53,9 @@ export function useCreate(snap: Snapshot) {
             setProblems({});
             setTitleTouched(false);
             sending.current = false;
-        };
-        // An IPC reply can arrive after typing, an account switch or a newer pushed draft.
-        const off = api.onCreatePrefill(apply);
-        void api
-            .getCreatePrefill()
-            .then((p) => {
-                if (p && isCurrent()) apply(p);
-            })
-            .catch((e: unknown) => {
-                if (isCurrent()) setError(ipcMessage(e));
-            });
-        return off;
-    }, [finish]);
+        },
+        setError,
+    );
 
     useEffect(() => titleRef.current?.focus(), []);
 
@@ -110,7 +80,10 @@ export function useCreate(snap: Snapshot) {
     );
     const total = form.required.length + form.optional.length;
 
-    const patch = (p: Partial<Form>) => setForm((f) => ({ ...f, ...p }));
+    const patch = (p: Partial<Form>) => {
+        if (p.title?.trim() && error === t.titleRequired) setError(null);
+        setForm((f) => ({ ...f, ...p }));
+    };
     const patchSlot = (next: Slot) => setForm((f) => ({ ...f, slot: next }));
 
     /** Adds addresses to one list; one that is already in the other list moves. Returns a message when the limit is hit. */
@@ -237,7 +210,7 @@ export function useCreate(snap: Snapshot) {
         } finally {
             if (epoch.current === revision) sending.current = false;
         }
-    }, [ask, build, form, lang, phase, snap, t, titleMissing]);
+    }, [ask, build, epoch, form, lang, phase, snap, t, titleMissing]);
 
     // Esc closes (a suggestion list that is open takes the first Esc); Ctrl+Enter sends.
     useEffect(() => {

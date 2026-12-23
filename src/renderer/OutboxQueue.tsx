@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { type OutboxItem } from '../shared/outbox';
 
 import { api } from './api';
-import { ipcMessage } from './hooks';
+import { ipcMessage, useNow } from './hooks';
 
 export function useOutbox(account: string, busy: boolean) {
     const [items, setItems] = useState<OutboxItem[]>([]);
@@ -92,15 +92,14 @@ export function Queue({
     busy,
     ru,
     cancel,
-    now,
 }: {
     items: OutboxItem[];
     busy: boolean;
     ru: boolean;
     cancel: (item: OutboxItem) => Promise<void>;
-    now: Date;
 }) {
-    if (!items.length) return null;
+    // Restart the clock at enqueue time instead of using a tick from before confirmation.
+    const now = useNow(1000);
     return (
         <section>
             <h3>

@@ -20,6 +20,10 @@ vi.mock('../src/renderer/api', () => ({ api, isBrowserDemo: false }));
 
 beforeEach(() => {
     vi.useFakeTimers();
+    vi.stubGlobal(
+        'confirm',
+        vi.fn(() => true),
+    );
     vi.setSystemTime(new Date('2027-01-11T09:00:00+03:00'));
     api.onCreatePrefill.mockReturnValue(vi.fn());
     api.getMeetingTemplates.mockResolvedValue([]);
@@ -110,3 +114,19 @@ it.each([true, false])(
         expect(document.body.textContent.includes('Load failed')).toBe(!replaced);
     },
 );
+
+it('keeps unsaved meeting edits when declining a new time or duplicate', async () => {
+    const { replace, title } = await openDraft();
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    vi.stubGlobal('confirm', confirm);
+    await typeText(title, 'Negotiations');
+    const body = document.querySelector<HTMLTextAreaElement>('#cm-body')!;
+    await typeText(body, 'Check prices');
+
+    await act(async () => replace({ start: '2027-01-11T12:00:00Z' }));
+    expect(title.value).toBe('Negotiations');
+    expect(body.value).toBe('Check prices');
+    await act(async () => replace({ title: 'Duplicate' }));
+    expect(title.value).toBe('Duplicate');
+    expect(confirm).toHaveBeenCalledTimes(2);
+});
