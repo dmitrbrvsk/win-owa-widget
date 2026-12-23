@@ -839,10 +839,11 @@ for example `НАСТР-03`. The original Cyrillic IDs are retained in this tran
 ### НАПОМ-07 — Meetings starting close together
 - **ID:** НАПОМ-07
 - **Title:** Meetings starting close together
-- **Preconditions:** Two meetings start within 10 minutes of each other, for example at 15:00 and 15:07.
+- **Preconditions:** The reminder is set to 5 minutes before. Meetings start at 15:00, 15:03 and 15:10.
 - **Steps:**
   1. Wait for the first meeting's reminder.
-- **Expected result:** **One** reminder lists both meetings. Its **Open** button replaces Join and opens the widget window.
+  2. Wait until 15:05.
+- **Expected result:** At 14:55 **one** reminder lists the 15:00 and 15:03 meetings. Its **Open** button replaces Join and opens the widget window. The 15:10 meeting gets its own reminder at 15:05: meetings are combined only when their starts are no further apart than the reminder time, and at most 10 minutes.
 - **Priority:** medium
 
 ### НАПОМ-08 — Reminder for a meeting with an unfamiliar link

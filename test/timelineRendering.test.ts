@@ -75,7 +75,8 @@ const privateEvents = events.map((event, index) => ({ ...event,
     isAllDay: index === 0,
 }));
 const privateCalendar = (lang, count) => renderToStaticMarkup(createElement(PrivateCalendar, {
-    snap: { events: privateEvents.slice(0, count), settings: { language: lang } },
+    snap: { events: privateEvents.slice(0, count), sync: { lastSuccess: new Date().toISOString() },
+        settings: { language: lang } },
 }));
 const row = TimelineMeeting({
     block: layoutDay([events[0]], day)[0],

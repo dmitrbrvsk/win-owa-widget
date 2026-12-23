@@ -131,11 +131,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                                 />
                             </React.Fragment>
                         ) : (
-                            <div className='calendar-placeholder'>
-                                {lang === 'ru'
-                                    ? 'Календарь на эту дату не загружен'
-                                    : 'Calendar data for this date is not loaded'}
-                            </div>
+                            <div className='calendar-placeholder'>{t.dayNotLoaded}</div>
                         )}
                     </section>
                     <aside

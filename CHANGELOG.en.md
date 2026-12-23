@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The widget no longer calls a day free when the calendar for that date is not loaded: no server set, server unavailable, or a date outside the synchronized range.
+- A short meeting of your own in the large calendar opens from a click anywhere on it. The resize handle used to intercept the click.
+- A meeting that starts later than its neighbour by more than the reminder time gets its own reminder. It used to be lost.
+- The invitation review and the system confirmation warn when the meeting start time has already passed.
+
 ### Security
 
 - **Local MCP shows what will be sent.** New meeting confirmations include availability, recipients and the full description. Replies show the complete comment (up to 1000 characters) and the organizer's email address or a warning if it is unknown. Replies stop if the invitation changes during confirmation.

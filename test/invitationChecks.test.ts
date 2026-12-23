@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { CHECKS, invitationChecks, parseRules } from '../src/shared/invitationChecks';
 import { DEFAULT_PREFERENCES } from '../src/shared/meetingExtras';
@@ -25,6 +25,30 @@ const load = async (r: AvailabilityRequest) => ({
     ...r,
     slotMinutes: 30,
     people: r.emails.map((email, i) => ({ email, digits: i ? '30' : '02' })),
+});
+beforeEach(() => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 14, 12), toFake: ['Date'] });
+});
+afterEach(() => {
+    vi.useRealTimers();
+});
+it('warns about a start that has passed even with every optional check off', async () => {
+    // Arrange
+    const checks = { domains: '', disabled: [...CHECKS] };
+    const quiet = { ...snap, extraPreferences: { ...DEFAULT_PREFERENCES, checks } };
+    const past = { ...input, start: new Date(2026, 11, 14, 10).toISOString() };
+    const original = { start: past.start, end: past.end, emails: [] };
+    const justBegun = { ...input, start: new Date(2026, 11, 14, 11, 57).toISOString() };
+
+    // Act
+    const issues = await invitationChecks(past, quiet, load, true);
+    const untouched = await invitationChecks(past, quiet, load, true, original);
+    const recent = await invitationChecks(justBegun, quiet, load, true);
+
+    // Assert
+    expect(issues).toEqual(['Время начала встречи уже прошло']);
+    expect(untouched).toEqual([]);
+    expect(recent).toEqual([]);
 });
 it('checks all six warning cases without submitting an invitation', async () => {
     const issues = await invitationChecks(input, snap, load, false);

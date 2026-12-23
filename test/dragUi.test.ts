@@ -193,3 +193,39 @@ it.each([false, true])(
             });
     },
 );
+
+it.each([
+    [2, 1],
+    [6, 0],
+])('opens the meeting on a press of the handle that moved %i px', async (moved, opened) => {
+    // Arrange
+    await demo();
+    const propose = vi.fn();
+    const open = vi.fn();
+    await render(
+        h(ResizeHandle, {
+            event,
+            hourPx: 60,
+            lang: 'ru',
+            short: true,
+            onProposal: propose,
+            onOpen: open,
+        }),
+    );
+    const handle = element('button');
+    Object.assign(handle, { setPointerCapture: vi.fn(), releasePointerCapture: vi.fn() });
+
+    // Act
+    await act(async () => {
+        for (const [type, clientY] of [
+            ['pointerdown', 10],
+            ['pointerup', 10 + moved],
+        ] as const)
+            handle.dispatchEvent(new PointerEvent(type, { bubbles: true, clientY, pointerId: 1 }));
+    });
+
+    // Assert
+    expect(open).toHaveBeenCalledTimes(opened);
+    expect(propose).not.toHaveBeenCalled();
+    expect(handle.className).toContain('short');
+});

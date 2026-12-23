@@ -80,7 +80,16 @@ export function TimelineMeeting({
     day,
     hourPx,
 }: Props) {
-    const editing = timelineEditing({ block, day, hourPx, onReschedule, dense, lang });
+    const editing = timelineEditing({
+        block,
+        day,
+        hourPx,
+        onReschedule,
+        onOpen,
+        dense,
+        lang,
+        height,
+    });
     const e = block.event;
     const when = range(e.start, e.end, lang);
     const link = joinUrlForActions(e);
@@ -161,9 +170,14 @@ function timelineEditing({
     day,
     hourPx,
     onReschedule,
+    onOpen,
     dense,
     lang,
-}: Pick<Props, 'block' | 'day' | 'hourPx' | 'onReschedule' | 'dense' | 'lang'>) {
+    height = 60,
+}: Pick<
+    Props,
+    'block' | 'day' | 'hourPx' | 'onReschedule' | 'onOpen' | 'dense' | 'lang' | 'height'
+>) {
     if (!day || !hourPx || !onReschedule || dense) return { drag: {}, resize: null };
     return {
         drag: calendarDragProps(block.event, day, hourPx, true),
@@ -172,6 +186,8 @@ function timelineEditing({
                 event={block.event}
                 hourPx={hourPx}
                 onProposal={onReschedule}
+                onOpen={onOpen}
+                short={gridTextLayout(height).inline}
                 lang={lang}
             />
         ),

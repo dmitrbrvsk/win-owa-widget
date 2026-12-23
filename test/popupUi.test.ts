@@ -5,7 +5,7 @@ import { afterAll, beforeEach, expect, it, vi } from 'vitest';
 import { Popup } from '../src/renderer/Popup';
 import { PrivateCalendar } from '../src/renderer/PrivateCalendar';
 import { MEETINGS_PER_PAGE } from '../src/shared/meetingPages';
-import { type OwaApi } from '../src/shared/types';
+import { type OwaApi, type Snapshot } from '../src/shared/types';
 
 import { button, click, key, meeting, render, snapshot, t, typeText } from './uiWidget';
 
@@ -53,6 +53,38 @@ const tomorrow = {
     start: '2027-01-12T10:00:00+03:00',
     end: '2027-01-12T11:00:00+03:00',
 };
+
+it.each([
+    ['the server is not set up', { phase: 'notConfigured' }],
+    ['the first sync failed', { phase: 'error', error: 'offline' }],
+] as const)('does not call the day free when %s', async (_name, sync) => {
+    // Act
+    await render(createElement(Popup, { snap: { ...snapshot(), sync } }));
+
+    // Assert
+    expect(document.body.textContent).toContain(t.dayNotLoaded);
+    expect(document.body.textContent).not.toContain(t.noMeetings);
+    expect(document.querySelector('.dayfree')).toBeNull();
+});
+
+it('calls a day free only inside the synchronized range', async () => {
+    // Arrange
+    const synced = (days: number): Snapshot => ({
+        ...snapshot(),
+        sync: { phase: 'ok', lastSuccess: new Date(Date.now() - days * 86_400_000).toISOString() },
+    });
+
+    // Act
+    await render(createElement(Popup, { snap: synced(0) }));
+    const fresh = document.body.textContent;
+    await render(createElement(Popup, { snap: synced(40) }));
+    const stale = document.body.textContent;
+
+    // Assert
+    expect(fresh).toContain(t.noMeetings);
+    expect(stale).toContain(t.dayNotLoaded);
+    expect(stale).not.toContain(t.noMeetings);
+});
 
 it('routes toolbar clicks to the expected widget actions', async () => {
     // Arrange
@@ -144,6 +176,7 @@ it('redacts private details in both content and attributes, including overnight 
     // Arrange
     const snap = snapshot();
     snap.settings.privacyMode = true;
+    snap.sync = { phase: 'ok', lastSuccess: new Date().toISOString() };
     snap.events = [
         {
             ...meeting,

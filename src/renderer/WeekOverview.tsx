@@ -174,9 +174,14 @@ export function WeekOverview({
                                             event={event}
                                             hourPx={hourPx}
                                             onProposal={onReschedule}
+                                            onOpen={onEvent}
+                                            short={titleLines < 1}
                                             lang={lang}
                                             style={{
-                                                top: ((to - startMin) * hourPx) / 60 - 9,
+                                                top:
+                                                    ((from - startMin) * hourPx) / 60 +
+                                                    eventHeight -
+                                                    (titleLines < 1 ? 5 : 9),
                                                 left: `${(lane * 100) / lanes}%`,
                                                 width: `${100 / lanes}%`,
                                             }}

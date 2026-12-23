@@ -4278,6 +4278,11 @@ details.productivity-card[open] {
     touch-action: none;
 }
 
+.calendar-resize-handle.short {
+    height: 5px;
+    font-size: 0;
+}
+
 .calendar-resize-handle:hover,
 .calendar-resize-handle:focus-visible {
     color: var(--accent-fg);

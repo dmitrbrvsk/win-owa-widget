@@ -9,15 +9,14 @@ import { type CalendarEvent } from '../shared/types';
 import { AdvancedSearch } from './AdvancedSearch';
 import { AllDayMeetings } from './AllDayMeetings';
 import { contrast } from './categoryColors';
+import { DaySchedule } from './DaySchedule';
 import { FavoriteColleagues } from './FavoriteColleagues';
-import { DayFree } from './FreeTime';
 import { eventColor, joinHost, type useI18n } from './hooks';
 import { Icon } from './icons';
 import { Favorites } from './MeetingExtras';
 import { meetingMenuProps } from './meetingMenu';
 import { SearchResults } from './MeetingSearch';
-import { DailyBriefing, FocusTime } from './Productivity';
-import { Timeline } from './Timeline';
+import { DailyBriefing } from './Productivity';
 import { UpdateNoticeBanner } from './UpdateCheck';
 import { type usePopup } from './usePopup';
 
@@ -259,25 +258,19 @@ export function PopupSchedule({
                         t={t}
                         onOpen={setOpen}
                     />
-                    <DayFree
-                        {...freeTime}
-                        isToday={isToday}
-                        workdayOver={now.getHours() >= workday.endHour}
+                    <DaySchedule
+                        snap={snap}
                         t={t}
                         lang={lang}
-                    />
-                    <FocusTime snap={snap} day={day} now={now} onError={toast} />
-                    <Timeline
-                        events={dayEvents}
                         day={day}
                         now={now}
+                        isToday={isToday}
+                        freeTime={freeTime}
                         workday={workday}
-                        t={t}
-                        lang={lang}
-                        onOpen={setOpen}
-                        onJoin={join}
-                        noteIds={snap.noteIds}
-                        free={freeTime.free}
+                        dayEvents={dayEvents}
+                        toast={toast}
+                        join={join}
+                        setOpen={setOpen}
                     />
                 </React.Fragment>
             )}

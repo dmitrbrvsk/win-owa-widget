@@ -2,6 +2,7 @@ import { MAX_PEOPLE, statusOfDigit } from './availability';
 import { emailKey, isEmail } from './email';
 import { startOfDay } from './events';
 import { detectMeetingUrl } from './meetingUrl';
+import { pastStartNotice } from './pastStart';
 import {
     type AvailabilityRequest,
     type AvailabilityResult,
@@ -173,6 +174,8 @@ export async function invitationChecks(
 ) {
     const out: string[] = [];
     if (!input.requiredAttendees.length && !input.optionalAttendees.length) return out;
+    // Not one of the optional checks: an invitation to a time that has gone by is almost always a slip.
+    if (input.start !== original?.start) out.push(...pastStartNotice(input.start, ru));
     const rules = snap.extraPreferences?.checks;
     const enabled = (key: Check) => !rules?.disabled.includes(key);
     if (enabled('agenda') && !input.body.replaceAll(/https?:\/\/\S+/gi, '').trim())
