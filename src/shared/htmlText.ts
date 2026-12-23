@@ -41,7 +41,7 @@ const BLOCK = new Set([
     'pre',
 ]);
 
-function tagEnd(html: string, start: number) {
+export function tagEnd(html: string, start: number) {
     let quote = '';
     for (let i = start + 1; i < html.length; i++) {
         const c = html[i];
