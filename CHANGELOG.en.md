@@ -8,8 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.16.1] — 2026-12-24
+
 ### Fixed
 
+- Snoozed reminders wait the full interval and stop when the meeting ends.
+- Meeting and email drafts survive privacy mode in the same window for the same mailbox owner. The widget asks before replacing an edited invitation or discarding an unsent message.
+- The undo countdown for outgoing mail starts at the selected 10, 20 or 30 seconds.
+- Fields and adjacent buttons now line up. Meeting descriptions fit the form, and search results remain accessible in small windows.
 - The availability grid aligns with the start of today even at the end of the week. The attendee column no longer hides the start of a selected time slot.
 - Start and end times wrap together in narrow windows when creating a meeting or proposing another time. The current time line no longer crosses meeting labels in the weekly calendar.
 - Free slots appear only for days loaded across all accounts. The schedule stays visible during refresh. After a cache reset, free slots return once sync succeeds.
@@ -360,7 +366,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - First-run introduction, light and dark themes, and Russian and English interfaces.
 - RSVP result confirmation and protection against automatic resending when meeting creation has an uncertain outcome.
 
-[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.16.0...master
+[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.16.1...master
+[1.16.1]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.16.1
 [1.16.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.16.0
 [1.15.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.15.0
 [1.14.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.14.0
