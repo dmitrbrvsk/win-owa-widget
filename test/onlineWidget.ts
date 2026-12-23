@@ -17,6 +17,7 @@ export async function online(locale = 'en') {
         fetchCalendarView: vi.fn(async () => demoEvents().slice(2, 3)),
         dispose: vi.fn(),
         respond: vi.fn(),
+        deleteCancelled: vi.fn(),
         fetchDetails: vi
             .fn()
             .mockResolvedValue({ attendees: [], bodyText: 'https://example.org/info' }),

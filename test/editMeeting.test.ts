@@ -6,6 +6,7 @@ import {
     type MeetingField,
     updateMeetingSoap,
 } from '../src/main/owa/ewsMeeting';
+import { type AgendaNode } from '../src/shared/agenda';
 import { type EditMeetingInput } from '../src/shared/types';
 
 import { after, before } from './editMeetingFixtures';
@@ -128,5 +129,51 @@ describe('the cancellation request', () => {
         expect(cancelMeetingSoap('AAMk1', undefined)).toContain('<t:ReferenceItemId Id="AAMk1"/>');
 
         expect(cancelMeetingSoap('"/><t:Evil/>', undefined)).not.toContain('<t:Evil/>');
+    });
+});
+
+it('does not replace the original body or send updates merely for opening formatting', () => {
+    const current = before();
+    expect(changedFields(current, after({ agenda: [current.body] }))).toEqual([]);
+    const titleOnly = after({ title: 'New title', agenda: [current.body] });
+    const fields = changedFields(current, titleOnly);
+    expect(fields).toEqual(['title']);
+    expect(updateMeetingSoap(current, titleOnly, fields)).not.toContain('item:Body');
+    expect(
+        changedFields(current, after({ agenda: [{ tag: 'strong', children: [current.body] }] })),
+    ).toEqual(['body']);
+});
+
+describe('a meeting with a formatted description', () => {
+    const agenda: AgendaNode[] = [
+        { tag: 'h2', children: ['План'] },
+        { tag: 'ul', children: [{ tag: 'li', children: ['Риски ', 'и сроки'] }] },
+    ];
+    const current = before({ body: 'План\n• Риски и сроки', agenda });
+    const text = 'План\nРиски и сроки';
+
+    it('does not rewrite the description when only another field changes', () => {
+        const merged: AgendaNode[] = [
+            { tag: 'h2', children: ['План'] },
+            { tag: 'ul', children: [{ tag: 'li', children: ['Риски и сроки'] }] },
+        ];
+        expect(changedFields(current, after({ body: text, agenda: merged }))).toEqual([]);
+        expect(changedFields(current, after({ title: 'Тема', body: text, agenda }))).toEqual([
+            'title',
+        ]);
+        // Another window can move the meeting without knowing about the formatting.
+        expect(changedFields(current, after({ body: current.body }))).toEqual([]);
+    });
+
+    it('sends the rest of the formatting together with a change', () => {
+        const edited = after({ body: text, agenda: [agenda[0], 'Итог', agenda[1]] });
+        expect(changedFields(current, edited)).toEqual(['body']);
+        const xml = updateMeetingSoap(current, edited, ['body']);
+        expect(xml).toContain('&lt;h2&gt;План&lt;/h2&gt;Итог&lt;ul&gt;&lt;li&gt;');
+    });
+
+    it('treats a return to plain text as a change', () => {
+        const plain = after({ body: current.body, agenda: [current.body] });
+        expect(changedFields(current, plain)).toEqual(['body']);
     });
 });

@@ -90,7 +90,9 @@ function snapshotState(): SnapshotState {
             ? { account: 'private', groups: [] }
             : calendar.participantGroupState(),
         hotkeyProblems: runtime.hotkeys.problems,
-        extraPreferences: runtime.extras?.preferences(extrasOwner()),
+        extraPreferences: runtime.service.settings.privacyMode
+            ? undefined
+            : runtime.extras?.preferences(extrasOwner()),
         extrasStorage: runtime.service.settings.privacyMode
             ? undefined
             : runtime.extras?.storageStatus(extrasOwner()),

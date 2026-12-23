@@ -1,5 +1,11 @@
-import { type IpcMainInvokeEvent, type MessageBoxOptions, type WebContents } from 'electron';
+import {
+    BrowserWindow,
+    type IpcMainInvokeEvent,
+    type MessageBoxOptions,
+    type WebContents,
+} from 'electron';
 
+import { assertSavedRoom } from '../shared/colleagues';
 import { conflictsInRange } from '../shared/conflicts';
 import { formatWhen } from '../shared/meetingConfirm';
 import { safeUrl } from '../shared/meetingUrl';
@@ -37,7 +43,7 @@ interface PlanningDeps {
         plan: readonly CreateMeetingInput[],
     ) => Promise<void>;
     accountLabel: (id?: string) => string | undefined;
-    askNative: (options: MessageBoxOptions) => Promise<number>;
+    askNative: (options: MessageBoxOptions, parent?: BrowserWindow) => Promise<number>;
     confirmChange: (
         before: MeetingBefore,
         after: EditMeetingInput,
@@ -178,6 +184,48 @@ export function registerCalendarPlanning({
             };
         });
     });
+    async function confirmLink(safe: string, email?: string, parent?: BrowserWindow) {
+        if (!linkPrompts.allows(Date.now())) throw new Error('Слишком часто: подождите');
+        linkPrompts.take(Date.now());
+        const ru = lang() === 'ru';
+        const roomLabel = ru ? 'Открыть личную комнату?' : 'Open personal room?';
+        const linkLabel = ru ? 'Открыть ссылку подготовки?' : 'Open preparation link?';
+        return askNative(
+            {
+                type: 'question',
+                title: 'OWA Widget',
+                message: email ? roomLabel : linkLabel,
+                detail: email ? `${email}\n${safe}` : safe,
+                buttons: ru ? ['Отмена', 'Открыть'] : ['Cancel', 'Open'],
+                defaultId: 0,
+                cancelId: 0,
+                noLink: true,
+            },
+            parent,
+        );
+    }
+    handle(IPC.openColleagueRoom, async (e, account, email, url) => {
+        if (typeof url !== 'string' || typeof email !== 'string')
+            throw new TypeError('Invalid room');
+        const context = contextFor(e.sender);
+        const check = () => {
+            context.check();
+            if (privacy() || account !== context.calendar.participantGroupState().account)
+                throw new Error('Account changed or privacy mode is enabled');
+            assertSavedRoom(extras.preferences(account).colleagues, email, url);
+        };
+        check();
+        if (
+            (await confirmLink(
+                url,
+                email,
+                BrowserWindow.fromWebContents(e.sender) ?? undefined,
+            )) !== 1
+        )
+            return;
+        check();
+        await openExternal(url);
+    });
     handle(IPC.openPreparationLink, async (e, account, id, url) => {
         if (privacy() || account !== calendarFor(e.sender).participantGroupState().account)
             throw new Error('Account changed or privacy mode is enabled');
@@ -192,19 +240,7 @@ export function registerCalendarPlanning({
                 .links?.some((link) => link.url === safe)
         )
             throw new Error('Ссылка не сохранена');
-        if (!linkPrompts.allows(Date.now())) throw new Error('Слишком часто: подождите');
-        linkPrompts.take(Date.now());
-        const ru = lang() === 'ru';
-        const answer = await askNative({
-            type: 'question',
-            title: 'OWA Widget',
-            message: ru ? 'Открыть ссылку подготовки?' : 'Open preparation link?',
-            detail: safe,
-            buttons: ru ? ['Отмена', 'Открыть'] : ['Cancel', 'Open'],
-            defaultId: 0,
-            cancelId: 0,
-            noLink: true,
-        });
+        const answer = await confirmLink(safe);
         if (answer !== 1) return;
         if (
             privacy() ||

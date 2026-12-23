@@ -1,5 +1,5 @@
 // Small rules about meetings shared by the tray status, reminders and the UI.
-import { type CalendarEvent } from './types';
+import { type CalendarEvent, type RsvpAction } from './types';
 
 const CANCEL_PREFIXES = ['отменено:', 'cancelled:', 'canceled:'];
 
@@ -99,9 +99,8 @@ export function joinCandidates(
 }
 
 export function eventsOnDay(events: CalendarEvent[], day: Date): CalendarEvent[] {
-    const dayStart = new Date(day.getFullYear(), day.getMonth(), day.getDate());
-    const dayEnd = new Date(dayStart);
-    dayEnd.setDate(dayEnd.getDate() + 1);
+    const dayStart = startOfDay(day);
+    const dayEnd = startOfDay(day, 1);
     return events.filter((e) => startOf(e) < dayEnd && endOf(e) > dayStart);
 }
 
@@ -117,12 +116,57 @@ export function sameDay(a: Date, b: Date): boolean {
     );
 }
 
-export function startOfDay(d: Date): Date {
-    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+// Construct each local boundary independently. A skipped midnight can normalize to 01:00.
+export function startOfDay(d: Date, offset = 0): Date {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + offset);
 }
 
 export function addDays(d: Date, n: number): Date {
     const r = new Date(d);
     r.setDate(r.getDate() + n);
     return r;
+}
+
+/** Only propagate a series answer when Exchange gave us a stable series id in this account. */
+export function applyResponse(
+    events: CalendarEvent[],
+    source: CalendarEvent,
+    action: RsvpAction,
+    series = false,
+    onChange?: (event: CalendarEvent) => void,
+) {
+    const responseType = (
+        { accept: 'accepted', tentative: 'tentative', decline: 'declined' } as const
+    )[action];
+    return events.map((event) => {
+        const sameSeries =
+            series &&
+            source.seriesId &&
+            source.seriesId === event.seriesId &&
+            source.accountId === event.accountId &&
+            !event.isOrganizer &&
+            !isEffectivelyCancelled(event);
+        if (event.id !== source.id && !sameSeries) return event;
+        const updated = { ...event, responseType };
+        onChange?.(updated);
+        return updated;
+    });
+}
+
+/** A wrap-up only belongs to a day with at least one completed timed meeting. */
+export function dayWrapUp(events: CalendarEvent[], now: Date) {
+    let finished = false;
+    let next: CalendarEvent | undefined;
+    const midnight = startOfDay(now);
+    const tomorrow = startOfDay(now, 1);
+    for (const event of relevantTimed(events)) {
+        const start = startOf(event);
+        const end = endOf(event);
+        if (end <= midnight || end <= start) continue;
+        if (start < tomorrow) {
+            if (end > now) return;
+            finished = true;
+        } else if (!next || start < startOf(next)) next = event;
+    }
+    return finished ? { next } : undefined;
 }

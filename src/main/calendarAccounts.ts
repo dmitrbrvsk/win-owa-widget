@@ -290,7 +290,7 @@ export class CalendarAccounts extends EventEmitter {
         this.emit('changed');
     }
 
-    availability(selected: CalendarService, request: AvailabilityRequest) {
-        return combinedAvailability(selected, [...this.runtimes.values()], request);
+    availability(selected: CalendarService, request: AvailabilityRequest, check?: () => void) {
+        return combinedAvailability(selected, [...this.runtimes.values()], request, check);
     }
 }

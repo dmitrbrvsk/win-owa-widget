@@ -34,6 +34,7 @@ async function trackSubmission<T>(
 
 /** What may have happened when the answer to a change was lost, by operation. */
 const UNCERTAIN: Record<string, string> = {
+    DeleteItem: 'Проверьте календарь перед повторным удалением',
     CreateItem:
         'Нет ответа от сервера: встреча могла быть создана. Проверьте календарь, прежде чем отправлять ещё раз',
     UpdateItem:
@@ -195,7 +196,7 @@ export class OwaTransport extends OwaSession {
                     ),
                 ),
             ensureCanary: () => this.ensureCanary(),
-            send: (req) => this.send(req),
+            send: (req) => this.send(req, check),
             withSession: (call, what) => this.withSession(call, what, { snippetChars: 3000 }),
             ewsSend: (soap, action) =>
                 trackSubmission(check, (guard) =>
@@ -207,20 +208,23 @@ export class OwaTransport extends OwaSession {
         });
     }
 
-    availability(body: string) {
+    availability(body: string, check?: () => void) {
         return this.withSession(
             () =>
-                this.send({
-                    method: 'POST',
-                    url: this.url('/EWS/Exchange.asmx'),
-                    headers: {
-                        'Content-Type': 'text/xml; charset=utf-8',
-                        SOAPAction:
-                            '"http://schemas.microsoft.com/exchange/services/2006/messages/GetUserAvailability"',
+                this.send(
+                    {
+                        method: 'POST',
+                        url: this.url('/EWS/Exchange.asmx'),
+                        headers: {
+                            'Content-Type': 'text/xml; charset=utf-8',
+                            SOAPAction:
+                                '"http://schemas.microsoft.com/exchange/services/2006/messages/GetUserAvailability"',
+                        },
+                        body,
+                        timeoutMs: 30_000,
                     },
-                    body,
-                    timeoutMs: 30_000,
-                }),
+                    check,
+                ),
             'GetUserAvailability',
             { snippetChars: 3000 }, // a SOAP fault names its ResponseCode after a long namespace preamble
         );

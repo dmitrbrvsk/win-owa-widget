@@ -5,9 +5,11 @@ import { detectMeetingUrl, detectPlatform, safeUrl, stripHtml } from '../../shar
 import { clean, clip } from '../../shared/text';
 import { type CalendarEvent, type EventAttendee, type EventDetails } from '../../shared/types';
 
+import { isHtmlBody, readAgenda } from './agenda';
 import { jsonObject as obj, walkJson } from './boundedJson';
 import { mapResponseType, parseOwaDate } from './calendarValues';
 import { htmlToText } from './htmlText';
+import { meetingAttachments } from './meetingAttachments';
 import { type FolderIdentifier } from './payloads';
 
 export {
@@ -160,7 +162,6 @@ export function mapCalendarItem(raw: unknown, timezoneId?: string): CalendarEven
         isOrganizer,
         responseType: mapResponseType(item.ResponseType, isOrganizer),
         categories: categories(item.Categories),
-        isRecurring: item.IsRecurring === true || !!str(item.SeriesId),
     };
 }
 
@@ -231,9 +232,18 @@ function parseAttendeeContainer(v: unknown, kind: EventAttendee['kind']): EventA
 
 const BODY_FIELDS = ['TextBody', 'UniqueBody', 'Body', 'NormalizedBody'] as const;
 
-const ATTENDEE_FIELDS: ReadonlySet<string> = new Set(['RequiredAttendees', 'OptionalAttendees']);
+const ATTENDEE_FIELDS: ReadonlySet<string> = new Set([
+    'RequiredAttendees',
+    'OptionalAttendees',
+    'Attachments',
+]);
 
-export function parseEventDetails(json: unknown): EventDetails {
+export function parseEventDetails(
+    json: unknown,
+    itemId?: string,
+    changeKey?: string,
+): EventDetails {
+    const attachments: NonNullable<EventDetails['attachments']> = [];
     const attendees: EventAttendee[] = [];
     const bodies: Partial<
         Record<(typeof BODY_FIELDS)[number], { value: string; isHtml: boolean }>
@@ -243,6 +253,7 @@ export function parseEventDetails(json: unknown): EventDetails {
         json,
         (o) => {
             if (attendees.length >= MAX_ATTENDEES * 2) return false;
+            if (!attachments.length) attachments.push(...meetingAttachments(o, itemId, changeKey));
             if (o.RequiredAttendees)
                 attendees.push(...parseAttendeeContainer(o.RequiredAttendees, 'required'));
             if (o.OptionalAttendees)
@@ -251,7 +262,7 @@ export function parseEventDetails(json: unknown): EventDetails {
                 const c = obj(o[f]);
                 const value = str(c?.Value);
                 if (!bodies[f] && value?.trim()) {
-                    bodies[f] = { value, isHtml: str(c?.BodyType)?.toLowerCase() === 'html' };
+                    bodies[f] = { value, isHtml: isHtmlBody(c, value) };
                 }
             }
             return true;
@@ -261,17 +272,25 @@ export function parseEventDetails(json: unknown): EventDetails {
 
     const capped = attendees.slice(0, MAX_ATTENDEES * 2);
     const body = BODY_FIELDS.map((f) => bodies[f]).find(Boolean);
-    if (!body) return { attendees: capped };
-    const isHtml = body.isHtml || /<\/?[a-z][^<>]{0,200}>/i.test(body.value.slice(0, 50_000));
-    // Only text goes to the window: markup from a stranger's invite never leaves this function.
+    const result = { attendees: capped, ...(attachments.length ? { attachments } : {}) };
+    if (!body) return result;
+    const isHtml = body.isHtml || isHtmlBody(undefined, body.value);
+    const html = [bodies.Body, bodies.NormalizedBody, bodies.UniqueBody].find((b) => b?.isHtml);
+    const agenda = html && readAgenda(html.value);
     const readable = isHtml
         ? htmlToText(body.value)
         : body.value.trim().slice(0, MAX_BODY_TEXT * 2);
-    return { attendees: capped, bodyText: clean(readable, MAX_BODY_TEXT) || undefined };
+    return {
+        ...result,
+        ...(agenda ? { agenda } : {}),
+        bodyText: clean(readable, MAX_BODY_TEXT) || undefined,
+    };
 }
 
 function calendarItemOptions(item: Json) {
     return {
+        ...(item.HasAttachments === true ? { hasAttachments: true } : {}),
+        isRecurring: item.IsRecurring === true || !!str(item.SeriesId),
         showAs: readShowAs(item.LegacyFreeBusyStatus ?? item.FreeBusyType),
         isPrivate: item.Sensitivity === 'Private',
         seriesId: text(item.SeriesId ?? (item.IsRecurring ? item.UID : undefined), MAX_ID),

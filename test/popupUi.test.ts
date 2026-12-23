@@ -216,3 +216,47 @@ it('keeps details hidden if disabling privacy fails', async () => {
     expect(document.querySelector('[role=alert]')?.textContent).toBe('Cannot save');
     expect(document.body.textContent).not.toContain(meeting.title);
 });
+
+it('replaces the live banner at the last end time and jumps to the next visible day without opening a card', async () => {
+    vi.setSystemTime(new Date('2027-01-11T10:59:50+03:00'));
+    const snap = snapshot();
+    snap.accounts = [
+        { id: 'work', label: 'Work', visible: true, color: '#123456', phase: 'ok' },
+        { id: 'other', label: 'Other', visible: false, color: '#123456', phase: 'ok' },
+    ];
+    snap.events = [
+        meeting,
+        tomorrow,
+        { ...meeting, id: 'hidden', accountId: 'other', end: '2027-01-11T16:00:00+03:00' },
+    ];
+    await render(createElement(Popup, { snap }));
+    expect(document.body.textContent).not.toContain('Meetings finished for today');
+    await act(async () => {
+        await vi.advanceTimersByTimeAsync(15_000);
+    });
+    expect(document.body.textContent).toContain('Meetings finished for today');
+    const description = button('Go to next meeting day')
+        .getAttribute('aria-describedby')
+        ?.split(' ')
+        .map((id) => document.getElementById(id)?.textContent)
+        .join(' ');
+    expect(description).toMatch(/Review tomorrow.*12 Jan.*10:00/);
+    expect(button('Go to next meeting day').textContent).toMatch(/12 Jan.*10:00/);
+    await click('Go to next meeting day');
+    expect(document.querySelector('.datenav .title')?.textContent).toContain('Tomorrow');
+    expect(document.body.textContent).toContain(tomorrow.title);
+    expect(document.body.textContent).not.toContain('Meetings finished for today');
+});
+
+it('explains the end of the loaded calendar in Russian and hides the wrap-up on another day', async () => {
+    vi.setSystemTime(new Date('2027-01-11T19:00:00+03:00'));
+    const snap = snapshot();
+    snap.settings.language = 'ru';
+    snap.events = [meeting];
+    await render(createElement(Popup, { snap }));
+    expect(document.body.textContent).toContain('В загруженном календаре больше нет встреч');
+    await act(async () =>
+        document.querySelector<HTMLButtonElement>('.datenav button:last-child')!.click(),
+    );
+    expect(document.body.textContent).not.toContain('Все встречи на сегодня завершены');
+});

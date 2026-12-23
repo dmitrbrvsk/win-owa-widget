@@ -4,6 +4,7 @@ import { type Snapshot } from '../shared/types';
 import { MAX_MEETING_BODY } from '../shared/validate';
 
 import { AccountPicker } from './AccountControls';
+import { AgendaEditor } from './AgendaEditor';
 import { Alert } from './Alert';
 import { api } from './api';
 import { Conference } from './Conference';
@@ -116,6 +117,7 @@ export function Create({ snap }: { snap: Snapshot }) {
                                     draftOptional: '',
                                     location: template.location,
                                     body: template.body,
+                                    agenda: undefined,
                                     slot: withDuration(form.slot, template.duration),
                                     repeat: 'none',
                                 });
@@ -175,6 +177,14 @@ export function Create({ snap }: { snap: Snapshot }) {
                                     return { ...draft, location: url };
                                 return {
                                     ...draft,
+                                    agenda: draft.agenda
+                                        ? [
+                                              url,
+                                              { tag: 'br', children: [] },
+                                              { tag: 'br', children: [] },
+                                              ...draft.agenda,
+                                          ]
+                                        : undefined,
                                     body: [url, draft.body].filter(Boolean).join('\n\n'),
                                 };
                             })
@@ -189,16 +199,7 @@ export function Create({ snap }: { snap: Snapshot }) {
 
                     <div className='form-row'>
                         <label htmlFor='cm-body'>{t.fieldBody}</label>
-                        <textarea
-                            id='cm-body'
-                            className='field wide body'
-                            rows={6}
-                            value={form.body}
-                            aria-describedby={form.bodyTruncated ? 'cm-body-limit' : undefined}
-                            maxLength={MAX_MEETING_BODY}
-                            placeholder={t.bodyPlaceholder}
-                            onChange={(e) => patch({ body: e.target.value })}
-                        />
+                        <AgendaEditor form={form} lang={lang} patch={patch} t={t} locked={locked} />
                         {form.bodyTruncated && (
                             <p className='hint' id='cm-body-limit' role='status'>
                                 {t.duplicateBodyTruncated(MAX_MEETING_BODY)}

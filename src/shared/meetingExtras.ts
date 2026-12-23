@@ -1,4 +1,5 @@
 import { criticalList } from './attendance';
+import { type Colleague, parseColleagues } from './colleagues';
 import { copiedGuests } from './copiedGuests';
 import { parseRules, type Rules } from './invitationChecks';
 import { safeUrl } from './meetingUrl';
@@ -17,6 +18,7 @@ export const COLORS = {
 } as const;
 export const PROFILES = ['work', 'vacation', 'presentation', 'quiet'] as const;
 export interface ExtraPreferences {
+    colleagues?: Colleague[];
     checks?: Rules;
     focusMinutes?: number;
     focusCount?: number;
@@ -66,6 +68,7 @@ function numericChoice(value: unknown, values: readonly number[]): number {
 export function parsePreferences(raw: unknown): ExtraPreferences {
     const p = object(raw);
     return {
+        ...(p.colleagues === undefined ? {} : { colleagues: parseColleagues(p.colleagues) }),
         ...(p.checks === undefined ? {} : { checks: parseRules(p.checks) }),
         smart: bool(p.smart),
         normal: minutes(p.normal),
@@ -200,6 +203,7 @@ export interface ExtrasApi {
         value: MeetingExtras,
         base: MeetingExtras,
     ): Promise<MeetingExtras>;
+    openColleagueRoom(account: string, email: string, url: string): Promise<void>;
     saveExtraPreferences(account: string, value: Partial<ExtraPreferences>): Promise<void>;
     getExtraHistory(account: string): Promise<ExtraHistory[]>;
     hideMini(): Promise<void>;

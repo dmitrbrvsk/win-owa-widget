@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { hm, localDateText } from '../shared/format';
 import { shareRequest } from '../shared/shareTime';
 import { teamStatus } from '../shared/teamAvailability';
-import { type AvailabilityResult, type Snapshot } from '../shared/types';
+import { type Snapshot } from '../shared/types';
 
-import { api } from './api';
-import { ipcMessage, useI18n, useNow } from './hooks';
+import { useI18n, useNow } from './hooks';
 import { ScheduleDialog } from './ScheduleDialog';
+import { useTeam } from './useTeam';
 import { WatchPanel } from './WatchPanel';
 
 interface TeamProps {
@@ -16,63 +16,12 @@ interface TeamProps {
     pick: (emails: string[]) => void;
 }
 
-function useTeam(source: string | undefined, emails: string[]) {
-    const key = emails.join(',');
-    const [result, setResult] = useState<{
-        key: string;
-        value: AvailabilityResult;
-        updated: Date;
-    }>();
-    const [error, setError] = useState('');
-    const [attempt, setAttempt] = useState(0);
-    useEffect(() => {
-        if (!key) return;
-        let alive = true;
-        let timer: ReturnType<typeof setTimeout>;
-        const load = async () => {
-            try {
-                const value = await api.getAvailability(
-                    { ...shareRequest(new Date(), 7), emails: key.split(',') },
-                    source,
-                );
-                if (alive) {
-                    setResult({ value, key, updated: new Date() });
-                    setError('');
-                }
-            } catch (cause) {
-                if (alive) {
-                    setResult(undefined);
-                    setError(ipcMessage(cause));
-                }
-            } finally {
-                if (alive)
-                    timer = setTimeout(() => {
-                        void load();
-                    }, 120_000);
-            }
-        };
-        const first = setTimeout(() => {
-            void load();
-        }, 350);
-        return () => {
-            alive = false;
-            clearTimeout(first);
-            clearTimeout(timer);
-        };
-    }, [source, key, attempt]);
-    return {
-        result: result?.key === key ? result : undefined,
-        error,
-        refresh: () => setAttempt((x) => x + 1),
-    };
-}
-
 function TeamList({ snap, emails, pick }: TeamProps) {
     const { lang, t } = useI18n(snap);
     const ru = lang === 'ru';
     const { workdayStartHour: from, workdayEndHour: until } = snap.settings;
     const now = useNow(30_000);
-    const { result, error, refresh } = useTeam(snap.selectedAccountId, emails);
+    const { result, error, refresh, loading } = useTeam(snap.selectedAccountId, emails);
     const [selected, setSelected] = useState(emails);
     const rows = result ? teamStatus(result.value, emails, now, from, until) : [];
     function nextLabel(next?: number, end?: number) {
@@ -96,7 +45,7 @@ function TeamList({ snap, emails, pick }: TeamProps) {
                         ? 'По календарю · шаг 30 мин · обновление каждые 2 мин'
                         : 'Calendar only · 30 min slots · updates every 2 min'}
                 </span>
-                <button type='button' className='btn compact' onClick={refresh}>
+                <button type='button' className='btn compact' disabled={loading} onClick={refresh}>
                     {t.refresh}
                 </button>
             </div>

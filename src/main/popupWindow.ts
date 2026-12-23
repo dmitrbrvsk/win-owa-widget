@@ -22,7 +22,7 @@ export function ensurePopup(): BrowserWindow {
         runtime.service.settings.theme,
     );
     appWindows.popup.on('blur', () => {
-        if (appWindows.popup?.webContents.isDevToolsOpened()) return;
+        if (appWindows.popupDialogs || appWindows.popup?.webContents.isDevToolsOpened()) return;
         if (
             appWindows.meetingMenuOpenedAt &&
             Date.now() - appWindows.meetingMenuOpenedAt < MENU_GUARD_MS

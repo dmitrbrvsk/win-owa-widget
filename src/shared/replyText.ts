@@ -84,6 +84,7 @@ export function replyConfirmText(
         detail: [
             `${ru ? 'Встреча' : 'Meeting'}: ${oneLine(displayTitle(event), 120)}`,
             `${ru ? 'Организатор' : 'Organizer'}: ${who}`,
+            ...(reply.series ? [ru ? 'Вся серия' : 'Entire series'] : []),
             `${ru ? 'Ваш ответ' : 'Your answer'}: ${actionLabel(reply.action, lang)}`,
             '',
             ru

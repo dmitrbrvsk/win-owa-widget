@@ -1,4 +1,5 @@
 import { demoDetails } from '../main/demo';
+import { descriptionChanged } from '../shared/agenda';
 import { DEFAULT_HOTKEYS } from '../shared/hotkeys';
 import { type Lang } from '../shared/i18n';
 import { EMPTY_MEETING, type ExtraHistory, type MeetingExtras } from '../shared/meetingExtras';
@@ -193,10 +194,11 @@ export function createDemoFixtures(events: CalendarEvent[], account: string, lan
     const reviewExtras = demoExtras();
     const reviewExtrasKey = reviewEventId ? account + reviewEventId : undefined;
     const extras = new Map(reviewExtrasKey ? [[reviewExtrasKey, reviewExtras]] : []);
-    const bodyEdits = new Map<string, string>();
+    const bodyEdits = new Map<string, Pick<EditMeetingInput, 'body' | 'agenda'>>();
     const detailsFor = (event: CalendarEvent) => {
         const details = demoDetails(displayEvent(event), text);
-        return { ...details, bodyText: bodyEdits.get(event.id) ?? details.bodyText };
+        const edit = bodyEdits.get(event.id);
+        return edit ? { ...details, bodyText: edit.body, agenda: edit.agenda } : details;
     };
     const storeMeetingChanges = (previous: CalendarEvent | undefined, input: EditMeetingInput) => {
         if (!previous) return input;
@@ -206,7 +208,9 @@ export function createDemoFixtures(events: CalendarEvent[], account: string, lan
             if (!seed || original !== seed) return value;
             return retainFixtureLabel(value, seed);
         };
-        if (input.body !== detailsFor(previous).bodyText) bodyEdits.set(input.id, input.body);
+        const { bodyText = '', agenda } = detailsFor(previous);
+        if (descriptionChanged({ body: bodyText, agenda }, input))
+            bodyEdits.set(input.id, { body: input.body, agenda: input.agenda });
         return {
             ...input,
             title:

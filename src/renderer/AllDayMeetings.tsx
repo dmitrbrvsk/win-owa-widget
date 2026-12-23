@@ -6,6 +6,7 @@ import { MEETINGS_PER_PAGE } from '../shared/meetingPages';
 import { type CalendarEvent } from '../shared/types';
 
 import { eventColor } from './hooks';
+import { FileMarker } from './icons';
 import { meetingMenuProps } from './meetingMenu';
 import { MeetingPager, useMeetingPage } from './MeetingPager';
 
@@ -35,12 +36,17 @@ export function AllDayMeetings({ events, t, onOpen, selectedId }: Props) {
                     className={`pill nowrap${selectedId === event.id ? ' selected' : ''}`}
                     style={{ ['--c' as string]: eventColor(event) }}
                     title={event.accountLabel}
-                    aria-label={[displayTitle(event), event.accountLabel]
+                    aria-label={[
+                        displayTitle(event),
+                        event.accountLabel,
+                        event.hasAttachments && t.attachments,
+                    ]
                         .filter(Boolean)
                         .join(', ')}
                     onClick={() => onOpen(event)}
                     {...meetingMenuProps(event.id)}
                 >
+                    <FileMarker show={event.hasAttachments} label={t.attachments} />
                     {displayTitle(event)}
                 </button>
             ))}

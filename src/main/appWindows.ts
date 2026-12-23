@@ -30,6 +30,7 @@ class WindowState {
     reminderWindow!: ReminderWindow;
 
     lastPopupHide = 0;
+    popupDialogs = 0;
 
     /** When the native "Copy…" menu of a meeting was opened (0: none). The menu takes the focus from the popup, which would hide it. */
     meetingMenuOpenedAt = 0;
@@ -38,6 +39,17 @@ class WindowState {
 }
 
 export const appWindows = new WindowState();
+
+// A native dialog takes focus away from its parent without dismissing the meeting card.
+export async function withWindowDialog<T>(parent: BrowserWindow, show: () => Promise<T>) {
+    if (parent !== appWindows.popup) return show();
+    appWindows.popupDialogs += 1;
+    try {
+        return await show();
+    } finally {
+        appWindows.popupDialogs -= 1;
+    }
+}
 
 export const windowAccounts = new WeakMap<Electron.WebContents, { id: string }>();
 

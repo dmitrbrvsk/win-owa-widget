@@ -49,26 +49,47 @@ export function useEventDetail({
     onJoin,
     toast,
 }: Props) {
-    const [details, setDetails] = useState<EventDetails | null>(null);
-    const [failed, setFailed] = useState(false);
+    // Keep local note drafts mounted, but never render a response for an earlier revision.
+    const demoLocale = isBrowserDemo ? lang : undefined;
+    const [loaded, setLoaded] = useState<{
+        version?: string;
+        locale?: Lang;
+        details: EventDetails | null;
+        previousText?: string;
+    }>();
+    const current =
+        loaded && loaded.version === event.changeKey && loaded.locale === demoLocale
+            ? loaded
+            : undefined;
+    const details = current?.details ?? null;
+    const failed = current?.details === null;
     const [showAll, setShowAll] = useState(false);
     const [showAllOptional, setShowAllOptional] = useState(false);
+    const [series, setSeries] = useState(false);
+    const [notify, setNotify] = useState(true);
     const [busy, setBusy] = useState(false);
     const [reply, setReply] = useState<ReplyMode | null>(null);
     const link = joinUrlForActions(event);
     const cancelled = isEffectivelyCancelled(event);
     const canRespond = !!event.changeKey && !event.isOrganizer && !cancelled;
 
-    const demoLocale = isBrowserDemo ? lang : undefined;
     useEffect(() => {
         let alive = true;
+        const receive = (result: EventDetails | null) => {
+            if (!alive) return;
+            setLoaded((previous) => ({
+                version: event.changeKey,
+                locale: demoLocale,
+                details: result,
+                previousText:
+                    !result && event.changeKey
+                        ? (previous?.details?.bodyText ?? previous?.previousText)
+                        : undefined,
+            }));
+        };
         api.getDetails(event.id)
-            .then((d) => {
-                if (!alive) return;
-                setDetails(d);
-                setFailed(false);
-            })
-            .catch(() => alive && setFailed(true));
+            .then(receive)
+            .catch(() => receive(null));
         return () => {
             alive = false;
         };
@@ -117,8 +138,15 @@ export function useEventDetail({
     async function respond(action: RsvpAction) {
         setBusy(true);
         try {
-            await api.respond(event.id, action);
-            toast(t.answered);
+            if (series || !notify) await api.respond(event.id, action, { series, notify });
+            else await api.respond(event.id, action);
+            toast(
+                notify
+                    ? t.answered
+                    : lang === 'ru'
+                      ? 'Ответ сохранен без письма'
+                      : 'Saved without notifying the organizer',
+            );
         } catch (e) {
             toast(ipcMessage(e));
         } finally {
@@ -152,6 +180,7 @@ export function useEventDetail({
         toast,
         events,
         meetingActions: {
+            onClose,
             event,
             busy,
             toast,
@@ -159,13 +188,19 @@ export function useEventDetail({
             t,
             callOff,
             canRespond,
+            series,
+            setSeries,
+            notify,
+            setNotify,
             respond,
             reply,
             setReply,
             events,
         },
         meetingDescription: {
-            failed: failed && !details,
+            previousText: current?.previousText,
+            lang,
+            failed,
             details,
             t,
             required,

@@ -1,5 +1,9 @@
+import { BrowserWindow } from 'electron';
+
+import { editableAgenda } from '../shared/agenda';
 import { checkedTime } from '../shared/alternatives';
 import { replyBody } from '../shared/replyText';
+import { oneLine } from '../shared/text';
 import { type EditMeetingInput, IPC, type MeetingBefore } from '../shared/types';
 import { assertBodyLength, parseEditMeeting, parseMeetingReply } from '../shared/validate';
 
@@ -11,7 +15,7 @@ import { calendarContext, calendarEvents, eventTarget } from './calendarContext'
 import { STALE_MEETING_MESSAGE } from './calendarService';
 import { handle } from './ipcHandlers';
 import { log } from './log';
-import { confirmCancellation, confirmChange, confirmReply } from './meetingDialogs';
+import { askNative, confirmCancellation, confirmChange, confirmReply } from './meetingDialogs';
 import { type MeetingGate } from './meetingGate';
 import { openCreateMeeting } from './widgetWindows';
 
@@ -50,6 +54,7 @@ export function registerEditIpc(meetingGate: MeetingGate) {
                 ...(slot === undefined ? {} : checkedTime(slot)),
                 location: before.location,
                 body: before.body,
+                agenda: editableAgenda(before.agenda),
                 attendees: before.requiredAttendees,
                 optional: before.optionalAttendees,
             },
@@ -108,7 +113,7 @@ export function registerEditIpc(meetingGate: MeetingGate) {
     });
     // An answer with words: the same gate as every other mail to other people (one at a time, limits,
     // a native confirmation of the exact text), with the organizer as the one recipient.
-    handle(IPC.replyToMeeting, async (_e, raw) => {
+    handle(IPC.replyToMeeting, async (ipc, raw) => {
         try {
             const result = await meetingGate.run(async () => {
                 const reply = parseMeetingReply(raw);
@@ -117,11 +122,29 @@ export function registerEditIpc(meetingGate: MeetingGate) {
                 const event = calendar.replyTarget(id);
                 return {
                     recipients: 1,
-                    confirm: () => confirmReply(event, reply),
+                    confirm: () =>
+                        confirmReply(
+                            event,
+                            reply,
+                            BrowserWindow.fromWebContents(ipc.sender) ?? undefined,
+                        ),
                     deliver: async () => {
                         if (calendar.accountRevision !== revision)
                             throw new Error('Аккаунт изменился');
-                        await calendar.respond(id, reply.action, replyBody(event, reply, uiLang()));
+                        const target = eventTarget(reply.eventId);
+                        if (
+                            target.calendar !== calendar ||
+                            target.id !== id ||
+                            calendar.replyTarget(id).changeKey !== event.changeKey
+                        )
+                            throw new Error(STALE_MEETING_MESSAGE);
+                        const text = replyBody(event, reply, uiLang());
+                        if (reply.series)
+                            await calendar.respond(id, reply.action, text, {
+                                series: true,
+                                notify: true,
+                            });
+                        else await calendar.respond(id, reply.action, text);
                         return { status: 'replied', invited: 1 };
                     },
                 };
@@ -134,6 +157,60 @@ export function registerEditIpc(meetingGate: MeetingGate) {
             );
             throw e;
         }
+    });
+    handle(IPC.deleteCancelled, async (ipc, raw, all) => {
+        const { calendar, id } = eventTarget(raw);
+        const revision = calendar.accountRevision;
+        const selected = calendarEvents().find((event) => event.id === raw);
+        // The selected event can disappear from the index after a successful move.
+        // Anchor the approved batch to its account. Each remaining item has its own version check.
+        const current = () =>
+            selected?.accountId ? runtime.accounts?.calendar(selected.accountId) : runtime.service;
+        const check = () => {
+            if (
+                typeof all !== 'boolean' ||
+                runtime.service.settings.privacyMode ||
+                calendar.accountRevision !== revision ||
+                current() !== calendar
+            )
+                throw new Error(STALE_MEETING_MESSAGE);
+        };
+        check();
+        const targets = calendar.events.filter(
+            (e) => e.isCancelled && !!e.changeKey && (all || e.id === id),
+        );
+        if (targets.every((e) => e.id !== id)) throw new Error(STALE_MEETING_MESSAGE);
+        const ru = uiLang() === 'ru';
+        const question = ru ? 'Удалить отмененную встречу?' : 'Remove cancelled meeting?';
+        const questionAll = ru
+            ? 'Удалить все загруженные отмененные встречи этого аккаунта?'
+            : 'Remove all loaded cancelled meetings in this account?';
+        const label = selected?.accountLabel;
+        const answer = await askNative(
+            {
+                type: 'warning',
+                buttons: ru ? ['Отмена', 'Удалить'] : ['Cancel', 'Remove'],
+                defaultId: 0,
+                cancelId: 0,
+                noLink: true,
+                message: all ? questionAll : question,
+                detail: [
+                    label,
+                    (ru ? 'Встреч — ' : 'Meetings — ') + targets.length,
+                    ...targets.slice(0, 8).map((e) => oneLine(e.title, 100)),
+                    targets.length > 8 ? '…' : '',
+                    ru
+                        ? 'Встречи переместятся в «Удаленные». Никто не получит письмо.'
+                        : 'Moves to Deleted Items. Nobody will receive an email.',
+                ]
+                    .filter(Boolean)
+                    .join('\n'),
+            },
+            BrowserWindow.fromWebContents(ipc.sender) ?? undefined,
+        );
+        if (answer !== 1) return null;
+        check();
+        return calendar.deleteCancelled(targets, check);
     });
     handle(IPC.cancelMeeting, async (_e, id) => {
         try {

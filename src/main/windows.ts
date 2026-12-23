@@ -52,9 +52,9 @@ export function createPopup(size: PopupSize, theme: ThemePref): BrowserWindow {
         alwaysOnTop: true,
         backgroundColor: backgroundColor(theme),
         roundedCorners: true,
-        // The popup lives hidden and draws the tray icon: Chromium slows timers of a hidden page to once a
-        // minute after a few minutes, which would make the countdown and the pulse start late.
-        webPreferences: { ...webPreferences(), backgroundThrottling: false },
+        // The main process draws the tray icon. Keep page visibility events enabled so
+        // the hidden popup can suspend calendar availability requests.
+        webPreferences: webPreferences(),
     });
     win.setAlwaysOnTop(true, 'pop-up-menu');
     load(win, 'popup');

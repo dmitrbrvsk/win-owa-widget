@@ -3,6 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { type CalendarEvent, type EventDetails } from '../../shared/types';
 
 import { CalendarViewLimitError, loadCalendarRange, parseCalendarView } from './calendarRange';
+import { CategoryList } from './categoryList';
 import { OwaError, OwaResponseLimitError } from './http';
 import { OwaJsonLimitError, parseOwaJson } from './json';
 import { type OwaTransport } from './owaTransport';
@@ -11,6 +12,7 @@ import { calendarEventPayload, calendarViewPayload, type FolderIdentifier } from
 import { windowsTimezoneId } from './timezone';
 
 export class CalendarReader {
+    private readonly categories = new CategoryList();
     private folder?: FolderIdentifier;
     private forceDistinguishedFolder = false;
     constructor(private readonly transport: OwaTransport) {}
@@ -46,9 +48,10 @@ export class CalendarReader {
         this.transport.assertActive(signal);
         const tz = (await windowsTimezoneId()) ?? 'UTC';
         try {
-            return await loadCalendarRange(start, end, (from, until) =>
+            const events = await loadCalendarRange(start, end, (from, until) =>
                 this.fetchCalendarSlice(from, until, tz, signal),
             );
+            return await this.categories.apply(events, this.transport, tz, signal);
         } catch (error) {
             this.transport.assertActive(signal);
             throw error;
@@ -120,6 +123,6 @@ export class CalendarReader {
                 ),
             'GetCalendarEvent',
         );
-        return parseEventDetails(parseOwaJson(res.text()));
+        return parseEventDetails(parseOwaJson(res.text()), itemId, changeKey);
     }
 }

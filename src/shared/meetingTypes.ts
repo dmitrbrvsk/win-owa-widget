@@ -1,3 +1,4 @@
+import { type AgendaNode } from './agenda';
 import { type AttendeeKind } from './calendarTypes';
 import { type MeetingOptions } from './meetingOptions';
 
@@ -47,6 +48,7 @@ export interface CreateMeetingInput extends MeetingOptions {
     location: string;
     /** Plain text. */
     body: string;
+    agenda?: AgendaNode[];
     recurrence: Recurrence;
 }
 
@@ -65,6 +67,8 @@ export interface MeetingBefore extends MeetingOptions {
     end: string;
     location: string;
     body: string;
+    /** The formatted version of `body`, when the description has one. */
+    agenda?: AgendaNode[];
     requiredAttendees: string[];
     optionalAttendees: string[];
     /** Lists holding people Exchange gave no e-mail for: resending such a list would uninvite them. */
@@ -82,6 +86,8 @@ export interface CreateMeetingPrefill extends MeetingOptions {
     title?: string;
     location?: string;
     body?: string;
+    /** Set only by the main process when a meeting is opened for editing. */
+    agenda?: AgendaNode[];
     bodyTruncated?: boolean;
     /** Set when the form is editing a meeting that already exists; the window then saves instead of creating. */
     editId?: string;

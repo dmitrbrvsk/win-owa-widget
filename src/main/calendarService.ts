@@ -15,6 +15,7 @@ import {
     type MeetingBefore,
     type ParticipantGroupState,
     type PersonSuggestion,
+    type ReplyOptions,
     type RsvpAction,
     type SaveResult,
     type SettingsUpdate,
@@ -32,7 +33,7 @@ import { type CalendarProfileStorage, CalendarRuntime } from './calendarRuntime'
 import { CalendarSettings } from './calendarSettings';
 import { type CertificateApproval } from './certificateConsent';
 
-export { STALE_MEETING_MESSAGE } from './calendarMeetings';
+export { STALE_MEETING_MESSAGE } from './cancelledMeetings';
 
 export { type CalendarProfileStorage } from './calendarRuntime';
 
@@ -109,11 +110,19 @@ export class CalendarService extends EventEmitter {
     attendeesForSearch(id: string): Promise<EventAttendee[]> {
         return this.meetings.attendeesForSearch(id);
     }
+    deleteCancelled(events: CalendarEvent[], check: () => void) {
+        return this.meetings.deleteCancelled(events, check);
+    }
     replyTarget(id: string): CalendarEvent {
         return this.meetings.replyTarget(id);
     }
-    respond(id: string, action: RsvpAction, message?: string): Promise<void> {
-        return this.meetings.respond(id, action, message);
+    respond(
+        id: string,
+        action: RsvpAction,
+        message?: string,
+        options?: ReplyOptions,
+    ): Promise<void> {
+        return this.meetings.respond(id, action, message, options);
     }
     createMeeting(m: CreateMeetingInput): Promise<void> {
         return this.meetings.createMeeting(m);
@@ -173,8 +182,8 @@ export class CalendarService extends EventEmitter {
     resolvePeople(query: string): Promise<PersonSuggestion[]> {
         return this.directory.resolvePeople(query);
     }
-    availability(req: AvailabilityRequest): Promise<AvailabilityResult> {
-        return this.directory.availability(req);
+    availability(req: AvailabilityRequest, check?: () => void): Promise<AvailabilityResult> {
+        return this.directory.availability(req, check);
     }
     organizationHierarchy(email: string): Promise<OrgHierarchy | undefined> {
         return this.directory.organizationHierarchy(email);

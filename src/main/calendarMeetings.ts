@@ -1,5 +1,5 @@
 import { dedupeEmails, isEmail, normalizeEmail } from '../shared/email';
-import { isEffectivelyCancelled } from '../shared/events';
+import { applyResponse, isEffectivelyCancelled } from '../shared/events';
 import {
     type CalendarEvent,
     type CreateMeetingInput,
@@ -7,12 +7,14 @@ import {
     type EventAttendee,
     type EventDetails,
     type MeetingBefore,
+    type ReplyOptions,
     type RsvpAction,
 } from '../shared/types';
 
 import { type MeetingField } from './owa/ewsMeeting';
 import { OwaError } from './owa/http';
 import { type CalendarRuntime } from './calendarRuntime';
+import { removeCancelledMeetings, STALE_MEETING_MESSAGE } from './cancelledMeetings';
 import { demoDetails } from './demo';
 import {
     applyDemoEdit,
@@ -20,9 +22,6 @@ import {
     demoDetailsAfterEdit,
     demoMeetingFromInput,
 } from './demoMeetings';
-
-export const STALE_MEETING_MESSAGE =
-    'Встреча изменилась. Обновите календарь и откройте встречу заново';
 
 export class CalendarMeetings {
     constructor(private readonly runtime: CalendarRuntime) {}
@@ -43,10 +42,7 @@ export class CalendarMeetings {
         );
     }
 
-    /**
-     * The meeting an answer with words may go to: someone else's, still standing, answerable. The window
-     * names only the id, so it cannot say who the organizer is or turn its own meeting into an "answer".
-     */
+    /** Look up the current invitation locally. Only Exchange can identify the organizer. */
     replyTarget(id: string): CalendarEvent {
         const e = this.runtime.find(id);
         if (e.isOrganizer) throw new Error('Это ваша встреча: на неё нельзя ответить организатору');
@@ -55,23 +51,36 @@ export class CalendarMeetings {
         return e;
     }
 
-    /** `message` is the text that goes to the organizer with the answer; without it the answer goes as it always did. */
-    async respond(id: string, action: RsvpAction, message?: string): Promise<void> {
-        const e = this.runtime.find(id);
+    /** A silent reply cannot contain a comment addressed to the organizer. */
+    async respond(
+        id: string,
+        action: RsvpAction,
+        message?: string,
+        options?: ReplyOptions,
+    ): Promise<void> {
+        const e = this.replyTarget(id);
+        if (options?.series && !e.isRecurring) throw new Error('Это не серия встреч');
+        if (options && !options.notify && message)
+            throw new Error('Без уведомления нельзя отправить комментарий');
         if (!this.runtime.demo) {
             await this.runtime.request(
-                (client) => client.respond(e.id, e.changeKey, action, message),
+                (client) =>
+                    options
+                        ? client.respond(e.id, e.changeKey, action, message, options)
+                        : client.respond(e.id, e.changeKey, action, message),
                 this.runtime.requestGate,
             );
         }
         // Optimistic update; the next sync brings the server's truth (and a new ChangeKey).
-        const responseType = (
-            { accept: 'accepted', tentative: 'tentative', decline: 'declined' } as const
-        )[action];
-        this.runtime.events = this.runtime.events.map((event) =>
-            event.id === e.id ? { ...event, responseType } : event,
+        this.runtime.events = applyResponse(
+            this.runtime.events,
+            e,
+            action,
+            options?.series,
+            (event) => {
+                this.runtime.answersDuringSync.set(event.id, event.responseType);
+            },
         );
-        this.runtime.answersDuringSync.set(e.id, responseType);
         this.runtime.emit('changed');
         if (!this.runtime.demo) {
             const { generation } = this.runtime;
@@ -81,12 +90,16 @@ export class CalendarMeetings {
         }
     }
 
-    // ---------- Create a meeting ----------
+    async deleteCancelled(events: CalendarEvent[], check: () => void) {
+        const { generation } = this.runtime;
+        const removed = await removeCancelledMeetings(this.runtime, events, check);
+        this.runtime.events = this.runtime.events.filter((e) => !removed.has(e.id));
+        this.runtime.emit('changed');
+        if (!this.runtime.demo) void this.refreshAfterChange(generation);
+        return { removed: removed.size, failed: events.length - removed.size };
+    }
 
-    /**
-     * Creates a meeting that the caller has already validated and the person has already confirmed
-     * (see `MeetingGate`). Demo mode only adds it to the in-memory list: nothing leaves the machine.
-     */
+    /** MeetingGate validates and confirms before delivery. Demo invitations stay local. */
     async createMeeting(m: CreateMeetingInput): Promise<void> {
         if (this.runtime.demo) {
             this.addDemoMeeting(m);
@@ -110,11 +123,7 @@ export class CalendarMeetings {
         void this.refreshAfterChange(generation);
     }
 
-    /**
-     * What the meeting is right now, as the main process knows it: the synced list for the fields it
-     * holds, the server for the description and the attendee lists. This is the "before" of a change —
-     * it is never taken from the window, so a window cannot claim a change that was not made.
-     */
+    /** Read the original meeting from the synced list and Exchange, never from the window. */
     async meetingBefore(
         id: string,
         verifyEdit = false,
@@ -161,6 +170,7 @@ export class CalendarMeetings {
             end: e.end,
             location: e.location ?? '',
             body: details.bodyText ?? '',
+            ...(details.agenda ? { agenda: details.agenda } : {}),
             requiredAttendees: dedupeEmails(of('required')),
             optionalAttendees: dedupeEmails(of('optional')),
             ...(withoutEmail.length ? { withoutEmail } : {}),
@@ -174,7 +184,18 @@ export class CalendarMeetings {
         fields: readonly MeetingField[],
     ): Promise<void> {
         if (this.runtime.demo) {
-            this.updateDemoMeeting(before, after);
+            const updated = applyDemoEdit(this.runtime.events, this.runtime.demoCreated, after);
+            this.runtime.events = updated.events;
+            this.runtime.demoCreated = updated.created;
+            const details = this.runtime.demoCreatedDetails;
+            details.set(
+                before.id,
+                demoDetailsAfterEdit(
+                    after,
+                    fields.includes('body') ? undefined : details.get(before.id),
+                ),
+            );
+            this.runtime.emit('changed');
             return;
         }
 
@@ -221,14 +242,6 @@ export class CalendarMeetings {
             throw e;
         }
         void this.refreshAfterChange(generation);
-    }
-
-    private updateDemoMeeting(before: MeetingBefore, after: EditMeetingInput) {
-        const updated = applyDemoEdit(this.runtime.events, this.runtime.demoCreated, after);
-        this.runtime.events = updated.events;
-        this.runtime.demoCreated = updated.created;
-        this.runtime.demoCreatedDetails.set(before.id, demoDetailsAfterEdit(after));
-        this.runtime.emit('changed');
     }
 
     /** A sync that is already running started before the change; wait for it, then load again. */

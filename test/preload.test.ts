@@ -95,6 +95,7 @@ const groups = [
         'pauseHotkeys',
     ],
     [
+        'deleteCancelled',
         'conference',
         'watchSlots',
         'reserveFocusPlan',
@@ -105,7 +106,6 @@ const groups = [
         'saveParticipantGroup',
         'deleteParticipantGroup',
         'deferUpdate',
-        'respond',
         'saveSettings',
         'testConnection',
         'trustCertificate',
@@ -120,7 +120,7 @@ const groups = [
         'editMeeting',
         'finishWelcome',
     ],
-    ['openPreparationLink', 'renameAccount'],
+    ['meetingFiles', 'respond', 'openColleagueRoom', 'openPreparationLink', 'renameAccount'],
     ['saveMeetingExtras'],
 ] satisfies Request[][];
 

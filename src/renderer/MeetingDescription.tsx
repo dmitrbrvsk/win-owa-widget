@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import { type AgendaNode } from '../shared/agenda';
 import { isHttpLink, safeUrl, splitByLinks, urlHost } from '../shared/meetingUrl';
 import { type ResponseType } from '../shared/types';
 
@@ -57,14 +58,44 @@ export function linkify(text: string, onOpen: (url: string) => void) {
 const LINKIFY_LIMIT = 5000;
 
 /** Where to stop linkifying: at the limit, but never inside a word, so no link is cut in half. */
-function linkifyCut(text: string): number {
-    if (text.length <= LINKIFY_LIMIT) return text.length;
+function linkifyCut(text: string, limit = LINKIFY_LIMIT): number {
+    if (text.length <= limit) return text.length;
     // A link is at most 2048 characters: looking further only walks a run that holds no link at all.
-    const space = text.slice(LINKIFY_LIMIT, LINKIFY_LIMIT + 2048).search(/\s/);
-    return space < 0 ? LINKIFY_LIMIT : LINKIFY_LIMIT + space;
+    const space = text.slice(limit, limit + 2048).search(/\s/);
+    return space < 0 ? limit : limit + space;
+}
+
+function renderAgenda(
+    nodes: AgendaNode[],
+    prefix: string,
+    budget: { left: number },
+): React.ReactNode {
+    return nodes.map((node, index) => {
+        const key = `${prefix}-${index}`;
+        if (typeof node === 'string') {
+            if (budget.left <= 0) return node;
+            const cut = linkifyCut(node, budget.left);
+            budget.left -= node.length;
+            return (
+                <React.Fragment key={key}>
+                    {linkify(node.slice(0, cut), (url) => {
+                        void api.openUrl(url);
+                    })}
+                    {node.slice(cut)}
+                </React.Fragment>
+            );
+        }
+        return React.createElement(
+            node.tag,
+            { key },
+            node.tag === 'br' ? undefined : renderAgenda(node.children, key, budget),
+        );
+    });
 }
 
 export function MeetingDescription({
+    previousText,
+    lang,
     failed,
     details,
     t,
@@ -82,7 +113,24 @@ export function MeetingDescription({
     const bodyCut = React.useMemo(() => linkifyCut(body), [body]);
     return (
         <>
-            {failed && <div className='sec'>—</div>}
+            {failed && (
+                <div role='status' className='sec'>
+                    {previousText ? (
+                        <>
+                            <p>
+                                {lang === 'ru'
+                                    ? 'Не удалось обновить встречу. Показано предыдущее описание.'
+                                    : 'Could not refresh the meeting. Showing the previous description.'}
+                            </p>
+                            <div className='body-text'>{previousText}</div>
+                        </>
+                    ) : lang === 'ru' ? (
+                        'Не удалось загрузить данные встречи'
+                    ) : (
+                        'Could not load meeting details'
+                    )}
+                </div>
+            )}
             {!details && !failed && <div className='sec'>{t.loading}</div>}
             {details && required.length > 0 && (
                 <React.Fragment>
@@ -143,7 +191,11 @@ export function MeetingDescription({
             {details && (
                 <React.Fragment>
                     <div className='section-title'>{t.agenda}</div>
-                    {body ? (
+                    {details.agenda ? (
+                        <div className='agenda-view body-text'>
+                            {renderAgenda(details.agenda, 'a', { left: LINKIFY_LIMIT })}
+                        </div>
+                    ) : body ? (
                         <div className='body-text'>
                             {linkify(body.slice(0, bodyCut), (u) => {
                                 void api.openUrl(u);

@@ -2,6 +2,7 @@ export {
     type MeetingPlatform,
     type ResponseType,
     type RsvpAction,
+    type ReplyOptions,
     type CalendarEvent,
     type ReplyProposal,
     type MeetingReplyInput,

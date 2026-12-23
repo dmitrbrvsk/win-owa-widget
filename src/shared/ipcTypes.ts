@@ -7,8 +7,11 @@ import {
     type CalendarSelection,
     type EventAttendee,
     type EventDetails,
+    type FileAction,
+    type FileResult,
     type MeetingReplyInput,
     type ReminderPayload,
+    type ReplyOptions,
     type ReplyProposal,
     type RsvpAction,
     type StatsRequest,
@@ -65,9 +68,10 @@ export interface OwaApi
     getSnapshot(): Promise<Snapshot>;
     onSnapshot(cb: (s: Snapshot | SnapshotMessage) => void): () => void;
     syncNow(): Promise<void>;
+    meetingFiles(eventId: string, action: FileAction, fileId?: string): Promise<FileResult>;
     getDetails(eventId: string): Promise<EventDetails>;
     getAttendeesForSearch(eventId: string): Promise<EventAttendee[]>;
-    respond(eventId: string, action: RsvpAction): Promise<void>;
+    respond(eventId: string, action: RsvpAction, options?: ReplyOptions): Promise<void>;
     /**
      * Answers an invitation with a comment and/or another time. The organizer is mailed, so the main
      * process asks the person in a native dialog first, from the validated text.
@@ -130,6 +134,10 @@ export interface OwaApi
     /** Saves a change to a meeting that exists; the main process asks the person first. */
     editMeeting(input: EditMeetingInput, expectedChangeKey?: string): Promise<CreateMeetingResult>;
     /** Calls a meeting off and tells everyone invited; the main process asks the person first. */
+    deleteCancelled(
+        eventId: string,
+        all: boolean,
+    ): Promise<{ removed: number; failed: number } | null>;
     cancelMeeting(eventId: string): Promise<CreateMeetingResult>;
 }
 
@@ -138,6 +146,7 @@ export const IPC = {
     reserveFocusPlan: 'owa:reserveFocusPlan',
     rescheduleMeeting: 'owa:rescheduleMeeting',
     getPreparation: 'owa:getPreparation',
+    openColleagueRoom: 'owa:openColleagueRoom',
     openPreparationLink: 'owa:openPreparationLink',
     getMeetingExtras: 'owa:getMeetingExtras',
     saveMeetingExtras: 'owa:saveMeetingExtras',
@@ -163,6 +172,7 @@ export const IPC = {
     getSnapshot: 'owa:getSnapshot',
     snapshot: 'owa:snapshot',
     syncNow: 'owa:syncNow',
+    meetingFiles: 'owa:meetingFiles',
     getDetails: 'owa:getDetails',
     getAttendeesForSearch: 'owa:getAttendeesForSearch',
     respond: 'owa:respond',
@@ -209,6 +219,7 @@ export const IPC = {
     openPrivacyPolicy: 'owa:openPrivacyPolicy',
     openEditMeeting: 'owa:openEditMeeting',
     editMeeting: 'owa:editMeeting',
+    deleteCancelled: 'owa:deleteCancelled',
     cancelMeeting: 'owa:cancelMeeting',
     finishWelcome: 'owa:finishWelcome',
     pauseHotkeys: 'owa:pauseHotkeys',

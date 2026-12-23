@@ -1,7 +1,9 @@
+import { descriptionChanged } from '../../shared/agenda';
 import { EXCHANGE_SHOW_AS } from '../../shared/meetingOptions';
 import { oneLine } from '../../shared/text';
 import { type EditMeetingInput, type MeetingBefore } from '../../shared/types';
 
+import { meetingBody } from './agenda';
 import { attendees, soapInstant, timeZoneContext, xmlText } from './ewsFields';
 import { type CreateOutcome, FAILURES } from './ewsResponses';
 import { soapEnvelope } from './payloads';
@@ -28,7 +30,6 @@ const sameList = (a: readonly string[], b: readonly string[]) =>
     a.length === b.length && a.every((x, i) => x.toLowerCase() === b[i].toLowerCase());
 
 const tidy = (text: string) => oneLine(text, 1000);
-const tidyBody = (text: string) => text.replaceAll(/\r\n?/g, '\n').trim();
 
 /**
  * What actually differs between the meeting as it is and the meeting as the person just described it.
@@ -42,7 +43,7 @@ export function changedFields(before: MeetingBefore, after: EditMeetingInput): M
     const out: MeetingField[] = [];
     // The form tidies spaces and line breaks: that alone is not a change to mail everyone about.
     if (tidy(before.title) !== tidy(after.title)) out.push('title');
-    if (tidyBody(before.body) !== tidyBody(after.body)) out.push('body');
+    if (descriptionChanged(before, after)) out.push('body');
     const timeMoved =
         Date.parse(before.start) !== Date.parse(after.start) ||
         Date.parse(before.end) !== Date.parse(after.end);
@@ -62,7 +63,7 @@ function fieldValue(field: MeetingField, m: EditMeetingInput): string {
         case 'title':
             return `<t:Subject>${xmlText(m.title)}</t:Subject>`;
         case 'body':
-            return `<t:Body BodyType="Text">${xmlText(m.body)}</t:Body>`;
+            return meetingBody(m, xmlText);
         case 'start':
             return `<t:Start>${soapInstant(m.start)}</t:Start>`;
         case 'end':

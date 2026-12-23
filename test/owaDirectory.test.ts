@@ -120,3 +120,22 @@ it('does not silently hide a connection error during own address discovery', asy
     // Assert
     expect(result).toBe(error);
 });
+
+it.each([false, true])(
+    'rechecks permission before sending mailbox addresses after authentication (retry %s)',
+    async (retry) => {
+        const { client, requests } = connect([
+            reply(),
+            config,
+            ...(retry ? [reply('', 440), reply()] : []),
+            schedule('00', '22'),
+        ]);
+        const sent = () => requests().filter((req) => req.body?.includes(guest));
+        await expect(
+            client.getAvailability([guest], from, until, () => {
+                if (!retry || sent().length) throw new Error('hidden');
+            }),
+        ).rejects.toThrow('hidden');
+        expect(sent()).toHaveLength(retry ? 1 : 0);
+    },
+);

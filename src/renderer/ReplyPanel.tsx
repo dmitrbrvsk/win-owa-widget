@@ -17,6 +17,7 @@ import { Icon } from './icons';
 export type ReplyMode = 'comment' | 'propose';
 
 interface Props {
+    series?: boolean;
     event: CalendarEvent;
     events: CalendarEvent[];
     mode: ReplyMode;
@@ -50,7 +51,7 @@ function proposalProblem(
     return '';
 }
 
-export function ReplyPanel({ event, events, mode, t, lang, onClose, toast }: Props) {
+export function ReplyPanel({ series, event, events, mode, t, lang, onClose, toast }: Props) {
     const now = useNow();
     const propose = mode === 'propose';
     const first = new Date(event.start);
@@ -79,7 +80,12 @@ export function ReplyPanel({ event, events, mode, t, lang, onClose, toast }: Pro
     const canSend = !busy && !timeProblem && !needsText;
 
     async function send() {
-        const input: MeetingReplyInput = { eventId: event.id, action, comment: comment.trim() };
+        const input: MeetingReplyInput = {
+            eventId: event.id,
+            action,
+            ...(series ? { series: true } : {}),
+            comment: comment.trim(),
+        };
         if (propose && start && end)
             input.proposal = { start: start.toISOString(), end: end.toISOString() };
         setBusy(true);
@@ -121,6 +127,7 @@ export function ReplyPanel({ event, events, mode, t, lang, onClose, toast }: Pro
                 <button
                     type='button'
                     className='icon-btn'
+                    disabled={busy}
                     onClick={onClose}
                     aria-label={t.replyBack}
                     title={t.replyBack}

@@ -97,3 +97,19 @@
 .team-tentative {
     color: var(--warn);
 }
+
+.colleague-form,
+.colleague-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+    padding: 4px 10px 10px;
+}
+
+.colleague-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+}

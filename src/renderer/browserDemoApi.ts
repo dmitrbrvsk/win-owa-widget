@@ -1,4 +1,6 @@
 // Browser demo data is built only for development or the explicit browser-demo target.
+import { editableAgenda } from '../shared/agenda';
+import { applyResponse } from '../shared/events';
 import { resolveLang } from '../shared/i18n';
 import {
     decorateMeeting,
@@ -23,7 +25,14 @@ import {
     demoTemplate,
 } from './browserDemoFixtures';
 import { mockReportsApi } from './browserDemoReports';
-import { demoCalendar, demoConnection, demoResponses, initialSnapshot } from './browserDemoState';
+import {
+    demoCalendar,
+    demoConnection,
+    demoDelete,
+    demoFiles,
+    demoResponses,
+    initialSnapshot,
+} from './browserDemoState';
 import { mockMcpApi } from './mcpMock';
 import { connectPagesDemo, postPagesDemo } from './pagesDemoBridge';
 import { mockPlanningApi } from './planningMock';
@@ -39,6 +48,7 @@ const go = (hash: string) => {
 export function mockApi(): OwaApi {
     const params = new URLSearchParams(location.search);
     let snap = initialSnapshot(params);
+    const owner = () => participantGroupAccount(snap.settings.account);
     const fixtureEvents = snap.events;
     const lang = () => resolveLang(snap.settings.language);
     const {
@@ -54,12 +64,13 @@ export function mockApi(): OwaApi {
         storeMeetingChanges,
     } = createDemoFixtures(fixtureEvents, snap.participantGroups.account, lang);
 
+    const preferences = new Map<string, ExtraPreferences>();
     const groups = new ParticipantGroupBook();
     const templates = new Map<string, MeetingTemplate[]>([
         [snap.participantGroups.account, [demoTemplate]],
     ]);
     const templateAccount = (account: string) => {
-        if (snap.settings.privacyMode || account !== participantGroupAccount(snap.settings.account))
+        if (snap.settings.privacyMode || account !== owner())
             throw new Error('Account changed or privacy mode is enabled');
         return account;
     };
@@ -71,7 +82,7 @@ export function mockApi(): OwaApi {
             snap.settings.privacyMode
                 ? (e) => privateEvent(e, lang())
                 : (event) => {
-                      const key = participantGroupAccount(snap.settings.account) + event.id;
+                      const key = owner() + event.id;
                       const extra = extras.get(key);
                       return decorateMeeting(
                           displayEvent(event),
@@ -79,12 +90,11 @@ export function mockApi(): OwaApi {
                       );
                   },
         ),
+        extraPreferences: snap.settings.privacyMode ? undefined : preferences.get(owner()),
         noteIds: snap.settings.privacyMode ? [] : snap.noteIds,
         participantGroups: {
-            account: participantGroupAccount(snap.settings.account),
-            groups: snap.settings.privacyMode
-                ? []
-                : groups.list(participantGroupAccount(snap.settings.account)),
+            account: owner(),
+            groups: snap.settings.privacyMode ? [] : groups.list(owner()),
         },
     });
     const notes = new Map<string, string>();
@@ -93,17 +103,14 @@ export function mockApi(): OwaApi {
         for (const l of listeners) l(view());
     };
     const setExtraPreferences = (patch: Partial<ExtraPreferences>) => {
-        const extraPreferences = mergeExtraPreferences(
-            snap.extraPreferences ?? DEFAULT_PREFERENCES,
-            patch,
-        );
-        snap = { ...snap, extraPreferences };
+        const current = preferences.get(owner()) ?? DEFAULT_PREFERENCES;
+        preferences.set(owner(), mergeExtraPreferences(current, patch));
         emit();
     };
     window.addEventListener('hashchange', emit);
     const api: OwaApi = {
         ...mockPlanningApi({
-            snapshot: () => snap,
+            snapshot: () => ({ ...snap, extraPreferences: preferences.get(owner()) }),
             accountCheck: templateAccount,
             notes,
             extrasFor: (account, id) =>
@@ -202,24 +209,15 @@ export function mockApi(): OwaApi {
             snap.settings.privacyMode
                 ? []
                 : detailsFor(snap.events.find((e) => e.id === id)!).attendees,
-        getDetails: async (id) => detailsFor(snap.events.find((e) => e.id === id)!),
-        ...demoResponses(params, (id, action) => {
-            snap = {
-                ...snap,
-                events: snap.events.map((e) =>
-                    e.id === id
-                        ? {
-                              ...e,
-                              responseType:
-                                  action === 'accept'
-                                      ? 'accepted'
-                                      : action === 'tentative'
-                                        ? 'tentative'
-                                        : 'declined',
-                          }
-                        : e,
-                ),
-            };
+        meetingFiles: async (id, action, fileId) => demoFiles(snap, id, action, fileId),
+        getDetails: async (id) =>
+            snap.settings.privacyMode
+                ? { attendees: [] }
+                : detailsFor(snap.events.find((e) => e.id === id)!),
+        ...demoResponses(params, (id, action, series) => {
+            const source = snap.events.find((e) => e.id === id);
+            if (source)
+                snap = { ...snap, events: applyResponse(snap.events, source, action, series) };
             emit();
         }),
         getNote: async (id) => notes.get(id) ?? '',
@@ -256,6 +254,7 @@ export function mockApi(): OwaApi {
                     ...demoEditPrefill(displayEvent(event), text),
                     ...slot,
                     body: detailsFor(event).bodyText,
+                    agenda: editableAgenda(detailsFor(event).agenda),
                 });
         },
         editMeeting: async (input) => {
@@ -267,6 +266,13 @@ export function mockApi(): OwaApi {
             snap = { ...snap, events };
             emit();
             return result;
+        },
+        deleteCancelled: async (id, all) => {
+            const result = demoDelete(snap, id, all, lang());
+            if (!result) return null;
+            snap = { ...snap, events: result.events };
+            emit();
+            return { removed: result.removed, failed: 0 };
         },
         cancelMeeting: async () => ({ status: 'cancelledMeeting', invited: 2 }),
         ...mockWelcome(() => snap, lang, go),

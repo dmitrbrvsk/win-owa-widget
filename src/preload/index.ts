@@ -16,6 +16,8 @@ const api: OwaApi = {
     reserveFocusPlan: (input, source) => ipcRenderer.invoke(IPC.reserveFocusPlan, input, source),
     rescheduleMeeting: (input) => ipcRenderer.invoke(IPC.rescheduleMeeting, input),
     getPreparation: (account, id) => ipcRenderer.invoke(IPC.getPreparation, account, id),
+    openColleagueRoom: (account, email, url) =>
+        ipcRenderer.invoke(IPC.openColleagueRoom, account, email, url),
     openPreparationLink: (account, id, url) =>
         ipcRenderer.invoke(IPC.openPreparationLink, account, id, url),
     getMeetingTemplates: (account) => ipcRenderer.invoke(IPC.getMeetingTemplates, account),
@@ -50,9 +52,10 @@ const api: OwaApi = {
     getSnapshot: () => ipcRenderer.invoke(IPC.getSnapshot),
     onSnapshot: (cb) => subscribe(IPC.snapshot, cb),
     syncNow: () => ipcRenderer.invoke(IPC.syncNow),
+    meetingFiles: (id, action, fileId) => ipcRenderer.invoke(IPC.meetingFiles, id, action, fileId),
     getDetails: (id) => ipcRenderer.invoke(IPC.getDetails, id),
     getAttendeesForSearch: (id) => ipcRenderer.invoke(IPC.getAttendeesForSearch, id),
-    respond: (id, action) => ipcRenderer.invoke(IPC.respond, id, action),
+    respond: (id, action, options) => ipcRenderer.invoke(IPC.respond, id, action, options),
     replyToMeeting: (input) => ipcRenderer.invoke(IPC.replyToMeeting, input),
     openUrl: (url) => ipcRenderer.invoke(IPC.openUrl, url),
     copyText: (text) => ipcRenderer.invoke(IPC.copyText, text),
@@ -98,6 +101,7 @@ const api: OwaApi = {
     alternativeTimes: (id) => ipcRenderer.invoke(IPC.alternativeTimes, id),
     editMeeting: (input, expectedChangeKey) =>
         ipcRenderer.invoke(IPC.editMeeting, input, expectedChangeKey),
+    deleteCancelled: (id, all) => ipcRenderer.invoke(IPC.deleteCancelled, id, all),
     cancelMeeting: (id) => ipcRenderer.invoke(IPC.cancelMeeting, id),
     openWelcome: () => ipcRenderer.invoke(IPC.openWelcome),
     finishWelcome: (openSettings, choices) =>

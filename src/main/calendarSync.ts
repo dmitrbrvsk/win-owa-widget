@@ -53,6 +53,7 @@ async function doSync(runtime: CalendarRuntime) {
                   a.start.localeCompare(b.start),
               )
             : demoEvents();
+        runtime.events = runtime.events.filter((e) => !runtime.removedDuringSync.has(e.id));
         runtime.setSync({ phase: 'ok', lastSuccess: new Date().toISOString() });
         return;
     }
@@ -64,6 +65,7 @@ async function doSync(runtime: CalendarRuntime) {
     if (!runtime.client) return;
 
     const { generation } = runtime;
+    runtime.removedDuringSync.clear();
     runtime.answersDuringSync.clear();
     // The cached list does not say when it was loaded: after a restart, assume a long weekend ago.
     const previousSuccess = runtime.sync.lastSuccess ?? addDays(new Date(), -3);
@@ -87,6 +89,7 @@ async function doSync(runtime: CalendarRuntime) {
     runtime.untrusted = undefined;
     const before = runtime.events;
     runtime.events = events
+        .filter((event) => !runtime.removedDuringSync.has(event.id))
         .map((event) => {
             const responseType = runtime.answersDuringSync.get(event.id);
             return responseType ? { ...event, responseType } : event;
