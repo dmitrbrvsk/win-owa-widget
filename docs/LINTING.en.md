@@ -24,7 +24,7 @@ After applying automatic fixes, review the diff and run type checks and tests. S
 - Modules keep camelCase names and components keep PascalCase names; new filenames are also checked. App dependencies live in devDependencies because esbuild and Vite bundle them.
 - `void` is allowed as a statement for explicitly fire-and-forget work; floating-promise checks remain enabled. Increment operators are allowed in a loop's update expression.
 - Conditional UI labels and paired translations may use nested ternaries. CLI scripts may write results to the console.
-- Existing large modules have explicit size and complexity ceilings in `eslint.config.mjs`. These are starting boundaries for gradual refactoring; new modules use the preset defaults. The formatting migration does not require simultaneously splitting protocol parsers and screens into new modules.
+- The preset limits on file size and function complexity (300 lines, complexity 20) apply to the whole project, with no separate exceptions for large modules.
 - Local exceptions explain intentional bitwise operations, sequential requests, malicious test fixtures and Electron behavior. Hooks, accessibility and type checks are not disabled across the whole project.
 - Stylelint checks the app's own Windows theme. Only five rules requiring Alfa Core tokens and mixins are disabled for UI CSS because the app does not use `@alfalab/core-components`. When loaded, the preset's plugin may suggest installing that library; it is not needed for the checks to pass.
 

@@ -14,7 +14,7 @@ server configured in Settings. The widget checks GitHub releases on request and 
 when notifications are enabled. There is no telemetry or automatic installation.
 
 For product details, see the [README](../README.en.md), [user guide](GUIDE.en.md), and
-[security model](../SECURITY.en.md). Select English in **Settings → Language** when testing the
+[security model](SECURITY-MODEL.en.md). Select English in **Settings → Language** when testing the
 English interface. Labels below follow the English UI; native confirmation dialogs and some
 server error messages may still be in Russian, so their actions and messages are described in English.
 Test IDs are deliberately unchanged so reports can be matched to either language.
@@ -1675,7 +1675,7 @@ for example `НАСТР-03`. The original Cyrillic IDs are retained in this tran
 ## What the developer has not verified
 
 These areas are the most likely to reveal problems. The [README](../README.en.md) and
-[security documentation](../SECURITY.en.md) identify implementations based on documentation and
+[security documentation](SECURITY-MODEL.en.md) identify implementations based on documentation and
 checked with automated tests and a mock server, but not validated on the real target system.
 Start with these areas:
 

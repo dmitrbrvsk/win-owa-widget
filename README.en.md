@@ -167,7 +167,7 @@ The release pipeline generates WinGet manifests for native x64 and ARM64 install
 | Update checks | Manual or scheduled requests to GitHub without calendar data or credentials. Scheduled checks run at most daily when notifications are enabled. Signed NSIS installations can download on request and install after confirmation. Other builds use manual downloads |
 | Telemetry | None |
 
-Changing the server, trusting an internal certificate and writing meetings require native confirmations. See the [security model and limitations](SECURITY.en.md).
+Changing the server, trusting an internal certificate and writing meetings require native confirmations. See the [security model](docs/SECURITY-MODEL.en.md) and [known limitations](SECURITY.en.md#known-limitations).
 
 Privacy mode is available from the lock button, Settings and the tray menu. Connection diagnostics and **Copy support report** are available in Settings. Review the report before sharing it; raw diagnostic logs may contain internal server addresses or certificate details and need redaction.
 

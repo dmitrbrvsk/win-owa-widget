@@ -11,10 +11,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - The server address field is empty on first launch. It used to contain a specific company's server. Saved accounts are unchanged.
+- The security policy now starts with how to report a vulnerability. Data protection details moved to the [security model](docs/SECURITY-MODEL.en.md).
 
 ### Fixed
 
 - The first-launch notification follows the app language. The “OWA Widget is already running” dialog uses the system language.
+
+### Security
+
+- Updated `semver` in the update module to 7.8.6, which fixes [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6).
 
 ## [1.15.0] — 2026-12-22
 
