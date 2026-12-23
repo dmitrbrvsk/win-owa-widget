@@ -117,14 +117,14 @@ const schemas = {
     respond_to_meeting: z.strictObject({
         event_id: z.string().min(1).max(200),
         action: z.enum(['accept', 'tentative', 'decline']),
-        comment: z.string().max(2000).optional(),
+        comment: z.string().max(1000).optional(),
     }),
     ...mailSchemas,
 };
 
 const descriptions: Record<McpToolName, string> = {
     get_status:
-        'Read bridge status, sync freshness, loaded-calendar coverage and available mail_accounts with temporary account_id values.',
+        'Read bridge status, sync freshness, loaded-calendar coverage, calendar_accounts and mail_accounts with temporary account_id values.',
     list_meetings:
         'List only currently loaded meetings overlapping a period of at most 31 days. An empty result does not prove availability.',
     get_meeting: 'Read a loaded meeting by its temporary opaque id returned by list or search.',
@@ -157,7 +157,7 @@ const descriptions: Record<McpToolName, string> = {
     get_person_profile:
         'Address book profile of a person by email. Requires the people permission.',
     create_meeting:
-        'Create a meeting in the user calendar. The user confirms it in a native dialog first; nothing is sent before that. Requires the create permission.',
+        'Create a meeting in the user calendar. With several calendars pass account_id from get_status.calendar_accounts. The user confirms it in a native dialog first; nothing is sent before that. Requires the create permission.',
     cancel_meeting:
         'Cancel a meeting the user organizes. The user confirms it in a native dialog first. Requires the cancel permission.',
     respond_to_meeting:

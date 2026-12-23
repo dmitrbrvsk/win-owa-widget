@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { type McpAccess } from '../../shared/mcp';
+import { MCP_CAPABILITIES, type McpAccess } from '../../shared/mcp';
 import { optionalString } from '../../shared/mcpArgs';
 import { McpToolError } from '../../shared/mcpErrors';
 
@@ -56,8 +56,22 @@ export function mailAccountList(ctx: ToolContext) {
     return rows;
 }
 
+const calendarPermissions = MCP_CAPABILITIES.filter((key) => !key.startsWith('allowMail'));
+
+/** Every account the client may read, with the same temporary ids as the mail list. */
+export function calendarAccountList(ctx: ToolContext) {
+    return [...(ctx.view.allowedAccounts ?? [])].map((id) => {
+        const access = ctx.accessFor(id);
+        return {
+            account_id: publicId(ctx, id),
+            primary: id === ctx.view.primaryAccountId,
+            capabilities: calendarPermissions.filter((key) => access[key]),
+        };
+    });
+}
+
 // Only the session knows the mapping. Never expose a login or saved profile id.
-function explicitAccount(ctx: ToolContext, value: string) {
+export function explicitAccount(ctx: ToolContext, value: string) {
     for (const [id, token] of ctx.mailAccounts ?? []) if (token === value) return id;
     return value;
 }

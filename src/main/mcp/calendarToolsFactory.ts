@@ -1,14 +1,17 @@
 // Wires NewCalendarTools to the running calendars and native confirmations.
 import { displayTitle } from '../../shared/events';
 import { McpToolError } from '../../shared/mcpErrors';
-import { meetingCancelText, meetingConfirmText } from '../../shared/meetingConfirm';
 import { oneLine } from '../../shared/text';
 import { type CalendarEvent, type RsvpAction } from '../../shared/types';
 import { parseCreateMeeting } from '../../shared/validate';
 import { type CalendarAccounts } from '../calendarAccounts';
 import { type CalendarService } from '../calendarService';
+import { GateRefused } from '../gateRefused';
 import { RequestGate } from '../limits';
+import { type MeetingGate, type Operation, SlidingWindow } from '../meetingGate';
 
+import { accountIdentity } from './accountIdentity';
+import { answerDialogs, cancelDialogs, createDialogs, replyComment } from './calendarConfirm';
 import { NewCalendarTools, type NewToolDeps } from './calendarTools';
 import { projectEvent } from './catalogProjection';
 import { loadedEvent } from './toolCommon';
@@ -19,6 +22,8 @@ interface FactoryOptions {
     accounts?: CalendarAccounts;
     confirm: (options: Electron.MessageBoxOptions) => Promise<boolean>;
     english: () => boolean;
+    /** The gate of the windows: one send at a time, shared hourly and dialog limits. */
+    gate: MeetingGate;
 }
 
 interface Resolved {
@@ -26,42 +31,38 @@ interface Resolved {
     rawId: string;
 }
 
-const ANSWER_LABELS: Record<
-    RsvpAction,
-    { ru: string; en: string; messageRu: string; messageEn: string }
-> = {
-    accept: {
-        ru: 'Принять',
-        en: 'Accept',
-        messageRu: 'Ответить на приглашение: «принять»?',
-        messageEn: 'Answer the invitation: accept?',
-    },
-    tentative: {
-        ru: 'Под вопросом',
-        en: 'Tentative',
-        messageRu: 'Ответить на приглашение: «под вопросом»?',
-        messageEn: 'Answer the invitation: tentative?',
-    },
-    decline: {
-        ru: 'Отклонить',
-        en: 'Decline',
-        messageRu: 'Ответить на приглашение: «отклонить»?',
-        messageEn: 'Answer the invitation: decline?',
-    },
-};
+/** Answers without words are not mail to a list, but their dialogs are capped all the same. */
+const MAX_ANSWER_PROMPTS = 30;
+const TEN_MIN_MS = 10 * 60_000;
+
+/** A refusal of the shared gate, as a coded tool error. Its own text is for the windows. */
+function gateError(error: unknown): unknown {
+    return error instanceof GateRefused
+        ? new McpToolError(
+              'unavailable',
+              'Another confirmation is open or a sending limit is reached. Nothing was sent; try again later.',
+          )
+        : error;
+}
 
 export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools {
-    const { service, accounts, confirm } = options;
+    const { service, accounts, confirm, gate } = options;
+    const answerPrompts = new SlidingWindow(MAX_ANSWER_PROMPTS, TEN_MIN_MS);
+    const lang = () => (options.english() ? 'en' : 'ru');
     // The MCP path shares the address-book cap with the other people tools, not just the bridge budget.
     const peopleGate = new RequestGate(1, 30, 10 * 60_000);
 
-    /** The calendar a tool acts for: the chosen account when allowed, otherwise the only one. */
+    /** The calendar a tool reads: the chosen account when it is there, otherwise the primary one. */
     const calendarFor = (accountId?: string): CalendarService | undefined => {
         if (!accounts) return service;
         if (accountId && accounts.has(accountId)) return accounts.calendar(accountId);
         const primary = accounts.primaryId;
         return primary ? accounts.calendar(primary) : undefined;
     };
+
+    /** The calendar a tool writes to: an account that has gone is nobody, never the primary one. */
+    const writerFor = (accountId?: string) =>
+        accounts && accountId && !accounts.has(accountId) ? undefined : calendarFor(accountId);
 
     const resolve = (event: CalendarEvent): Resolved | undefined => {
         if (accounts) {
@@ -75,24 +76,39 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
         return { calendar: service, rawId: event.id };
     };
 
-    const dialog = async (
-        text: { message: string; detail: string; buttons: [string, string] },
-        type: 'question' | 'warning',
+    /** Shows every page. The session, or the account behind it, may change while one is open. */
+    const review = async (
+        dialogs: Electron.MessageBoxOptions[],
+        current: () => boolean,
         check?: ActiveCheck,
     ): Promise<boolean> => {
-        const approved = await confirm({
-            type,
-            title: 'OWA Widget',
-            message: text.message,
-            detail: text.detail,
-            buttons: text.buttons,
-            defaultId: 0,
-            cancelId: 0,
-            noLink: true,
-        });
-        // The session may have been revoked or rotated while the dialog was open.
-        if (approved) check?.();
-        return approved;
+        for (const page of dialogs) {
+            // eslint-disable-next-line no-await-in-loop -- The last page approves only after all the others were read.
+            if (!(await confirm(page))) return false;
+            check?.();
+            if (!current())
+                throw new McpToolError('unavailable', 'Account changed during confirmation.');
+        }
+        return true;
+    };
+
+    /** The account named in the dialogs, and whether it is still the same one. */
+    const actor = (calendar: CalendarService, accountId?: string) => {
+        const revision = calendar.accountRevision;
+        return {
+            name: accounts && accountIdentity(calendar, accounts, accountId),
+            current: () =>
+                calendar === writerFor(accountId) && calendar.accountRevision === revision,
+        };
+    };
+
+    const gated = async (prepare: () => Promise<Operation>): Promise<boolean> => {
+        try {
+            const result = await gate.run(prepare);
+            return result.status !== 'cancelled';
+        } catch (error) {
+            throw gateError(error);
+        }
     };
 
     const deps: NewToolDeps = {
@@ -137,53 +153,79 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
         profile: async (email, accountId) => calendarFor(accountId)?.personProfile(email),
         availability: async (req, accountId) => calendarFor(accountId)?.availability(req),
         async createMeeting(input, accountId, check) {
-            const calendar = calendarFor(accountId);
-            if (!calendar) throw new Error('Аккаунт не настроен');
-            const validated = parseCreateMeeting(input, new Date());
-            const text = meetingConfirmText(validated, options.english() ? 'en' : 'ru');
-            if (!(await dialog(text, 'question', check))) return { created: false };
-            await calendar.createMeeting(validated);
-            return { created: true };
+            const calendar = writerFor(accountId);
+            if (!calendar) throw new McpToolError('not_found', 'Account not available.');
+            const { name, current } = actor(calendar, accountId);
+            const created = await gated(async () => {
+                const meeting = parseCreateMeeting(input, new Date());
+                const invited = meeting.requiredAttendees.length + meeting.optionalAttendees.length;
+                const own = invited ? await calendar.ownAddress() : undefined;
+                return {
+                    recipients: invited,
+                    confirm: () =>
+                        review(createDialogs(meeting, lang(), name, own), current, check),
+                    deliver: async () => {
+                        await calendar.createMeeting(meeting);
+                        return { status: 'created', invited };
+                    },
+                };
+            });
+            return { created };
         },
         async cancelMeeting(target, check) {
             const resolved = resolve(target.event);
             if (!resolved) throw new Error('Встреча не найдена');
-            const before = await resolved.calendar.meetingBefore(resolved.rawId);
-            const count = before.requiredAttendees.length + before.optionalAttendees.length;
-            const text = meetingCancelText(before, count, options.english() ? 'en' : 'ru');
-            if (!(await dialog(text, 'warning', check))) return { removed: false };
-            await resolved.calendar.cancelMeeting(before);
-            return { removed: true };
+            const { calendar, rawId } = resolved;
+            const { name, current } = actor(calendar, target.accountId);
+            const removed = await gated(async () => {
+                const before = await calendar.meetingBefore(rawId);
+                const invited = before.requiredAttendees.length + before.optionalAttendees.length;
+                return {
+                    recipients: invited,
+                    confirm: () => review(cancelDialogs(before, lang(), name), current, check),
+                    deliver: async () => {
+                        await calendar.cancelMeeting(before);
+                        return { status: 'cancelledMeeting', invited };
+                    },
+                };
+            });
+            return { removed };
         },
         async respond(target, action: RsvpAction, message?: string, check?: ActiveCheck) {
             const resolved = resolve(target.event);
             if (!resolved) throw new Error('Встреча не найдена');
-            const event = resolved.calendar.replyTarget(resolved.rawId);
-            const english = options.english();
-            const hidden = resolved.calendar.settings.privacyMode;
-            const busy = english ? 'Busy' : 'Занято';
+            const { calendar, rawId } = resolved;
+            const { name, current } = actor(calendar, target.accountId);
+            const comment = replyComment(message);
+            const event = calendar.replyTarget(rawId);
+            const hidden = calendar.settings.privacyMode;
+            const busy = options.english() ? 'Busy' : 'Занято';
             const title = hidden ? busy : oneLine(displayTitle(event), 120);
-            const text = respondText(title, action, english);
-            if (!(await dialog(text, 'question', check))) return { responded: false };
-            await resolved.calendar.respond(resolved.rawId, action, message);
+            const ask = () =>
+                review(
+                    answerDialogs({ event, title, action, comment }, lang(), name),
+                    current,
+                    check,
+                );
+            if (comment) {
+                // An answer with words is mail to another person: the same gate as an invitation.
+                const responded = await gated(async () => ({
+                    recipients: 1,
+                    confirm: ask,
+                    deliver: async () => {
+                        await calendar.respond(rawId, action, comment);
+                        return { status: 'replied', invited: 1 };
+                    },
+                }));
+                return { responded };
+            }
+            if (!answerPrompts.allows(Date.now()))
+                throw new McpToolError('unavailable', 'Too many answers; try again later.');
+            answerPrompts.take(Date.now());
+            if (!(await ask())) return { responded: false };
+            await calendar.respond(rawId, action);
             return { responded: true };
         },
     };
     return new NewCalendarTools(deps);
-}
-
-function respondText(
-    title: string,
-    action: RsvpAction,
-    english: boolean,
-): { message: string; detail: string; buttons: [string, string] } {
-    const labels = ANSWER_LABELS[action];
-    const answer = english ? labels.en : labels.ru;
-    return {
-        message: english ? labels.messageEn : labels.messageRu,
-        detail: english
-            ? `Meeting: ${title}\nThe organizer gets your answer by email.`
-            : `Встреча: ${title}\nОрганизатор получит ваш ответ по почте.`,
-        buttons: [english ? 'Cancel' : 'Отмена', answer],
-    };
 }

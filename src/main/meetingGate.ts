@@ -9,6 +9,8 @@
 import { type CreateMeetingInput, type CreateMeetingResult } from '../shared/types';
 import { parseCreateMeeting } from '../shared/validate';
 
+import { GateRefused } from './gateRefused';
+
 /** At most this many meetings, and this many recipients in all, are sent per hour, whatever the window asks. */
 export const MAX_MEETINGS_PER_HOUR = 10;
 export const MAX_RECIPIENTS_PER_HOUR = 300;
@@ -77,11 +79,11 @@ export class MeetingGate {
     private checkLimits(count: number, cost = 1) {
         const now = this.now();
         if (!this.meetings.allows(now, cost))
-            throw new Error(
+            throw new GateRefused(
                 `Слишком много встреч за час (не больше ${MAX_MEETINGS_PER_HOUR}). Подождите немного`,
             );
         if (!this.recipients.allows(now, count))
-            throw new Error(
+            throw new GateRefused(
                 `Слишком много приглашений за час (не больше ${MAX_RECIPIENTS_PER_HOUR} получателей). Подождите немного`,
             );
     }
@@ -112,7 +114,8 @@ export class MeetingGate {
      *   5. the limits again, because the dialog was open for a while, and only then the server call.
      */
     async run(prepare: () => Promise<Operation>): Promise<CreateMeetingResult> {
-        if (this.busy) throw new Error('Предыдущий запрос ещё выполняется — дождитесь ответа');
+        if (this.busy)
+            throw new GateRefused('Предыдущий запрос ещё выполняется — дождитесь ответа');
         this.busy = true;
         try {
             const op = await prepare();
@@ -124,7 +127,9 @@ export class MeetingGate {
             // Even a personal appointment can add a URL to the browser allow-list after sync.
             // No renderer-controlled calendar content becomes trusted without native consent.
             if (!this.prompts.allows(this.now()))
-                throw new Error('Слишком много запросов на отправку — подождите несколько минут');
+                throw new GateRefused(
+                    'Слишком много запросов на отправку — подождите несколько минут',
+                );
             this.prompts.take(this.now());
             if (!(await op.confirm())) return { status: 'cancelled' };
             // Time passed while the dialog was open: the limits are checked again, and from here the send counts.

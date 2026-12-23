@@ -8,6 +8,7 @@ import { createCalendarToolbox } from '../src/main/mcp/calendarToolsFactory';
 import { compositeToolbox } from '../src/main/mcp/compositeToolbox';
 import { McpSession } from '../src/main/mcp/controllerSession';
 import { createMailToolbox } from '../src/main/mcp/mailToolsFactory';
+import { MeetingGate } from '../src/main/meetingGate';
 import { type MailClient } from '../src/main/owa/mailClient';
 import { callBridge } from '../src/mcp/bridgeClient';
 import { type mailSchemas } from '../src/mcp/mailToolSchemas';
@@ -37,7 +38,12 @@ export async function setup(calendar?: CalendarService) {
         accountRevision: 1,
         withMail: (run: (mail: MailClient) => unknown) => run(fake.client),
     } as unknown as CalendarService;
-    const options = { service: calendar ?? service, confirm, english: () => false };
+    const options = {
+        service: calendar ?? service,
+        confirm,
+        english: () => false,
+        gate: new MeetingGate(),
+    };
     const tools = compositeToolbox(createCalendarToolbox(options), createMailToolbox(options));
     const handle = vi.spyOn(tools, 'handle');
     const session = new McpSession({

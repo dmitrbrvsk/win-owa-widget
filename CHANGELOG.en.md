@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Security
+
+- **Local MCP: the native dialog shows everything that will be sent.** A comment on an invitation answer used to reach the organizer without appearing in the dialog. Its full text and the organizer's address are now shown. For a new meeting the dialog lists every recipient and the whole description, with addresses in other domains first. Long text is split into pages. Comments are limited to 1000 characters, as in the widget.
+- Creating and cancelling meetings and answering with a comment through MCP now share the widget's limits: 10 operations and 300 recipients per hour, 12 confirmation dialogs per 10 minutes.
+- When several accounts may create meetings, an MCP client must choose an `account_id` from `get_status.calendar_accounts`. Previously the first permitted account was used. The confirmation dialog names the account.
+
 ## [1.16.0] — 2026-12-23
 
 ### Added

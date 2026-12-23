@@ -32,7 +32,8 @@ import { registerSettingsIpc } from './settingsIpc';
 import { registerUpdateIpc } from './updateIpc';
 import { registerWindowIpc } from './windowIpc';
 
-export function registerIpc() {
+/** Returns the gate of all calendar writes: MCP goes through the same one as the windows. */
+export function registerIpc(): MeetingGate {
     const installer =
         runtime.updateDemo?.installer(broadcast) ??
         createWindowsInstaller(process.platform, app.isPackaged, process.execPath, broadcast);
@@ -92,4 +93,5 @@ export function registerIpc() {
     registerEditIpc(meetingGate);
     registerScheduleIpc();
     registerWindowIpc();
+    return meetingGate;
 }

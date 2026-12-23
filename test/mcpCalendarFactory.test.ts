@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createCalendarToolbox } from '../src/main/mcp/calendarToolsFactory';
+import { MeetingGate } from '../src/main/meetingGate';
 import { type MeetingBefore } from '../src/shared/types';
 
 import { setup } from './mcpCalendarEnv';
@@ -73,6 +74,7 @@ describe('calendar tools factory confirmations', () => {
             service: service as unknown as Parameters<typeof createCalendarToolbox>[0]['service'],
             confirm,
             english: () => false,
+            gate: new MeetingGate(),
         });
         const env = setup({ events: eventsFor() });
         const created = await tools.handle('create_meeting', CREATE_ARGS, env.ctx);
@@ -109,6 +111,7 @@ describe('calendar tools factory confirmations', () => {
             service: service as unknown as Parameters<typeof createCalendarToolbox>[0]['service'],
             confirm,
             english: () => true,
+            gate: new MeetingGate(),
         });
         const env = setup({ events: eventsFor() });
         const created = await tools.handle('create_meeting', CREATE_ARGS, env.ctx);
@@ -153,6 +156,7 @@ describe('calendar tools factory confirmations', () => {
             service: service as unknown as Parameters<typeof createCalendarToolbox>[0]['service'],
             confirm,
             english: () => true,
+            gate: new MeetingGate(),
         });
         const env = setup({ events: eventsFor() });
         await tools.handle(

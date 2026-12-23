@@ -5,6 +5,7 @@ import { participantGroupAccount } from '../../shared/participantGroups';
 import { oneLine } from '../../shared/text';
 import { type CalendarAccounts } from '../calendarAccounts';
 import { type CalendarService } from '../calendarService';
+import { type MeetingGate } from '../meetingGate';
 
 import { createCalendarToolbox } from './calendarToolsFactory';
 import { compositeToolbox } from './compositeToolbox';
@@ -16,6 +17,7 @@ export async function createAppMcp(
     service: CalendarService,
     confirm: (options: Electron.MessageBoxOptions) => Promise<boolean>,
     english: () => boolean,
+    gate: MeetingGate,
     accounts?: CalendarAccounts,
 ): Promise<McpController> {
     const standalone = app.isPackaged && process.platform === 'win32';
@@ -64,7 +66,7 @@ export async function createAppMcp(
         confirm: (access, label) => confirm(mcpConsent(access, english(), label)),
         tools: () =>
             compositeToolbox(
-                createCalendarToolbox({ service, accounts, confirm, english }),
+                createCalendarToolbox({ service, accounts, confirm, english, gate }),
                 createMailToolbox({ service, accounts, confirm, english }),
             ),
     });

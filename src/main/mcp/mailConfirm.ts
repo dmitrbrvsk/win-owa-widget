@@ -1,6 +1,7 @@
 import { oneLine } from '../../shared/text';
 import { type OutgoingMail } from '../owa/mailSendSoap';
 
+import { pagedDialogs } from './dialogPages';
 import { type MessageHandle } from './mailHandles';
 
 export interface MailDraft extends OutgoingMail {
@@ -74,41 +75,14 @@ function description(change: MailChange | MailDraft, en: boolean) {
     };
 }
 
-// Keep native dialogs readable even for long drafts. Never split a surrogate pair
-// or offer Send before the user has seen the final page.
-function pages(text: string): string[] {
-    const out: string[] = [];
-    let page = '';
-    let lines = 1;
-    for (const char of text) {
-        if (page.length + char.length > 1500 || lines > 20) {
-            out.push(page);
-            page = '';
-            lines = 1;
-        }
-        page += char;
-        if (char === '\n') lines += 1;
-    }
-    if (page) out.push(page);
-    return out;
-}
-
 export function mailDialogs(change: MailChange | MailDraft, en: boolean, account: string) {
     const { prompt, approve, detail } = description(change, en);
-    const parts = pages(detail);
-    return parts.map((part, index): Electron.MessageBoxOptions => {
-        const final = index === parts.length - 1;
-        const step = parts.length > 1 ? ` (${index + 1}/${parts.length})` : '';
-        const next = en ? 'Next' : 'Далее';
-        return {
-            type: 'question',
-            title: 'OWA Widget',
-            message: `${prompt}${step}\n${oneLine(account, 1024)}`,
-            detail: part,
-            buttons: [en ? 'Cancel' : 'Отмена', final ? approve : next],
-            defaultId: 0,
-            cancelId: 0,
-            noLink: true,
-        };
+    return pagedDialogs({
+        type: 'question',
+        message: prompt,
+        account,
+        detail,
+        buttons: [en ? 'Cancel' : 'Отмена', approve],
+        en,
     });
 }

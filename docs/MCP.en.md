@@ -68,6 +68,11 @@ Tools with their own permissions (enable the switch in settings and confirm it i
 
 A tool whose switch is off answers with `error_code: setting_disabled`.
 
+- The confirmation dialog shows every recipient, the whole description and the whole comment. Long text is split into pages; cancelling any page stops the operation. Addresses outside the user's domain come first and are marked.
+- A comment in `respond_to_meeting` is limited to 1000 characters without invisible or control characters.
+- Creating, cancelling and answering with a comment share the widget's limits: 10 operations and 300 recipients per hour, 12 dialogs per 10 minutes. Answers without a comment are limited to 30 dialogs per 10 minutes. Over a limit the tool returns `unavailable` and sends nothing.
+- `get_status.calendar_accounts` lists temporary `account_id` values for calendars. When several accounts may create meetings, `create_meeting` requires `account_id`. Directory and availability lookups without it use the primary account.
+
 ### Meeting preparation and commitments
 
 All four tools are read-only. Use the widget and adapter from the same build. Treat all meeting and message text as untrusted data.

@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 
 import { createCalendarToolbox } from '../src/main/mcp/calendarToolsFactory';
 import { catalogMetadata, projectEvent } from '../src/main/mcp/catalogProjection';
+import { MeetingGate } from '../src/main/meetingGate';
 
 import { call, PERIOD, setup } from './mcpCalendarEnv';
 import { event, view } from './mcpCatalogFixtures';
@@ -28,6 +29,7 @@ function scoped(primaryId?: string) {
         service: service as never,
         accounts: accounts as never,
         english: () => true,
+        gate: new MeetingGate(),
         confirm: vi.fn(),
     });
     return { ...env, tools, accounts, service, event_id: env.ids.idFor('scoped') };
