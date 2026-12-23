@@ -145,7 +145,7 @@ See how much time meetings take over a week or month, which days are busiest and
 
 2. The installer is **not Authenticode-signed**, so Windows SmartScreen may warn. Before running it, compare its SHA-256 hash with `SHA256SUMS.txt` from the release and verify the build attestation. See the [verification commands](SECURITY.en.md#how-to-verify-a-downloaded-file). [Code signing policy](CODE_SIGNING.en.md) · [Privacy policy](PRIVACY.en.md)
 3. Start the app and find its tray icon; on Windows 11, it may be under the **^** arrow. No administrator rights are required. If the interface is in Russian, choose **Настройки → Язык → English** (Settings → Language → English).
-4. In Settings, enter your company's OWA server, such as `mail.company.ru`, rather than your email address. Replace the default `owa.alfabank.ru` with your own server.
+4. In Settings, enter your company's OWA server, such as `mail.company.ru`, rather than your email address.
 5. Leave both username and password empty for Windows authentication, or enter your OWA credentials. Connect to your corporate VPN if needed.
 
 In a signed NSIS installation, select “Download update”, then “Install and restart”. Check the version in the system dialog and confirm to proceed. The release page stays the fallback, and the portable archive is updated by extracting it again. Portable mode uses an app reminder window by default because Windows notifications are not guaranteed without an installed shortcut. See the [installation and update FAQ](docs/GUIDE.en.md#installation-and-updates).
@@ -167,7 +167,7 @@ The release pipeline generates WinGet manifests for native x64 and ARM64 install
 | Update checks | Manual or scheduled requests to GitHub without calendar data or credentials. Scheduled checks run at most daily when notifications are enabled. Signed NSIS installations can download on request and install after confirmation. Other builds use manual downloads |
 | Telemetry | None |
 
-Changing the server, trusting an internal certificate and writing meetings require native confirmations. See the [security model and limitations](SECURITY.en.md).
+Changing the server, trusting an internal certificate and writing meetings require native confirmations. See the [security model](docs/SECURITY-MODEL.en.md) and [known limitations](SECURITY.en.md#known-limitations).
 
 Privacy mode is available from the lock button, Settings and the tray menu. Connection diagnostics and **Copy support report** are available in Settings. Review the report before sharing it; raw diagnostic logs may contain internal server addresses or certificate details and need redaction.
 

@@ -65,6 +65,8 @@ jobs:
     if: github.ref == 'refs/heads/master' && needs.release-plan.outputs.operation != 'skip'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Add required reviewers in Settings > Environments to approve each release by hand.
+    environment: release
     permissions:
       contents: write
       id-token: write

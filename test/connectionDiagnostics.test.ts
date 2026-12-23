@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CalendarService } from '../src/main/calendarService';
 import { OwaError } from '../src/main/owa/errors';
-import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
 import { supportReport } from '../src/shared/diagnostics';
 import { NoteBook } from '../src/shared/notes';
 import { ParticipantGroupBook } from '../src/shared/participantGroups';
@@ -11,6 +10,8 @@ import {
     type DiagnosticStage,
     type SettingsUpdate,
 } from '../src/shared/types';
+
+import { connectedSettings } from './connectedSettings';
 
 const network = vi.hoisted(() => ({
     stages: [] as DiagnosticStage[],
@@ -29,7 +30,7 @@ vi.mock('../src/main/accountMigration', () => ({
     incompleteAccountMigration: () => false,
 }));
 vi.mock('../src/main/store', () => ({
-    loadSettings: () => structuredClone(DEFAULT_SETTINGS),
+    loadSettings: () => connectedSettings(),
     loadNotes: () => new NoteBook(),
     loadParticipantGroups: () => new ParticipantGroupBook(),
     loadEventCache: () => [],
@@ -62,7 +63,7 @@ vi.mock('../src/main/owa/client', () => ({
     },
 }));
 
-const update = (): SettingsUpdate => ({ settings: structuredClone(DEFAULT_SETTINGS) });
+const update = (): SettingsUpdate => ({ settings: connectedSettings() });
 beforeEach(() => {
     network.stages = [];
     network.error = undefined;

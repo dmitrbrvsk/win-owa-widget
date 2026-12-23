@@ -77,7 +77,7 @@ The Windows jobs reuse the unpacked applications prepared for NSIS. The script u
 
 ## Code style
 
-- Follow the style of neighboring files and the explicit size and complexity limits in `eslint.config.mjs`.
+- Follow the style of neighboring files and the file size and complexity limits in `arui-presets-lint`.
 - Electron-independent logic belongs in `src/shared/`, the interface in `src/renderer/`, and Exchange and windows work in `src/main/`.
 - Do not disable security or type checks just to get CI green.
 - Add tests for new logic. For interface changes, a screenshot and a description of the manual check are helpful.
