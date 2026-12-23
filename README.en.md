@@ -173,7 +173,7 @@ Privacy mode is available from the lock button, Settings and the tray menu. Conn
 
 ## Local MCP
 
-Starting with 1.13.0, a local MCP client can show what changed in your schedule, find shared free time and create a meeting. Since 1.15.0, an assistant can also search and read mail, summarize the inbox and send replies. The widget asks for confirmation in a native dialog before every calendar or mailbox change.
+Starting with 1.13.0, a local MCP client can show what changed in your schedule, find shared free time and create a meeting. Since 1.15.0, an assistant can also search and read mail, summarize the inbox and send replies. Since 1.16.0, it can prepare a morning briefing, gather email context for a meeting, find commitments in sent mail and search meetings by topic. The widget asks for confirmation in a native dialog before every calendar or mailbox change.
 
 MCP is off by default. Select an account in Settings and grant only the permissions you need. An AI client may send data to its provider, so check your company policy. Download the separate Windows MCP adapter from the same release as the widget. No Node.js installation is required. [Setup and limits](docs/MCP.en.md).
 

@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.16.0] — 2026-12-23
+
 ### Added
 
 - Four read-only [MCP tools](docs/MCP.en.md) provide a morning briefing, email context for meetings, possible commitments from Sent Items and topic search across meeting invitations.
@@ -26,11 +28,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - The server address field is empty on first launch. It used to contain a specific company's server. Saved accounts are unchanged.
+- Spacing and drop-down lists now look consistent across the widget windows.
 - The security policy now starts with how to report a vulnerability. Data protection details moved to the [security model](docs/SECURITY-MODEL.en.md).
 
 ### Fixed
 
 - Enabling privacy now stops MCP topic search and meeting preparation in progress. Fixed missed results in long meeting descriptions and subsequent pages of commitments.
+- Text is no longer lost from invitations with incomplete HTML tags and links.
 - The first-launch notification follows the app language. The “OWA Widget is already running” dialog uses the system language.
 
 ### Security
@@ -341,7 +345,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - First-run introduction, light and dark themes, and Russian and English interfaces.
 - RSVP result confirmation and protection against automatic resending when meeting creation has an uncertain outcome.
 
-[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.15.0...master
+[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.16.0...master
+[1.16.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.16.0
 [1.15.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.15.0
 [1.14.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.14.0
 [1.13.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.13.0

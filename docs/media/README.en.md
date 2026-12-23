@@ -4,6 +4,7 @@
 
 The new version 1.3.0 demonstrations were captured on October 15, 2026, in the existing React interface's browser demo mode. Product code was not changed for the recording. The images retain the Russian interface labels.
 
+- `owa-widget-ru-light.mp4`, `owa-widget-ru-dark.mp4`, `owa-widget-en-light.mp4`, `owa-widget-en-dark.mp4`: the site overview video in the light and dark themes, in Russian and English. All versions share one timeline, so the site keeps the current scene when the theme or language changes. The `.webp` files with the same names are the posters.
 - `hero.png` — a composition of two actual interface screenshots in light and dark themes.
 - `day-to-call.gif` — the schedule, search, meeting card and join button. Joining a call is not demonstrated.
 - `find-a-time.gif` — selecting the saved "My team" group, loading three attendees' availability, setting a 45-minute duration and choosing a shared free time slot.

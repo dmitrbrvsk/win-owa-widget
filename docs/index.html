@@ -508,7 +508,7 @@ SOFTWARE.
         <div class="overview demo-desktop-only" id="demo">
           <video id="overview-video" width="960" height="960" preload="none" muted loop playsinline
             aria-label="Обзор OWA Widget" data-en-label="OWA Widget overview"></video>
-          <a class="action action-primary video-fallback" hidden download href="./media/owa-widget-ru.mp4" data-en-href="./media/owa-widget-en.mp4" data-en="Download video">Скачать видео</a>
+          <a class="action action-primary video-fallback" hidden download href="./media/owa-widget-ru-light.mp4" data-en="Download video">Скачать видео</a>
           <button type="button" class="video-control" id="video-play" aria-controls="overview-video" aria-label="Воспроизвести видео">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path class="initial" d="M7 4 20 12 7 20Z"/>
@@ -734,6 +734,9 @@ SOFTWARE.
     );
 
     function syncVideo() {
+      const { lang, dataset: { theme } } = document.documentElement;
+      const path = './media/owa-widget-' + lang + '-' + theme;
+      videoFallback.href = path + '.mp4';
       if (mobileLayout.matches) {
         if (video.hasAttribute('src')) {
           video.pause();
@@ -744,9 +747,8 @@ SOFTWARE.
         }
         return;
       }
-      const path = './media/owa-widget-' + document.documentElement.lang;
       if (video.getAttribute('src') !== path + '.mp4') {
-        // Both languages share the same timeline. Keep the current scene on a language change.
+        // All versions share the same timeline. Keep the current scene on a language or theme change.
         const position = video.currentTime;
         const wasPlaying = !video.paused;
         video.poster = path + '.webp';
@@ -825,6 +827,7 @@ SOFTWARE.
     function chooseTheme(mode) {
       preferredTheme = mode;
       applyTheme();
+      syncVideo();
       updateThemePicker();
       rememberTheme(mode);
     }
@@ -832,6 +835,7 @@ SOFTWARE.
     systemDark.addEventListener('change', () => {
       if (preferredTheme !== 'system') return;
       applyTheme();
+      syncVideo();
     });
 
     function rememberTheme(theme) {
