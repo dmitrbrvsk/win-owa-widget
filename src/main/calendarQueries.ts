@@ -45,21 +45,25 @@ export class CalendarQueries {
      * Free/busy for the people in `req` (already validated) and, when the server tells, the user's
      * own mailbox. Demo mode answers with fictional data and makes no request.
      */
-    availability(req: AvailabilityRequest): Promise<AvailabilityResult> {
+    availability(req: AvailabilityRequest, check?: () => void): Promise<AvailabilityResult> {
         const { generation } = this.runtime;
         return this.availabilityQueue.run(async () => {
             // A request that waited for its turn belongs to the account it was made for.
             this.runtime.assertGeneration(generation);
-            return this.requestAvailability(req);
+            check?.();
+            return this.requestAvailability(req, check);
         });
     }
 
-    private async requestAvailability(req: AvailabilityRequest): Promise<AvailabilityResult> {
+    private async requestAvailability(
+        req: AvailabilityRequest,
+        check?: () => void,
+    ): Promise<AvailabilityResult> {
         const release = this.availabilityGate.enter();
         try {
             if (this.runtime.demo) return demoAvailability(req);
             return await this.runtime.request((client) =>
-                client.getAvailability(req.emails, new Date(req.start), new Date(req.end)),
+                client.getAvailability(req.emails, new Date(req.start), new Date(req.end), check),
             );
         } catch (e) {
             // Counts and kinds only: the addresses the person typed never go to the log.

@@ -42,7 +42,7 @@ function AvailabilityList({
     const ru = lang === 'ru';
     const now = useNow(30_000);
     const emails = list.map((p) => p.email);
-    const { result, error, refresh } = useTeam(snap.selectedAccountId, emails);
+    const { result, error, refresh, loading } = useTeam(snap.selectedAccountId, emails);
     const [roomError, setRoomError] = useState('');
     const { workdayStartHour, workdayEndHour } = snap.settings;
     const rows = result
@@ -68,14 +68,20 @@ function AvailabilityList({
                     className='icon-btn small'
                     title={refreshLabel}
                     aria-label={refreshLabel}
+                    disabled={loading}
                     onClick={refresh}
                 >
                     <Icon name='refresh' size={14} />
                 </button>
             </div>
-            {(error || roomError) && (
+            {error && (
                 <div role='alert' className='msg bad'>
-                    {roomError || error}
+                    {error}
+                </div>
+            )}
+            {roomError && (
+                <div role='alert' className='msg bad'>
+                    {roomError}
                 </div>
             )}
             {list.map((p, i) => {

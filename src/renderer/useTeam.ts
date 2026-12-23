@@ -6,39 +6,48 @@ import { type AvailabilityResult } from '../shared/types';
 import { api } from './api';
 import { ipcMessage } from './hooks';
 
-export function useTeam(source: string | undefined, emails: string[]) {
+export function usePageVisible() {
     const [visible, setVisible] = useState(!document.hidden);
+    useEffect(() => {
+        const update = () => setVisible(!document.hidden);
+        document.addEventListener('visibilitychange', update);
+        return () => document.removeEventListener('visibilitychange', update);
+    }, []);
+    return visible;
+}
+
+export function useTeam(source: string | undefined, emails: string[]) {
+    const visible = usePageVisible();
     const key = visible ? emails.join(',') : '';
     const [result, setResult] = useState<{
-        key: string;
         value: AvailabilityResult;
         updated: Date;
     }>();
     const [error, setError] = useState('');
-    useEffect(() => {
-        const update = () => {
-            if (document.hidden) {
-                setResult(undefined);
-                setError('');
-            }
-            setVisible(!document.hidden);
-        };
-        document.addEventListener('visibilitychange', update);
-        return () => document.removeEventListener('visibilitychange', update);
-    }, []);
+    const [loading, setLoading] = useState(false);
+    const scope = JSON.stringify([source, key]);
+    const [previousKey, setPreviousKey] = useState(scope);
+    if (previousKey !== scope) {
+        setPreviousKey(scope);
+        setLoading(false);
+        setResult(undefined);
+        setError('');
+    }
     const [attempt, setAttempt] = useState(0);
     useEffect(() => {
         if (!key) return;
         let alive = true;
         let timer: ReturnType<typeof setTimeout>;
         const load = async () => {
+            if (!alive || document.hidden) return;
+            setLoading(true);
             try {
                 const value = await api.getAvailability(
                     { ...shareRequest(new Date(), 7), emails: key.split(',') },
                     source,
                 );
                 if (alive) {
-                    setResult({ value, key, updated: new Date() });
+                    setResult({ value, updated: new Date() });
                     setError('');
                 }
             } catch (cause) {
@@ -47,10 +56,12 @@ export function useTeam(source: string | undefined, emails: string[]) {
                     setError(ipcMessage(cause));
                 }
             } finally {
-                if (alive)
+                if (alive) {
+                    setLoading(false);
                     timer = setTimeout(() => {
                         void load();
                     }, 120_000);
+                }
             }
         };
         const first = setTimeout(() => {
@@ -63,8 +74,11 @@ export function useTeam(source: string | undefined, emails: string[]) {
         };
     }, [source, key, attempt]);
     return {
-        result: result?.key === key ? result : undefined,
+        result,
         error,
-        refresh: () => setAttempt((x) => x + 1),
+        loading,
+        refresh: () => {
+            if (!loading) setAttempt((x) => x + 1);
+        },
     };
 }

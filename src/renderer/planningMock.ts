@@ -1,4 +1,5 @@
 import { previousOccurrence } from '../shared/calendarPlanning';
+import { assertSavedRoom } from '../shared/colleagues';
 import { parseFocusPlan } from '../shared/focusPlan';
 import { type MeetingExtras } from '../shared/meetingExtras';
 import { type CalendarEvent, type OwaApi, type Snapshot } from '../shared/types';
@@ -48,13 +49,8 @@ export function mockPlanningApi({
         },
         openColleagueRoom: async (account, email, url) => {
             accountCheck(account);
-            if (
-                snapshot().extraPreferences?.colleagues?.some(
-                    (p) => p.email === email && p.room === url && p.room,
-                )
-            ) {
-                window.open(url, '_blank', 'noopener,noreferrer');
-            }
+            assertSavedRoom(snapshot().extraPreferences?.colleagues, email, url);
+            window.open(url, '_blank', 'noopener,noreferrer');
         },
         openPreparationLink: async (account, id, url) => {
             accountCheck(account);

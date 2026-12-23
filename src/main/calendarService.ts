@@ -182,8 +182,8 @@ export class CalendarService extends EventEmitter {
     resolvePeople(query: string): Promise<PersonSuggestion[]> {
         return this.directory.resolvePeople(query);
     }
-    availability(req: AvailabilityRequest): Promise<AvailabilityResult> {
-        return this.directory.availability(req);
+    availability(req: AvailabilityRequest, check?: () => void): Promise<AvailabilityResult> {
+        return this.directory.availability(req, check);
     }
     organizationHierarchy(email: string): Promise<OrgHierarchy | undefined> {
         return this.directory.organizationHierarchy(email);

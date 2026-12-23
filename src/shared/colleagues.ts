@@ -14,6 +14,15 @@ export interface Colleague {
     room?: string;
 }
 
+export function assertSavedRoom(
+    list: readonly Colleague[] | undefined,
+    email: string,
+    url: string,
+) {
+    if (!url || !list?.some((p) => p.email === email && p.room === url))
+        throw new Error('Room not saved');
+}
+
 export function personalRoom(value: string) {
     const safe = /^https:\/\//i.test(value.trim()) ? safeUrl(value) : null;
     return safe && safe.length <= 2048 ? safe : null;

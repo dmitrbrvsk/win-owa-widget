@@ -1,10 +1,10 @@
 import { buildGrid, SLOT_MINUTES } from './availability';
-import { addDays, startOfDay } from './events';
+import { startOfDay } from './events';
 import { type AvailabilityResult } from './types';
 
 export function shareRequest(now: Date, days: number) {
     const start = startOfDay(now);
-    return { start: start.toISOString(), end: addDays(start, days).toISOString(), emails: [] };
+    return { start: start.toISOString(), end: startOfDay(now, days).toISOString(), emails: [] };
 }
 interface ShareSettings {
     workdayStartHour: number;

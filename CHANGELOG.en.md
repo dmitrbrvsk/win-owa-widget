@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Confirmed removal of one or all loaded cancelled meetings in the selected account.
 - Formatted agendas and a description editor with tables, lists and emphasis.
 - All 25 Outlook category colors, including categories with custom names.
+- Favorite colleagues in the tray window with calendar availability, next free slots and personal room links.
+- A day wrap-up after the last meeting with a shortcut to the next meeting day.
 
 ### Changed
 

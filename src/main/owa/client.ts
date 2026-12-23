@@ -255,13 +255,18 @@ export class OwaClient {
      * known. A mailbox the server cannot answer for (no permission, not found) is "no data" for that
      * person; only a failure of the whole call is an error.
      */
-    getAvailability(emails: string[], start: Date, end: Date): Promise<AvailabilityResult> {
+    getAvailability(
+        emails: string[],
+        start: Date,
+        end: Date,
+        check?: () => void,
+    ): Promise<AvailabilityResult> {
         return fetchAvailability(emails, start, end, {
             ownAddress: () => this.ownAddress(),
             ensureSession: async () => {
                 if (!this.transport.hasSession) await this.transport.authenticate(); // a GET first, as for the other EWS call
             },
-            ewsAvailability: (body) => this.transport.availability(body),
+            ewsAvailability: (body) => this.transport.availability(body, check),
         });
     }
 

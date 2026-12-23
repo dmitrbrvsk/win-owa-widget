@@ -86,12 +86,20 @@ export function registerScheduleIpc() {
         const request = parseAvailabilityRequest(raw);
         const { calendar, check } = calendarContext(e.sender, source);
         const revision = calendarRevision();
-        const result = await (runtime.accounts
-            ? runtime.accounts.availability(calendar, request)
-            : calendar.availability(request));
-        check();
-        if (runtime.service.settings.privacyMode || revision !== calendarRevision())
-            throw new Error('Аккаунты изменились: повторите поиск');
+        const popup = appWindows.popup?.webContents === e.sender ? appWindows.popup : undefined;
+        const guard = () => {
+            check();
+            if (runtime.service.settings.privacyMode || revision !== calendarRevision())
+                throw new Error('Аккаунты изменились: повторите поиск');
+            if (popup && (popup.isDestroyed() || !popup.isVisible()))
+                throw new Error('Popup hidden');
+        };
+        // Favorite colleagues use the selected mailbox only. Scheduling also needs our
+        // combined availability from the other calendars.
+        const result = await (runtime.accounts && !popup
+            ? runtime.accounts.availability(calendar, request, guard)
+            : calendar.availability(request, guard));
+        guard();
         return result;
     });
     handle(IPC.openStats, () => openStats());
