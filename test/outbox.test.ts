@@ -114,3 +114,26 @@ it('allows a user to resolve a claimed letter after the disk fails at delivery t
     expect(send).toHaveBeenCalledOnce();
     expect(box.cancel(item.id).body).toBe('Hello');
 });
+
+it('retries a certainly unsent letter with a growing pause while other letters go out', async () => {
+    const box = new Outbox([], vi.fn());
+    const first = box.enqueue({ ...letter, undo: 10 }, 0);
+    const offline = vi.fn().mockRejectedValue(new NotSent('Offline', 'offline'));
+    expect(await box.dispatch(offline, 10_000)).toBeUndefined();
+    expect(box.list()).toMatchObject([{ status: 'waiting' }]);
+    expect(box.hasDue(39_999)).toBe(false);
+    box.enqueue({ ...letter, subject: 'Second', undo: 10 }, 10_000);
+    const send = vi.fn();
+    expect(await box.dispatch(send, 20_000)).toBe('sent');
+    expect(send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ subject: 'Second' }));
+    await box.dispatch(offline, 40_000);
+    expect(box.hasDue(99_999)).toBe(false);
+    let now = 100_000;
+    for (let i = 0; i < 6; i++) {
+        expect(box.hasDue(now)).toBe(true);
+        // eslint-disable-next-line no-await-in-loop -- Attempts follow one another.
+        await box.dispatch(offline, now);
+        now += 300_000;
+    }
+    expect(box.cancel(first.id)).toEqual(parseLetter(letter));
+});

@@ -9,6 +9,7 @@ import { visibleEvents } from './appSnapshot';
 import { appWindows } from './appWindows';
 import { calendarEvents, calendarRevision, eventOwner } from './calendarContext';
 import { openMeeting } from './eventNotifications';
+import { NotSent } from './notSent';
 import { warnFromToast } from './outboxIpc';
 import { showPopup } from './popupWindow';
 import { recordReminders } from './reminderDecisions';
@@ -35,6 +36,23 @@ export function showReminder(due: CalendarEvent[], acknowledge: (events: Calenda
         recordReminders(current, 'shown', true);
         acknowledge(current);
     });
+}
+
+/** "Check Sent Items" is only for an unclear result: otherwise the organizer certainly knows nothing. */
+function lateNoticeFailed(error: unknown, eventId: string) {
+    const ru = uiLang() === 'ru';
+    const certain = error instanceof NotSent;
+    const unclear = ru ? 'Проверьте отправленные письма' : 'Check Sent Items';
+    const unsent = ru ? 'Письмо не отправлено' : 'Message not sent';
+    const failed = ru ? 'Организатор не предупрежден' : 'Organizer not notified';
+    showToast(
+        {
+            title: certain ? failed : unclear,
+            body: certain ? unsent : '',
+            buttons: [],
+        },
+        { onClick: () => openMeeting(eventId) },
+    );
 }
 
 function presentReminder(events: CalendarEvent[], displayed: (shown: CalendarEvent[]) => void) {
@@ -83,19 +101,7 @@ function presentReminder(events: CalendarEvent[], displayed: (shown: CalendarEve
                                             { silent: true },
                                         );
                                 })
-                                .catch(() =>
-                                    showToast(
-                                        {
-                                            title:
-                                                uiLang() === 'ru'
-                                                    ? 'Проверьте отправленные письма'
-                                                    : 'Check Sent Items',
-                                            body: '',
-                                            buttons: [],
-                                        },
-                                        {},
-                                    ),
-                                );
+                                .catch((error: unknown) => lateNoticeFailed(error, events[0].id));
                             break;
                         }
                         case 'snooze': {

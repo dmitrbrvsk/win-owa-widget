@@ -8,6 +8,7 @@ import { type CalendarEvent, IPC } from '../shared/types';
 
 import { mailDialogs } from './mcp/mailConfirm';
 import { notSubmitted } from './mcp/mailErrors';
+import { OwaError } from './owa/errors';
 import { MailSendRejected } from './owa/mailSendSoap';
 import { uiLang } from './appActions';
 import { runtime } from './appRuntime';
@@ -74,6 +75,18 @@ async function confirm(calendar: CalendarService, letter: Letter, when: string, 
     }
 }
 
+/** Asked only about requests that certainly never reached the mailbox. */
+function temporary(error: unknown) {
+    return (
+        error instanceof OwaError &&
+        !(error instanceof MailSendRejected) &&
+        (error.kind === 'network' ||
+            error.status === 429 ||
+            error.status === 503 ||
+            error.retryAt !== undefined)
+    );
+}
+
 async function deliver(calendar: CalendarService, letter: Letter, guard: () => void) {
     guard();
     if (calendar.demo) return;
@@ -82,7 +95,10 @@ async function deliver(calendar: CalendarService, letter: Letter, guard: () => v
     } catch (error) {
         if (error instanceof NotSent) throw error;
         if (error instanceof MailSendRejected || notSubmitted(error))
-            throw new NotSent('Message not sent');
+            throw new NotSent(
+                ru() ? 'Письмо не отправлено' : 'Message not sent',
+                temporary(error) ? 'offline' : undefined,
+            );
         throw new Error(
             ru()
                 ? 'Отправка не подтверждена. Проверьте отправленные письма.'

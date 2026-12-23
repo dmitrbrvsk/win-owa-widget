@@ -238,3 +238,18 @@ it('does not let a free block or pending invite hide the confirmed call in the m
     await click('Join next call');
     expect(open).toHaveBeenCalledExactlyOnceWith(next.joinUrl);
 });
+
+it('reuses complete availability between series searches for five minutes', async () => {
+    const { api, snap } = await demo();
+    const load = vi.spyOn(api, 'getAvailability');
+    const form = { ...emptyForm(), repeat: 'biweekly' as const, count: 10 };
+    await render(h(SeriesPlanner, { snap, form, ru: false, apply: vi.fn() }));
+    await click('Find a recurring time');
+    const requests = load.mock.calls.length;
+    expect(requests).toBeGreaterThan(1);
+    await click('Find a recurring time');
+    expect(load).toHaveBeenCalledTimes(requests);
+    vi.setSystemTime(Date.now() + 5 * 60_000);
+    await click('Find a recurring time');
+    expect(load).toHaveBeenCalledTimes(requests * 2);
+});

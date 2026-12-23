@@ -52,14 +52,14 @@ Under **Settings → Reminders and mini widget**, set the lead time for ordinary
 
 If another meeting starts within two minutes while you are busy, a transition reminder opens. The mini widget shows the current meeting, a countdown and a Join button for a single upcoming call within ten minutes. The mini widget includes meetings you organize, accept or tentatively accept and skips events marked Free. For simultaneous calls choose the meeting in the calendar.
 
-Ten minutes before an accepted, tentative or organizer-owned meeting without a call link, the widget checks the full Exchange description. It skips solo appointments and defers the check when the request fails. Notification profiles and reminder settings apply. Privacy mode disables the extra checks. With change notifications enabled, the widget reports replaced or removed links and changes of location.
+Ten minutes before an accepted, tentative or organizer-owned meeting without a call link, the widget checks the full Exchange description. It skips solo appointments and in-person meetings with a location, and defers the check when the request fails. Notification profiles and reminder settings apply. Privacy mode disables the extra checks. With change notifications enabled, the widget reports replaced or removed links and changes of location.
 
 ### Outbox
 
 1. Select the envelope in the full calendar. Choose an account and enter the addresses, subject and message.
 2. Select an undo window of 10, 20 or 30 seconds. Alternatively, select **Schedule send** and choose a local date and time. The default is tomorrow at 09:00.
-3. Check the sender, recipients, timing and text in the native dialog. The countdown starts after confirmation. Use **Undo** before submission. An empty form receives the cancelled draft.
-4. Each account stores up to 50 emails in an encrypted queue on this computer. Delivery requires the widget to be running with Exchange connected. Overdue messages wait until the app resumes, connects and exits privacy mode. Removing an account or changing its owner clears that queue and closes any draft open for that mailbox.
+3. Check the sender, recipients, timing and text in the native dialog. The countdown starts after confirmation. Use **Undo** before submission. The text returns to the form. If the form already holds another draft, the cancelled email stays under **Not sent** while the window is open. Select **Edit** to swap them.
+4. Each account stores up to 50 emails in an encrypted queue on this computer. Delivery requires the widget to be running with Exchange connected. Overdue messages wait until the app resumes, connects and exits privacy mode. If the connection drops and the message certainly was not submitted, the widget retries after a pause of 30 seconds to 5 minutes. Removing an account or changing its owner clears that queue and closes any draft open for that mailbox.
 5. If delivery is unconfirmed, check Sent Items before retrying. The widget never automatically resubmits an uncertain message. Emails already sent to Exchange cannot be recalled here.
 
 Scheduling and undo apply to new messages from this form. MCP actions, invitation replies and late notices bypass the queue.
@@ -137,7 +137,7 @@ See [Meeting scheduling](SMART-SCHEDULING.en.md) for details. In short:
 - **Reply check before a meeting.** For your own meeting, enable the last-hour check and mark key attendees.
 - **Video conferences.** The meeting editor saves a permanent HTTPS link or creates a Kontur Talk room on a `*.ktalk.ru` subdomain with a personal key. Creating a room requires native confirmation; the key is stored encrypted and never shown in the interface.
 
-When creating a recurring meeting, select **Find a recurring time**. The widget compares up to the first 12 occurrences in 30-minute slots. Weekly and biweekly meetings also compare workdays within seven days of the chosen start date. A score of 9/10 means that you and all required attendees are free for nine out of ten occurrences. Optional attendance breaks ties. Conflicts and unknown dates are listed separately. Select an option to apply it to the draft.
+When creating a recurring meeting, select **Find a recurring time**. The widget compares up to the first 12 occurrences in 30-minute slots. Weekly and biweekly meetings also compare workdays within seven days of the chosen start date. A score of 9/10 means that you and all required attendees are free for nine out of ten occurrences. Optional attendance breaks ties. Availability is reused for five minutes. Conflicts and unknown dates are listed separately. Select an option to apply it to the draft.
 
 ### Meeting statistics
 

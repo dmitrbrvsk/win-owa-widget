@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { registerOutbox, warnFromToast, warnOrganizer } from '../src/main/outboxIpc';
+import { OwaError } from '../src/main/owa/errors';
 import { IPC } from '../src/shared/types';
 
 import { event } from './mcpCatalogFixtures';
@@ -162,4 +163,34 @@ it('pauses a scheduled letter if privacy starts while it waits for the mail conn
     await vi.advanceTimersByTimeAsync(2000);
     expect(env.send).toHaveBeenCalledOnce();
     expect(env.handlers.get(IPC.listLetters)!(context, 'work')).toEqual([]);
+});
+
+it.each([
+    ['net::ERR_NAME_NOT_RESOLVED', 'waiting', 2],
+    ['net::ERR_CONNECTION_RESET', 'unknown', 1],
+] as const)(
+    'resends after %s only if the letter certainly never left',
+    async (detail, status, attempts) => {
+        const context = { sender: env.sender };
+        await env.handlers.get(IPC.queueLetter)!(context, 'work', payload);
+        env.send.mockRejectedValueOnce(new OwaError('network', 'Offline', undefined, detail));
+        await vi.advanceTimersByTimeAsync(12_000);
+        expect(env.handlers.get(IPC.listLetters)!(context, 'work')).toMatchObject([{ status }]);
+        expect(env.send).toHaveBeenCalledOnce();
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(env.send).toHaveBeenCalledTimes(attempts);
+        const left = env.handlers.get(IPC.listLetters)!(context, 'work') as Array<{ id: string }>;
+        for (const { id } of left) env.handlers.get(IPC.cancelLetter)!(context, 'work', id);
+    },
+);
+
+it('does not retry a rejected sign-in', async () => {
+    const context = { sender: env.sender };
+    await env.handlers.get(IPC.queueLetter)!(context, 'work', payload);
+    env.send.mockRejectedValueOnce(new OwaError('auth', 'Denied', 401));
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(env.send).toHaveBeenCalledOnce();
+    expect(env.handlers.get(IPC.listLetters)!(context, 'work')).toMatchObject([
+        { status: 'failed' },
+    ]);
 });

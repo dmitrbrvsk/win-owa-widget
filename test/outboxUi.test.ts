@@ -82,6 +82,11 @@ it('keeps unsent text on rejection and restores a scheduled letter for the selec
     await typeText(body, 'Другое письмо');
     await click('Отменить');
     expect(body.value).toBe('Другое письмо');
+    expect(element('.outbox-kept').textContent).toContain('Тема');
+    await click('Вернуть в форму');
+    expect(body.value).toBe('Привет');
+    await click('Вернуть в форму');
+    expect(body.value).toBe('Другое письмо');
     await click('Закрыть');
     expect(document.querySelector('dialog')).toBeNull();
 });
@@ -193,4 +198,24 @@ it('keeps unsent text with its sender across default changes and closes it on se
     expect(element<HTMLSelectElement>('.outbox select').value).toBe(first.id);
     await show(second.id, [second]);
     expect(document.querySelector('dialog.outbox')).toBeNull();
+});
+
+it('accepts pasted display names and names a wrong address without queueing', async () => {
+    const { api, snap } = await demo('lang=ru');
+    const queue = vi.spyOn(api, 'queueLetter');
+    await render(h(OutboxButton, { snap, ru: true }));
+    await click('Написать письмо и открыть исходящие');
+    const to = element<HTMLInputElement>('form input');
+    await typeText(to, 'anna@example.com, petr');
+    await typeText(element<HTMLInputElement>('form input', 2), 'Тема');
+    await typeText(element<HTMLTextAreaElement>('textarea'), 'Текст');
+    await click('Отправить');
+    expect(element('[role=alert]').textContent).toBe('Проверьте адрес: petr');
+    expect(queue).not.toHaveBeenCalled();
+    await typeText(to, 'Петрова, Анна <anna@example.com>; Пётр <petr@example.com>');
+    await click('Отправить');
+    expect(queue).toHaveBeenCalledExactlyOnceWith(
+        'demo',
+        expect.objectContaining({ to: ['anna@example.com', 'petr@example.com'] }),
+    );
 });

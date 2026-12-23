@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 
 import { type Slot, slotMinutes } from '../shared/meetingForm';
 import { planSeries, SERIES_SAMPLE, type SeriesOption } from '../shared/seriesPlanner';
-import { type Snapshot } from '../shared/types';
+import { type AvailabilityRequest, type AvailabilityResult, type Snapshot } from '../shared/types';
 
 import { api } from './api';
 import { type Form, recurrenceOf } from './createFormState';
@@ -15,7 +15,26 @@ interface Props {
     apply: (slot: Slot) => void;
 }
 
+const KEEP_MS = 5 * 60_000;
+
+/** Every occurrence costs a request, and all free/busy lookups share one limit. */
+type Answers = Map<string, { at: number; answer: AvailabilityResult }>;
+
+async function lookup(answers: Answers, request: AvailabilityRequest, snap: Snapshot) {
+    const source = snap.selectedAccountId;
+    const owner = snap.accounts?.find((a) => a.id === source)?.ownerRevision;
+    const key = JSON.stringify([source, owner, request]);
+    const known = answers.get(key);
+    if (known && Date.now() - known.at < KEEP_MS) return known.answer;
+    const answer = await api.getAvailability(request, source);
+    // An incomplete answer is asked for again next time.
+    if (answer.self && [answer.self, ...answer.people].every((p) => !p.failed))
+        answers.set(key, { at: Date.now(), answer });
+    return answer;
+}
+
 export function SeriesPlanner(props: Props) {
+    const answers = useRef<Answers>(new Map());
     const { form, snap } = props;
     if (form.editId || form.isAllDay || form.repeat === 'none' || snap.settings.privacyMode)
         return null;
@@ -33,10 +52,10 @@ export function SeriesPlanner(props: Props) {
         snap.settings.workdayStartHour,
         snap.settings.workdayEndHour,
     ]);
-    return <Search key={key} {...props} />;
+    return <Search key={key} answers={answers} {...props} />;
 }
 
-function Search({ form, snap, ru, apply }: Props) {
+function Search({ form, snap, ru, apply, answers }: Props & { answers: RefObject<Answers> }) {
     const [results, setResults] = useState<SeriesOption[]>();
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
@@ -65,7 +84,7 @@ function Search({ form, snap, ru, apply }: Props) {
                 },
                 async (request) => {
                     if (!alive.current) throw new Error('Search cancelled');
-                    return api.getAvailability(request, snap.selectedAccountId);
+                    return lookup(answers.current, request, snap);
                 },
             );
             if (alive.current) setResults(options);

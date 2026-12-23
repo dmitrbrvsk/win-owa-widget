@@ -13,7 +13,14 @@ interface Actions {
 }
 
 export async function online(locale = 'en') {
+    const sendMail = vi.fn();
     const client = {
+        mail: (check?: () => void) => ({
+            send: async (letter: unknown) => {
+                check?.();
+                await sendMail(letter);
+            },
+        }),
         fetchCalendarView: vi.fn(async () => demoEvents().slice(2, 3)),
         dispose: vi.fn(),
         respond: vi.fn(),
@@ -69,5 +76,5 @@ export async function online(locale = 'en') {
         await h.call('settings', 'syncNow');
         await vi.advanceTimersByTimeAsync(0);
     };
-    return { ...h, client, notifications, account, save, sync, events: demoEvents() };
+    return { ...h, client, sendMail, notifications, account, save, sync, events: demoEvents() };
 }

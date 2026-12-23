@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { dateText, localDate } from '../shared/meetingForm';
-import { type Delivery, type Letter, type OutboxItem } from '../shared/outbox';
+import { type Delivery, type Letter, type OutboxItem, readRecipients } from '../shared/outbox';
 import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
 import { ipcMessage, useNow } from './hooks';
 import { Icon } from './icons';
-import { Queue, useOutbox } from './OutboxQueue';
+import { DeliveryFooter, deliveryMessage } from './OutboxFooter';
+import { type Draft, type Kept, KeptLetters, Queue, useOutbox } from './OutboxQueue';
 
 function tomorrow() {
     const day = new Date();
@@ -15,8 +16,8 @@ function tomorrow() {
     return `${dateText(day)}T09:00`;
 }
 
-const empty = { to: '', cc: '', subject: '', body: '' };
-const split = (value: string) => value.split(/[;,\s]+/).filter(Boolean);
+const empty: Draft = { to: '', cc: '', subject: '', body: '' };
+const filled = (draft: Draft) => Object.values(draft).some(Boolean);
 
 export function OutboxButton({ snap, ru }: { snap: Snapshot; ru: boolean }) {
     const [sender, setSender] = useState<{ id: string; revision?: number }>();
@@ -74,6 +75,7 @@ function Compose({
 }) {
     const dialog = useRef<HTMLDialogElement>(null);
     const [draft, setDraft] = useState(empty);
+    const [kept, setKept] = useState<Kept[]>([]);
     const [scheduled, setScheduled] = useState(false);
     const [when, setWhen] = useState(tomorrow);
     const [undo, setUndo] = useState<Delivery['undo']>(20);
@@ -83,21 +85,27 @@ function Compose({
     const error = actionError || readError;
     const [message, setMessage] = useState<'' | keyof ReturnType<typeof deliveryMessage>>('');
     const now = useNow(1000);
-    const changed = Object.values(draft).some(Boolean);
     useEffect(() => {
         dialog.current?.showModal();
     }, []);
     async function send() {
-        setBusy(true);
         setError('');
         setMessage('');
+        const to = readRecipients(draft.to);
+        const cc = readRecipients(draft.cc);
+        const [invalid] = [...to.invalid, ...cc.invalid];
+        if (invalid) {
+            setError((ru ? 'Проверьте адрес: ' : 'Check the address: ') + invalid.slice(0, 80));
+            return;
+        }
+        setBusy(true);
         try {
             const [date, time] = when.split('T', 2);
             const at = scheduled ? (localDate(date, time)?.getTime() ?? NaN) : undefined;
             const entry = await api.queueLetter(account, {
                 ...draft,
-                to: split(draft.to),
-                cc: split(draft.cc),
+                to: to.addresses,
+                cc: cc.addresses,
                 undo,
                 at,
             });
@@ -120,8 +128,10 @@ function Compose({
         try {
             const letter: Letter = await api.cancelLetter(account, item.id);
             setItems((old) => old.filter((i) => i.id !== item.id));
-            if (!changed) {
-                setDraft({ ...letter, to: letter.to.join(', '), cc: letter.cc.join(', ') });
+            const restored = { ...letter, to: letter.to.join(', '), cc: letter.cc.join(', ') };
+            if (filled(draft)) setKept((old) => [{ id: item.id, draft: restored }, ...old]);
+            else {
+                setDraft(restored);
                 setScheduled(false);
             }
             setMessage(item.status === 'waiting' ? 'cancelled' : 'removed');
@@ -177,6 +187,23 @@ function Compose({
             {message && (message !== 'queued' || items.length > 0) && (
                 <div role='status'>{deliveryMessage(ru)[message]}</div>
             )}
+            <KeptLetters
+                letters={kept}
+                busy={busy}
+                ru={ru}
+                restore={({ id, draft: next }) => {
+                    // The two texts change places, so neither is lost.
+                    setKept((old) =>
+                        filled(draft)
+                            ? old.map((k) => (k.id === id ? { id, draft } : k))
+                            : old.filter((k) => k.id !== id),
+                    );
+                    setDraft(next);
+                    setScheduled(false);
+                    setError('');
+                    setMessage('');
+                }}
+            />
             <form
                 onSubmit={(e) => {
                     e.preventDefault();
@@ -262,37 +289,4 @@ function Compose({
             </form>
         </dialog>
     );
-}
-
-function DeliveryFooter({
-    ru,
-    demo,
-    scheduled,
-    disabled,
-}: {
-    ru: boolean;
-    demo: boolean;
-    scheduled: boolean;
-    disabled: boolean;
-}) {
-    const sample = ru ? 'Демо. Письма не отправляются.' : 'Demo. No emails will be sent.';
-    const help = ru
-        ? 'Отправка с этого компьютера. Если виджет закрыт, нет связи или включена приватность, письмо подождет.'
-        : 'Sent from this computer. Delivery waits while the app is closed, offline or in privacy mode.';
-    return (
-        <>
-            <p className='hint'>{demo ? sample : help}</p>
-            <button className='btn primary' type='submit' disabled={disabled}>
-                {scheduled ? (ru ? 'Запланировать' : 'Schedule') : ru ? 'Отправить' : 'Send'}
-            </button>
-        </>
-    );
-}
-
-function deliveryMessage(ru: boolean) {
-    return {
-        queued: ru ? 'Добавлено в очередь' : 'Queued',
-        cancelled: ru ? 'Отправка отменена' : 'Sending cancelled',
-        removed: ru ? 'Удалено из очереди' : 'Removed from outbox',
-    };
 }

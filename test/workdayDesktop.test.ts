@@ -255,3 +255,33 @@ it('drops an obsolete link check when the invitation was declined during the loo
     await lookup;
     expect(await h.call('settings', 'getReminder')).toBeNull();
 });
+
+it.each([
+    ['net::ERR_NAME_NOT_RESOLVED', 'Организатор не предупрежден'],
+    ['net::ERR_CONNECTION_RESET', 'Проверьте отправленные письма'],
+])('tells a late notice that certainly failed from an unclear one (%s)', async (detail, title) => {
+    const h = await online('ru');
+    await h.save({ reminderStyle: 'system', reminderMinutes: 5 });
+    const { OwaError } = await import('../src/main/owa/errors');
+    h.sendMail.mockRejectedValue(new OwaError('network', 'Offline', undefined, detail));
+    await h.sync([
+        {
+            ...h.events[2],
+            id: 'soon',
+            isOrganizer: false,
+            responseType: 'accepted',
+            organizerEmail: 'person@example.com',
+            start: new Date(Date.now() + 240_000).toISOString(),
+            end: new Date(Date.now() + 3_600_000).toISOString(),
+        },
+    ]);
+    await vi.advanceTimersByTimeAsync(30_000);
+    const reminder = h.notifications.showToast.mock.calls.find(
+        (call) => (call[2] as { group?: string } | undefined)?.group === 'reminder',
+    )!;
+    h.notifications.showToast.mockClear();
+    reminder[1].onAction!('late', 5);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.sendMail).toHaveBeenCalledOnce();
+    expect(h.notifications.showToast.mock.calls.map(([note]) => note.title)).toEqual([title]);
+});

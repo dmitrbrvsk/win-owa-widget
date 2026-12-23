@@ -34,6 +34,59 @@ export function useOutbox(account: string, busy: boolean) {
     return { items, setItems, readError };
 }
 
+export interface Draft {
+    to: string;
+    cc: string;
+    subject: string;
+    body: string;
+}
+
+export interface Kept {
+    id: string;
+    draft: Draft;
+}
+
+/** Letters taken out of the queue while another draft was being written. */
+export function KeptLetters({
+    letters,
+    busy,
+    ru,
+    restore,
+}: {
+    letters: Kept[];
+    busy: boolean;
+    ru: boolean;
+    restore: (letter: Kept) => void;
+}) {
+    if (!letters.length) return null;
+    return (
+        <section className='outbox-kept'>
+            <h3>{ru ? 'Не отправлены' : 'Not sent'}</h3>
+            <p className='hint'>
+                {ru
+                    ? 'Текст хранится, пока открыто это окно.'
+                    : 'The text is kept while this window is open.'}
+            </p>
+            {letters.map((letter) => (
+                <div key={letter.id} className='outbox-item'>
+                    <div className='grow'>
+                        <strong>{letter.draft.subject || (ru ? 'Без темы' : 'No subject')}</strong>
+                        {letter.draft.to && ` · ${letter.draft.to}`}
+                    </div>
+                    <button
+                        className='btn compact'
+                        type='button'
+                        disabled={busy}
+                        onClick={() => restore(letter)}
+                    >
+                        {ru ? 'Вернуть в форму' : 'Edit'}
+                    </button>
+                </div>
+            ))}
+        </section>
+    );
+}
+
 export function Queue({
     items,
     busy,

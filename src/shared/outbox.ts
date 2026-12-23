@@ -1,4 +1,4 @@
-import { dedupeEmails, isEmail } from './email';
+import { dedupeEmails, isEmail, parseAddressList } from './email';
 import { hasHiddenChars } from './text';
 
 export interface Letter {
@@ -24,6 +24,23 @@ export interface OutboxApi {
     listLetters(account: string): Promise<OutboxItem[]>;
     warnOrganizer(id: string, minutes: 5 | 10 | 15): Promise<boolean>;
 }
+/**
+ * Reads a typed or pasted list, with or without display names. Anything that is not an address is
+ * returned in `invalid`: a mistyped recipient must never be dropped silently.
+ */
+export function readRecipients(text: string) {
+    const { addresses } = parseAddressList(text);
+    const items = text.split(/[;,\n]/).map((item) => item.trim());
+    const invalid = items.filter((item, i) => {
+        if (!item) return false;
+        const read = parseAddressList(item);
+        if (read.invalid.length) return true;
+        // "Surname, Name <address>": the first half belongs to the next item.
+        return !read.addresses.length && !/^[^@<]+<[^<>]+>$/.test(items[i + 1] ?? '');
+    });
+    return { addresses, invalid };
+}
+
 function recipients(raw: unknown) {
     if (!Array.isArray(raw) || raw.length > 100 || !raw.every(isEmail))
         throw new Error('Invalid recipients');

@@ -234,3 +234,15 @@ it('recognizes organizer response even if Exchange omits IsOrganizer', async () 
     );
     expect(result).toMatchObject({ meetings: 1, hours: 2 });
 });
+
+it.each([
+    ['Переговорная «Байкал», 5 этаж', false],
+    ['Meeting room Callisto', false],
+    [undefined, true],
+    ['Microsoft Teams Meeting', true],
+    ['Онлайн', true],
+    ['Байкал / Zoom', true],
+])('expects a call link for location %s: %s', (location, expected) => {
+    const alerts = callAlerts([event({ location })], now);
+    expect(alerts.map((a) => a.kind)).toEqual(expected ? ['missing'] : []);
+});
