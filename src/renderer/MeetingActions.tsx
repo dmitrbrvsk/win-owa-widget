@@ -11,17 +11,26 @@ import { type useEventDetail } from './useEventDetail';
 
 type ActionProps = ReturnType<typeof useEventDetail>['meetingActions'];
 function RemoveCancelled({
+    onClose,
     event,
     events,
     lang,
     toast,
-}: Pick<ActionProps, 'event' | 'events' | 'lang' | 'toast'>) {
+}: Pick<ActionProps, 'event' | 'events' | 'lang' | 'toast' | 'onClose'>) {
     const [removing, setRemoving] = React.useState(false);
+    const active = React.useRef(true);
+    React.useEffect(() => {
+        active.current = true;
+        return () => {
+            active.current = false;
+        };
+    }, []);
     const ru = lang === 'ru';
     const remove = async (all: boolean) => {
         setRemoving(true);
         try {
             const result = await api.deleteCancelled(event.id, all);
+            if (result?.removed && !result.failed && active.current) onClose();
             if (result)
                 toast(
                     (ru ? 'Удалено — ' : 'Removed — ') +
@@ -75,6 +84,7 @@ function RemoveCancelled({
 }
 
 export function MeetingActions({
+    onClose,
     event,
     busy,
     toast,
@@ -95,7 +105,7 @@ export function MeetingActions({
         <button
             type='button'
             className={`btn${event.responseType === state ? ' on' : ''}`}
-            disabled={busy}
+            disabled={busy || !!reply}
             onClick={() => {
                 void respond(action);
             }}
@@ -139,7 +149,13 @@ export function MeetingActions({
                     </button>
                 </div>
             )}
-            <RemoveCancelled event={event} events={events} lang={lang} toast={toast} />
+            <RemoveCancelled
+                onClose={onClose}
+                event={event}
+                events={events}
+                lang={lang}
+                toast={toast}
+            />
             {canRespond && (
                 <React.Fragment>
                     <div className='section-title' style={{ marginTop: 4 }}>

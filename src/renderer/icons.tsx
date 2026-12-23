@@ -191,3 +191,11 @@ export function Icon({
         </svg>
     );
 }
+
+export function FileMarker({ show, label }: { show?: boolean; label: string }) {
+    return show ? (
+        <span className='file-marker' aria-label={label}>
+            <Icon name='paperclip' size={12} />
+        </span>
+    ) : null;
+}

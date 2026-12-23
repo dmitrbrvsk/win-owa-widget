@@ -1,11 +1,16 @@
 // Verify the server-side item type before any UpdateItem. The calendar-view flag can be absent.
 import { xmlText } from './ewsMeeting';
+import { soapEnvelope } from './payloads';
 import { xmlAttr, xmlTokens } from './xml';
 
 export const GET_ITEM_ACTION =
     '"http://schemas.microsoft.com/exchange/services/2006/messages/GetItem"';
 export function calendarItemSoap(id: string): string {
-    return `<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:t="http://schemas.microsoft.com/exchange/services/2006/types" xmlns:m="http://schemas.microsoft.com/exchange/services/2006/messages"><soap:Header><t:RequestServerVersion Version="Exchange2010_SP2"/></soap:Header><soap:Body><m:GetItem><m:ItemShape><t:BaseShape>IdOnly</t:BaseShape><t:AdditionalProperties><t:FieldURI FieldURI="calendar:CalendarItemType"/><t:FieldURI FieldURI="calendar:IsCancelled"/></t:AdditionalProperties></m:ItemShape><m:ItemIds><t:ItemId Id="${xmlText(id)}"/></m:ItemIds></m:GetItem></soap:Body></soap:Envelope>`;
+    return soapEnvelope(
+        `<m:GetItem><m:ItemShape><t:BaseShape>IdOnly</t:BaseShape><t:AdditionalProperties><t:FieldURI FieldURI="calendar:CalendarItemType"/><t:FieldURI FieldURI="calendar:IsCancelled"/></t:AdditionalProperties></m:ItemShape><m:ItemIds><t:ItemId Id="${xmlText(id)}"/></m:ItemIds></m:GetItem>`,
+        '',
+        'Exchange2010_SP2',
+    );
 }
 const RESPONSE = 'Envelope/Body/GetItemResponse/ResponseMessages/GetItemResponseMessage';
 const ITEM = `${RESPONSE}/Items/CalendarItem`;

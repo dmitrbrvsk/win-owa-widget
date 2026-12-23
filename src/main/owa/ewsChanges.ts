@@ -43,7 +43,13 @@ export function changedFields(before: MeetingBefore, after: EditMeetingInput): M
     const out: MeetingField[] = [];
     // The form tidies spaces and line breaks: that alone is not a change to mail everyone about.
     if (tidy(before.title) !== tidy(after.title)) out.push('title');
-    if (after.agenda || tidyBody(before.body) !== tidyBody(after.body)) out.push('body');
+    // Opening the toolbar wraps the unmodified text in a one-element array.
+    // Replacing an untouched Exchange body with that text would discard its original styles.
+    if (
+        after.agenda?.some((node) => typeof node !== 'string') ||
+        tidyBody(before.body) !== tidyBody(after.body)
+    )
+        out.push('body');
     const timeMoved =
         Date.parse(before.start) !== Date.parse(after.start) ||
         Date.parse(before.end) !== Date.parse(after.end);

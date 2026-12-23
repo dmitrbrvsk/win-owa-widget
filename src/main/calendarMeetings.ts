@@ -219,7 +219,18 @@ export class CalendarMeetings {
         fields: readonly MeetingField[],
     ): Promise<void> {
         if (this.runtime.demo) {
-            this.updateDemoMeeting(before, after);
+            const updated = applyDemoEdit(this.runtime.events, this.runtime.demoCreated, after);
+            this.runtime.events = updated.events;
+            this.runtime.demoCreated = updated.created;
+            const details = this.runtime.demoCreatedDetails;
+            details.set(
+                before.id,
+                demoDetailsAfterEdit(
+                    after,
+                    fields.includes('body') ? undefined : details.get(before.id),
+                ),
+            );
+            this.runtime.emit('changed');
             return;
         }
 
@@ -266,14 +277,6 @@ export class CalendarMeetings {
             throw e;
         }
         void this.refreshAfterChange(generation);
-    }
-
-    private updateDemoMeeting(before: MeetingBefore, after: EditMeetingInput) {
-        const updated = applyDemoEdit(this.runtime.events, this.runtime.demoCreated, after);
-        this.runtime.events = updated.events;
-        this.runtime.demoCreated = updated.created;
-        this.runtime.demoCreatedDetails.set(before.id, demoDetailsAfterEdit(after));
-        this.runtime.emit('changed');
     }
 
     /** A sync that is already running started before the change; wait for it, then load again. */

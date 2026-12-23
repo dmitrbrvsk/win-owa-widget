@@ -28,6 +28,12 @@ export function isHtmlBody(body: Record<string, unknown> | undefined, value: str
         : /<\/?[a-z][^<>]{0,200}>/i.test(value.slice(0, 50_000));
 }
 
+function appendLink(children: AgendaNode[], raw?: string) {
+    const href = raw?.trim() ?? '';
+    const url = /^https?:\/\/[^/]/i.test(href) ? safeUrl(href) : null;
+    if (url && agendaText(children) !== url) children.push(` (${url})`);
+}
+
 function formatSpan(nodes: AgendaNode[], style: string) {
     let children = nodes;
     if (/font-weight:\s*(?:bold|[7-9]00)/i.test(style)) children = [{ tag: 'strong', children }];
@@ -66,8 +72,7 @@ export function readAgenda(html: string): AgendaNode[] | undefined {
                 const tag = agendaTag(node.tagName);
                 let children = visit(node.childNodes, depth + 1, node.tagName);
                 if (node.tagName === 'a') {
-                    const url = safeUrl(attr('href') ?? '');
-                    if (url && agendaText(children) !== url) children.push(` (${url})`);
+                    appendLink(children, attr('href'));
                 }
                 if (node.tagName === 'span') {
                     const formatted = formatSpan(children, style);

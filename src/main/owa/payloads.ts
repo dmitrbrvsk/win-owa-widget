@@ -87,11 +87,15 @@ export function calendarEventPayload(
     };
 }
 
-export function soapEnvelope(body: string, zone = '') {
+export function soapEnvelope(
+    body: string,
+    zone = '',
+    version: 'Exchange2013_SP1' | 'Exchange2010_SP2' = 'Exchange2013_SP1',
+) {
     return `<?xml version="1.0" encoding="utf-8"?>
 <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:t="http://schemas.microsoft.com/exchange/services/2006/types" xmlns:m="http://schemas.microsoft.com/exchange/services/2006/messages">
   <soap:Header>
-    <t:RequestServerVersion Version="Exchange2013_SP1"/>${zone}
+    <t:RequestServerVersion Version="${version}"/>${zone}
   </soap:Header>
   <soap:Body>
     ${body}

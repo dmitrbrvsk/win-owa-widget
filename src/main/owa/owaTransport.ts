@@ -196,7 +196,7 @@ export class OwaTransport extends OwaSession {
                     ),
                 ),
             ensureCanary: () => this.ensureCanary(),
-            send: (req) => this.send(req),
+            send: (req) => this.send(req, check),
             withSession: (call, what) => this.withSession(call, what, { snippetChars: 3000 }),
             ewsSend: (soap, action) =>
                 trackSubmission(check, (guard) =>

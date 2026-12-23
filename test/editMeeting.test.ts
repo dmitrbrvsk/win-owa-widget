@@ -130,3 +130,15 @@ describe('the cancellation request', () => {
         expect(cancelMeetingSoap('"/><t:Evil/>', undefined)).not.toContain('<t:Evil/>');
     });
 });
+
+it('does not replace the original body or send updates merely for opening formatting', () => {
+    const current = before();
+    expect(changedFields(current, after({ agenda: [current.body] }))).toEqual([]);
+    const titleOnly = after({ title: 'New title', agenda: [current.body] });
+    const fields = changedFields(current, titleOnly);
+    expect(fields).toEqual(['title']);
+    expect(updateMeetingSoap(current, titleOnly, fields)).not.toContain('item:Body');
+    expect(
+        changedFields(current, after({ agenda: [{ tag: 'strong', children: [current.body] }] })),
+    ).toEqual(['body']);
+});

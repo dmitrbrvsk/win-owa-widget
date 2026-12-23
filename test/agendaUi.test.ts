@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createElement as h } from 'react';
+import { act, createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
 import { Calendar } from '../src/renderer/Calendar';
@@ -97,4 +97,44 @@ it('limits clickable links across the entire rich agenda and preserves the remai
     const view = document.querySelector('.agenda-view')!;
     expect(view.querySelectorAll('a')).toHaveLength(1);
     expect(view.textContent).toContain('https://example.org/end');
+});
+
+it('preserves line breaks from Enter when the user switches back to plain text', async () => {
+    const { api, snap } = await demo();
+    vi.spyOn(api, 'getCreatePrefill').mockResolvedValue({ title: 'Weekly', body: 'Budget' });
+    await render(h(Create, { snap }));
+    await tick();
+    await click('Format agenda');
+    const editor = document.querySelector<HTMLElement>('[contenteditable="true"]')!;
+    const second = document.createElement('div');
+    second.textContent = 'Review';
+    editor.append(second);
+    await act(async () => {
+        editor.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await click('Plain text');
+    expect(document.querySelector<HTMLTextAreaElement>('#cm-body')?.value).toBe('Budget\nReview');
+});
+
+it('retains a formatted description from the browser demo editor across subsequent title edits', async () => {
+    const { api, snap } = await demo();
+    const event = snap.events.find((e) => e.isOrganizer)!;
+    const agenda = [{ tag: 'strong' as const, children: ['New text'] }];
+    const draft = {
+        id: event.id,
+        title: event.title,
+        body: 'New text',
+        recurrence: { kind: 'none' as const },
+        start: event.start,
+        end: event.end,
+        location: '',
+        requiredAttendees: [],
+        optionalAttendees: [],
+    };
+    await api.editMeeting({ ...draft, agenda });
+    expect(await api.getDetails(event.id)).toMatchObject({ agenda });
+    await api.editMeeting({ ...draft, title: 'Renamed' });
+    expect(await api.getDetails(event.id)).toMatchObject({ agenda });
+    await api.editMeeting({ ...draft, body: 'Plain' });
+    expect((await api.getDetails(event.id)).agenda).toBeUndefined();
 });

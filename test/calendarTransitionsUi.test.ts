@@ -25,6 +25,8 @@ it.each(['', ' more information'])(
         // Act
         await render(
             h(MeetingDescription, {
+                lang: 'en',
+                previousText: undefined,
                 body,
                 t,
                 failed: false,
