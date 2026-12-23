@@ -1,4 +1,5 @@
 // Browser demo data is built only for development or the explicit browser-demo target.
+import { editableAgenda } from '../shared/agenda';
 import { applyResponse } from '../shared/events';
 import { resolveLang } from '../shared/i18n';
 import {
@@ -253,6 +254,7 @@ export function mockApi(): OwaApi {
                     ...demoEditPrefill(displayEvent(event), text),
                     ...slot,
                     body: detailsFor(event).bodyText,
+                    agenda: editableAgenda(detailsFor(event).agenda),
                 });
         },
         editMeeting: async (input) => {

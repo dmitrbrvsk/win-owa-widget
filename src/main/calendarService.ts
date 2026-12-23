@@ -33,7 +33,7 @@ import { type CalendarProfileStorage, CalendarRuntime } from './calendarRuntime'
 import { CalendarSettings } from './calendarSettings';
 import { type CertificateApproval } from './certificateConsent';
 
-export { STALE_MEETING_MESSAGE } from './calendarMeetings';
+export { STALE_MEETING_MESSAGE } from './cancelledMeetings';
 
 export { type CalendarProfileStorage } from './calendarRuntime';
 

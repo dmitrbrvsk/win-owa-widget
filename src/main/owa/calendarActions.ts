@@ -59,13 +59,13 @@ function confirmedDeletion(xml: string) {
 export async function removeCancelled(
     transport: OwaTransport,
     id: string,
-    changeKey: string,
+    changeKey: string | undefined,
     check?: () => void,
 ) {
     const info = await transport.ews(calendarItemSoap(id), GET_ITEM_ACTION, 'GetItem', 30_000);
-    verifyCancelled(info.text(), id, changeKey);
+    const current = verifyCancelled(info.text(), id, changeKey);
     const soap = soapEnvelope(
-        `<m:DeleteItem DeleteType="MoveToDeletedItems" SendMeetingCancellations="SendToNone" SuppressReadReceipts="true"><m:ItemIds><t:ItemId Id="${escapeXml(id)}" ChangeKey="${escapeXml(changeKey)}"/></m:ItemIds></m:DeleteItem>`,
+        `<m:DeleteItem DeleteType="MoveToDeletedItems" SendMeetingCancellations="SendToNone" SuppressReadReceipts="true"><m:ItemIds><t:ItemId Id="${escapeXml(id)}" ChangeKey="${escapeXml(current)}"/></m:ItemIds></m:DeleteItem>`,
     );
     const result = await transport.ews(
         soap,
