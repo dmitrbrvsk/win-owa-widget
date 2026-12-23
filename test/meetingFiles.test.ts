@@ -110,12 +110,58 @@ it('does not execute or expose an unsupported file and counts failures independe
         req.choose.mockResolvedValue(dir);
         expect(await handleMeetingFiles(req, 'all')).toEqual({ saved: 1, failed: 1 });
         expect(await readdir(dir)).toEqual(['_CON.png']);
-        req.choose.mockResolvedValue(nodePath.join(dir, 'one'));
-        await handleMeetingFiles(req, 'save', 'a');
-        await expect(handleMeetingFiles(req, 'save', 'a')).rejects.toMatchObject({
-            code: 'EEXIST',
-        });
     } finally {
         await rm(dir, { recursive: true, force: true });
     }
+});
+
+it('replaces an existing file after the system dialog, but keeps it when the download fails', async () => {
+    const dir = await mkdtemp(nodePath.join(tmpdir(), 'meeting-files-'));
+    try {
+        const req = request();
+        const path = nodePath.join(dir, 'Plan.txt');
+        await writeFile(path, 'A longer previous version');
+        req.choose.mockResolvedValue(path);
+        req.download.mockRejectedValueOnce(new Error('offline'));
+        await expect(handleMeetingFiles(req, 'save', 'a')).rejects.toThrow('offline');
+        expect(await readFile(path, 'utf8')).toBe('A longer previous version');
+        expect(await handleMeetingFiles(req, 'save', 'a')).toEqual({ saved: 1 });
+        expect(await readFile(path, 'utf8')).toBe('Plan');
+    } finally {
+        await rm(dir, { recursive: true, force: true });
+    }
+});
+it.each([
+    [`${'x'.repeat(170)}.docx`, `${'x'.repeat(155)}.docx`],
+    [`${'x'.repeat(170)}.DOCX`, `${'x'.repeat(155)}.DOCX`],
+    [`${'x'.repeat(170)}.exe`, `${'x'.repeat(151)}.download`],
+    [`${'x'.repeat(154)} ${'y'.repeat(20)}.docx`, `${'x'.repeat(154)}.docx`],
+    ['setup.exe', 'setup.exe.download'],
+    ['x.download', 'x.download'],
+    ['NUL', '_NUL.download'],
+    ['nul.txt', '_nul.txt'],
+    ['...', '_.download'],
+])('suggests a safe name for %s', async (name, expected) => {
+    const req = request();
+    req.files[0] = { ...file, name };
+    await handleMeetingFiles(req, 'save', 'a');
+    expect(req.choose).toHaveBeenCalledWith(expected);
+});
+const text = 'Статья;Сумма';
+it.each([
+    ['plain UTF-8', Buffer.from(text)],
+    ['UTF-8 with BOM', Buffer.from(`\uFEFF${text}`)],
+    ['UTF-16 LE', Buffer.from(`\uFEFF${text}`, 'utf16le')],
+    ['UTF-16 BE', Buffer.from(`\uFEFF${text}`, 'utf16le').swap16()],
+    ['Windows-1251', Buffer.from('d1f2e0f2fcff3bd1f3ecece0', 'hex')],
+])('previews Russian text in %s', async (_encoding, bytes) => {
+    const req = request();
+    req.download.mockResolvedValue(bytes);
+    expect(await handleMeetingFiles(req, 'preview', 'a')).toEqual({ text });
+});
+it('keeps UTF-8 when the preview limit splits a character', async () => {
+    const req = request();
+    req.download.mockResolvedValue(Buffer.from(`a${'я'.repeat(200_000)}`));
+    const { text: shown } = await handleMeetingFiles(req, 'preview', 'a');
+    expect(shown).toBe(`a${'я'.repeat(131_071)}\n…`);
 });
