@@ -142,7 +142,7 @@ void app.whenReady().then(async () => {
     const lifecycle = initializeCalendarRuntime();
     nativeTheme.themeSource = runtime.service.settings.theme;
 
-    registerIpc();
+    const meetingGate = registerIpc();
 
     runtime.tray = new Tray(placeholderIcon());
     runtime.tray.setToolTip('OWA Widget');
@@ -158,6 +158,7 @@ void app.whenReady().then(async () => {
         runtime.service,
         async (options) => (await askNative(options, appWindows.settingsWin ?? undefined)) === 1,
         () => uiLang() === 'en',
+        meetingGate,
         runtime.accounts,
     );
 

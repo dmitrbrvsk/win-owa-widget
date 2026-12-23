@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createCalendarToolbox } from '../src/main/mcp/calendarToolsFactory';
+import { MeetingGate } from '../src/main/meetingGate';
 import { type MeetingBefore } from '../src/shared/types';
 
 import { setup } from './mcpCalendarEnv';
@@ -73,6 +74,7 @@ describe('calendar tools factory confirmations', () => {
             service: service as unknown as Parameters<typeof createCalendarToolbox>[0]['service'],
             confirm,
             english: () => false,
+            gate: new MeetingGate(),
         });
         const env = setup({ events: eventsFor() });
         const created = await tools.handle('create_meeting', CREATE_ARGS, env.ctx);
@@ -109,6 +111,7 @@ describe('calendar tools factory confirmations', () => {
             service: service as unknown as Parameters<typeof createCalendarToolbox>[0]['service'],
             confirm,
             english: () => true,
+            gate: new MeetingGate(),
         });
         const env = setup({ events: eventsFor() });
         const created = await tools.handle('create_meeting', CREATE_ARGS, env.ctx);
@@ -153,6 +156,7 @@ describe('calendar tools factory confirmations', () => {
             service: service as unknown as Parameters<typeof createCalendarToolbox>[0]['service'],
             confirm,
             english: () => true,
+            gate: new MeetingGate(),
         });
         const env = setup({ events: eventsFor() });
         await tools.handle(
@@ -176,4 +180,50 @@ describe('calendar tools factory confirmations', () => {
         expect(second.detail).toContain('Meeting: Busy');
         expect(second.detail).not.toContain('Invoice');
     });
+});
+
+function cancellation() {
+    const { service, before } = fakeService();
+    const env = setup({ events: eventsFor() });
+    const confirm = vi.fn<(dialog: Electron.MessageBoxOptions) => Promise<boolean>>(
+        async () => true,
+    );
+    const tools = createCalendarToolbox({
+        service: service as unknown as Parameters<typeof createCalendarToolbox>[0]['service'],
+        confirm,
+        english: () => true,
+        gate: new MeetingGate(),
+    });
+    const cancel = () =>
+        tools.handle('cancel_meeting', { event_id: env.ids.idFor('own') }, env.ctx);
+    const shown = () => confirm.mock.calls.map(([page]) => page.detail).join('');
+    return { before, service, confirm, cancel, shown };
+}
+
+it('counts and discloses cancellation guests without SMTP addresses', async () => {
+    const { before, cancel, shown } = cancellation();
+    before.withoutEmail = ['required'];
+    await cancel();
+    expect(shown()).toContain('1 attendee');
+    expect(shown()).toContain('without an SMTP address: 1');
+});
+
+it('lists all known cancellation addresses with external guests first', async () => {
+    const { before, cancel, shown, confirm } = cancellation();
+    before.requiredAttendees = Array.from({ length: 25 }, (_, i) => `guest${i}@example.test`);
+    before.optionalAttendees = ['external@other.test'];
+    await cancel();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(shown()).toContain('external@other.test (another domain, optional)');
+    expect(shown().indexOf('external@')).toBeLessThan(shown().indexOf('guest0@'));
+    for (const address of before.requiredAttendees) expect(shown()).toContain(address);
+});
+
+it('refuses a cancellation above the hourly limit including guests without SMTP', async () => {
+    const { before, service, cancel, confirm } = cancellation();
+    before.requiredAttendees = Array.from({ length: 300 }, (_, i) => `guest${i}@example.test`);
+    before.withoutEmail = ['optional'];
+    await expect(cancel()).rejects.toMatchObject({ code: 'unavailable' });
+    expect(confirm).not.toHaveBeenCalled();
+    expect(service.cancelMeeting).not.toHaveBeenCalled();
 });

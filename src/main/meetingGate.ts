@@ -9,6 +9,8 @@
 import { type CreateMeetingInput, type CreateMeetingResult } from '../shared/types';
 import { parseCreateMeeting } from '../shared/validate';
 
+import { GateRefused } from './gateRefused';
+
 /** At most this many meetings, and this many recipients in all, are sent per hour, whatever the window asks. */
 export const MAX_MEETINGS_PER_HOUR = 10;
 export const MAX_RECIPIENTS_PER_HOUR = 300;
@@ -45,12 +47,15 @@ export class SlidingWindow {
     }
 }
 
+type Confirmation = () => Promise<boolean>;
+
 /** One thing to do once it has been validated: who would be told, how to ask, and how to do it. */
 export interface Operation {
     /** How many people the server would mail. 0 still requires confirmation: a private write can introduce external links. */
     recipients: number;
     cost?: number;
-    confirm(): Promise<boolean>;
+    /** Each step opens one native dialog. Only the last one authorizes delivery. */
+    confirm: Confirmation | readonly Confirmation[];
     deliver(): Promise<CreateMeetingResult>;
 }
 
@@ -77,13 +82,27 @@ export class MeetingGate {
     private checkLimits(count: number, cost = 1) {
         const now = this.now();
         if (!this.meetings.allows(now, cost))
-            throw new Error(
+            throw new GateRefused(
                 `Слишком много встреч за час (не больше ${MAX_MEETINGS_PER_HOUR}). Подождите немного`,
             );
         if (!this.recipients.allows(now, count))
-            throw new Error(
+            throw new GateRefused(
                 `Слишком много приглашений за час (не больше ${MAX_RECIPIENTS_PER_HOUR} получателей). Подождите немного`,
             );
+    }
+
+    private async confirmPages(confirm: Operation['confirm']) {
+        const pages = typeof confirm === 'function' ? [confirm] : confirm;
+        // The lock excludes other writers. Check the entire review up front, but charge
+        // only pages that actually open, at the time they open (including a declined page).
+        if (!pages.length || !this.prompts.allows(this.now(), pages.length))
+            throw new GateRefused('Слишком много запросов на отправку — подождите несколько минут');
+        for (const ask of pages) {
+            this.prompts.take(this.now());
+            // eslint-disable-next-line no-await-in-loop -- Approval requires every page in order.
+            if (!(await ask())) return false;
+        }
+        return true;
     }
 
     async submit(raw: unknown, deps = this.deps): Promise<CreateMeetingResult> {
@@ -112,7 +131,8 @@ export class MeetingGate {
      *   5. the limits again, because the dialog was open for a while, and only then the server call.
      */
     async run(prepare: () => Promise<Operation>): Promise<CreateMeetingResult> {
-        if (this.busy) throw new Error('Предыдущий запрос ещё выполняется — дождитесь ответа');
+        if (this.busy)
+            throw new GateRefused('Предыдущий запрос ещё выполняется — дождитесь ответа');
         this.busy = true;
         try {
             const op = await prepare();
@@ -123,10 +143,7 @@ export class MeetingGate {
             this.checkLimits(count, cost);
             // Even a personal appointment can add a URL to the browser allow-list after sync.
             // No renderer-controlled calendar content becomes trusted without native consent.
-            if (!this.prompts.allows(this.now()))
-                throw new Error('Слишком много запросов на отправку — подождите несколько минут');
-            this.prompts.take(this.now());
-            if (!(await op.confirm())) return { status: 'cancelled' };
+            if (!(await this.confirmPages(op.confirm))) return { status: 'cancelled' };
             // Time passed while the dialog was open: the limits are checked again, and from here the send counts.
             this.checkLimits(count, cost);
             this.meetings.take(this.now(), cost);

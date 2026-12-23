@@ -5,7 +5,7 @@ import { McpToolError, toolErrorPayload } from '../../shared/mcpErrors';
 import { type ReadBridge, startReadBridge } from './bridge';
 import { type McpCalendarView, McpCatalog } from './catalog';
 import { ChangeFeed } from './changeFeed';
-import { mailAccountList } from './mailAccounts';
+import { calendarAccountList, mailAccountList } from './mailAccounts';
 import { OpaqueIds } from './opaqueIds';
 import { type Toolbox, type ToolContext } from './toolbox';
 import { checkCalendarPrivacy } from './toolCommon';
@@ -86,8 +86,11 @@ export class McpSession {
         if (LEGACY_TOOLS.has(tool)) {
             const result = this.catalog.read(tool, args, view, this.options.access());
             if (tool === 'get_status') {
-                const accounts = mailAccountList(this.context(view));
+                const context = this.context(view);
+                const accounts = mailAccountList(context);
                 if (accounts.length) result.mail_accounts = accounts;
+                const calendars = calendarAccountList(context);
+                if (calendars.length) result.calendar_accounts = calendars;
             }
             return result;
         }

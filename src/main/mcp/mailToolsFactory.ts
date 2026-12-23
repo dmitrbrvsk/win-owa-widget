@@ -4,6 +4,7 @@ import { type CalendarAccounts } from '../calendarAccounts';
 import { type CalendarService } from '../calendarService';
 import { type MailClient } from '../owa/mailClient';
 
+import { accountIdentity } from './accountIdentity';
 import { mailDialogs } from './mailConfirm';
 import { type MailToolDeps } from './mailToolTypes';
 import { type Toolbox } from './toolbox';
@@ -55,15 +56,7 @@ export function createMailToolbox(options: MailFactoryOptions): Toolbox {
             const calendar = calendarFor(accountId);
             if (!calendar) throw new McpToolError('not_found', 'Account not available.');
             const revision = calendar.accountRevision;
-            const label =
-                accounts?.summaries().find((a) => a.id === accountId)?.label ??
-                calendar.settings.account.username;
-            const { username, serverUrl, useWindowsAuth } = calendar.settings.account;
-            const identity = [
-                ...new Set(
-                    [label, useWindowsAuth ? 'Windows SSO' : username, serverUrl].filter(Boolean),
-                ),
-            ].join(' · ');
+            const identity = accountIdentity(calendar, accounts, accountId);
             for (const page of mailDialogs(change, options.english(), identity)) {
                 check();
                 // eslint-disable-next-line no-await-in-loop -- The final action requires review of all preceding pages.

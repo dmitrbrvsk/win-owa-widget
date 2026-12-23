@@ -98,7 +98,8 @@ export function catalogEntries(ctx: ToolContext): CatalogEntry[] {
 
 /**
  * Picks the account a tool acts for. In a multi-account setup it must be allowed and carry the
- * capability; in a single-account setup the account id is not part of the permission.
+ * capability; in a single-account setup the account id is not part of the permission. Without a
+ * request, reads use the primary account and creating a meeting asks for a choice.
  */
 export function chooseAccount(
     ctx: ToolContext,
@@ -113,10 +114,20 @@ export function chooseAccount(
     }
     if (requested && !allowed.has(requested))
         throw new McpToolError('not_found', 'Account not available.');
-    const choices = requested ? [requested] : [...allowed];
-    const picked = choices.find((id) => ctx.accessFor(id)[capability] === true);
-    if (!picked) throw new McpToolError('setting_disabled', deniedMessage);
-    return picked;
+    const choices = (requested ? [requested] : [...allowed]).filter(
+        (id) => ctx.accessFor(id)[capability] === true,
+    );
+    if (!choices.length) throw new McpToolError('setting_disabled', deniedMessage);
+    const primary = ctx.view.primaryAccountId;
+    const directory = capability === 'allowPeople' || capability === 'allowAvailability';
+    if (!requested && directory && primary && choices.includes(primary)) return primary;
+    // Never send a query to a secondary directory without an explicit choice.
+    if ((!requested && directory) || (capability === 'allowCreate' && choices.length > 1))
+        throw new McpToolError(
+            'invalid_argument',
+            'Select account_id from get_status.calendar_accounts.',
+        );
+    return primary && choices.includes(primary) ? primary : choices[0];
 }
 
 /** Filters out a requested account that is not in the allowed set for scoped views. */

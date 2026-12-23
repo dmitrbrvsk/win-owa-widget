@@ -1,6 +1,7 @@
 // Dispatcher for the tools beyond the original four read-only ones.
 import { argumentRecord } from '../../shared/mcpArgs';
 
+import { explicitAccount } from './mailAccounts';
 import { type Toolbox, type ToolContext } from './toolbox';
 import { cancelMeeting, createMeeting, respondToMeeting } from './toolsActions';
 import { currentAndNext, getChanges, listEvents, matchEvent } from './toolsAgenda';
@@ -57,7 +58,16 @@ export class NewCalendarTools implements Toolbox {
     ): Promise<Record<string, unknown> | undefined> {
         const handler = this.table[tool];
         if (!handler) return undefined;
-        return handler(argumentRecord(raw), ctx, this.deps);
+        const args = argumentRecord(raw);
+        // The client knows accounts by the temporary ids of get_status.
+        const account = args.account_id;
+        return handler(
+            typeof account === 'string'
+                ? { ...args, account_id: explicitAccount(ctx, account) }
+                : args,
+            ctx,
+            this.deps,
+        );
     }
 }
 

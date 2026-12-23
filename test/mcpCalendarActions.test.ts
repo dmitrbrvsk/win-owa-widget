@@ -161,11 +161,15 @@ describe('new calendar MCP write tools', () => {
         expect(env.deps.createMeeting).not.toHaveBeenCalled();
     });
 
-    it('picks an allowed account that carries the capability in a multi-account setup', async () => {
+    it('uses the primary directory and respects explicit account permissions', async () => {
         const locked = { enabled: true, allowTitles: true, ...NO_MCP_CAPABILITIES };
-        const env = setup({ allowedAccounts: new Set(['a', 'b']) }, allAccess(), {
-            scopes: { a: allAccess(), b: locked },
-        });
+        const env = setup(
+            { primaryAccountId: 'a', allowedAccounts: new Set(['a', 'b']) },
+            allAccess(),
+            {
+                scopes: { a: allAccess(), b: locked },
+            },
+        );
         const people = await call('find_people', { query: 'Al' }, env);
         expect(people?.people).toHaveLength(1);
         expect(env.deps.resolvePeople).toHaveBeenCalledWith('Al', 'a');
@@ -180,4 +184,29 @@ describe('new calendar MCP write tools', () => {
             code: 'not_found',
         });
     });
+});
+
+it.each([
+    ['find_people', { query: 'Alice' }],
+    ['find_free_slots', { emails: ['alice@corp.test'] }],
+    ['get_person_profile', { email: 'alice@corp.test' }],
+    ['get_my_org', {}],
+] as const)('requires an explicit secondary directory for %s', async (tool, args) => {
+    const env = setup(
+        { allowedAccounts: new Set(['work', 'home']), primaryAccountId: 'work' },
+        allAccess(),
+        {
+            scopes: { work: { enabled: true, allowTitles: false }, home: allAccess() },
+        },
+    );
+    await expect(call(tool, args, env)).rejects.toMatchObject({ code: 'invalid_argument' });
+    for (const lookup of [
+        env.deps.resolvePeople,
+        env.deps.availability,
+        env.deps.profile,
+        env.deps.ownEmail,
+        env.deps.org,
+    ])
+        expect(lookup).not.toHaveBeenCalled();
+    await expect(call(tool, { ...args, account_id: 'home' }, env)).resolves.toBeDefined();
 });

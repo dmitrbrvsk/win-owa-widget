@@ -162,6 +162,26 @@ describe('MeetingGate: nothing is sent without the person', () => {
         expect(calls.confirm).toHaveLength(MAX_PROMPTS_PER_10_MIN);
     });
 
+    it('charges only displayed pages and checks the remaining budget before the next review', async () => {
+        const { gate, advance } = setup();
+        let opened = 0;
+        const run = (pages: number, stopAt = pages) =>
+            gate.run(async () => ({
+                recipients: 1,
+                confirm: Array.from({ length: pages }, (_, i) => async () => {
+                    opened += 1;
+                    return i !== stopAt;
+                }),
+                deliver: async () => ({ status: 'created', invited: 1 }),
+            }));
+        expect((await run(10, 1)).status).toBe('cancelled');
+        expect((await run(10)).status).toBe('created');
+        await expect(run(1)).rejects.toThrow('Слишком много запросов');
+        expect(opened).toBe(12);
+        advance(600_001);
+        expect((await run(1)).status).toBe('created');
+    });
+
     it('does not count a cancelled or refused meeting as sent', async () => {
         const { gate } = setup({ answer: false });
         // eslint-disable-next-line no-await-in-loop -- Sequential requests exercise state transitions and retry limits in order.
