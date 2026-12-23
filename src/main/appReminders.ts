@@ -9,6 +9,7 @@ import { visibleEvents } from './appSnapshot';
 import { appWindows } from './appWindows';
 import { calendarEvents, calendarRevision, eventOwner } from './calendarContext';
 import { openMeeting } from './eventNotifications';
+import { warnFromToast } from './outboxIpc';
 import { showPopup } from './popupWindow';
 import { recordReminders } from './reminderDecisions';
 import { reminderAsToast } from './reminderWindow';
@@ -43,9 +44,11 @@ function presentReminder(events: CalendarEvent[], displayed: (shown: CalendarEve
         // notification can wait a long time, and the organizer can change the meeting meanwhile: the
         // button must never open a link the person was not shown. If it changed, the window opens instead.
         const advertised = joinUrlForActions(events[0]);
+        const shownEvents = visibleEvents(events);
+        const revision = calendarRevision();
         runtime.activeReminderToast = { events, displayed };
         const shown = showToast(
-            reminderToast(visibleEvents(events), new Date(), uiLang()),
+            reminderToast(shownEvents, new Date(), uiLang()),
             {
                 onAction: (id, minutes) => {
                     if (runtime.activeReminderToast?.events !== events) return;
@@ -57,6 +60,42 @@ function presentReminder(events: CalendarEvent[], displayed: (shown: CalendarEve
                             if (url && advertised && url === advertised) void openExternal(url);
                             else openMeeting(events[0].id);
 
+                            break;
+                        }
+                        case 'late': {
+                            if (shownEvents.length !== 1 || revision !== calendarRevision()) {
+                                openMeeting(events[0].id);
+                                break;
+                            }
+                            void warnFromToast(shownEvents[0])
+                                .then((sent) => {
+                                    if (sent)
+                                        showToast(
+                                            {
+                                                title:
+                                                    uiLang() === 'ru'
+                                                        ? 'Организатор предупрежден'
+                                                        : 'Organizer notified',
+                                                body: '',
+                                                buttons: [],
+                                            },
+                                            {},
+                                            { silent: true },
+                                        );
+                                })
+                                .catch(() =>
+                                    showToast(
+                                        {
+                                            title:
+                                                uiLang() === 'ru'
+                                                    ? 'Проверьте отправленные письма'
+                                                    : 'Check Sent Items',
+                                            body: '',
+                                            buttons: [],
+                                        },
+                                        {},
+                                    ),
+                                );
                             break;
                         }
                         case 'snooze': {

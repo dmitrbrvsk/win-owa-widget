@@ -170,7 +170,7 @@ export interface ExtraHistory {
     key: string;
     title: string;
     at: string;
-    kind: 'reminder' | 'invited' | 'moved' | 'cancelled';
+    kind: 'reminder' | 'invited' | 'moved' | 'cancelled' | 'venue';
     status: 'shown' | 'suppressed' | 'missed' | 'detected';
     /** Older records marked as shown only indicated a delivery attempt. */
     displayConfirmed?: true;
@@ -183,7 +183,7 @@ export function parseHistory(raw: unknown): ExtraHistory {
         key: string(h.key, 4096),
         title: string(h.title, 500),
         at,
-        kind: choice(h.kind, ['reminder', 'invited', 'moved', 'cancelled'] as const),
+        kind: choice(h.kind, ['reminder', 'invited', 'moved', 'cancelled', 'venue'] as const),
         status: choice(h.status, ['shown', 'suppressed', 'missed', 'detected'] as const),
         ...(h.kind === 'reminder' && h.status === 'shown' && h.displayConfirmed === true
             ? { displayConfirmed: true }

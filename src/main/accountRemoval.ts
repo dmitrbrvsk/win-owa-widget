@@ -9,8 +9,8 @@ import {
     accountFolder,
     discardLegacyArtifact,
     MIGRATED_ACCOUNT_ID,
-    removeAccountConference,
     removeAccountPasswordFiles,
+    removeAccountPrivateFiles,
     type SavedAccount,
 } from './accountProfiles';
 import { log } from './log';
@@ -41,7 +41,7 @@ export function removeProfileFiles(profile: SavedAccount, settings: AppSettings)
     for (const name of ['cache.bin', 'cache.bin.tmp']) {
         rmSync(nodePath.join(folder, name), { force: true });
     }
-    removeAccountConference(profile.id);
+    removeAccountPrivateFiles(profile.id);
     if (profile.id === MIGRATED_ACCOUNT_ID) {
         saveSettings(settings);
         discardLegacyArtifact('secret.bin');

@@ -26,6 +26,7 @@ import {
     periodName,
     type Row,
 } from './StatsCharts';
+import { TeamHours } from './TeamStats';
 import { useStatsData } from './useStatsData';
 
 export function Stats({ snap }: { snap: Snapshot }) {
@@ -194,6 +195,18 @@ export function Stats({ snap }: { snap: Snapshot }) {
                             />
                         </section>
 
+                        {stats.ownMeetings > 0 && !loading && !snap.settings.privacyMode && (
+                            <TeamHours
+                                key={JSON.stringify([
+                                    snap.selectedAccountId,
+                                    period.start,
+                                    period.end,
+                                ])}
+                                period={period}
+                                source={snap.selectedAccountId}
+                                ru={lang === 'ru'}
+                            />
+                        )}
                         <MeetingInsights
                             snap={snap}
                             events={events}

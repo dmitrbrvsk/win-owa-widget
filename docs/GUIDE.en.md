@@ -50,7 +50,23 @@ Under **Settings → Reminders and mini widget**, set the lead time for ordinary
 - **Call links.** Teams, Zoom, Webex, Google Meet and KTalk links are detected in the online-meeting field, location and description. If a link points to an unfamiliar site, its actual address appears beside “Join” everywhere: in the window, timeline, search results, notification and tray menu.
 - **Keyboard shortcuts.** They work from any program: **Ctrl+Alt+J** joins the meeting that is on or starts within 10 minutes (it opens at once only a meeting you accepted or run with a Teams, Zoom, Webex, Meet or KTalk link; with several calls, an unanswered invitation or a link to an unfamiliar site, the widget opens and shows where the link goes), **Ctrl+Alt+W** shows or hides the widget, **Ctrl+Alt+N** starts a new meeting. Change or turn them off in the settings: use two of Ctrl, Alt and Shift (one of them Ctrl or Alt) and a letter, a digit or F1–F24. If another program already holds a combination, the settings say so. In privacy mode Ctrl+Alt+J opens no call; it shows the widget instead.
 
+If another meeting starts within two minutes while you are busy, a transition reminder opens. The mini widget shows the current meeting, a countdown and a Join button for a single upcoming call within ten minutes. For simultaneous calls choose the meeting in the calendar.
+
+Ten minutes before an accepted, tentative or organizer-owned meeting without a call link, the widget checks the full Exchange description. It skips solo appointments and defers the check when the request fails. Notification profiles and reminder settings apply. Privacy mode disables the extra checks. With change notifications enabled, the widget reports replaced or removed links and changes of location.
+
+### Outbox
+
+1. Select the envelope in the full calendar. Choose an account and enter the addresses, subject and message.
+2. Select an undo window of 10, 20 or 30 seconds. Alternatively, select **Schedule send** and choose a local date and time. The default is tomorrow at 09:00.
+3. Check the sender, recipients, timing and text in the native dialog. The countdown starts after confirmation. Use **Undo** before submission. An empty form receives the cancelled draft.
+4. Each account stores up to 50 emails in an encrypted queue on this computer. Delivery requires the widget to be running with Exchange connected. Overdue messages wait until the app resumes, connects and exits privacy mode. Removing an account or changing its owner clears that queue.
+5. If delivery is unconfirmed, check Sent Items before retrying. The widget never automatically resubmits an uncertain message. Emails already sent to Exchange cannot be recalled here.
+
+Scheduling and undo apply to new messages from this form. MCP actions, invitation replies and late notices bypass the queue.
+
 ### Invitations and meetings
+
+- **Running late.** Click “Notify organizer · 5 min late” in a Windows notification to send a separate email immediately. In the meeting card or reminder window, choose 5, 10 or 15 minutes and confirm in the system dialog. The action requires an organizer address from Exchange and keeps your RSVP unchanged.
 
 - **Invitation responses.** “Accept”, “Tentative” and “Decline” without Outlook, from the window or directly from a notification. New invitations are grouped at the top.
 - **Recurring meetings.** Choose “This occurrence” (the default) or “Entire series” in the meeting card. Clear “Notify organizer” to change your status without sending a message. This hides comments and time proposals. Time proposals apply to a single occurrence.
@@ -121,17 +137,21 @@ See [Meeting scheduling](SMART-SCHEDULING.en.md) for details. In short:
 - **Reply check before a meeting.** For your own meeting, enable the last-hour check and mark key attendees.
 - **Video conferences.** The meeting editor saves a permanent HTTPS link or creates a Kontur Talk room on a `*.ktalk.ru` subdomain with a personal key. Creating a room requires native confirmation; the key is stored encrypted and never shown in the interface.
 
+When creating a recurring meeting, select **Find a recurring time**. The widget compares up to the first 12 occurrences in 30-minute slots. Weekly and biweekly meetings also compare workdays within seven days of the chosen start date. A score of 9/10 means that you and all required attendees are free for nine out of ten occurrences. Optional attendance breaks ties. Conflicts and unknown dates are listed separately. Select an option to apply it to the draft.
+
 ### Meeting statistics
+
+Select **Calculate person-hours** under **Team time in meetings I organize**. Duration inside the period is multiplied by the number of participants, including you and excluding declines. A half-hour meeting with three colleagues totals two person-hours. This is a scheduled estimate. All-day, solo, cancelled and free events are excluded. This action queries up to 100 attendee lists and reports partial results.
 
 Open it using the chart button in the tray window or “Meeting statistics…” in the tray menu.
 
 - **Period:** “This week”, “Last week”, “Last 4 weeks”, “This month”, “Last month” (weeks start on Monday; the dates are shown alongside).
 - **Key figures at the top:** total meeting time, share of working hours (from Settings), meeting count, average duration, busiest day, number of back-to-back meetings (starting when another ends), and working time left free. Overlapping meetings count once in busy time, so the share never exceeds 100%.
 - **Daily chart:** meeting hours for each day, rendered in ordinary HTML without external libraries. A meeting crossing midnight is split between the two days; a meeting extending beyond the period counts only for its portion within it.
-- **“Most often with”:** by hours and meeting count. This uses the meeting organizer: the widget does not request attendee lists (that would require a separate request for every meeting), so one-to-one meetings are not attributed by attendee. The window explains this. Meetings you organize appear on a separate line because they have no other organizer.
+- **“Most often with”:** by hours and meeting count. This metric groups meetings by organizer without requesting attendee lists. Meetings you organize appear on a separate line.
 - **Breakdown by platform** (Teams, Zoom, Webex, Google Meet, KTalk, other link, no link) and **your response** (accepted, tentative, organizer, unanswered).
 - **Excluded:** cancelled meetings (including those with a “Cancelled:” prefix) and meetings you declined, and timed meetings shown as Free. All-day entries count as days, not hours; otherwise a week on call would look like 168 hours of meetings.
-- **Data source.** The widget keeps only the previous 7 days and next 30 days in memory, so meetings for the selected period and the previous period are requested sequentially using `GetCalendarView`, the same request used for normal synchronization. The period is validated before the request: at most 60 days, no more than two years from today; one request at a time, at most 20 per 10 minutes. Nothing else is sent to the server, and data is not sent anywhere else. The response is not cached and does not replace the synchronized list: it lives only in this window.
+- **Data source.** The widget keeps only the previous 7 days and next 30 days in memory, so meetings for the selected period and the previous period are requested sequentially using `GetCalendarView`, the same request used for normal synchronization. The period is validated before the request: at most 60 days, no more than two years from today; one request at a time, at most 20 per 10 minutes. The separate person-hours calculation requests attendee lists when you click the button. The response is not cached and does not replace the synchronized list: it lives only in this window.
 - **Meeting Insights:** compare with the previous full period, average hourly occupancy heatmap, recurring and one-off meetings, uninterrupted gaps of 60 minutes or more, transitions with breaks under ten minutes, and time outside work hours. Days with all-day events are excluded from focus estimates. Figures represent scheduled calendar time, including future meetings, not actual attendance.
 - **CSV export:** saves only daily numeric aggregates locally, without names, subjects, addresses or links. Choose a file in the native save dialog. Analytics and export are unavailable in privacy mode.
 - All calculations are in `src/shared/stats.ts` and `src/shared/meetingInsights.ts`, independent of Electron and React, and covered by tests.
@@ -164,7 +184,7 @@ How this works and its limits:
 <details>
 <summary><b>What is this, and how does it differ from Outlook?</b></summary>
 
-A small app in the Windows notification area: it shows meetings from your Exchange server through OWA, reminds you about them, joins calls with one click, answers invitations, creates meetings and finds free time. It reads your calendar only, not email. It does not replace Outlook; it provides quick access to what you need during the day.
+A small app in the Windows notification area: it shows meetings from your Exchange server through OWA, reminds you about them, joins calls with one click, answers invitations, creates meetings and finds free time. The full calendar lets you compose email and choose when to send it.
 </details>
 
 <details>

@@ -1,0 +1,286 @@
+import { useEffect, useRef, useState } from 'react';
+
+import { dateText, localDate } from '../shared/meetingForm';
+import { type Delivery, type Letter, type OutboxItem } from '../shared/outbox';
+import { type Snapshot } from '../shared/types';
+
+import { api } from './api';
+import { ipcMessage, useNow } from './hooks';
+import { Icon } from './icons';
+import { Queue } from './OutboxQueue';
+
+function tomorrow() {
+    const day = new Date();
+    day.setDate(day.getDate() + 1);
+    return `${dateText(day)}T09:00`;
+}
+
+const empty = { to: '', cc: '', subject: '', body: '' };
+const split = (value: string) => value.split(/[;,\s]+/).filter(Boolean);
+
+export function OutboxButton({ snap, ru }: { snap: Snapshot; ru: boolean }) {
+    const [open, setOpen] = useState(false);
+    const title = ru ? 'Написать письмо и открыть исходящие' : 'Compose and view outbox';
+    if (snap.settings.privacyMode) return null;
+    return (
+        <>
+            <button
+                type='button'
+                className='icon-btn'
+                title={title}
+                aria-label={title}
+                onClick={() => setOpen(true)}
+            >
+                <Icon name='mail' />
+            </button>
+            {open && <Compose snap={snap} ru={ru} close={() => setOpen(false)} />}
+        </>
+    );
+}
+
+function Compose({ snap, ru, close }: { snap: Snapshot; ru: boolean; close: () => void }) {
+    const dialog = useRef<HTMLDialogElement>(null);
+    const [account, setAccount] = useState(snap.demo ? 'demo' : (snap.primaryAccountId ?? ''));
+    const [draft, setDraft] = useState(empty);
+    const [items, setItems] = useState<OutboxItem[]>([]);
+    const [scheduled, setScheduled] = useState(false);
+    const [when, setWhen] = useState(tomorrow);
+    const [undo, setUndo] = useState<Delivery['undo']>(20);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const [message, setMessage] = useState<'' | keyof ReturnType<typeof deliveryMessage>>('');
+    const now = useNow(1000);
+    const changed = Object.values(draft).some(Boolean);
+    useEffect(() => {
+        dialog.current?.showModal();
+    }, []);
+    useEffect(() => {
+        if (busy || !account) return;
+        let alive = true;
+        const refresh = async () => {
+            try {
+                const entries = await api.listLetters(account);
+                if (alive) {
+                    setItems(entries);
+                    if (!entries.length) setMessage((value) => (value === 'queued' ? '' : value));
+                }
+            } catch (e) {
+                if (alive) setError(ipcMessage(e));
+            }
+        };
+        void refresh();
+        const timer = setInterval(() => {
+            void refresh();
+        }, 1000);
+        return () => {
+            alive = false;
+            clearInterval(timer);
+        };
+    }, [account, busy]);
+    async function send() {
+        setBusy(true);
+        setError('');
+        setMessage('');
+        try {
+            const [date, time] = when.split('T', 2);
+            const at = scheduled ? (localDate(date, time)?.getTime() ?? NaN) : undefined;
+            const entry = await api.queueLetter(account, {
+                ...draft,
+                to: split(draft.to),
+                cc: split(draft.cc),
+                undo,
+                at,
+            });
+            if (!entry) return;
+            setDraft(empty);
+            setScheduled(false);
+            setItems((old) => [entry, ...old]);
+            dialog.current?.scrollTo?.(0, 0);
+            setMessage('queued');
+        } catch (e) {
+            setError(ipcMessage(e));
+        } finally {
+            setBusy(false);
+        }
+    }
+    async function cancel(item: OutboxItem) {
+        setBusy(true);
+        setError('');
+        setMessage('');
+        try {
+            const letter: Letter = await api.cancelLetter(account, item.id);
+            setItems((old) => old.filter((i) => i.id !== item.id));
+            if (!changed) {
+                setDraft({ ...letter, to: letter.to.join(', '), cc: letter.cc.join(', ') });
+                setScheduled(false);
+            }
+            setMessage(item.status === 'waiting' ? 'cancelled' : 'removed');
+        } catch (e) {
+            setError(ipcMessage(e));
+        } finally {
+            setBusy(false);
+        }
+    }
+    return (
+        <dialog
+            ref={dialog}
+            className='planning-dialog outbox'
+            aria-label={ru ? 'Исходящие' : 'Outbox'}
+            onCancel={(e) => {
+                e.preventDefault();
+                if (!busy) close();
+            }}
+        >
+            <div className='row'>
+                <h2 className='grow'>
+                    {ru ? 'Новое письмо' : 'New email'}
+                    {snap.demo ? ' · DEMO' : ''}
+                </h2>
+                <button type='button' className='btn compact' disabled={busy} onClick={close}>
+                    {ru ? 'Закрыть' : 'Close'}
+                </button>
+            </div>
+            {!snap.demo && (
+                <label>
+                    {ru ? 'От кого' : 'From'}
+                    <select
+                        className='field wide'
+                        disabled={busy}
+                        value={account}
+                        onChange={(e) => {
+                            setAccount(e.target.value);
+                            setItems([]);
+                            setError('');
+                            setMessage('');
+                        }}
+                    >
+                        {snap.accounts?.map((a) => (
+                            <option key={a.id} value={a.id}>
+                                {a.label}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+            )}
+            <Queue items={items} busy={busy} ru={ru} cancel={cancel} now={now} />
+            {error && <div role='alert'>{error}</div>}
+            {message && <div role='status'>{deliveryMessage(ru)[message]}</div>}
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!busy) void send();
+                }}
+            >
+                {(['to', 'cc', 'subject'] as const).map((field) => (
+                    <label key={field}>
+                        {
+                            {
+                                to: ru ? 'Кому' : 'To',
+                                cc: ru ? 'Копия' : 'Cc',
+                                subject: ru ? 'Тема' : 'Subject',
+                            }[field]
+                        }
+                        <input
+                            className='field wide'
+                            autoComplete='off'
+                            required={field !== 'cc'}
+                            value={draft[field]}
+                            disabled={busy}
+                            maxLength={field === 'subject' ? 255 : 20_000}
+                            onChange={(e) => setDraft({ ...draft, [field]: e.target.value })}
+                        />
+                    </label>
+                ))}
+                <textarea
+                    className='field wide'
+                    rows={6}
+                    required
+                    maxLength={20_000}
+                    aria-label={ru ? 'Текст письма' : 'Message'}
+                    value={draft.body}
+                    disabled={busy}
+                    onChange={(e) => setDraft({ ...draft, body: e.target.value })}
+                />
+                <div className='outbox-options'>
+                    <label>
+                        <input
+                            type='checkbox'
+                            checked={scheduled}
+                            disabled={busy}
+                            onChange={(e) => setScheduled(e.target.checked)}
+                        />
+                        {ru ? 'Отправить позже' : 'Schedule send'}
+                    </label>
+                    {scheduled ? (
+                        <input
+                            type='datetime-local'
+                            required
+                            className='field'
+                            disabled={busy}
+                            aria-label={ru ? 'Время отправки' : 'Send at'}
+                            value={when}
+                            onChange={(e) => setWhen(e.target.value)}
+                        />
+                    ) : (
+                        <label>
+                            {ru ? 'Время на отмену' : 'Undo window'}{' '}
+                            <select
+                                className='field'
+                                disabled={busy}
+                                value={undo}
+                                onChange={(e) =>
+                                    setUndo(Number(e.target.value) as Delivery['undo'])
+                                }
+                            >
+                                {[10, 20, 30].map((n) => (
+                                    <option value={n} key={n}>
+                                        {n} {ru ? 'сек.' : 'sec.'}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    )}
+                </div>
+                <DeliveryFooter
+                    ru={ru}
+                    demo={snap.demo}
+                    scheduled={scheduled}
+                    disabled={busy || !account}
+                />
+            </form>
+        </dialog>
+    );
+}
+
+function DeliveryFooter({
+    ru,
+    demo,
+    scheduled,
+    disabled,
+}: {
+    ru: boolean;
+    demo: boolean;
+    scheduled: boolean;
+    disabled: boolean;
+}) {
+    const sample = ru ? 'Демо. Письма не отправляются.' : 'Demo. No emails will be sent.';
+    const help = ru
+        ? 'Отправка с этого компьютера. Если виджет закрыт, нет связи или включена приватность, письмо подождет.'
+        : 'Sent from this computer. Delivery waits while the app is closed, offline or in privacy mode.';
+    return (
+        <>
+            <p className='hint'>{demo ? sample : help}</p>
+            <button className='btn primary' type='submit' disabled={disabled}>
+                {scheduled ? (ru ? 'Запланировать' : 'Schedule') : ru ? 'Отправить' : 'Send'}
+            </button>
+        </>
+    );
+}
+
+function deliveryMessage(ru: boolean) {
+    return {
+        queued: ru ? 'Добавлено в очередь' : 'Queued',
+        cancelled: ru ? 'Отправка отменена' : 'Sending cancelled',
+        removed: ru ? 'Удалено из очереди' : 'Removed from outbox',
+    };
+}

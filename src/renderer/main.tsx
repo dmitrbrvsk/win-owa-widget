@@ -8,6 +8,7 @@ import { useSnapshot, useTheme } from './hooks';
 
 import './styles.css';
 import './scheduling.css';
+import './outbox.css';
 import './meeting-tools.css';
 
 const MiniWidget = lazy(() => import('./MiniWidget').then((m) => ({ default: m.MiniWidget })));

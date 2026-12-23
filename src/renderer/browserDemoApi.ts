@@ -33,6 +33,7 @@ import {
     demoResponses,
     initialSnapshot,
 } from './browserDemoState';
+import { demoOutbox } from './demoOutbox';
 import { mockMcpApi } from './mcpMock';
 import { connectPagesDemo, postPagesDemo } from './pagesDemoBridge';
 import { mockPlanningApi } from './planningMock';
@@ -145,6 +146,7 @@ export function mockApi(): OwaApi {
             templateAccount(a);
             return demoHistory(new Date(), text);
         },
+        ...demoOutbox(() => snap.settings.privacyMode),
         hideMini: async () => {
             setExtraPreferences({ mini: false });
             location.hash = '#/popup';

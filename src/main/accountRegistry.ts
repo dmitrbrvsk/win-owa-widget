@@ -7,7 +7,7 @@ import { type AppSettings, type SyncState } from '../shared/types';
 import {
     type AccountProfiles,
     MIGRATED_ACCOUNT_ID,
-    removeAccountConference,
+    removeAccountPrivateFiles,
     type SavedAccount,
 } from './accountProfiles';
 import { removeProfileFiles } from './accountRemoval';
@@ -100,7 +100,7 @@ export function cleanConference(profile: SavedAccount, save: (next: SavedAccount
     const { id } = profile;
     if (!profile.conferenceCleanupPending) return true;
     try {
-        removeAccountConference(id);
+        removeAccountPrivateFiles(id);
         save({ ...profile, conferenceCleanupPending: undefined });
         return true;
     } catch {

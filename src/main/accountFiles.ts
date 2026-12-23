@@ -31,9 +31,10 @@ function activePasswordFile(profile: SavedAccount) {
     return profile.passwordFile === undefined ? PASSWORD_FILES[0] : profile.passwordFile;
 }
 
-export function removeAccountConference(id: string) {
+/** Both secrets and scheduled mail belong only to the original mailbox. */
+export function removeAccountPrivateFiles(id: string) {
     const folder = accountFolder(id);
-    for (const name of ['conference.bin', 'conference.bin.tmp'])
+    for (const name of ['conference.bin', 'conference.bin.tmp', 'outbox.bin', 'outbox.bin.tmp'])
         rmSync(nodePath.join(folder, name), { force: true });
 }
 

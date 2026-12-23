@@ -83,6 +83,7 @@ export function demoEvents(): CalendarEvent[] {
         }),
         ev(0, soon, soonEnd, 'Дизайн-ревью: новый онбординг', {
             organizer: 'Иван Иванов',
+            organizerEmail: 'ivan@example.com',
             hasAttachments: true,
             joinUrl: teams,
             platform: 'teams',

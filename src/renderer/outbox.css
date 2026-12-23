@@ -1,0 +1,47 @@
+.outbox {
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.outbox form,
+.outbox label {
+    display: grid;
+    gap: 6px;
+}
+
+.outbox form {
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.outbox textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.outbox-options,
+.outbox-options label,
+.outbox-item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.outbox-options .field {
+    width: auto;
+}
+
+.outbox-item {
+    padding-block: 8px;
+    border-bottom: 1px solid var(--line);
+}
+
+.outbox-item .grow {
+    flex-basis: 200px;
+}
+
+.outbox [role='alert'] {
+    color: var(--danger);
+}

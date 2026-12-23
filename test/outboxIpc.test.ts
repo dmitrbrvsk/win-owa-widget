@@ -1,0 +1,147 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+import { registerOutbox, warnFromToast, warnOrganizer } from '../src/main/outboxIpc';
+import { IPC } from '../src/shared/types';
+
+import { event } from './mcpCatalogFixtures';
+
+const env = vi.hoisted(() => {
+    const send = vi.fn();
+    const calendar = {
+        settings: {
+            account: {
+                serverUrl: 'https://owa.example.com',
+                username: 'me@example.com',
+                useWindowsAuth: false,
+            },
+            privacyMode: false,
+        },
+        sync: { phase: 'ok' },
+        accountRevision: 1,
+        demo: false,
+        withMail: async (
+            call: (client: { send: typeof send }) => Promise<void>,
+            guard: () => void,
+        ) => {
+            guard();
+            await call({ send });
+        },
+    };
+    const handlers = new Map<string, (...args: unknown[]) => unknown>();
+    return { calendar, send, ask: vi.fn(), sender: {}, events: vi.fn(), handlers, save: vi.fn() };
+});
+vi.mock('electron', () => ({ net: { isOnline: () => true } }));
+vi.mock('../src/main/appRuntime', () => ({
+    runtime: {
+        service: env.calendar,
+        accounts: {
+            has: (id: string) => id === 'work',
+            profile: () => ({}),
+            calendar: () => env.calendar,
+            summaries: () => [{ id: 'work' }],
+            on: vi.fn(),
+        },
+    },
+}));
+vi.mock('../src/main/calendarContext', () => ({
+    calendarEvents: env.events,
+    eventTarget: () => ({ calendar: env.calendar }),
+}));
+vi.mock('../src/main/appActions', () => ({ uiLang: () => 'en' }));
+vi.mock('../src/main/appWindows', () => ({
+    appWindows: { calendarWin: { webContents: env.sender } },
+}));
+vi.mock('../src/main/meetingDialogs', () => ({ askNative: env.ask }));
+vi.mock('../src/main/ipcHandlers', () => ({
+    handle: (name: string, handler: (...args: unknown[]) => unknown) =>
+        env.handlers.set(name, handler),
+}));
+vi.mock('../src/main/toasts', () => ({ showToast: vi.fn() }));
+vi.mock('../src/main/outboxStorage', async () => {
+    const { Outbox } = await import('../src/main/outbox');
+    return { openOutbox: () => new Outbox([], env.save) };
+});
+
+const meeting = event({ organizerEmail: 'organizer@example.com' });
+const payload = { subject: 'Review', to: ['dev@example.com'], cc: [], body: 'Hello', undo: 10 };
+beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(meeting.start));
+    env.events.mockReturnValue([meeting]);
+    env.ask.mockResolvedValue(1);
+    env.calendar.settings.privacyMode = false;
+    env.calendar.sync.phase = 'ok';
+    registerOutbox();
+});
+afterEach(() => {
+    vi.useRealTimers();
+    vi.clearAllMocks();
+});
+
+it('sends a single late notice to the organizer after native approval without RSVP', async () => {
+    await warnOrganizer(meeting.id, 10);
+    expect(env.ask.mock.calls[0][0]).toMatchObject({
+        defaultId: 0,
+        detail: expect.stringContaining('organizer@example.com') as unknown,
+    });
+    expect(env.send).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+            to: [meeting.organizerEmail],
+            body: expect.stringContaining('10 minutes') as unknown,
+        }),
+    );
+    expect(meeting.responseType).toBe('accepted');
+});
+
+it('rejects stale targets, private requests, untrusted windows and cancelled confirmations', async () => {
+    env.ask.mockResolvedValueOnce(0);
+    expect(await warnOrganizer(meeting.id, 5)).toBe(false);
+    env.ask.mockImplementationOnce(() => {
+        env.events.mockReturnValue([{ ...meeting, organizerEmail: 'other@example.com' }]);
+        return 1;
+    });
+    await expect(warnOrganizer(meeting.id, 5)).rejects.toThrow();
+    const enqueue = env.handlers.get(IPC.queueLetter)!;
+    await expect(enqueue({ sender: {} }, 'work', payload)).rejects.toThrow();
+    env.calendar.settings.privacyMode = true;
+    await expect(enqueue({ sender: env.sender }, 'work', payload)).rejects.toThrow();
+    expect(env.send).not.toHaveBeenCalled();
+    expect(env.save).not.toHaveBeenCalled();
+});
+
+it('waits after confirmation and postpones an overdue item until connected with privacy off', async () => {
+    const enqueue = env.handlers.get(IPC.queueLetter)!;
+    const context = { sender: env.sender };
+    await enqueue(context, 'work', payload);
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(env.send).not.toHaveBeenCalled();
+    env.calendar.settings.privacyMode = true;
+    await vi.advanceTimersByTimeAsync(2000);
+    env.calendar.settings.privacyMode = false;
+    env.calendar.sync.phase = 'error';
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(env.send).not.toHaveBeenCalled();
+    env.calendar.sync.phase = 'ok';
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(env.send).toHaveBeenCalledOnce();
+    expect(env.handlers.get(IPC.listLetters)!(context, 'work')).toEqual([]);
+});
+
+it('accepts a single native click only for the advertised organizer and fixed five-minute message', async () => {
+    await warnFromToast(meeting);
+    expect(env.ask).not.toHaveBeenCalled();
+    expect(env.send).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+            to: [meeting.organizerEmail],
+            body: expect.stringContaining('5 minutes') as unknown,
+        }),
+    );
+    env.events.mockReturnValue([{ ...meeting, organizerEmail: 'new@example.com' }]);
+    await expect(warnFromToast(meeting)).rejects.toThrow('Meeting changed');
+    expect(env.send).toHaveBeenCalledOnce();
+    env.ask.mockResolvedValueOnce(0);
+    const handler = env.handlers.get(IPC.warnOrganizer)!;
+    expect(await handler({ sender: env.sender }, meeting.id, 5, true)).toBe(false);
+    expect(env.ask).toHaveBeenCalledOnce();
+    expect(env.send).toHaveBeenCalledOnce();
+});

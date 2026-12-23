@@ -22,6 +22,7 @@ import {
     initializeCalendarRuntime,
     syncCalendars,
 } from './calendarContext';
+import { checkCalls } from './callNotifications';
 import { openMeeting } from './eventNotifications';
 import { HotkeyController, hotkeyJoinUrl } from './hotkeys';
 import { connectCalendar } from './lifecycle';
@@ -177,6 +178,9 @@ void app.whenReady().then(async () => {
         },
     );
     runtime.reminders.start();
+    setInterval(() => {
+        void checkCalls();
+    }, 15_000);
     const attendance = new AttendanceChecks();
     setInterval(() => {
         void attendance.tick({

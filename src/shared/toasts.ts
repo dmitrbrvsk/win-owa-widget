@@ -1,6 +1,7 @@
 // What a Windows notification with buttons says and which button does what. Pure functions: the
 // main process shows the result, runs the chosen action and keeps all state itself, so a toast
 // carries no data that could be replayed from outside.
+import { canWarnOrganizer } from './callAlerts';
 import { type Note } from './changes';
 import { displayTitle, joinUrlForActions, minutesBetween } from './events';
 import { urlHost } from './meetingUrl';
@@ -8,7 +9,7 @@ import { oneLine } from './text';
 import { type CalendarEvent } from './types';
 
 export type Lang = 'ru' | 'en';
-export type ToastActionId = 'join' | 'snooze' | 'open' | 'accept';
+export type ToastActionId = 'join' | 'snooze' | 'late' | 'open' | 'accept';
 
 export interface ToastDef {
     title: string;
@@ -75,10 +76,20 @@ export function reminderToast(events: CalendarEvent[], now: Date, lang: Lang): T
     const selection = { items: SNOOZE_MINUTES.map((m) => w.minutes(m)), minutes: SNOOZE_MINUTES };
 
     if (events.length === 1) {
-        const organizer = first.organizer ? ` · ${oneLine(first.organizer, 60)}` : '';
+        const late = canWarnOrganizer(first, now.getTime());
+        const contact = late ? first.organizerEmail : first.organizer;
+        const organizer = contact ? ` · ${oneLine(contact, 254)}` : '';
         const buttons: ToastDef['buttons'] = [];
         if (joinUrlForActions(first))
             buttons.push({ id: 'join', text: joinButtonText(first, lang) });
+        if (late)
+            buttons.push({
+                id: 'late',
+                text:
+                    lang === 'ru'
+                        ? 'Сообщить об опоздании на 5 мин'
+                        : 'Notify organizer · 5 min late',
+            });
         buttons.push({ id: 'snooze', text: w.snooze });
         return {
             title: heading,

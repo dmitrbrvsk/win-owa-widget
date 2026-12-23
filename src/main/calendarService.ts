@@ -198,6 +198,9 @@ export class CalendarService extends EventEmitter {
     ownAddress(): Promise<string | undefined> {
         return this.directory.ownAddress();
     }
+    teamHours(req: StatsRequest, check: () => void) {
+        return this.directory.teamHours(req, check);
+    }
     statsEvents(req: StatsRequest): Promise<CalendarEvent[]> {
         return this.directory.statsEvents(req);
     }
