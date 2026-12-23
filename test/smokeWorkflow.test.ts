@@ -15,15 +15,17 @@ vi.mock('electron', () => ({
     },
 }));
 vi.mock('node:fs', () => ({ writeFileSync: save }));
-vi.mock('node:timers/promises', () => ({ setTimeout: vi.fn() }));
 vi.mock('../src/main/log', () => ({ describeError: String }));
 afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     vi.clearAllMocks();
 });
 function setup() {
+    vi.useFakeTimers();
     const output = vi.spyOn(console, 'log').mockImplementation(() => {});
-    const query = vi.fn(async () => true);
+    const query = vi.fn<(script: string) => Promise<boolean>>().mockResolvedValue(true);
+    const visible = vi.fn(() => true);
     const maximized = vi.fn(() => true);
     const read = () =>
         ({
@@ -32,6 +34,7 @@ function setup() {
                 executeJavaScript: query,
             },
             isMaximized: maximized,
+            isVisible: visible,
         }) as unknown as BrowserWindow;
     const hooks = {
         popup: read,
@@ -49,7 +52,7 @@ function setup() {
         service: { events: demoEvents() },
         lastTooltip: () => 'first\nsecond',
     };
-    return { output, query, maximized, hooks };
+    return { output, query, maximized, visible, hooks };
 }
 it('captures all six windows and reports process memory and the tray tooltip', async () => {
     // Arrange
@@ -75,22 +78,85 @@ it('captures all six windows and reports process memory and the tray tooltip', a
     expect(exit).toHaveBeenCalledExactlyOnceWith(0);
 });
 
-it.each([0, 1, 2, 3, 4, 5, 6])('fails the smoke run when window check %i fails', async (index) => {
+it('waits for the selected meeting and maximization before capturing a slow calendar', async () => {
     // Arrange
     const { hooks, query, maximized } = setup();
-    let check = -1;
-    query.mockImplementation(async () => {
-        check += 1;
-        return check !== index;
-    });
-    maximized.mockReturnValue(index !== 6);
+    const start = Date.now();
+    query.mockImplementation(
+        async (script) =>
+            !script.includes('.calendar-view .calendar-inspector .detail') ||
+            Date.now() - start >= 3000,
+    );
+    maximized.mockImplementation(() => Date.now() - start >= 3500);
 
     // Act
-    await smoke('widget.png', hooks);
+    const run = smoke('widget.png', hooks);
+    await vi.advanceTimersByTimeAsync(3400);
 
     // Assert
-    expect(save).toHaveBeenCalledTimes(6);
+    expect(query).toHaveBeenCalledWith(
+        expect.stringContaining('.calendar-view .calendar-inspector .detail'),
+    );
+    expect(save).toHaveBeenCalledTimes(5);
+    expect(exit).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(100);
+    await run;
+    expect(save).toHaveBeenLastCalledWith('widget-calendar.png', Buffer.from('fixture'));
+    expect(exit).toHaveBeenCalledExactlyOnceWith(0);
+    expect(vi.getTimerCount()).toBe(0);
+});
+
+it('waits for the window to become visible and retries a loading popup', async () => {
+    // Arrange
+    const { hooks, visible, query } = setup();
+    query.mockResolvedValueOnce(false);
+    visible.mockReturnValueOnce(false);
+
+    // Act
+    const run = smoke('widget.png', hooks);
+    await vi.runAllTimersAsync();
+    await run;
+
+    // Assert
+    expect(query).toHaveBeenCalledTimes(8);
+    expect(exit).toHaveBeenCalledExactlyOnceWith(0);
+});
+
+it.each(['.popup', '.settings', '.create', '.avail', '.stats', '.calendar-view', 'maximized'])(
+    'keeps diagnostic screenshots and fails if %s never becomes ready',
+    async (condition) => {
+        // Arrange
+        const { hooks, query, maximized } = setup();
+        query.mockImplementation(async (script) => !script.includes(condition));
+        maximized.mockReturnValue(condition !== 'maximized');
+
+        // Act
+        const run = smoke('widget.png', hooks);
+        await vi.runAllTimersAsync();
+        await run;
+
+        // Assert
+        expect(save).toHaveBeenCalledTimes(6);
+        expect(exit).toHaveBeenCalledExactlyOnceWith(1);
+    },
+);
+
+it('bounds a stalled renderer query to 15 seconds', async () => {
+    // Arrange
+    const { hooks, query, output } = setup();
+    query.mockReturnValueOnce(new Promise<boolean>(() => {}));
+
+    // Act
+    const run = smoke('widget.png', hooks);
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(exit).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await run;
+
+    // Assert
+    expect(output).toHaveBeenCalledWith(expect.stringContaining('popup=false'));
     expect(exit).toHaveBeenCalledExactlyOnceWith(1);
+    expect(vi.getTimerCount()).toBe(0);
 });
 
 it('aborts capture with a diagnostic when the settings window is missing', async () => {
