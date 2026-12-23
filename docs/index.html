@@ -363,13 +363,17 @@
     @media (max-width: 800px), (hover: none) and (pointer: coarse) {
       :root { --header-height: 62px; }
       .wrap { width: min(680px, calc(100% - 36px)); }
-      .demo-desktop-only, .header .nav, .header .repo-link { display: none; }
+      .header .nav, .header .repo-link { display: none; }
       .action.demo-mobile-only, .mcp-mobile-link { display: inline-flex; }
       .header-inner { gap: 8px; }
       .header-actions { gap: 6px; }
       .brand { gap: 6px; font-size: 15px; }
       .brand img { width: 28px; height: 28px; flex: none; }
-      .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 30px 18px; }
+      .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 22px; padding-block: 30px 18px; }
+      .overview { border-radius: 16px; }
+      #video-play { top: 50%; left: 50%; transform: translate(-50%, -50%); width: 60px; height: 60px; }
+      #video-play svg { width: 32px; height: 32px; }
+      #video-sound { top: 8px; right: 8px; width: 44px; height: 44px; }
       .hero-copy > p { margin-top: 16px; }
       h1 { margin-top: 16px; font-size: clamp(36px, 9vw, 62px); }
       h1 span:first-child, h1 span:nth-child(2) { display: inline; }
@@ -416,7 +420,7 @@
       *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
     }
   </style>
-  <!-- OWA Widget browser demo assets
+  <!-- OWA Widget site assets
 MIT License
 
 Copyright (c) 2026 Dmitry Borovskiy
@@ -505,7 +509,7 @@ SOFTWARE.
           </ul>
         </div>
 
-        <div class="overview demo-desktop-only" id="demo">
+        <div class="overview" id="demo">
           <video id="overview-video" width="960" height="960" preload="none" muted loop playsinline
             aria-label="Обзор OWA Widget" data-en-label="OWA Widget overview"></video>
           <a class="action action-primary video-fallback" hidden download href="./media/owa-widget-ru-light.mp4" data-en="Download video">Скачать видео</a>
@@ -653,7 +657,7 @@ SOFTWARE.
           </details>
           <details>
             <summary data-en="Can I see how the widget works without installing it?">Как увидеть виджет в работе без установки?</summary>
-            <p data-en="On desktop, the video at the top of the page shows how to join a call, find a time and schedule a meeting. It uses fictional events and participants. On mobile, see the calendar screenshot in Features.">На компьютере в начале страницы есть видео о том, как подключиться к звонку, найти свободное время и назначить встречу. Все встречи и участники вымышлены. На телефоне скриншот календаря доступен в разделе «Возможности».</p>
+            <p><a class="text-link" href="#demo" data-en="Watch the video">Посмотрите видео</a><span data-en=" to see how to join a call, find a time and schedule a meeting. All events and participants are fictional."> о том, как подключиться к звонку, найти свободное время и назначить встречу. Все встречи и участники вымышлены.</span></p>
           </details>
           <details>
             <summary data-en="Which Windows build should I download?">Какую сборку Windows скачать?</summary>
@@ -737,22 +741,13 @@ SOFTWARE.
       const { lang, dataset: { theme } } = document.documentElement;
       const path = './media/owa-widget-' + lang + '-' + theme;
       videoFallback.href = path + '.mp4';
-      if (mobileLayout.matches) {
-        if (video.hasAttribute('src')) {
-          video.pause();
-          video.muted = true;
-          video.removeAttribute('src');
-          video.removeAttribute('poster');
-          video.load();
-        }
-        return;
-      }
-      if (video.getAttribute('src') !== path + '.mp4') {
+      video.poster = path + '.webp';
+      // Leave the MP4 unloaded until the visitor presses play.
+      if (video.hasAttribute('src') && video.src !== videoFallback.href) {
         // All versions share the same timeline. Keep the current scene on a language or theme change.
         const position = video.currentTime;
         const wasPlaying = !video.paused;
-        video.poster = path + '.webp';
-        video.src = path + '.mp4';
+        video.src = videoFallback.href;
         if (position) video.currentTime = position;
         if (wasPlaying) video.play().catch(updateVideoControls);
       }
@@ -760,7 +755,9 @@ SOFTWARE.
 
     function updateVideoControls() {
       videoFallback.hidden = !video.error;
-      playback.hidden = sound.hidden = Boolean(video.error);
+      // Use the browser's seek and fullscreen controls on touch screens after the first tap.
+      video.controls = mobileLayout.matches && video.hasAttribute('src') && !video.error;
+      playback.hidden = sound.hidden = video.controls || Boolean(video.error);
       const english = document.documentElement.lang === 'en';
       function update(button, active, ru, en) {
         button.classList.toggle('active', active);
@@ -773,6 +770,8 @@ SOFTWARE.
 
     for (const event of ['play', 'pause', 'volumechange', 'error', 'loadstart']) video.addEventListener(event, updateVideoControls);
     function togglePlayback() {
+      if (video.controls || video.error) return;
+      if (!video.hasAttribute('src')) video.src = videoFallback.href;
       if (video.paused) video.play().catch(updateVideoControls);
       else video.pause();
     }
@@ -911,19 +910,14 @@ SOFTWARE.
       });
     }
 
-    function redirectUnavailableAnchor() {
-      if (location.hash === '#new-calendar' || (mobileLayout.matches && location.hash === '#demo')) {
-        location.replace('#features');
-      }
+    function redirectLegacyDemo() {
+      if (location.hash === '#new-calendar') location.replace('#demo');
     }
 
-    mobileLayout.addEventListener('change', () => {
-      redirectUnavailableAnchor();
-      syncVideo();
-    });
-    window.addEventListener('hashchange', redirectUnavailableAnchor);
+    mobileLayout.addEventListener('change', updateVideoControls);
+    window.addEventListener('hashchange', redirectLegacyDemo);
     setLanguage(document.documentElement.lang);
-    redirectUnavailableAnchor();
+    redirectLegacyDemo();
   </script>
 </body>
 </html>
