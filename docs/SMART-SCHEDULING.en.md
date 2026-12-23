@@ -4,6 +4,14 @@
 
 The browser demo uses sample data. Check invitation sending, native notifications and Talk room creation in the Windows app with a connected calendar.
 
+## In the tray window
+
+Open **Favorite colleagues**. Search the Exchange directory by name or enter an email address. Optionally add a display name and an HTTPS link to a personal room. Save up to 20 colleagues. Use the pencil to edit or remove a colleague. The camera button opens the room after native confirmation.
+
+While the list is expanded and the window is visible, the widget checks calendar availability every two minutes. It shows the current status in 30-minute slots and the next free interval during working hours over the next seven days. Use the refresh button for an immediate check.
+
+The **day wrap-up** appears after today's last meeting. Click the next meeting's title and time to go to its day. The widget uses loaded events from visible calendars and skips all-day, cancelled and declined events.
+
 ## How to agree on a time
 
 1. Open **Find free time → My team**. Choose a saved group or add addresses in the search field. The panel shows calendar availability in 30-minute steps and refreshes every two minutes while open. Select the people you need and click **Shared 30 min**.

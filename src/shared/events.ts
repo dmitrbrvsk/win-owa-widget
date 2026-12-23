@@ -152,3 +152,21 @@ export function applyResponse(
         return updated;
     });
 }
+
+/** A wrap-up only belongs to a day with at least one completed timed meeting. */
+export function dayWrapUp(events: CalendarEvent[], now: Date) {
+    let finished = false;
+    let next: CalendarEvent | undefined;
+    const midnight = startOfDay(now);
+    const tomorrow = addDays(midnight, 1);
+    for (const event of relevantTimed(events)) {
+        const start = startOf(event);
+        const end = endOf(event);
+        if (end <= midnight || end <= start) continue;
+        if (start < tomorrow) {
+            if (end > now) return;
+            finished = true;
+        } else if (!next || start < startOf(next)) next = event;
+    }
+    return finished ? { next } : undefined;
+}

@@ -120,7 +120,7 @@ const groups = [
         'editMeeting',
         'finishWelcome',
     ],
-    ['meetingFiles', 'respond', 'openPreparationLink', 'renameAccount'],
+    ['meetingFiles', 'respond', 'openColleagueRoom', 'openPreparationLink', 'renameAccount'],
     ['saveMeetingExtras'],
 ] satisfies Request[][];
 

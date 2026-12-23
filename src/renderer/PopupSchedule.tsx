@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import { conflictsOf } from '../shared/conflicts';
-import { displayTitle, joinUrlForActions, minutesBetween } from '../shared/events';
+import { displayTitle, joinUrlForActions, minutesBetween, startOfDay } from '../shared/events';
 import { duration, hm, range, shortDay } from '../shared/format';
 import { urlHost } from '../shared/meetingUrl';
 import { type CalendarEvent } from '../shared/types';
@@ -9,6 +9,7 @@ import { type CalendarEvent } from '../shared/types';
 import { AdvancedSearch } from './AdvancedSearch';
 import { AllDayMeetings } from './AllDayMeetings';
 import { contrast } from './categoryColors';
+import { FavoriteColleagues } from './FavoriteColleagues';
 import { DayFree } from './FreeTime';
 import { eventColor, joinHost, type useI18n } from './hooks';
 import { Icon } from './icons';
@@ -131,12 +132,17 @@ export function PopupSchedule({
     setOpen,
     isToday,
     bannerEvent,
+    wrapUp,
+    setDay,
     day,
     allDay,
     freeTime,
     workday,
     dayEvents,
 }: ReturnType<typeof usePopup>['popupSchedule']) {
+    const descriptionId = React.useId();
+    const next = wrapUp?.next;
+    const when = next ? `${shortDay(next.start, lang)} · ${hm(next.start, lang)}` : '';
     return (
         <>
             {snap.updateNotice?.availableVersion && (
@@ -192,9 +198,51 @@ export function PopupSchedule({
                         </div>
                     )}
 
+                    {!snap.settings.privacyMode && snap.sync.phase !== 'notConfigured' && (
+                        <FavoriteColleagues key={snap.participantGroups.account} snap={snap} />
+                    )}
                     <Favorites events={shownEvents} now={now} lang={lang} onOpen={showEvent} />
                     {isToday && <DailyBriefing snap={snap} now={now} />}
-                    {bannerEvent && isToday && (
+                    {wrapUp && (
+                        <section className='banner'>
+                            <div className='eyebrow'>
+                                <Icon name='check' size={15} color='var(--ok)' />
+                                {lang === 'ru'
+                                    ? 'Все встречи на сегодня завершены'
+                                    : 'Meetings finished for today'}
+                            </div>
+                            {next ? (
+                                <button
+                                    type='button'
+                                    className='actions'
+                                    style={{ width: '100%', textAlign: 'left', marginTop: 6 }}
+                                    aria-label={
+                                        lang === 'ru'
+                                            ? 'Перейти ко дню следующей встречи'
+                                            : 'Go to next meeting day'
+                                    }
+                                    aria-describedby={`${descriptionId}-title ${descriptionId}-time`}
+                                    title={displayTitle(next)}
+                                    onClick={() => setDay(startOfDay(new Date(next.start)))}
+                                >
+                                    <span id={`${descriptionId}-title`} className='grow nowrap'>
+                                        {displayTitle(next)}
+                                    </span>
+                                    <span id={`${descriptionId}-time`} className='tnum'>
+                                        {when}
+                                    </span>
+                                    <Icon name='chevR' size={14} />
+                                </button>
+                            ) : (
+                                <div className='hint'>
+                                    {lang === 'ru'
+                                        ? 'В загруженном календаре больше нет встреч'
+                                        : 'No more meetings in the loaded calendar'}
+                                </div>
+                            )}
+                        </section>
+                    )}
+                    {!wrapUp && bannerEvent && isToday && (
                         <Banner
                             event={bannerEvent}
                             now={now}

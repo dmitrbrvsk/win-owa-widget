@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
     activeMeetings,
+    dayWrapUp,
     eventsOnDay,
     joinUrlForActions,
     nextMeetingGroup,
@@ -209,6 +210,8 @@ export function usePopup(snap: Snapshot) {
             setOpen,
             isToday,
             bannerEvent,
+            wrapUp: isToday ? dayWrapUp(shownEvents, now) : undefined,
+            setDay,
             day,
             allDay,
             freeTime,

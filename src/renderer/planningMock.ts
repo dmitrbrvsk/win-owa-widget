@@ -18,7 +18,11 @@ export function mockPlanningApi({
     setEvents,
 }: PlanningMock): Pick<
     OwaApi,
-    'getPreparation' | 'openPreparationLink' | 'reserveFocusPlan' | 'rescheduleMeeting'
+    | 'getPreparation'
+    | 'openColleagueRoom'
+    | 'openPreparationLink'
+    | 'reserveFocusPlan'
+    | 'rescheduleMeeting'
 > {
     return {
         getPreparation: async (account, id) => {
@@ -41,6 +45,16 @@ export function mockPlanningApi({
                       }
                     : {}),
             };
+        },
+        openColleagueRoom: async (account, email, url) => {
+            accountCheck(account);
+            if (
+                snapshot().extraPreferences?.colleagues?.some(
+                    (p) => p.email === email && p.room === url && p.room,
+                )
+            ) {
+                window.open(url, '_blank', 'noopener,noreferrer');
+            }
         },
         openPreparationLink: async (account, id, url) => {
             accountCheck(account);
