@@ -9,8 +9,10 @@ import { type MailToolDeps } from './mailToolTypes';
 import { type Toolbox, type ToolContext } from './toolbox';
 import { MailActionTools } from './toolsMailActions';
 import { MailReadTools } from './toolsMailRead';
+import { WorkdayMail } from './toolsMailWorkday';
 
 export class MailTools implements Toolbox {
+    private readonly workday: WorkdayMail;
     private readonly handles: MailHandles;
     private readonly downloads: MailDownloads;
     private readonly read: MailReadTools;
@@ -19,6 +21,7 @@ export class MailTools implements Toolbox {
     constructor(deps: MailToolDeps) {
         this.handles = new MailHandles(deps.endSearch);
         this.downloads = new MailDownloads(deps, this.handles);
+        this.workday = new WorkdayMail(deps, this.handles);
         this.read = new MailReadTools(deps, this.handles);
         this.actions = new MailActionTools(deps, this.handles);
     }
@@ -37,6 +40,7 @@ export class MailTools implements Toolbox {
         const id = routeMail(tool, input, ctx, this.handles);
         const args = id ? { ...input, account_id: id } : input;
         try {
+            if (tool === 'prepare_meeting') return await this.workday.prepare(args, ctx);
             const result = await this.dispatch(tool, args, ctx);
             return result && { ...result, ...mailMetadata(ctx, id) };
         } catch (error) {
@@ -50,6 +54,8 @@ export class MailTools implements Toolbox {
         ctx: ToolContext,
     ): Promise<Record<string, unknown> | undefined> {
         switch (tool) {
+            case 'find_commitments':
+                return this.workday.commitments(args, ctx);
             case 'list_mail_folders':
                 return this.read.listFolders(args, ctx);
             case 'list_mail':

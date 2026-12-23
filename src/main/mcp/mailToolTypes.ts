@@ -20,6 +20,7 @@ export interface MailSearchResult {
 }
 
 export interface MailToolDeps {
+    ownEmail?: (accountId?: string) => Promise<string | undefined>;
     folders: (accountId?: string) => Promise<MailFolder[]>;
     conversations: (
         folder: string | undefined,

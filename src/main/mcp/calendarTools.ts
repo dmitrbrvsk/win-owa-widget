@@ -4,6 +4,7 @@ import { argumentRecord } from '../../shared/mcpArgs';
 import { type Toolbox, type ToolContext } from './toolbox';
 import { cancelMeeting, createMeeting, respondToMeeting } from './toolsActions';
 import { currentAndNext, getChanges, listEvents, matchEvent } from './toolsAgenda';
+import { morningBriefing, searchMeetingContext } from './toolsBriefing';
 import {
     eventDetails,
     findEventsWithPerson,
@@ -23,6 +24,8 @@ type ToolHandler = (
 
 function handlers(deps: NewToolDeps): Record<string, ToolHandler> {
     return {
+        get_morning_briefing: morningBriefing,
+        search_meeting_context: searchMeetingContext,
         get_changes: (args, ctx) => getChanges(args, ctx),
         get_current_and_next: (args, ctx) => currentAndNext(args, ctx, deps),
         list_events: (args, ctx) => listEvents(args, ctx, deps),

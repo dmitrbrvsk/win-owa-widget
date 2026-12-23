@@ -20,6 +20,17 @@ const cursor = z.string().max(200).optional();
 const threadIds = z.array(z.string().min(1).max(200)).min(1).max(50);
 
 export const mailSchemas = {
+    prepare_meeting: z.strictObject({
+        event_id: z.string().min(1).max(200),
+        query: z.string().min(2).max(100).optional(),
+        limit: z.number().int().min(1).max(5).optional(),
+    }),
+    find_commitments: z.strictObject({
+        from: z.string().min(10).max(40).optional(),
+        to: z.string().min(10).max(40).optional(),
+        cursor,
+        account_id: accountId,
+    }),
     get_mail_digest: z.strictObject({
         limit: z.number().int().min(1).max(30).optional(),
         awaiting_days: z.number().int().min(1).max(30).optional(),
@@ -102,6 +113,10 @@ export const mailSchemas = {
 };
 
 export const mailDescriptions = {
+    prepare_meeting:
+        'Gather mail context for an event_id from list_events or get_morning_briefing. Search the meeting mailbox over 30 days by title or alternative query keywords. Summarize relevant excerpts with sources. Requires titles and mail read.',
+    find_commitments:
+        'Find possible promises to reply or act in Sent Items in Russian or English. The default period starts Monday and applies to sent dates. Check sender_verified. Pass next_cursor alone as cursor. Cite recipients and excerpts. Verify completion separately. Requires mail read.',
     get_mail_digest:
         'Unread mail from people, conversations waiting for a reply and grouped system senders in the inbox. Requires the mail read permission.',
     list_mail_folders:

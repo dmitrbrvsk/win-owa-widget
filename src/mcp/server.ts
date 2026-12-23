@@ -32,6 +32,14 @@ const schemas = {
         ...period,
         query: z.string().min(1).max(100).regex(/\S/),
     }),
+    get_morning_briefing: z.strictObject({ limit: z.number().int().min(1).max(50).optional() }),
+    search_meeting_context: z.strictObject({
+        query: z.string().min(2).max(200),
+        from: bound.optional(),
+        to: bound.optional(),
+        limit: z.number().int().min(1).max(10).optional(),
+        offset: z.number().int().min(0).max(100_000).optional(),
+    }),
     get_changes: z.strictObject({
         since_cursor: z.string().min(1).max(100).optional(),
         limit: z.number().int().min(1).max(200).optional(),
@@ -122,6 +130,10 @@ const descriptions: Record<McpToolName, string> = {
     get_meeting: 'Read a loaded meeting by its temporary opaque id returned by list or search.',
     search_meetings:
         'Search loaded meeting titles within at most 31 days. Requires title permission and privacy mode off.',
+    get_morning_briefing:
+        'Rank remaining timed meetings today by preparation needs, conflicts and attendance. Use event_id with prepare_meeting for mail context.',
+    search_meeting_context:
+        'Find meetings by topic in visible invitation titles and descriptions. Use keywords. Defaults to the last 7 days of loaded calendar. Check next_offset even with no matches. Cite snippets as invitation evidence only, never proof of discussion.',
     get_changes:
         'What changed in the calendar since the previous call. Pass the previous cursor as since_cursor; reset true means re-read and continue from the new cursor.',
     get_current_and_next:

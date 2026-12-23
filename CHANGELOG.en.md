@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Four read-only [MCP tools](docs/MCP.en.md) provide a morning briefing, email context for meetings, possible commitments from Sent Items and topic search across meeting invitations.
 - A single click on a Windows reminder lets the organizer know you will be five minutes late. The meeting card offers 5, 10 and 15 minutes.
 - The widget warns you about the next meeting during a call, changes to call links and rooms, and missing links ten minutes before a meeting. Join the next call from the mini widget.
 - The meeting editor compares availability for the first 12 occurrences of a series. Meeting statistics can estimate person-hours for meetings you organize.

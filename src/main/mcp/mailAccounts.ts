@@ -8,6 +8,7 @@ import { type MailHandles } from './mailHandles';
 import { type ToolContext } from './toolbox';
 
 const permissions = {
+    find_commitments: 'allowMailRead',
     list_mail_folders: 'allowMailRead',
     list_mail: 'allowMailRead',
     search_mail: 'allowMailRead',

@@ -57,8 +57,8 @@ it('minifies shipped Node bundles and emits only local external source maps', ()
     // Main includes parse5, named entities and the meeting tools.
     expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(935_000);
     expect(Buffer.byteLength(read('preload/index.js'))).toBeLessThan(10_000);
-    // SDK 2.6, OpenTelemetry and the 11 additional mail schemas (~535 KB).
-    expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(538_000);
+    // SDK 2.6, OpenTelemetry and 33 tool schemas (~539 KB).
+    expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(540_000);
 });
 
 it('leaves the onboarding dictionary in the renderer', () => {
