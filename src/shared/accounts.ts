@@ -40,8 +40,6 @@ export interface AccountsApi {
     selectAccount(id: string): Promise<void>;
 }
 
-export const DEFAULT_SERVER_URL = 'owa.alfabank.ru';
-
 function record(input: unknown): Record<string, unknown> {
     if (!input || typeof input !== 'object' || Array.isArray(input))
         throw new Error('Недопустимые данные аккаунта');

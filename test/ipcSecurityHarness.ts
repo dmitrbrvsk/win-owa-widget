@@ -34,7 +34,10 @@ export function ipcHarness(demo: boolean, profiles = false) {
     let requests = 0;
     const fs = {
         existsSync: () => false,
-        readFileSync: () => {
+        readFileSync: (path: string) => {
+            // One signed-in calendar needs a server; account profiles start from an empty folder.
+            if (!profiles && path.endsWith('settings.json'))
+                return JSON.stringify({ account: { serverUrl: 'mail.example.test' } });
             throw new Error('No real profile');
         },
         mkdirSync: () => {},

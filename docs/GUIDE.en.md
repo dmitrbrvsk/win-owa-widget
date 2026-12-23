@@ -63,7 +63,7 @@ Under **Settings → Reminders and mini widget**, set the lead time for ordinary
 
 ### Sign-in, security and appearance
 
-- **Sign-in.** With no login or password supplied, the app uses your Windows account (Kerberos / NTLM, no password needed). With credentials supplied, it uses NTLM or, for older servers, the OWA login form. The address field needs your OWA server (the address in your browser, for example `mail.company.ru`), not an email address. The default is `owa.alfabank.ru`; Settings opens on first launch so you can replace it.
+- **Sign-in.** With no login or password supplied, the app uses your Windows account (Kerberos / NTLM, no password needed). With credentials supplied, it uses NTLM or, for older servers, the OWA login form. The address field needs your OWA server (the address in your browser, for example `mail.company.ru`), not an email address. Settings opens on first launch so you can enter it.
 - **Security.** Windows encrypts the password using DPAPI; it is bound to your server and sent only there. Only HTTPS is allowed; redirects to another host or port are stopped. Changing servers requires a native confirmation dialog. Certificates are checked against the Windows certificate store; trusting an internal certificate requires a native dialog showing its fingerprint. The meeting cache is encrypted. Only `http(s)` links can be opened. See [Security](#security) and [SECURITY.en.md](../SECURITY.en.md).
 - **First-run introduction:** a short tour of the tray icon, connection settings and app features. Shown once, can be skipped with one click, and can be reopened from Settings.
 - Light and dark themes, Russian and English, startup when you sign in to Windows, and three window sizes.
@@ -185,7 +185,7 @@ About 70–90 MB when idle and 130–150 MB with the widget window open on Windo
 <details>
 <summary><b>Which server address should I enter?</b></summary>
 
-The OWA address from your browser's address bar, for example `mail.company.ru`. An email address (`name@company.ru`) is not valid and is rejected immediately. The default is `owa.alfabank.ru`; Settings opens on first launch so you can replace it.
+The OWA address from your browser's address bar, for example `mail.company.ru`. An email address (`name@company.ru`) is not valid and is rejected immediately. Settings opens on first launch so you can enter it.
 </details>
 
 <details>

@@ -43,6 +43,7 @@ import { installRendererProtocol } from './rendererProtocol';
 import { hardenSession, hardenWebContents } from './security';
 import { acquireSingleInstance, instanceFile } from './singleInstance';
 import { smoke } from './smoke';
+import { alreadyRunningText, trayWelcomeText } from './startupText';
 import { isFirstRun } from './store';
 import { showToast, toastsSupported } from './toasts';
 import { currentTooltip, placeholderIcon, trayPulse } from './trayIcon';
@@ -124,12 +125,7 @@ void app.whenReady().then(async () => {
         dialog.showMessageBoxSync({
             type: 'info',
             title: 'OWA Widget',
-            message: 'OWA Widget уже запущен',
-            detail:
-                'Работающая копия не ответила на просьбу завершиться (так бывает с версиями до 0.1.6). ' +
-                'Закройте её: иконка в области уведомлений (возможно, под стрелкой «^») → правая кнопка → «Выход», ' +
-                'или завершите «OWA Widget.exe» в диспетчере задач. Затем запустите приложение снова.',
-            buttons: ['Понятно'],
+            ...alreadyRunningText(uiLang()),
             noLink: true,
         });
         app.exit(0);
@@ -281,9 +277,7 @@ void app.whenReady().then(async () => {
     if (firstRun && process.platform === 'win32') {
         runtime.tray.displayBalloon({
             iconType: 'info',
-            title: 'OWA Widget работает',
-            content:
-                'Приложение живёт в области уведомлений (иконка может быть под стрелкой «^»). Закрытие окна его не завершает: «Выход» — в меню иконки или в настройках.',
+            ...trayWelcomeText(uiLang()),
         });
     } else if (!process.argv.includes('--hidden') && !app.isPackaged) showPopup();
 });
