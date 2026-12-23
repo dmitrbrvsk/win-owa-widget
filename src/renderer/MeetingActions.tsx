@@ -41,7 +41,7 @@ export function MeetingActions({
             {/* Only the organizer can change or call a meeting off, and only one that is still standing;
             both ask in a Windows dialog first, because both put mail in other people's mailboxes. */}
             {event.isOrganizer && !isEffectivelyCancelled(event) && (
-                <div className='row' style={{ gap: 6, marginBottom: 10 }}>
+                <div className='action-row'>
                     <button
                         type='button'
                         className='btn'
@@ -81,7 +81,7 @@ export function MeetingActions({
                         {respBtn('decline', t.decline, 'declined')}
                     </div>
                     {!reply && (
-                        <div className='row' style={{ gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
+                        <div className='action-row'>
                             <button
                                 type='button'
                                 className='btn compact'

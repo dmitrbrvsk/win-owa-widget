@@ -95,7 +95,7 @@ function EventDetail(props: Props) {
                     )}
                 </div>
 
-                <div className='row' style={{ gap: 6, marginBottom: 10 }}>
+                <div className='action-row'>
                     {link && (
                         <button
                             type='button'
