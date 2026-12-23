@@ -3605,11 +3605,24 @@ details.productivity-card[open] {
 
 .week-now {
     border-color: var(--danger);
+}
+
+/* Keep a time marker visible even when a meeting occupies the full column. */
+.week-now:before {
+    position: absolute;
     z-index: 1;
+    top: -4px;
+    left: -3px;
+    width: 7px;
+    height: 7px;
+    background: var(--danger);
+    border-radius: 50%;
+    content: '';
 }
 
 .week-event {
     position: absolute;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -3620,7 +3633,7 @@ details.productivity-card[open] {
     border: 1px solid var(--line);
     border-inline-start: 3px solid var(--accent);
     border-radius: 4px;
-    background: var(--accent-soft);
+    background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface);
     cursor: pointer;
 }
 

@@ -80,7 +80,7 @@ export function useAvailabilityGridScroll(
     grid: AvailabilityGrid,
     today: number,
     cellWidth: number,
-): void {
+): number {
     const { days } = grid;
     const geometry = days.map((d) => `${d.date}:${d.first}:${d.count}`).join('|');
     const day = days.find((d) => d.date === today);
@@ -93,4 +93,5 @@ export function useAvailabilityGridScroll(
 
         if (el) el.scrollLeft = initialLeft;
     }, [scroller, grid.windowStart, grid.windowEnd, today, geometry, initialLeft, cellWidth]);
+    return initialLeft;
 }

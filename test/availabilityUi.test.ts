@@ -47,6 +47,23 @@ it('loads a week at a time and includes weekends only when requested', async () 
     expect(request.mock.calls.length).toBeGreaterThanOrEqual(3);
 });
 
+it('leaves room to align Friday and centers options outside the sticky name column', async () => {
+    // Arrange
+    const { snap } = await demo();
+    vi.setSystemTime(new Date(2027, 0, 15, 9));
+
+    // Act
+    await render(h(Availability, { snap }));
+    await tick();
+    const pane = element('.av-scroll');
+    const grid = element('.av-grid');
+
+    // Assert
+    expect(pane.scrollLeft).toBe(1344);
+    expect(grid.style.minWidth).toBe('calc(100% + 1344px)');
+    expect(pane.style.scrollPaddingInlineStart).toBe('190px');
+});
+
 it('prepares the selected time with separate required and optional recipients', async () => {
     // Arrange
     const { api } = await start();

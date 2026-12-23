@@ -89,14 +89,22 @@ export function Grid({ grid, selected, now, t, lang, today, optionalEmails }: Gr
             band.current.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
     }, [band0?.from, band0?.to]);
 
-    useAvailabilityGridScroll(scroller, grid, today, CELL);
+    const initialLeft = useAvailabilityGridScroll(scroller, grid, today, CELL);
 
     const rowCount = people.length;
     return (
-        <div className='av-scroll scroll' ref={scroller} role='region' aria-label={t.availTitle}>
+        <div
+            className='av-scroll scroll'
+            ref={scroller}
+            role='region'
+            aria-label={t.availTitle}
+            style={{ scrollPaddingInlineStart: NAME_W }}
+        >
             <div
                 className='av-grid'
                 style={{
+                    // Leave enough trailing space for today to reach the sticky names even on Friday.
+                    minWidth: `calc(100% + ${initialLeft}px)`,
                     gridTemplateColumns: `${NAME_W}px repeat(${slots.length}, ${CELL}px)`,
                     gridTemplateRows: `26px 20px repeat(${rowCount}, 28px)`,
                 }}

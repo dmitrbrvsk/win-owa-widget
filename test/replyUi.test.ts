@@ -87,6 +87,15 @@ it('keeps the draft after cancellation and a failed retry', async () => {
     expect(onClose).not.toHaveBeenCalled();
 });
 
+it('keeps both proposed times in a single group with distinct labels', async () => {
+    await openReply('propose');
+    const times = document.querySelectorAll('.reply-panel .time-range input[type=time]');
+    expect(Array.from(times, (field) => field.getAttribute('aria-label'))).toEqual([
+        t.timeStart,
+        t.timeEnd,
+    ]);
+});
+
 it('rejects unchanged, inverted and past times before sending a valid local proposal in UTC', async () => {
     // Arrange
     api.replyToMeeting.mockResolvedValueOnce({ status: 'replied', invited: 1 });

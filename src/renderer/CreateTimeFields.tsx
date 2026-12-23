@@ -16,6 +16,7 @@ import {
 import { allDayRange } from '../shared/meetingOptions';
 
 import { type Form } from './createFormState';
+import { TimeRangeFields } from './TimeRangeFields';
 
 export function CreateTimeFields({
     form,
@@ -64,25 +65,13 @@ export function CreateTimeFields({
                         />
                     </label>
                     {!form.isAllDay && (
-                        <div className='time-range'>
-                            <input
-                                type='time'
-                                className='field time'
-                                aria-label={t.timeStart}
-                                value={form.slot.start}
-                                onChange={(e) => onSlot(withStart(form.slot, e.target.value))}
-                            />
-                            <span className='sec' aria-hidden='true'>
-                                –
-                            </span>
-                            <input
-                                type='time'
-                                className='field time'
-                                aria-label={t.timeEnd}
-                                value={form.slot.end}
-                                onChange={(e) => onSlot(withEnd(form.slot, e.target.value))}
-                            />
-                        </div>
+                        <TimeRangeFields
+                            t={t}
+                            start={form.slot.start}
+                            end={form.slot.end}
+                            onStart={(value) => onSlot(withStart(form.slot, value))}
+                            onEnd={(value) => onSlot(withEnd(form.slot, value))}
+                        />
                     )}
                     {form.isAllDay && (
                         <label>
