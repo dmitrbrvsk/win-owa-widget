@@ -252,8 +252,8 @@ export function ReschedulePreview({
             )}
             <p className='hint'>
                 {ru
-                    ? 'Изменение потребует системного подтверждения. Участники получат обновление встречи.'
-                    : 'A native confirmation is required. Attendees will receive the meeting update.'}
+                    ? 'Изменение потребует системного подтверждения. Если есть участники, они получат обновление встречи.'
+                    : 'A native confirmation is required. If there are attendees, they will receive the meeting update.'}
             </p>
             {error && (
                 <p className='msg bad' role='alert'>

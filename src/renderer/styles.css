@@ -1576,7 +1576,11 @@ select.field {
     flex-direction: column;
     padding: 16px 20px;
     gap: 10px;
-    overflow: hidden;
+    overflow-y: auto;
+}
+
+.avail > * {
+    flex-shrink: 0;
 }
 
 .av-head h1 {
@@ -1693,7 +1697,7 @@ select.field {
 
 .av-main {
     flex: 1;
-    min-height: 0;
+    min-height: 240px;
     display: flex;
     gap: 12px;
 }
@@ -3772,6 +3776,17 @@ details.productivity-card[open] {
 .av-smart-bar .av-smart-person-field {
     flex: 1 1 240px;
     min-width: 0;
+}
+
+.av-smart-person-field .people {
+    position: relative;
+}
+
+/* Keep suggestions anchored outside the scrollable recipients. */
+.av-smart-person-field .chips-field {
+    position: static;
+    max-height: 104px;
+    overflow-y: auto;
 }
 
 .av-smart-hint {

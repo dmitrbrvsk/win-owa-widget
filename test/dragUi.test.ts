@@ -193,3 +193,25 @@ it.each([false, true])(
             });
     },
 );
+
+it.each(['ru', 'en'] as const)(
+    'makes notifications conditional for a personal appointment in %s',
+    async (lang) => {
+        await demo();
+        await render(
+            h(ReschedulePreview, {
+                event,
+                events: [event],
+                span: {
+                    start: Date.parse(event.start) + 3_600_000,
+                    end: Date.parse(event.end) + 3_600_000,
+                },
+                lang,
+                onClose: vi.fn(),
+            }),
+        );
+        expect(element('dialog .hint').textContent).toContain(
+            lang === 'ru' ? 'Если есть участники' : 'If there are attendees',
+        );
+    },
+);

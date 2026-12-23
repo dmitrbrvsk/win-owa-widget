@@ -170,3 +170,10 @@ describe('the gate holds for changes and cancellations too', () => {
         await expect(gate.run(async () => op(100))).rejects.toThrow(/Слишком много приглашений/);
     });
 });
+
+it.each([
+    [1, '1 attendee will be notified'],
+    [2, '2 attendees will be notified'],
+] as const)('uses the correct English cancellation text for %i invitees', (count, message) => {
+    expect(meetingCancelText(before(), count, 'en', 'UTC').detail).toContain(message);
+});

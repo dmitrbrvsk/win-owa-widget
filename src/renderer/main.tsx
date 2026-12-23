@@ -1,10 +1,11 @@
-import { Component, lazy, type ReactNode, StrictMode, Suspense, useEffect } from 'react';
+import { Component, lazy, type ReactNode, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { RENDERER_READY_MESSAGE } from '../shared/types';
 
 import { preloadError } from './api';
 import { useSnapshot, useTheme } from './hooks';
+import { DraftContext, draftOwner, WindowDrafts } from './windowDrafts';
 
 import './styles.css';
 import './scheduling.css';
@@ -82,6 +83,7 @@ function MountedRoute({ children }: { children: ReactNode }) {
 
 function ConnectedApp() {
     const { snap, error } = useSnapshot();
+    const [drafts] = useState(() => new WindowDrafts());
     useTheme(snap);
     if (error) return <Trouble title='Нет связи с приложением' text={error} />;
     if (!snap) return <Loading />;
@@ -100,20 +102,24 @@ function ConnectedApp() {
     };
     const Route = routes[route as keyof typeof routes] ?? Popup;
     return (
-        <Suspense fallback={<Loading />}>
-            <MountedRoute key={route}>
-                <Route
-                    key={
-                        route === 'settings'
-                            ? snap.selectedAccountId
-                            : route === 'availability'
-                              ? (snap.selectedAccountId ?? snap.participantGroups.account)
-                              : undefined
-                    }
-                    snap={snap}
-                />
-            </MountedRoute>
-        </Suspense>
+        <DraftContext value={drafts}>
+            <Suspense fallback={<Loading />}>
+                <MountedRoute key={route}>
+                    <Route
+                        key={
+                            route === 'create'
+                                ? JSON.stringify(draftOwner(snap))
+                                : route === 'settings'
+                                  ? snap.selectedAccountId
+                                  : route === 'availability'
+                                    ? (snap.selectedAccountId ?? snap.participantGroups.account)
+                                    : undefined
+                        }
+                        snap={snap}
+                    />
+                </MountedRoute>
+            </Suspense>
+        </DraftContext>
     );
 }
 

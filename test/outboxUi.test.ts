@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createElement as h } from 'react';
+import { act, createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
 import { Calendar } from '../src/renderer/Calendar';
@@ -219,3 +219,42 @@ it('accepts pasted display names and names a wrong address without queueing', as
         expect.objectContaining({ to: ['anna@example.com', 'petr@example.com'] }),
     );
 });
+
+it.each(['Close', 'Escape'])('asks before discarding an unsent message via %s', async (action) => {
+    const { snap } = await demo();
+    await render(h(OutboxButton, { snap, ru: false }));
+    await click('Compose and view outbox');
+    await typeText(element<HTMLTextAreaElement>('textarea'), 'Keep me');
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    vi.stubGlobal('confirm', confirm);
+    const close = async () => {
+        if (action === 'Close') await click('Close');
+        else
+            await act(async () => {
+                element('dialog').dispatchEvent(new Event('cancel', { cancelable: true }));
+            });
+    };
+    await close();
+    expect(document.querySelector('textarea')?.value).toBe('Keep me');
+    await close();
+    expect(document.querySelector('dialog')).toBeNull();
+    expect(confirm).toHaveBeenCalledTimes(2);
+});
+
+it.each([10, 20, 30])(
+    'starts the undo countdown at %i seconds between timer ticks',
+    async (seconds) => {
+        const { snap } = await demo();
+        await render(h(OutboxButton, { snap, ru: false }));
+        await click('Compose and view outbox');
+        await typeText(element<HTMLInputElement>('form input'), 'person@example.com');
+        await typeText(element<HTMLInputElement>('form input', 2), 'Review');
+        await typeText(element<HTMLTextAreaElement>('textarea'), 'Notes');
+        await choose('.outbox-options select', String(seconds));
+        await tick(850);
+        await click('Send');
+        expect(element('.outbox-item .sec').textContent).toBe(`${seconds} sec.`);
+        await tick(1200);
+        expect(element('.outbox-item .sec').textContent).toBe(`${seconds - 1} sec.`);
+    },
+);

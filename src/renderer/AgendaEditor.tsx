@@ -135,7 +135,7 @@ export function AgendaEditor({ form, t, lang, patch, locked }: EditorProps) {
     }
     if (!agenda)
         return (
-            <>
+            <div>
                 <button
                     className='btn compact agenda-toggle'
                     type='button'
@@ -157,7 +157,7 @@ export function AgendaEditor({ form, t, lang, patch, locked }: EditorProps) {
                     placeholder={t.bodyPlaceholder}
                     onChange={(e) => patch({ body: e.target.value })}
                 />
-            </>
+            </div>
         );
     return (
         <div className='agenda-box'>

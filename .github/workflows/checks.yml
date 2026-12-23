@@ -167,6 +167,9 @@ jobs:
       - name: Smoke test the windows on Windows
         if: matrix.name == 'x64'
         run: ./scripts/ci/smoke-windows.ps1
+      - name: Test renderer layout in Electron
+        if: matrix.name == 'x64'
+        run: yarn test:layout
       - name: Test update UI and capture screenshots in Electron
         if: matrix.name == 'x64'
         run: yarn test:updates

@@ -30,6 +30,7 @@
         "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
         "test": "vitest run",
         "demo:updates": "node scripts/check-updates.mjs --interactive",
+        "test:layout": "vite build --mode browser-demo && node scripts/check-layout.mjs",
         "test:updates": "node scripts/check-updates.mjs",
         "test:certificate": "node scripts/check-certificate.mjs",
         "test:coverage": "vitest run --coverage",

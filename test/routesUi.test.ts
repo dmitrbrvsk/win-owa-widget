@@ -3,7 +3,7 @@ import { act } from 'react';
 import { type Root } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { type OwaApi } from '../src/shared/types';
+import { type OwaApi, type Snapshot } from '../src/shared/types';
 
 import { demo } from './demoScreen';
 
@@ -105,3 +105,67 @@ it('allows a browser build to render with no Electron bridge', async () => {
     expect(document.querySelector('.calendar-view')).toBeTruthy();
     expect(document.body.textContent).toContain('OWA Widget');
 });
+
+it.each([
+    ['calendar', false],
+    ['create', false],
+    ['calendar', true],
+    ['create', true],
+] as const)(
+    'restores the %s draft after privacy only for its owner (owner changed=%s)',
+    async (route, changed) => {
+        const { api } = await demo('lang=ru');
+        let revision = 1;
+        const withOwner = (snap: Snapshot): Snapshot => ({
+            ...snap,
+            demo: false,
+            primaryAccountId: 'work',
+            selectedAccountId: 'work',
+            accounts: [
+                {
+                    id: 'work',
+                    label: 'Work',
+                    visible: true,
+                    color: '#123456',
+                    phase: 'ok',
+                    ownerRevision: revision,
+                },
+            ],
+        });
+        const getSnapshot = api.getSnapshot.bind(api);
+        const onSnapshot = api.onSnapshot.bind(api);
+        api.getSnapshot = async () => withOwner(await getSnapshot());
+        api.onSnapshot = (receive) =>
+            onSnapshot((snap) => receive('sequence' in snap ? snap : withOwner(snap)));
+        vi.useRealTimers();
+        await start(route, api);
+        if (route === 'calendar')
+            await act(async () =>
+                document
+                    .querySelector<HTMLButtonElement>(
+                        '[aria-label="Написать письмо и открыть исходящие"]',
+                    )!
+                    .click(),
+            );
+        const selector = route === 'create' ? '#cm-title' : '.outbox textarea';
+        const field = () =>
+            document.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector);
+        const input = field()!;
+        await act(async () => {
+            Reflect.set(Object.getPrototypeOf(input), 'value', 'Draft QA', input);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        expect(input.value).toBe('Draft QA');
+        const privacy = async (enabled: boolean) => {
+            await act(async () => api.setPrivacyMode(enabled));
+            await act(async () => vi.dynamicImportSettled());
+        };
+        await privacy(true);
+        expect(document.querySelector('.private-calendar')).toBeTruthy();
+        expect(field()).toBeNull();
+        if (changed) revision += 1;
+        await privacy(false);
+        if (changed && route === 'calendar') expect(field()).toBeNull();
+        else expect(field()?.value).toBe(changed ? '' : 'Draft QA');
+    },
+);
