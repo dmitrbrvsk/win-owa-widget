@@ -4385,6 +4385,10 @@ input[type='checkbox'] {
     height: 5px;
 }
 
+.calendar-resize-handle:has(> .resize-delta) {
+    overflow: visible;
+}
+
 .resize-delta {
     position: absolute;
     bottom: 0;

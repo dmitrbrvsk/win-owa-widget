@@ -187,13 +187,14 @@ it.each([
     await fire('pointerdown', 10);
     await fire('pointermove', 38);
     const delta = element('.resize-delta');
-    const { fontSize } = getComputedStyle(handle);
+    const { fontSize, overflow } = getComputedStyle(handle);
     if (cancel) await fire('pointercancel', 38);
     await fire('pointerup', 38);
 
     // Assert
     expect(delta.textContent).toBe('+30');
     expect(fontSize).not.toBe('0px');
+    expect(overflow).toBe('visible');
     expect(handle.textContent).toBe(short ? '' : '⋯');
     expect(propose).toHaveBeenCalledTimes(cancel ? 0 : 1);
     if (!cancel)
