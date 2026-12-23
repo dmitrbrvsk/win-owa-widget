@@ -6,6 +6,7 @@ import { type ResponseType, type RsvpAction } from '../shared/types';
 import { api } from './api';
 import { ipcMessage } from './hooks';
 import { Icon } from './icons';
+import { LateNotice } from './LateNotice';
 import { ReplyPanel } from './ReplyPanel';
 import { type useEventDetail } from './useEventDetail';
 
@@ -149,6 +150,7 @@ export function MeetingActions({
                     </button>
                 </div>
             )}
+            <LateNotice key={event.id} event={event} ru={lang === 'ru'} />
             <RemoveCancelled
                 onClose={onClose}
                 event={event}

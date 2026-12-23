@@ -23,6 +23,7 @@ import { handle } from './ipcHandlers';
 import { askNative, confirmChange } from './meetingDialogs';
 import { MeetingGate } from './meetingGate';
 import { registerNotesIpc } from './notesIpc';
+import { registerOutbox } from './outboxIpc';
 import { registerCalendarPlanning } from './planningIpc';
 import { showPopup } from './popupWindow';
 import { registerPreferenceIpc } from './preferenceIpc';
@@ -85,6 +86,7 @@ export function registerIpc() {
     registerCalendarIpc();
     registerSettingsIpc();
     registerNotesIpc();
+    registerOutbox();
     registerEditorIpc();
     registerCreateIpc(meetingGate);
     registerEditIpc(meetingGate);

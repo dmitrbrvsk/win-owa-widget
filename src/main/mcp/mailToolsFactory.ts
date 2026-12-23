@@ -35,6 +35,7 @@ export function createMailToolbox(options: MailFactoryOptions): Toolbox {
         return calendar.withMail(call, check);
     };
     const deps: MailToolDeps = {
+        ownEmail: async (accountId) => calendarFor(accountId)?.ownAddress(),
         folders: (accountId) => run(accountId, (mail) => mail.folders()),
         conversations: (folder, cursor, unreadOnly, count, accountId) =>
             run(accountId, (mail) => mail.conversations(folder, cursor, unreadOnly, count)),

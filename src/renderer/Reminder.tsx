@@ -9,6 +9,7 @@ import { api, isBrowserDemo } from './api';
 import { contrast } from './categoryColors';
 import { eventColor, joinHost, useI18n, useNow } from './hooks';
 import { Icon } from './icons';
+import { LateNotice } from './LateNotice';
 
 export function Reminder({ snap }: { snap: Snapshot }) {
     const { t, lang } = useI18n(snap);
@@ -39,8 +40,13 @@ export function Reminder({ snap }: { snap: Snapshot }) {
         return () => window.removeEventListener('keydown', onKey);
     }, []);
     if (!payload) return null;
-    const { events } = payload;
+    const events = payload.events.flatMap((event) => {
+        const current = snap.events.find((e) => e.id === event.id);
+        if (current && current.start !== event.start) return [];
+        return [current ?? event];
+    });
     const first = events[0];
+    if (!first) return null;
     const until = minutesBetween(now, new Date(first.start));
     const join = (e: CalendarEvent) => {
         const url = joinUrlForActions(e);
@@ -74,6 +80,19 @@ export function Reminder({ snap }: { snap: Snapshot }) {
                     style={{ ['--c' as string]: eventColor(e) }}
                 >
                     <div>
+                        {payload.callAlerts?.some((a) => a.id === e.id && a.kind === 'missing') &&
+                            !e.joinUrl && (
+                                <strong>
+                                    {lang === 'ru' ? 'Нет ссылки на звонок' : 'No call link found'}
+                                </strong>
+                            )}
+                        {payload.callAlerts?.some((a) => a.id === e.id && a.kind === 'switch') && (
+                            <strong>
+                                {lang === 'ru'
+                                    ? 'Пора перейти к следующей встрече'
+                                    : 'Your next meeting is starting'}
+                            </strong>
+                        )}
                         <div className='name'>{displayTitle(e)}</div>
                         {e.accountLabel && <div className='hint'>{e.accountLabel}</div>}
                         <div className='sec tnum nowrap'>
@@ -90,6 +109,7 @@ export function Reminder({ snap }: { snap: Snapshot }) {
                     >
                         {lang === 'ru' ? 'Подготовиться' : 'Prepare'}
                     </button>
+                    <LateNotice event={e} ru={lang === 'ru'} />
                     {joinUrlForActions(e) && (
                         <button
                             type='button'

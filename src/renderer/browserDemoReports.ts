@@ -1,6 +1,7 @@
-import { demoAvailability, demoStatsEvents } from '../main/demo';
+import { demoAvailability, demoDetails, demoStatsEvents } from '../main/demo';
 import { availabilityFromEvents } from '../shared/availability';
 import { statsCsv } from '../shared/statsCsv';
+import { teamStats } from '../shared/teamStats';
 import { type AvailabilityResult, type CalendarEvent, type OwaApi } from '../shared/types';
 
 import { type DemoText, localizedAvailability, localizedEvent } from './browserDemoCopy';
@@ -21,7 +22,7 @@ export function mockReportsApi(
     privacy: () => boolean,
     events: () => CalendarEvent[],
     text: DemoText,
-): Pick<OwaApi, 'getAvailability' | 'getStatsEvents' | 'exportMeetingStats'> {
+): Pick<OwaApi, 'getTeamStats' | 'getAvailability' | 'getStatsEvents' | 'exportMeetingStats'> {
     return {
         getAvailability: async (r) => {
             if (privacy()) throw new Error('Availability unavailable in privacy mode');
@@ -32,6 +33,15 @@ export function mockReportsApi(
                 people: result.people.map((person) => localizedAvailability(person, text)),
             };
         },
+        getTeamStats: async (r) =>
+            teamStats(
+                demoStatsEvents(r),
+                r,
+                async (e) => demoDetails(e).attendees,
+                () => {
+                    if (privacy()) throw new Error('Statistics unavailable in privacy mode');
+                },
+            ),
         getStatsEvents: async (r) => {
             if (privacy()) throw new Error('Statistics unavailable in privacy mode');
             return demoStatsEvents(r).map((event) => localizedEvent(event, event, text));

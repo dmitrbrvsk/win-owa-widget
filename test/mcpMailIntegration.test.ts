@@ -1,14 +1,48 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
+import { type CalendarService } from '../src/main/calendarService';
 import { mailSchemas } from '../src/mcp/mailToolSchemas';
 import { NO_MCP_CAPABILITIES } from '../src/shared/mcp';
 
+import { event } from './mcpCatalogFixtures';
 import { setup } from './mcpMailSession';
 
 type Tool = keyof typeof mailSchemas;
 
-it('runs all 11 tools over SDK stdio and the loopback bridge against fake Exchange', async () => {
-    const { call, fake, called, confirm } = await setup();
+async function briefing({ ctx, sdk }: Awaited<ReturnType<typeof setup>>) {
+    ctx.view.events = [
+        event({
+            title: 'Planning',
+            start: new Date(Date.now() - 60_000).toISOString(),
+            end: new Date(Date.now() + 3_600_000).toISOString(),
+        }),
+    ];
+    const found = await sdk.exchange('tools/call', {
+        name: 'search_meeting_context',
+        arguments: { query: 'planning' },
+    });
+    const result = await sdk.exchange('tools/call', {
+        name: 'get_morning_briefing',
+        arguments: {},
+    });
+    const { meetings } = (
+        result.result as { structuredContent: { meetings: Array<{ event_id: string }> } }
+    ).structuredContent;
+    expect(found.result).toMatchObject({
+        structuredContent: { matches: [{ event_id: meetings[0].event_id, source: 'title' }] },
+    });
+    return meetings[0].event_id;
+}
+
+it('runs all mail tools over SDK stdio and the loopback bridge against fake Exchange', async () => {
+    const session = await setup();
+    const { call, fake, called, confirm } = session;
+    const eventId = await briefing(session);
+    expect(await call('prepare_meeting', { event_id: eventId })).toMatchObject({
+        threads: [{ messages: [{ excerpt: 'Итог & план' }] }],
+    });
+    expect(fake.service.mock.calls.filter(([name]) => name === 'EndSearchSession')).toHaveLength(1);
+    expect(await call('find_commitments')).toMatchObject({ candidates: [] });
     const folderPage = await call('list_mail_folders');
     const folders = folderPage.folders as Array<{ folder_id: string; parent_id?: string }>;
     const inbox = await call('list_mail', { folder: folders[0].folder_id, unread_only: true });
@@ -55,9 +89,13 @@ it('runs all 11 tools over SDK stdio and the loopback bridge against fake Exchan
 });
 
 it('refuses every tool without its permission before any Exchange call or dialog', async () => {
-    const { call, fake, ctx, confirm } = await setup();
+    const session = await setup();
+    const { call, fake, ctx, confirm } = session;
+    const eventId = await briefing(session);
     Object.assign(ctx.access, NO_MCP_CAPABILITIES);
     const args: Record<Tool, Record<string, unknown>> = {
+        prepare_meeting: { event_id: eventId },
+        find_commitments: {},
         list_mail_folders: {},
         list_mail: {},
         search_mail: {},
@@ -156,4 +194,43 @@ it('blocks invalid tool arguments before touching the fake mailbox', async () =>
     expect(fake.send).not.toHaveBeenCalled();
     expect(fake.ewsSend).not.toHaveBeenCalled();
     expect(confirm).not.toHaveBeenCalled();
+});
+
+it('blocks mail preparation if privacy is enabled while Exchange searches', async () => {
+    const session = await setup();
+    const eventId = await briefing(session);
+    const { fake, ctx, call } = session;
+    const search = fake.client.search.bind(fake.client);
+    vi.spyOn(fake.client, 'search').mockImplementation(async (...args) => {
+        const result = await search(...args);
+        ctx.view = { ...ctx.view, privacyMode: true };
+        return result;
+    });
+    const read = vi.spyOn(fake.client, 'thread');
+    expect(await call('prepare_meeting', { event_id: eventId }, true)).toMatchObject({
+        error_code: 'unavailable',
+    });
+    expect(read).not.toHaveBeenCalled();
+    expect(await call('find_commitments')).toMatchObject({ candidates: [] });
+});
+
+it('drops description hits if privacy changes during a calendar read', async () => {
+    const details = vi.fn();
+    const session = await setup({ details } as unknown as CalendarService);
+    await briefing(session);
+    const { ctx, sdk } = session;
+    ctx.access.allowDetails = true;
+    details.mockImplementation(async () => {
+        ctx.view = { ...ctx.view, privacyMode: true };
+        return { attendees: [], bodyText: 'Sensitive API notes' };
+    });
+    const result = await sdk.exchange('tools/call', {
+        name: 'search_meeting_context',
+        arguments: { query: 'API' },
+    });
+    expect(JSON.stringify(result)).not.toContain('Sensitive');
+    expect(result.result).toMatchObject({
+        isError: true,
+        structuredContent: { error_code: 'unavailable' },
+    });
 });

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { describeChanges, type EventChange } from '../shared/changes';
 import { profileAllows } from '../shared/meetingExtras';
 import { oneLine } from '../shared/text';
@@ -58,6 +60,14 @@ async function acceptFromToast(eventId: string) {
     }
 }
 
+function venueKey(c: EventChange) {
+    return c.venue
+        ? createHash('sha256')
+              .update(JSON.stringify([c.event.joinUrl, c.event.location]))
+              .digest('hex')
+        : '';
+}
+
 export function notifyChanges(detected: EventChange[]) {
     if (!detected.length) return;
     const owner = eventOwner(detected[0].event);
@@ -75,6 +85,7 @@ export function notifyChanges(detected: EventChange[]) {
                 runtime.accounts?.sourceId(c.event.id) ?? c.event.id,
                 c.event.start,
                 c.event.end,
+                venueKey(c),
             ].join('|'),
             title: runtime.service.settings.privacyMode ? '' : c.event.title.slice(0, 500),
             at: new Date().toISOString(),
@@ -87,7 +98,7 @@ export function notifyChanges(detected: EventChange[]) {
     if (toldChanges.size > 1000) toldChanges.clear();
     // A change is told once per run, even if the server flips a meeting back and forth.
     const fresh = changes.filter((c) => {
-        const key = `${c.kind}|${c.event.id}|${c.event.start}|${c.event.end}`;
+        const key = `${c.kind}|${c.event.id}|${c.event.start}|${c.event.end}|${venueKey(c)}`;
         if (toldChanges.has(key)) return false;
         toldChanges.add(key);
         return true;

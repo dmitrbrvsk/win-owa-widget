@@ -1809,3 +1809,11 @@ Use a test mailbox and test recipients.
 - Use `reply_all` with an explicit `to`. Only that address receives the message, not the original sender or Cc. Repeat without `to` for a message with more than 20 recipients: the dialog lists every address.
 - Open the `move_mail` dialog and confirm after two minutes: the messages move. Revoke the permission while the dialog is open and confirm: nothing moves.
 - During a long series of mail reads, open a meeting card and answer an invitation: the widget does not report too many requests.
+
+## Briefing, mail context and commitments over MCP
+
+- After updating the widget and adapter the client lists 33 tools. All four new tools have `readOnlyHint` set.
+- Call `get_morning_briefing` for two overlapping meetings today. Check for warnings on both. Pass an `event_id` to `prepare_meeting`. Sources should come only from the meeting mailbox.
+- Enable privacy mode. Repeat the briefing, search and preparation. Meeting text is hidden and preparation performs no mail queries.
+- Call `find_commitments` on a test conversation with “I will reply tomorrow” in an outgoing message. Check the recipient, date, excerpt and later reply flag. A quote from someone else's email should not add another match.
+- Call `search_meeting_context` with “API migration”. Follow `next_offset` and verify a description hit. Revoke details access and verify that matches based solely on descriptions disappear.

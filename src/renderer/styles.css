@@ -4095,6 +4095,13 @@ details.productivity-card[open] {
     cursor: pointer;
 }
 
+.mini-widget .btn {
+    max-width: 100%;
+    margin-top: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .mini-open strong {
     font-size: 24px;
     font-variant-numeric: tabular-nums;
@@ -4279,4 +4286,14 @@ details.productivity-card[open] {
 
 [draggable='true'] {
     cursor: grab;
+}
+
+.series-options {
+    display: grid;
+    gap: 6px;
+    justify-items: start;
+}
+
+.series-options .hint {
+    overflow-wrap: anywhere;
 }

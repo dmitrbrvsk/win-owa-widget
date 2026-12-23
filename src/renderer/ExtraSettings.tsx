@@ -188,6 +188,7 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                                           reminder: 'Напоминание',
                                           invited: 'Приглашение',
                                           moved: 'Перенос',
+                                          venue: 'Место или ссылка',
                                           cancelled: 'Отмена',
                                       }[h.kind],
                                       h.kind,

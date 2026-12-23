@@ -2,7 +2,7 @@
 // Pure, like the rest of src/shared — no Electron, no React — so every number below is testable.
 // One pass per event plus one sort of the timed ones: no meeting is ever compared with every
 // other, which is what keeps a period of a few thousand meetings instant.
-import { isEffectivelyCancelled } from './events';
+import { isEffectivelyCancelled, organizedByMe } from './events';
 import {
     buildDays,
     dayAt,
@@ -91,7 +91,7 @@ export interface MeetingStats {
 }
 
 const responseOf = (e: CalendarEvent): StatsResponse => {
-    if (e.isOrganizer || e.responseType === 'organizer') return 'organizer';
+    if (organizedByMe(e)) return 'organizer';
     if (e.responseType === 'accepted') return 'accepted';
     if (e.responseType === 'tentative') return 'tentative';
     return 'notResponded';

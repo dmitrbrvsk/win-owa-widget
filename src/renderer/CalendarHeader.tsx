@@ -8,6 +8,7 @@ import { CalendarScale } from './CalendarScale';
 import { ipcMessage } from './hooks';
 import { Icon } from './icons';
 import { CalendarSearch } from './MeetingSearch';
+import { OutboxButton } from './Outbox';
 import { type useCalendar } from './useCalendar';
 
 export function CalendarHeader({
@@ -66,6 +67,7 @@ export function CalendarHeader({
                     lang={lang}
                 />
                 <div className='calendar-actions'>
+                    <OutboxButton snap={snap} ru={lang === 'ru'} />
                     <button
                         type='button'
                         className='icon-btn'

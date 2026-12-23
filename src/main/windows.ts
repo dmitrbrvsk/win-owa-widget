@@ -260,7 +260,7 @@ export function createMini(theme: ThemePref): BrowserWindow {
     const area = screen.getPrimaryDisplay().workArea;
     const win = new BrowserWindow({
         width: 300,
-        height: 104,
+        height: 152,
         x: area.x + Math.max(0, area.width - 320),
         y: area.y + 20,
         show: false,

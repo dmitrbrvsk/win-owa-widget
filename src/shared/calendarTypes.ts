@@ -99,6 +99,7 @@ export interface EventDetails {
 }
 
 export interface ReminderPayload {
+    callAlerts?: Array<{ id: string; kind: 'switch' | 'missing' }>;
     events: CalendarEvent[];
 }
 

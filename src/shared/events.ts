@@ -25,6 +25,11 @@ export function displayTitle(e: CalendarEvent): string {
     return trimmed;
 }
 
+/** Some Exchange responses omit the flag but still identify the organizer by response. */
+export function organizedByMe(event: CalendarEvent) {
+    return event.isOrganizer || event.responseType === 'organizer';
+}
+
 /** A meeting the person has said yes to (or runs), as opposed to an invitation nobody has answered. */
 export function isEngaged(e: CalendarEvent): boolean {
     return (

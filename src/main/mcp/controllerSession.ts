@@ -8,6 +8,7 @@ import { ChangeFeed } from './changeFeed';
 import { mailAccountList } from './mailAccounts';
 import { OpaqueIds } from './opaqueIds';
 import { type Toolbox, type ToolContext } from './toolbox';
+import { checkCalendarPrivacy } from './toolCommon';
 
 const LEGACY_TOOLS = new Set(['get_status', 'list_meetings', 'get_meeting', 'search_meetings']);
 
@@ -43,7 +44,11 @@ export class McpSession {
         if (!this.options.isActive()) throw new Error('MCP access revoked');
     }
 
-    private context(view: McpCalendarView, connected?: () => boolean): ToolContext {
+    private context(
+        view: McpCalendarView,
+        connected?: () => boolean,
+        guardPrivacy = false,
+    ): ToolContext {
         return {
             view,
             access: this.options.access(),
@@ -53,6 +58,7 @@ export class McpSession {
             accessFor: (accountId) => this.options.accessFor(accountId),
             assertActive: () => {
                 this.assertActive();
+                if (guardPrivacy) checkCalendarPrivacy(this.options.view());
                 // A prompt can outlive the local client or its request deadline.
                 if (connected && !connected())
                     throw new McpToolError('unavailable', 'MCP request ended.');
@@ -87,10 +93,18 @@ export class McpSession {
         }
         if (!this.toolbox) throw new Error('Invalid MCP operation');
         try {
+            // A fresh view can hide calendar text while an Exchange request is in flight.
+            const guardPrivacy =
+                !view.privacyMode &&
+                ['prepare_meeting', 'search_meeting_context', 'get_morning_briefing'].includes(
+                    tool,
+                );
+            const context = this.context(view, connected, guardPrivacy);
             const handled = await this.toolbox.handle(tool, args, {
-                ...this.context(view, connected),
+                ...context,
                 onApproved,
             });
+            if (guardPrivacy) context.assertActive();
             if (handled !== undefined) return handled;
             throw new Error('Invalid MCP operation');
         } catch (error) {

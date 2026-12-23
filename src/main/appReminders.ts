@@ -9,6 +9,8 @@ import { visibleEvents } from './appSnapshot';
 import { appWindows } from './appWindows';
 import { calendarEvents, calendarRevision, eventOwner } from './calendarContext';
 import { openMeeting } from './eventNotifications';
+import { NotSent } from './notSent';
+import { warnFromToast } from './outboxIpc';
 import { showPopup } from './popupWindow';
 import { recordReminders } from './reminderDecisions';
 import { reminderAsToast } from './reminderWindow';
@@ -36,6 +38,23 @@ export function showReminder(due: CalendarEvent[], acknowledge: (events: Calenda
     });
 }
 
+/** "Check Sent Items" is only for an unclear result: otherwise the organizer certainly knows nothing. */
+function lateNoticeFailed(error: unknown, eventId: string) {
+    const ru = uiLang() === 'ru';
+    const certain = error instanceof NotSent;
+    const unclear = ru ? 'Проверьте отправленные письма' : 'Check Sent Items';
+    const unsent = ru ? 'Письмо не отправлено' : 'Message not sent';
+    const failed = ru ? 'Организатор не предупрежден' : 'Organizer not notified';
+    showToast(
+        {
+            title: certain ? failed : unclear,
+            body: certain ? unsent : '',
+            buttons: [],
+        },
+        { onClick: () => openMeeting(eventId) },
+    );
+}
+
 function presentReminder(events: CalendarEvent[], displayed: (shown: CalendarEvent[]) => void) {
     const fallback = () => appWindows.reminderWindow.show(events, displayed);
     if (reminderAsToast(runtime.service.settings.reminderStyle)) {
@@ -43,9 +62,11 @@ function presentReminder(events: CalendarEvent[], displayed: (shown: CalendarEve
         // notification can wait a long time, and the organizer can change the meeting meanwhile: the
         // button must never open a link the person was not shown. If it changed, the window opens instead.
         const advertised = joinUrlForActions(events[0]);
+        const shownEvents = visibleEvents(events);
+        const revision = calendarRevision();
         runtime.activeReminderToast = { events, displayed };
         const shown = showToast(
-            reminderToast(visibleEvents(events), new Date(), uiLang()),
+            reminderToast(shownEvents, new Date(), uiLang()),
             {
                 onAction: (id, minutes) => {
                     if (runtime.activeReminderToast?.events !== events) return;
@@ -57,6 +78,30 @@ function presentReminder(events: CalendarEvent[], displayed: (shown: CalendarEve
                             if (url && advertised && url === advertised) void openExternal(url);
                             else openMeeting(events[0].id);
 
+                            break;
+                        }
+                        case 'late': {
+                            if (shownEvents.length !== 1 || revision !== calendarRevision()) {
+                                openMeeting(events[0].id);
+                                break;
+                            }
+                            void warnFromToast(shownEvents[0])
+                                .then((sent) => {
+                                    if (sent)
+                                        showToast(
+                                            {
+                                                title:
+                                                    uiLang() === 'ru'
+                                                        ? 'Организатор предупрежден'
+                                                        : 'Organizer notified',
+                                                body: '',
+                                                buttons: [],
+                                            },
+                                            {},
+                                            { silent: true },
+                                        );
+                                })
+                                .catch((error: unknown) => lateNoticeFailed(error, events[0].id));
                             break;
                         }
                         case 'snooze': {

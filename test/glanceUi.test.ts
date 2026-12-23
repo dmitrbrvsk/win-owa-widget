@@ -73,7 +73,7 @@ it.each(['en', 'ru'])('opens the selected reminder in the calendar in %s', async
     await render(h(Reminder, { snap }));
 
     // Act
-    await press('.stack .btn', 2);
+    await press('.stack > button:first-of-type', 1);
     const selected = await api.getCalendarSelection();
 
     // Assert

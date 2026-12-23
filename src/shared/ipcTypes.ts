@@ -29,6 +29,7 @@ import {
     type ParticipantGroupInput,
     type PersonSuggestion,
 } from './meetingTypes';
+import { type OutboxApi } from './outbox';
 import {
     type ConnectionDiagnostics,
     type ConnectionTestResult,
@@ -40,11 +41,13 @@ import {
 import { SCHEDULE_IPC, type ScheduleApi } from './slotWatch';
 import { type Snapshot, type SnapshotMessage } from './snapshotTypes';
 import { type StatsExportApi } from './statsCsv';
+import { type TeamStats } from './teamStats';
 import { type UpdateNoticeApi } from './updateNotice';
 import { type WelcomeApi } from './welcome';
 
 export interface OwaApi
     extends
+        OutboxApi,
         ScheduleApi,
         CalendarPlanningApi,
         ExtrasApi,
@@ -108,6 +111,7 @@ export interface OwaApi
     /** Opens the meeting statistics window. */
     openStats(): Promise<void>;
     /** The person's own meetings for one period (at most 60 days), in one calendar view request. */
+    getTeamStats(request: StatsRequest, source?: string): Promise<TeamStats>;
     getStatsEvents(request: StatsRequest, source?: string): Promise<CalendarEvent[]>;
     closeWindow(): Promise<void>;
     quit(): Promise<void>;
@@ -196,6 +200,11 @@ export const IPC = {
     calendarSelection: 'owa:calendarSelection',
     getAvailability: 'owa:getAvailability',
     openStats: 'owa:openStats',
+    getTeamStats: 'owa:getTeamStats',
+    queueLetter: 'owa:queueLetter',
+    cancelLetter: 'owa:cancelLetter',
+    listLetters: 'owa:listLetters',
+    warnOrganizer: 'owa:warnOrganizer',
     getStatsEvents: 'owa:getStatsEvents',
     exportMeetingStats: 'owa:exportMeetingStats',
     closeWindow: 'owa:closeWindow',

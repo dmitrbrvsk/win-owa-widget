@@ -104,6 +104,18 @@ export function registerScheduleIpc() {
     });
     handle(IPC.openStats, () => openStats());
     // Validated here, whatever the page sent: a period of at most 60 days, not far from today.
+    handle(IPC.getTeamStats, async (e, request, source) => {
+        const { calendar, check } = calendarContext(e.sender, source);
+        const guard = () => {
+            check();
+            if (e.sender.isDestroyed() || runtime.service.settings.privacyMode)
+                throw new Error('Statistics unavailable');
+        };
+        guard();
+        const result = await calendar.teamHours(parseStatsRequest(request), guard);
+        guard();
+        return result;
+    });
     handle(IPC.getStatsEvents, async (e, request, source) => {
         if (runtime.service.settings.privacyMode)
             throw new Error('Statistics unavailable in privacy mode');

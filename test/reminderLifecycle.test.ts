@@ -87,3 +87,27 @@ it.each([true, false])('requires native support for system reminders (%s)', (ava
     expect(native).toBe(available);
     expect(custom).toBe(false);
 });
+
+it.each([true, false])(
+    'keeps call alerts separate from reminder acknowledgement (alert first %s)',
+    (first) => {
+        const win = windowStub();
+        const displayed = vi.fn();
+        const window = new ReminderWindow(
+            () => win as unknown as BrowserWindow,
+            (events) => events,
+        );
+        const [regular, call] = demoEvents();
+        call.start = new Date(Date.now() + 60_000).toISOString();
+        if (first) window.alert(call, 'missing');
+        window.show([regular], displayed);
+        if (!first) window.alert(call, 'missing');
+        expect(window.payload()?.events).toHaveLength(2);
+        expect(window.payload()?.callAlerts).toEqual([{ id: call.id, kind: 'missing' }]);
+        expect(displayed).not.toHaveBeenCalled();
+        win.emit('ready-to-show');
+        window.alert(call, 'switch');
+        expect(displayed).toHaveBeenCalledExactlyOnceWith([regular]);
+        expect(window.payload()?.callAlerts).toEqual([{ id: call.id, kind: 'switch' }]);
+    },
+);

@@ -31,7 +31,9 @@ export class ReminderWindow {
     }
 
     payload(): ReminderPayload | null {
-        return this.pending ? { events: this.visibleEvents(this.pending.events) } : null;
+        if (!this.pending) return null;
+        const { events, callAlerts } = this.pending;
+        return { events: this.visibleEvents(events), ...(callAlerts && { callAlerts }) };
     }
 
     close() {
@@ -44,12 +46,56 @@ export class ReminderWindow {
         if (!pending) return;
         const events = pending.events.filter(keep);
         if (events.length === pending.events.length) return;
-        if (events.length) this.show(events, pending.displayed);
+        if (events.length)
+            this.update(
+                events,
+                pending.displayed,
+                pending.callAlerts?.filter((a) => events.some((e) => e.id === a.id)),
+            );
         else this.close();
     }
 
+    alert(event: CalendarEvent, kind: 'switch' | 'missing') {
+        const { pending } = this;
+        const others = pending?.events.filter((e) => e.id !== event.id) ?? [];
+        const alerts = pending?.callAlerts?.filter((a) => a.id !== event.id) ?? [];
+        this.update([event, ...others], pending?.displayed ?? (() => {}), [
+            { id: event.id, kind },
+            ...alerts,
+        ]);
+    }
+
     show(events: CalendarEvent[], displayed: (events: CalendarEvent[]) => void) {
-        this.pending = { events, displayed };
+        const { pending } = this;
+        const alerts = pending?.callAlerts;
+        const others =
+            pending?.events.filter(
+                (e) =>
+                    alerts?.some((a) => a.id === e.id) &&
+                    events.every((due) => due.id !== e.id) &&
+                    Date.parse(e.start) > Date.now(),
+            ) ?? [];
+        const combined = others.length ? [...events, ...others] : events;
+        const current = alerts?.filter((a) => combined.some((e) => e.id === a.id));
+        this.update(
+            combined,
+            (shown) => {
+                // Call checks have their own schedule and cannot consume a regular reminder.
+                const due = events.filter((e) =>
+                    shown.some((s) => e.id === s.id && e.start === s.start),
+                );
+                if (due.length) displayed(due);
+            },
+            current?.length ? current : undefined,
+        );
+    }
+
+    private update(
+        events: CalendarEvent[],
+        displayed: (events: CalendarEvent[]) => void,
+        callAlerts?: ReminderPayload['callAlerts'],
+    ) {
+        this.pending = { events, displayed, callAlerts };
         if (!this.window || this.window.isDestroyed()) {
             const win = this.create();
             this.window = win;
@@ -72,8 +118,12 @@ export class ReminderWindow {
     private present(win: BrowserWindow) {
         const { pending } = this;
         if (!pending) return;
-        win.webContents.send(IPC.reminder, { events: this.visibleEvents(pending.events) });
+        win.webContents.send(IPC.reminder, this.payload());
         win.showInactive();
-        if (win.isVisible()) pending.displayed(pending.events);
+        if (win.isVisible()) {
+            const acknowledge = pending.displayed;
+            pending.displayed = () => {};
+            acknowledge(pending.events);
+        }
     }
 }

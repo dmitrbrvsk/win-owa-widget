@@ -28,7 +28,7 @@ import { DEFAULT_SETTINGS } from './store.defaults';
 
 export {
     accountFolder,
-    removeAccountConference,
+    removeAccountPrivateFiles,
     removeAccountPasswordFiles,
     readAccountPassword,
     writeAccountPassword,

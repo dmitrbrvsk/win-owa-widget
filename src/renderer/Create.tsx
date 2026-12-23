@@ -13,6 +13,7 @@ import { type useI18n } from './hooks';
 import { Icon } from './icons';
 import { MeetingGuests } from './MeetingGuests';
 import { MeetingTemplates } from './MeetingTemplates';
+import { SeriesPlanner } from './SeriesPlanner';
 import { TimeAndRecurrence } from './TimeAndRecurrence';
 import { type Phase, useCreate } from './useCreate';
 
@@ -144,6 +145,12 @@ export function Create({ snap }: { snap: Snapshot }) {
                     </div>
 
                     <TimeAndRecurrence {...timeAndRecurrence} />
+                    <SeriesPlanner
+                        form={form}
+                        snap={snap}
+                        ru={lang === 'ru'}
+                        apply={(slot) => patch({ slot, lastDate: slot.date })}
+                    />
 
                     <MeetingGuests
                         key={JSON.stringify([snap.selectedAccountId, guestVersion])}

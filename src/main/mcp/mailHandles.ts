@@ -2,6 +2,7 @@
 // must never be accepted in place of another kind or in another mailbox.
 import { randomUUID } from 'node:crypto';
 
+import { type ParsedPeriod } from '../../shared/mcpArgs';
 import { McpToolError } from '../../shared/mcpErrors';
 import { folderTarget, SYSTEM_FOLDERS, WHOLE_MAILBOX } from '../owa/mailPayloads';
 import { type SearchQueryInput } from '../owa/mailSearchPayloads';
@@ -35,6 +36,13 @@ export const INBOX: FolderRef = { id: 'inbox', system: 'inbox' };
 export const ALL_FOLDERS: FolderRef = { id: WHOLE_MAILBOX, name: 'all' };
 
 interface Values {
+    commitments:
+        | { page: Record<string, unknown> }
+        | {
+              key: string;
+              range: ParsedPeriod;
+              position: number;
+          };
     folder: FolderRef;
     thread: Pick<
         MailConversation,

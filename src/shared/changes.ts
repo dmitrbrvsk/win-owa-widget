@@ -1,13 +1,23 @@
 // What changed in the calendar between two syncs, and how to say it in a notification.
 // Pure functions: the main process shows the result with a Windows notification.
-import { displayTitle, isEffectivelyCancelled } from './events';
+import { displayTitle, isEffectivelyCancelled, organizedByMe } from './events';
 import { oneLine } from './text';
 import { type CalendarEvent } from './types';
 
-export type ChangeKind = 'moved' | 'cancelled' | 'invited';
+export type ChangeKind = 'moved' | 'cancelled' | 'invited' | 'venue';
+
+function changedVenue(was: CalendarEvent, event: CalendarEvent) {
+    if (organizedByMe(event) || event.responseType === 'declined' || isEffectivelyCancelled(was))
+        return;
+    const link = (was.joinUrl ?? '') !== (event.joinUrl ?? '');
+    const room = (e: CalendarEvent) => (e.location ?? '').replace(e.joinUrl || '', '').trim();
+    if (room(was) !== room(event)) return link ? 'both' : 'room';
+    return link ? 'link' : undefined;
+}
 
 export interface EventChange {
     kind: ChangeKind;
+    venue?: 'link' | 'room' | 'both';
     event: CalendarEvent;
     /** The meeting as it was, for "moved" and "cancelled". */
     was?: CalendarEvent;
@@ -38,7 +48,7 @@ export function diffEvents(
             // Something new that is waiting for an answer: an invitation from someone else.
             if (
                 e.responseType === 'notResponded' &&
-                !e.isOrganizer &&
+                !organizedByMe(e) &&
                 !isEffectivelyCancelled(e) &&
                 Date.parse(e.start) < known
             )
@@ -47,8 +57,11 @@ export function diffEvents(
         }
         if (!isEffectivelyCancelled(was) && isEffectivelyCancelled(e)) {
             changes.push({ kind: 'cancelled', event: e, was });
-        } else if (!isEffectivelyCancelled(e) && (was.start !== e.start || was.end !== e.end)) {
-            changes.push({ kind: 'moved', event: e, was });
+        } else if (!isEffectivelyCancelled(e)) {
+            const venue = changedVenue(was, e);
+            if (was.start !== e.start || was.end !== e.end)
+                changes.push({ kind: 'moved', event: e, was, ...(venue && { venue }) });
+            else if (venue) changes.push({ kind: 'venue', event: e, was, venue });
         }
     }
     return changes;
@@ -70,6 +83,9 @@ const LOCALE: Record<Lang, string> = { ru: 'ru-RU', en: 'en-GB' };
 const WORDS = {
     ru: {
         moved: 'Встречу перенесли',
+        link: 'Ссылка на звонок изменилась',
+        room: 'Место встречи изменилось',
+        both: 'Место и ссылка изменились',
         cancelled: 'Встречу отменили',
         invited: 'Новое приглашение',
         summary: 'Изменения в календаре',
@@ -86,6 +102,9 @@ const WORDS = {
     },
     en: {
         moved: 'Meeting rescheduled',
+        link: 'Call link changed',
+        room: 'Meeting location changed',
+        both: 'Location and call link changed',
         cancelled: 'Meeting cancelled',
         invited: 'New invitation',
         summary: 'Calendar changes',
@@ -145,13 +164,19 @@ export function describeChange(c: EventChange, now: Date, lang: Lang): Note {
     const w = WORDS[lang];
     const name = title(c.event);
     switch (c.kind) {
+        case 'venue':
+            return {
+                title: w[c.venue ?? 'both'],
+                body: `${name}\n${whenText(c.event, now, lang)}`,
+                eventId: c.event.id,
+            };
         case 'moved': {
             const was = c.was!;
             const before = sameDay(new Date(was.start), new Date(c.event.start))
                 ? clock(new Date(was.start), lang)
                 : whenText(was, now, lang);
             return {
-                title: w.moved,
+                title: c.venue ? `${w.moved} · ${w[c.venue]}` : w.moved,
                 body: `${name}\n${w.now} ${whenText(c.event, now, lang)} (${w.was} ${before})`,
                 eventId: c.event.id,
             };
@@ -178,11 +203,17 @@ export const MAX_INDIVIDUAL = 3;
 export function describeChanges(changes: EventChange[], now: Date, lang: Lang): Note[] {
     if (changes.length === 0) return [];
     if (changes.length <= MAX_INDIVIDUAL) return changes.map((c) => describeChange(c, now, lang));
+    const venues = changes.filter((c) => c.kind === 'venue' || c.venue).length;
     const count = (k: ChangeKind) => changes.filter((c) => c.kind === k).length;
     return [
         {
             title: WORDS[lang].summary,
-            body: WORDS[lang].counts(count('moved'), count('cancelled'), count('invited')),
+            body: [
+                WORDS[lang].counts(count('moved'), count('cancelled'), count('invited')),
+                venues && (lang === 'ru' ? 'место или ссылка: ' : 'location or link: ') + venues,
+            ]
+                .filter(Boolean)
+                .join(' · '),
         },
     ];
 }

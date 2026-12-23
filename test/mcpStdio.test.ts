@@ -162,3 +162,38 @@ it('redacts arbitrary bridge errors instead of exposing local secrets to the MCP
         await session.close();
     }
 });
+
+it('exposes all four read-only workday tools and rejects scope overrides before the bridge', async () => {
+    const bridge = vi.fn<BridgeCall>().mockResolvedValue({ ok: true });
+    const session = await connect(bridge);
+    try {
+        for (const [name, args] of Object.entries({
+            get_morning_briefing: {},
+            search_meeting_context: { query: 'new API' },
+            prepare_meeting: { event_id: 'opaque' },
+            find_commitments: { account_id: 'mail' },
+        })) {
+            // eslint-disable-next-line no-await-in-loop -- One stdio exchange at a time.
+            const response = await session.exchange('tools/call', { name, arguments: args });
+            expect(response.result).toMatchObject({ structuredContent: { ok: true } });
+            expect(bridge).toHaveBeenLastCalledWith(
+                expect.anything(),
+                name,
+                args,
+                expect.any(AbortSignal),
+            );
+            expect(MCP_WRITE_TOOLS).not.toContain(name);
+        }
+        await session.exchange('tools/call', {
+            name: 'prepare_meeting',
+            arguments: { event_id: 'opaque', account_id: 'other' },
+        });
+        await session.exchange('tools/call', {
+            name: 'search_meeting_context',
+            arguments: { query: 'API', limit: 11 },
+        });
+        expect(bridge).toHaveBeenCalledTimes(4);
+    } finally {
+        await session.close();
+    }
+});

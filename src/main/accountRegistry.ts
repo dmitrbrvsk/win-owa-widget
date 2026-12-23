@@ -7,7 +7,7 @@ import { type AppSettings, type SyncState } from '../shared/types';
 import {
     type AccountProfiles,
     MIGRATED_ACCOUNT_ID,
-    removeAccountConference,
+    removeAccountPrivateFiles,
     type SavedAccount,
 } from './accountProfiles';
 import { removeProfileFiles } from './accountRemoval';
@@ -96,15 +96,16 @@ export function aggregateSync(
     return { sync: { ...primary.sync, cacheWriteFailed }, accountId: primaryId };
 }
 
+// Keep the persisted flag name for profiles written before the outbox existed.
 export function cleanConference(profile: SavedAccount, save: (next: SavedAccount) => void) {
     const { id } = profile;
     if (!profile.conferenceCleanupPending) return true;
     try {
-        removeAccountConference(id);
+        removeAccountPrivateFiles(id);
         save({ ...profile, conferenceCleanupPending: undefined });
         return true;
     } catch {
-        log.warn('conference: cleanup will retry before use and on restart');
+        log.warn('accounts: conference and outbox cleanup pending until retry or restart');
         return false;
     }
 }

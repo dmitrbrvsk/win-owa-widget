@@ -1,3 +1,4 @@
+import { teamStats } from '../shared/teamStats';
 import {
     type AvailabilityRequest,
     type AvailabilityResult,
@@ -8,7 +9,14 @@ import {
 
 import { type OrgHierarchy, type PersonProfile } from './owa/people';
 import { type CalendarRuntime } from './calendarRuntime';
-import { demoAvailability, demoOrg, demoPeople, demoProfile, demoStatsEvents } from './demo';
+import {
+    demoAvailability,
+    demoDetails,
+    demoOrg,
+    demoPeople,
+    demoProfile,
+    demoStatsEvents,
+} from './demo';
 import { RequestGate } from './limits';
 import { describeError, log } from './log';
 import { SerialQueue } from './serialQueue';
@@ -74,7 +82,29 @@ export class CalendarQueries {
         }
     }
 
-    // ---------- Meeting statistics ----------
+    private readonly teamGate = new RequestGate(1, 4, 10 * 60_000);
+
+    async teamHours(req: StatsRequest, check: () => void) {
+        const release = this.teamGate.enter();
+        try {
+            const events = await this.statsEvents(req);
+            return await teamStats(
+                events,
+                req,
+                async (event) => {
+                    const data = this.runtime.demo
+                        ? demoDetails(event)
+                        : await this.runtime.request((client) =>
+                              client.fetchDetails(event.id, event.changeKey),
+                          );
+                    return data.attendees;
+                },
+                check,
+            );
+        } finally {
+            release();
+        }
+    }
 
     // ---------- Address book beyond search ----------
 
