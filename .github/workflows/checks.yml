@@ -64,10 +64,11 @@ jobs:
       - name: Check the committed browser demo is up to date
         run: yarn check:pages-demo
       # Include devDependencies because Electron ships with the app.
-      - name: Audit dependencies for high and critical vulnerabilities
+      - name: Audit dependencies and block critical vulnerabilities
         run: |
           node -p "'Electron ' + require('electron/package.json').version"
-          yarn npm audit --all --recursive --severity high
+          python3 scripts/ci/test_audit_dependencies.py
+          python3 scripts/ci/audit_dependencies.py
 
   # Start packaging alongside Linux checks. Only prepare-release joins these jobs.
   windows:
