@@ -1,6 +1,7 @@
 // Wires NewCalendarTools to the running calendars and native confirmations.
 import { displayTitle } from '../../shared/events';
 import { McpToolError } from '../../shared/mcpErrors';
+import { cancellationRecipients } from '../../shared/meetingConfirm';
 import { oneLine } from '../../shared/text';
 import { type CalendarEvent, type RsvpAction } from '../../shared/types';
 import { parseCreateMeeting } from '../../shared/validate';
@@ -52,17 +53,12 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
     // The MCP path shares the address-book cap with the other people tools, not just the bridge budget.
     const peopleGate = new RequestGate(1, 30, 10 * 60_000);
 
-    /** The calendar a tool reads: the chosen account when it is there, otherwise the primary one. */
+    /** A removed calendar must never silently redirect a read or a write. */
     const calendarFor = (accountId?: string): CalendarService | undefined => {
         if (!accounts) return service;
-        if (accountId && accounts.has(accountId)) return accounts.calendar(accountId);
-        const primary = accounts.primaryId;
-        return primary ? accounts.calendar(primary) : undefined;
+        if (accountId) return accounts.has(accountId) ? accounts.calendar(accountId) : undefined;
+        return accounts.primaryId ? accounts.calendar(accounts.primaryId) : undefined;
     };
-
-    /** The calendar a tool writes to: an account that has gone is nobody, never the primary one. */
-    const writerFor = (accountId?: string) =>
-        accounts && accountId && !accounts.has(accountId) ? undefined : calendarFor(accountId);
 
     const resolve = (event: CalendarEvent): Resolved | undefined => {
         if (accounts) {
@@ -76,21 +72,20 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
         return { calendar: service, rawId: event.id };
     };
 
-    /** Shows every page. The session, or the account behind it, may change while one is open. */
-    const review = async (
+    /** Session and account can change while a native dialog is open. */
+    const review = (
         dialogs: Electron.MessageBoxOptions[],
         current: () => boolean,
         check?: ActiveCheck,
-    ): Promise<boolean> => {
-        for (const page of dialogs) {
-            // eslint-disable-next-line no-await-in-loop -- The last page approves only after all the others were read.
+    ) =>
+        dialogs.map((page) => async () => {
+            check?.();
             if (!(await confirm(page))) return false;
             check?.();
             if (!current())
                 throw new McpToolError('unavailable', 'Account changed during confirmation.');
-        }
-        return true;
-    };
+            return true;
+        });
 
     /** The account named in the dialogs, and whether it is still the same one. */
     const actor = (calendar: CalendarService, accountId?: string) => {
@@ -98,7 +93,7 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
         return {
             name: accounts && accountIdentity(calendar, accounts, accountId),
             current: () =>
-                calendar === writerFor(accountId) && calendar.accountRevision === revision,
+                calendar === calendarFor(accountId) && calendar.accountRevision === revision,
         };
     };
 
@@ -153,7 +148,7 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
         profile: async (email, accountId) => calendarFor(accountId)?.personProfile(email),
         availability: async (req, accountId) => calendarFor(accountId)?.availability(req),
         async createMeeting(input, accountId, check) {
-            const calendar = writerFor(accountId);
+            const calendar = calendarFor(accountId);
             if (!calendar) throw new McpToolError('not_found', 'Account not available.');
             const { name, current } = actor(calendar, accountId);
             const created = await gated(async () => {
@@ -162,8 +157,7 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
                 const own = invited ? await calendar.ownAddress() : undefined;
                 return {
                     recipients: invited,
-                    confirm: () =>
-                        review(createDialogs(meeting, lang(), name, own), current, check),
+                    confirm: review(createDialogs(meeting, lang(), name, own), current, check),
                     deliver: async () => {
                         await calendar.createMeeting(meeting);
                         return { status: 'created', invited };
@@ -179,10 +173,11 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
             const { name, current } = actor(calendar, target.accountId);
             const removed = await gated(async () => {
                 const before = await calendar.meetingBefore(rawId);
-                const invited = before.requiredAttendees.length + before.optionalAttendees.length;
+                const invited = cancellationRecipients(before);
+                const own = invited ? await calendar.ownAddress() : undefined;
                 return {
                     recipients: invited,
-                    confirm: () => review(cancelDialogs(before, lang(), name), current, check),
+                    confirm: review(cancelDialogs(before, lang(), name, own), current, check),
                     deliver: async () => {
                         await calendar.cancelMeeting(before);
                         return { status: 'cancelledMeeting', invited };
@@ -201,29 +196,39 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
             const hidden = calendar.settings.privacyMode;
             const busy = options.english() ? 'Busy' : 'Занято';
             const title = hidden ? busy : oneLine(displayTitle(event), 120);
-            const ask = () =>
-                review(
-                    answerDialogs({ event, title, action, comment }, lang(), name),
-                    current,
-                    check,
-                );
+            const { changeKey, organizerEmail } = event;
+            const pages = review(
+                answerDialogs({ event, title, action, comment }, lang(), name),
+                current,
+                check,
+            );
+            const send = async () => {
+                const latest = calendar.replyTarget(rawId);
+                if (latest.changeKey !== changeKey || latest.organizerEmail !== organizerEmail)
+                    throw new McpToolError('unavailable', 'Invitation changed. Review it again.');
+                if (comment) await calendar.respond(rawId, action, comment);
+                else await calendar.respond(rawId, action);
+            };
             if (comment) {
                 // An answer with words is mail to another person: the same gate as an invitation.
                 const responded = await gated(async () => ({
                     recipients: 1,
-                    confirm: ask,
+                    confirm: pages,
                     deliver: async () => {
-                        await calendar.respond(rawId, action, comment);
+                        await send();
                         return { status: 'replied', invited: 1 };
                     },
                 }));
                 return { responded };
             }
-            if (!answerPrompts.allows(Date.now()))
+            if (!answerPrompts.allows(Date.now(), pages.length))
                 throw new McpToolError('unavailable', 'Too many answers; try again later.');
-            answerPrompts.take(Date.now());
-            if (!(await ask())) return { responded: false };
-            await calendar.respond(rawId, action);
+            for (const ask of pages) {
+                answerPrompts.take(Date.now());
+                // eslint-disable-next-line no-await-in-loop -- Stop at the first declined page.
+                if (!(await ask())) return { responded: false };
+            }
+            await send();
             return { responded: true };
         },
     };

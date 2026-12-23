@@ -2,6 +2,7 @@ import { BrowserWindow } from 'electron';
 
 import { editableAgenda } from '../shared/agenda';
 import { checkedTime } from '../shared/alternatives';
+import { cancellationRecipients } from '../shared/meetingConfirm';
 import { replyBody } from '../shared/replyText';
 import { oneLine } from '../shared/text';
 import { type EditMeetingInput, IPC, type MeetingBefore } from '../shared/types';
@@ -218,7 +219,7 @@ export function registerEditIpc(meetingGate: MeetingGate) {
                 const target = eventTarget(id);
                 const revision = target.calendar.accountRevision;
                 const before = await target.calendar.meetingBefore(target.id);
-                const count = before.requiredAttendees.length + before.optionalAttendees.length;
+                const count = cancellationRecipients(before);
                 return {
                     recipients: count,
                     confirm: () => confirmCancellation(before, count),

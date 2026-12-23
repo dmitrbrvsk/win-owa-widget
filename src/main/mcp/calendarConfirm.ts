@@ -4,8 +4,8 @@
 import { MAX_REPLY_COMMENT } from '../../shared/limits';
 import { McpToolError } from '../../shared/mcpErrors';
 import {
+    cancellationRecipients,
     type ConfirmLang,
-    formatWhen,
     meetingCancelText,
     meetingConfirmText,
 } from '../../shared/meetingConfirm';
@@ -28,7 +28,11 @@ const ANSWERS: Record<RsvpAction, { ru: string; en: string }> = {
 const domainOf = (email: string) => email.slice(email.lastIndexOf('@') + 1).toLowerCase();
 
 /** One address per line; people outside the user's own domain go first and are marked. */
-function recipientLines(meeting: CreateMeetingInput, own: string | undefined, en: boolean) {
+function recipientLines(
+    meeting: CreateMeetingInput | MeetingBefore,
+    own: string | undefined,
+    en: boolean,
+) {
     const home = own?.includes('@') ? domainOf(own) : undefined;
     const rows = [
         ...meeting.requiredAttendees.map((email) => ({ email, optional: false })),
@@ -39,6 +43,7 @@ function recipientLines(meeting: CreateMeetingInput, own: string | undefined, en
         .map(({ email, optional, external }) => {
             const notes = [
                 ...(external ? [en ? 'another domain' : 'другой домен'] : []),
+                ...(home ? [] : [en ? 'domain not verified' : 'домен не проверен']),
                 ...(optional ? [en ? 'optional' : 'необязательный'] : []),
             ];
             return `• ${email}${notes.length ? ` (${notes.join(', ')})` : ''}`;
@@ -52,39 +57,36 @@ export function createDialogs(
     own?: string,
 ) {
     const en = lang === 'en';
-    const { message, buttons } = meetingConfirmText(meeting, lang);
     const people = recipientLines(meeting, own, en);
-    const recipients = people.length
-        ? [`${en ? 'Will be invited' : 'Получат приглашение'} (${people.length}):`, ...people]
-        : [
-              en
-                  ? 'No attendees: the appointment stays in your own calendar.'
-                  : 'Участников нет: встреча будет только в вашем календаре.',
-          ];
-    const detail = [
-        `${en ? 'Subject' : 'Тема'}: ${meeting.title}`,
-        `${en ? 'When' : 'Когда'}: ${formatWhen(meeting.start, meeting.end, lang)}`,
-        ...(meeting.location ? [`${en ? 'Location' : 'Место'}: ${meeting.location}`] : []),
-        '',
-        ...recipients,
-        '',
-        en
-            ? 'If you did not ask for this meeting, press Cancel.'
-            : 'Если вы не просили создать эту встречу, нажмите «Отмена».',
-        // Last, so that its text cannot pass for the lines above.
-        ...(meeting.body ? ['', `${en ? 'Description' : 'Описание'}:`, meeting.body] : []),
-    ].join('\n');
-    return pagedDialogs({ type: 'question', message, account, detail, buttons, en });
+    return pagedDialogs({
+        type: 'question',
+        ...meetingConfirmText(meeting, lang, undefined, people),
+        account,
+        en,
+    });
 }
 
-export function cancelDialogs(before: MeetingBefore, lang: ConfirmLang, account?: string) {
-    const count = before.requiredAttendees.length + before.optionalAttendees.length;
-    return pagedDialogs({
-        type: 'warning',
-        ...meetingCancelText(before, count, lang),
-        account,
-        en: lang === 'en',
-    });
+export function cancelDialogs(
+    before: MeetingBefore,
+    lang: ConfirmLang,
+    account?: string,
+    own?: string,
+) {
+    const en = lang === 'en';
+    const text = meetingCancelText(before, cancellationRecipients(before), lang);
+    const unknown = before.withoutEmail?.length ?? 0;
+    const detail = [
+        text.detail,
+        ...recipientLines(before, own, en),
+        ...(unknown
+            ? [
+                  en
+                      ? `Additional attendees without an SMTP address: ${unknown}`
+                      : `Еще участников без SMTP-адреса: ${unknown}`,
+              ]
+            : []),
+    ].join('\n');
+    return pagedDialogs({ type: 'warning', ...text, detail, account, en });
 }
 
 /** The comment exactly as it will be shown and sent; hidden characters are refused, not dropped. */
@@ -129,7 +131,10 @@ export function answerDialogs(answer: Answer, lang: ConfirmLang, account?: strin
     // Words leave the computer: whom they go to is shown even in privacy mode.
     const name = oneLine(event.organizer ?? '', 120);
     const email = oneLine(event.organizerEmail ?? '', 256);
-    const who = [name, email && `<${email}>`].filter(Boolean).join(' ') || '—';
+    const unknown = en
+        ? 'Exchange did not provide the organizer’s email address.'
+        : 'Exchange не сообщил адрес организатора.';
+    const who = [name, email ? `<${email}>` : unknown].filter(Boolean).join(' ');
     return pagedDialogs({
         type: 'question',
         message: en

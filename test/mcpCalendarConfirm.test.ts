@@ -23,6 +23,7 @@ type Dialog = Electron.MessageBoxOptions;
 function calendar(username = 'me') {
     const invite = event({
         id: 'inv',
+        changeKey: 'v1',
         isOrganizer: false,
         responseType: 'notResponded',
         organizer: 'Mallory',
@@ -36,7 +37,7 @@ function calendar(username = 'me') {
             privacyMode: false,
             account: { username, serverUrl: 'mail.corp.test', useWindowsAuth: false },
         },
-        ownAddress: vi.fn(async () => 'me@corp.test'),
+        ownAddress: vi.fn(async (): Promise<string | undefined> => 'me@corp.test'),
         createMeeting: vi.fn(async () => {}),
         replyTarget: vi.fn(() => invite),
         respond: vi.fn(async () => {}),
@@ -112,6 +113,31 @@ describe('answer with a comment', () => {
         expect(service.respond).not.toHaveBeenCalled();
     });
 
+    it.each([undefined, 'Thanks'])('stops a stale reply with comment %s', async (comment) => {
+        const service = calendar();
+        const { box } = tools(service, undefined, undefined, async () => {
+            service.replyTarget.mockReturnValue({ ...service.replyTarget(), changeKey: 'v2' });
+            return true;
+        });
+        const env = invitation();
+        await expect(
+            box.handle('respond_to_meeting', answer(env, comment), env.ctx),
+        ).rejects.toMatchObject({ code: 'unavailable' });
+        expect(service.respond).not.toHaveBeenCalled();
+    });
+
+    it('warns when Exchange cannot supply the organizer address', async () => {
+        const { box, service, shown } = tools();
+        service.replyTarget.mockReturnValue({
+            ...service.replyTarget(),
+            organizerEmail: undefined,
+        });
+        const env = invitation();
+        await box.handle('respond_to_meeting', answer(env, 'Thanks'), env.ctx);
+        expect(shown()).toContain('Mallory');
+        expect(shown()).toContain('Exchange did not provide');
+    });
+
     it('caps the dialogs of answers without words', async () => {
         const { box, confirm } = tools(calendar(), undefined, undefined, async () => false);
         const env = invitation();
@@ -142,6 +168,30 @@ describe('new meeting', () => {
         expect(service.createMeeting).toHaveBeenCalledWith(
             expect.objectContaining({ body: agenda }),
         );
+    });
+
+    it('shows the chosen availability and flags unknown domains', async () => {
+        const { box, shown, service } = tools();
+        service.ownAddress.mockResolvedValue(undefined);
+        await box.handle(
+            'create_meeting',
+            { ...CREATE, show_as: 'oof', required: ['guest@elsewhere.test'] },
+            setup().ctx,
+        );
+        expect(shown()).toContain('Show as: Out of office');
+        expect(shown()).toContain('guest@elsewhere.test (domain not verified)');
+        expect(service.createMeeting).toHaveBeenCalledWith(
+            expect.objectContaining({ showAs: 'oof' }),
+        );
+    });
+
+    it('refuses a review exceeding the dialog budget before opening any page', async () => {
+        const { box, confirm, service } = tools();
+        await expect(
+            box.handle('create_meeting', { ...CREATE, agenda: 'x'.repeat(20_000) }, setup().ctx),
+        ).rejects.toMatchObject({ code: 'unavailable' });
+        expect(confirm).not.toHaveBeenCalled();
+        expect(service.createMeeting).not.toHaveBeenCalled();
     });
 
     it('shares the hourly limit with the windows', async () => {

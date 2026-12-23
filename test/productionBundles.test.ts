@@ -61,11 +61,12 @@ it('minifies shipped Node bundles and emits only local external source maps', ()
     expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(540_000);
 });
 
-it('leaves the onboarding dictionary in the renderer', () => {
+it('leaves the onboarding and meeting editor dictionaries in the renderer', () => {
     const metadata = JSON.parse(read('metadata/main.json')) as Metafile;
     const main = Object.values(metadata.outputs).find(
         (output) => output.entryPoint === 'src/main/index.ts',
     )!;
+    expect(main.inputs['src/shared/i18nMeetings.ts']?.bytesInOutput ?? 0).toBe(0);
     expect(main.inputs['src/shared/i18nWelcome.ts']?.bytesInOutput ?? 0).toBe(0);
 });
 

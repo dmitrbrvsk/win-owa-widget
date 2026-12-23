@@ -181,3 +181,49 @@ describe('calendar tools factory confirmations', () => {
         expect(second.detail).not.toContain('Invoice');
     });
 });
+
+function cancellation() {
+    const { service, before } = fakeService();
+    const env = setup({ events: eventsFor() });
+    const confirm = vi.fn<(dialog: Electron.MessageBoxOptions) => Promise<boolean>>(
+        async () => true,
+    );
+    const tools = createCalendarToolbox({
+        service: service as unknown as Parameters<typeof createCalendarToolbox>[0]['service'],
+        confirm,
+        english: () => true,
+        gate: new MeetingGate(),
+    });
+    const cancel = () =>
+        tools.handle('cancel_meeting', { event_id: env.ids.idFor('own') }, env.ctx);
+    const shown = () => confirm.mock.calls.map(([page]) => page.detail).join('');
+    return { before, service, confirm, cancel, shown };
+}
+
+it('counts and discloses cancellation guests without SMTP addresses', async () => {
+    const { before, cancel, shown } = cancellation();
+    before.withoutEmail = ['required'];
+    await cancel();
+    expect(shown()).toContain('1 attendee');
+    expect(shown()).toContain('without an SMTP address: 1');
+});
+
+it('lists all known cancellation addresses with external guests first', async () => {
+    const { before, cancel, shown, confirm } = cancellation();
+    before.requiredAttendees = Array.from({ length: 25 }, (_, i) => `guest${i}@example.test`);
+    before.optionalAttendees = ['external@other.test'];
+    await cancel();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(shown()).toContain('external@other.test (another domain, optional)');
+    expect(shown().indexOf('external@')).toBeLessThan(shown().indexOf('guest0@'));
+    for (const address of before.requiredAttendees) expect(shown()).toContain(address);
+});
+
+it('refuses a cancellation above the hourly limit including guests without SMTP', async () => {
+    const { before, service, cancel, confirm } = cancellation();
+    before.requiredAttendees = Array.from({ length: 300 }, (_, i) => `guest${i}@example.test`);
+    before.withoutEmail = ['optional'];
+    await expect(cancel()).rejects.toMatchObject({ code: 'unavailable' });
+    expect(confirm).not.toHaveBeenCalled();
+    expect(service.cancelMeeting).not.toHaveBeenCalled();
+});

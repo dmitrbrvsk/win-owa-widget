@@ -1,8 +1,7 @@
-// Shared strings for the tray, native dialogs and renderer. Welcome copy stays in the renderer.
+// Shared strings for the tray, native dialogs and renderer. The meeting editor and welcome copy stay in the renderer.
 import { enAccounts, ruAccounts } from './i18nAccounts';
 import { enAvailability, ruAvailability } from './i18nAvailability';
 import { enCalendar, ruCalendar } from './i18nCalendar';
-import { enMeetings, ruMeetings } from './i18nMeetings';
 import { enSettings, ruSettings } from './i18nSettings';
 import { enShortcuts, ruShortcuts } from './i18nShortcuts';
 import { enStats, ruStats } from './i18nStats';
@@ -16,7 +15,7 @@ const ru = {
     ...ruAccounts,
     ...ruCalendar,
     ...ruSettings,
-    ...ruMeetings,
+    createMeeting: 'Создать встречу',
     ...ruAvailability,
     ...ruStats,
 };
@@ -29,7 +28,7 @@ const en: Dict = {
     ...enAccounts,
     ...enCalendar,
     ...enSettings,
-    ...enMeetings,
+    createMeeting: 'Create meeting',
     ...enAvailability,
     ...enStats,
 };

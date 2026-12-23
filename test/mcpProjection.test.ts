@@ -53,21 +53,21 @@ it('maps public ids to local ones and returns details only on a details request'
     expect(env.service.details).toHaveBeenCalledWith('local');
 });
 
-it('falls back to the primary account and uses explicit accounts for directory queries', async () => {
+it('does not redirect a removed directory to the primary account', async () => {
     // Arrange
     const env = scoped('main');
 
     // Act
     const people = await call('find_people', { query: 'Ann', account_id: 'work' }, env);
-    const org = await call('get_my_org', { account_id: 'removed' }, env);
+    const org = call('get_my_org', { account_id: 'removed' }, env);
     const profile = await call('get_person_profile', { email: 'ann@example.org' }, env);
 
     // Assert
     expect(people).toMatchObject({ people: [{ name: 'Ann' }] });
-    expect(org).toMatchObject({ in_directory: false });
+    await expect(org).rejects.toMatchObject({ code: 'invalid_argument' });
     expect(profile).toMatchObject({ in_directory: false });
-    expect(env.accounts.calendar).toHaveBeenCalledWith('main');
-    expect(env.service.organizationHierarchy).toHaveBeenCalledWith('me@example.org');
+    expect(env.accounts.calendar).not.toHaveBeenCalledWith('main');
+    expect(env.service.organizationHierarchy).not.toHaveBeenCalled();
 });
 
 it('handles an unavailable account for directory and availability requests', async () => {

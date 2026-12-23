@@ -1,5 +1,4 @@
 export const ruMeetings = {
-    createMeeting: 'Создать встречу',
     fieldTitle: 'Тема',
     titlePlaceholder: 'Название встречи',
     titleRequired: 'Укажите тему',
@@ -108,7 +107,6 @@ export const ruMeetings = {
 };
 
 export const enMeetings: typeof ruMeetings = {
-    createMeeting: 'Create meeting',
     fieldTitle: 'Subject',
     titlePlaceholder: 'Meeting title',
     titleRequired: 'Enter a subject',

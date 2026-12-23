@@ -68,10 +68,10 @@ Tools with their own permissions (enable the switch in settings and confirm it i
 
 A tool whose switch is off answers with `error_code: setting_disabled`.
 
-- The confirmation dialog shows every recipient, the whole description and the whole comment. Long text is split into pages; cancelling any page stops the operation. Addresses outside the user's domain come first and are marked.
-- A comment in `respond_to_meeting` is limited to 1000 characters without invisible or control characters.
-- Creating, cancelling and answering with a comment share the widget's limits: 10 operations and 300 recipients per hour, 12 dialogs per 10 minutes. Answers without a comment are limited to 30 dialogs per 10 minutes. Over a limit the tool returns `unavailable` and sends nothing.
-- `get_status.calendar_accounts` lists temporary `account_id` values for calendars. When several accounts may create meetings, `create_meeting` requires `account_id`. Directory and availability lookups without it use the primary account.
+- For a new meeting the confirmation shows availability, all recipients and the entire description. Cancellation lists known addresses and counts guests without SMTP addresses towards the recipient limit. External addresses appear first. If Exchange does not provide your address, each domain is marked as unverified.
+- A comment in `respond_to_meeting` is limited to 1000 characters without invisible or control characters. Review the full comment and the organizer's email address before sending. A warning appears if that address is unknown. If the invitation changes during confirmation, reopen it to review the changes.
+- Creating, cancelling and replying with a comment share the widget's limits of 10 operations and 300 recipients per hour and 12 dialogs per 10 minutes. Replies without a comment allow 30 dialogs per 10 minutes. Each displayed page counts as one dialog. Cancelling any page stops the operation. If the remaining budget cannot cover all pages, the tool returns `unavailable` before opening the first dialog. Shorten the text or recipient list if it needs more than 12 pages.
+- `get_status.calendar_accounts` lists temporary `account_id` values. When several accounts may create meetings, `create_meeting` requires `account_id`. Directory and availability lookups without it use only the primary account. If only a secondary account has access, specify that account explicitly.
 
 ### Meeting preparation and commitments
 

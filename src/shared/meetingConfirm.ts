@@ -25,19 +25,23 @@ export {
     recurrenceText,
 } from './confirmationFields';
 
-function invitationDetails(m: CreateMeetingInput, lang: ConfirmLang, timeZone?: string) {
+function invitationDetails(
+    m: CreateMeetingInput,
+    lang: ConfirmLang,
+    timeZone?: string,
+    full = false,
+) {
+    const field = (value: string) => (full ? value : shown(value, MAX_FIELD_SHOWN, lang === 'ru'));
     const ru = lang !== 'en';
     const recurrence = recurrenceText(m, lang, timeZone);
     return [
-        `${ru ? 'Тема' : 'Subject'}: ${shown(m.title, MAX_FIELD_SHOWN, ru)}`,
+        `${ru ? 'Тема' : 'Subject'}: ${field(m.title)}`,
         `${ru ? 'Когда' : 'When'}: ${meetingWhen(m, lang, timeZone)}`,
 
         ...confirmationOptions(m, lang),
-        ...(m.location
-            ? [`${ru ? 'Место' : 'Location'}: ${shown(m.location, MAX_FIELD_SHOWN, ru)}`]
-            : []),
+        ...(m.location ? [`${ru ? 'Место' : 'Location'}: ${field(m.location)}`] : []),
         // The description goes out with the invitation too, so its beginning is shown (one line, clipped).
-        ...(m.body.trim()
+        ...(!full && m.body.trim()
             ? [`${ru ? 'Описание' : 'Description'}: ${shown(m.body, MAX_BODY_SHOWN, ru)}`]
             : []),
         // A series puts the meeting in every attendee's calendar many times: it is said before the list of them.
@@ -49,6 +53,8 @@ export function meetingConfirmText(
     m: CreateMeetingInput,
     lang: ConfirmLang,
     timeZone?: string,
+    /** Native multi-page reviews include every address and put the full body last. */
+    fullRecipients?: readonly string[],
 ): ConfirmText {
     const ru = lang !== 'en';
     const recipients = [
@@ -56,15 +62,17 @@ export function meetingConfirmText(
         ...m.optionalAttendees.map((a) => ({ a, optional: true })),
     ];
     const n = recipients.length;
-    const listed = recipients
-        .slice(0, MAX_LISTED_RECIPIENTS)
-        .map(
-            ({ a, optional }) =>
-                `• ${a}${optional ? (ru ? ' (необязательный)' : ' (optional)') : ''}`,
-        );
+    const listed =
+        fullRecipients ??
+        recipients
+            .slice(0, MAX_LISTED_RECIPIENTS)
+            .map(
+                ({ a, optional }) =>
+                    `• ${a}${optional ? (ru ? ' (необязательный)' : ' (optional)') : ''}`,
+            );
     const rest = n - listed.length;
     const lines = [
-        ...invitationDetails(m, lang, timeZone),
+        ...invitationDetails(m, lang, timeZone, fullRecipients !== undefined),
         '',
         n > 0
             ? ru
@@ -83,6 +91,7 @@ export function meetingConfirmText(
             : ru
               ? 'Приглашения уйдут от вашего имени сразу после нажатия «Отправить». Если вы не создавали эту встречу, нажмите «Отмена».'
               : 'The invitations go out in your name as soon as you press Send. If you did not create this meeting, press Cancel.',
+        ...(fullRecipients && m.body ? ['', ru ? 'Описание:' : 'Description:', m.body] : []),
     ];
     return {
         message:
@@ -169,6 +178,15 @@ export function meetingChangeText(
         detail: lines.join('\n'),
         buttons: ru ? ['Отмена', 'Сохранить'] : ['Cancel', 'Save'],
     };
+}
+
+/** Exchange cancels by item id, including guests without an SMTP address. */
+export function cancellationRecipients(before: MeetingBefore): number {
+    return (
+        before.requiredAttendees.length +
+        before.optionalAttendees.length +
+        (before.withoutEmail?.length ?? 0)
+    );
 }
 
 /** "Call the meeting off?" — the one dialog where pressing the second button mails everybody at once. */

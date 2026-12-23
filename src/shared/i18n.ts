@@ -1,10 +1,11 @@
 import { dict as common, type Lang } from './i18nCommon';
+import { enMeetings, ruMeetings } from './i18nMeetings';
 import { enWelcome, ruWelcome } from './i18nWelcome';
 import { type LanguagePref } from './types';
 
-const ru = { ...common('ru'), ...ruWelcome };
+const ru = { ...common('ru'), ...ruMeetings, ...ruWelcome };
 type Dict = typeof ru;
-const en: Dict = { ...common('en'), ...enWelcome };
+const en: Dict = { ...common('en'), ...enMeetings, ...enWelcome };
 
 export type { Lang };
 

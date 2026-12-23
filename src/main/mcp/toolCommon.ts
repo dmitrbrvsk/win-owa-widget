@@ -118,14 +118,15 @@ export function chooseAccount(
         (id) => ctx.accessFor(id)[capability] === true,
     );
     if (!choices.length) throw new McpToolError('setting_disabled', deniedMessage);
-    if (choices.length === 1) return choices[0];
-    // A meeting must not leave from a mailbox nobody chose.
-    if (capability === 'allowCreate')
+    const primary = ctx.view.primaryAccountId;
+    const directory = capability === 'allowPeople' || capability === 'allowAvailability';
+    if (!requested && directory && primary && choices.includes(primary)) return primary;
+    // Never send a query to a secondary directory without an explicit choice.
+    if ((!requested && directory) || (capability === 'allowCreate' && choices.length > 1))
         throw new McpToolError(
             'invalid_argument',
             'Select account_id from get_status.calendar_accounts.',
         );
-    const primary = ctx.view.primaryAccountId;
     return primary && choices.includes(primary) ? primary : choices[0];
 }
 
