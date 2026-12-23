@@ -1,5 +1,8 @@
 /* Windows 11 look: Mica-like surfaces, Segoe UI Variable, 4px control radius, 8px cards. */
 :root {
+    --action-gap: 8px;
+    --card-gap: 12px;
+    --target-size: 24px;
     --bg: #f3f3f3;
     --surface: #fff;
     --surface-2: #f9f9f9;
@@ -137,6 +140,13 @@ button {
     align-items: center;
 }
 
+.action-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--action-gap);
+}
+
 .col {
     display: flex;
     flex-direction: column;
@@ -171,8 +181,8 @@ svg.ico {
 }
 
 .icon-btn.small {
-    width: 24px;
-    height: 24px;
+    width: var(--target-size);
+    height: var(--target-size);
 }
 
 .btn {
@@ -220,7 +230,7 @@ svg.ico {
 }
 
 .btn.compact {
-    min-height: 24px;
+    min-height: var(--target-size);
     padding: 2px 10px;
     font-size: 12px;
 }
@@ -368,6 +378,22 @@ svg.ico {
 
 .popup-scroll > * {
     flex-shrink: 0;
+}
+
+.popup-scroll > :is(.invites, .extra-panel, .productivity-card, .banner) {
+    margin: 0 12px var(--card-gap);
+}
+
+.popup-scroll > .extra-panel > .section-title {
+    margin: 0 0 4px;
+}
+
+.popup-scroll > .dayfree {
+    margin-bottom: var(--card-gap);
+}
+
+.popup-scroll > .allday {
+    padding-top: 0;
 }
 
 .popup-scroll > .timeline {
@@ -535,7 +561,6 @@ svg.ico {
 
 /* ---------- Invitations ---------- */
 .invites {
-    margin: 0 10px 6px;
     border-radius: 8px;
     background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--line);
@@ -585,7 +610,6 @@ svg.ico {
 
 /* ---------- Next meeting banner ---------- */
 .banner {
-    margin: 0 10px 8px;
     padding: 10px 12px;
     border-radius: 8px;
     background: var(--surface);
@@ -615,9 +639,10 @@ svg.ico {
 }
 
 .banner .name {
+    min-height: var(--target-size);
     font-size: 15px;
     font-weight: 600;
-    margin: 2px 0 6px;
+    margin-bottom: 4px;
 }
 
 .banner .actions {
@@ -681,6 +706,7 @@ svg.ico {
 }
 
 .pill {
+    min-height: var(--target-size);
     font-size: 12px;
     padding: 2px 8px;
     border-radius: 4px;
@@ -850,10 +876,10 @@ svg.ico {
 
 .blk .join-dot {
     position: absolute;
-    top: 4px;
-    right: 5px;
-    width: 22px;
-    height: 22px;
+    top: 3px;
+    right: 4px;
+    width: var(--target-size);
+    height: var(--target-size);
     display: grid;
     place-items: center;
     border-radius: 99px;
@@ -1050,8 +1076,16 @@ svg.ico {
 .detail-body {
     flex: 1;
     min-height: 0;
-    padding: 0 14px 14px;
+    padding: 0 12px 12px;
     user-select: text;
+}
+
+.detail-body > :is(.action-row, .productivity-card, .extra-panel) {
+    margin: 0 0 var(--card-gap);
+}
+
+.reply-panel > .action-row {
+    margin-top: var(--action-gap);
 }
 
 .facts {
@@ -1064,7 +1098,7 @@ svg.ico {
 
 .rsvp {
     display: flex;
-    gap: 6px;
+    gap: var(--action-gap);
     margin: 4px 0 12px;
     flex-wrap: wrap;
 }
@@ -1141,7 +1175,7 @@ svg.ico {
 .settings h2 {
     font-size: 14px;
     font-weight: 600;
-    margin: 22px 0 8px;
+    margin: 24px 0 8px;
 }
 
 .card {
@@ -1205,10 +1239,24 @@ select.field {
     width: 200px;
 }
 
+/* Keep the native indicator in Windows high contrast mode. */
+@media (forced-colors: none) {
+    select.field {
+        appearance: none;
+        padding-right: 32px;
+        background-image: url('./select-chevron.svg?inline');
+        background-repeat: no-repeat;
+        background-position: right 8px center;
+        background-size: 16px 16px;
+        text-overflow: ellipsis;
+    }
+}
+
 .switch {
     width: 40px;
-    height: 20px;
-    border-radius: 10px;
+    height: var(--target-size);
+    border-block: 2px solid transparent;
+    border-radius: 12px;
     flex: none;
     position: relative;
     background: transparent;
@@ -1229,6 +1277,7 @@ select.field {
 
 .switch[aria-checked='true'] {
     background: var(--accent);
+    background-clip: padding-box;
     box-shadow: none;
 }
 
@@ -1241,12 +1290,29 @@ select.field {
     position: sticky;
     bottom: 0;
     display: flex;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: var(--action-gap);
     align-items: center;
     padding: 12px 0 16px;
     margin-top: 16px;
     background: var(--bg);
     border-top: 1px solid var(--line);
+}
+
+@media (max-width: 519px) {
+    .settings {
+        padding-inline: 12px;
+    }
+
+    .settings .setting-row {
+        flex-wrap: wrap;
+        gap: var(--action-gap);
+    }
+
+    .settings .setting-row .label {
+        flex-basis: 152px;
+        overflow-wrap: anywhere;
+    }
 }
 
 .msg {
@@ -1402,22 +1468,27 @@ select.field {
 
 .wc-dots {
     display: flex;
-    gap: 7px;
     margin: 0 auto;
 }
 
 .wc-dot {
-    width: 8px;
-    height: 8px;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    background: var(--fg3);
-    opacity: 0.45;
+    display: grid;
+    place-items: center;
+    width: var(--target-size);
+    height: var(--target-size);
     cursor: pointer;
 }
 
-.wc-dot.on {
+.wc-dot:before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--fg3);
+    opacity: 0.45;
+}
+
+.wc-dot.on:before {
     background: var(--accent);
     opacity: 1;
     width: 20px;
@@ -1564,8 +1635,8 @@ select.field {
 }
 
 .chip-x {
-    width: 20px;
-    height: 20px;
+    width: var(--target-size);
+    height: var(--target-size);
     display: grid;
     place-items: center;
     border-radius: 50%;
@@ -1943,7 +2014,6 @@ select.field {
     background: var(--bg);
     box-shadow: inset 0 0 0 1px var(--line);
     padding: 12px 14px;
-    height: 100%;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -2131,8 +2201,9 @@ textarea.field {
 }
 
 .chip button {
-    width: 20px;
-    height: 20px;
+    flex: none;
+    width: var(--target-size);
+    height: var(--target-size);
     display: grid;
     place-items: center;
     border-radius: 3px;
@@ -3067,7 +3138,7 @@ textarea.field {
 .dayfree {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
     margin: 0 12px 4px;
 }
 
@@ -3141,6 +3212,7 @@ textarea.field {
 }
 
 .link-btn {
+    min-height: var(--target-size);
     margin-top: 2px;
     padding: 0;
     border: 0;
@@ -3194,7 +3266,18 @@ textarea.field {
     background: var(--surface);
 }
 
-.productivity-card summary {
+details.productivity-card {
+    display: block;
+    padding-block: 0;
+}
+
+details.productivity-card[open] {
+    padding-bottom: 8px;
+}
+
+.productivity-card > summary {
+    margin-inline: -10px;
+    padding: 8px 10px;
     cursor: pointer;
     font-weight: 600;
 }
@@ -3367,6 +3450,14 @@ textarea.field {
     margin: 0 0 12px;
 }
 
+.template-card .field {
+    flex: 1 1 180px;
+}
+
+.template-card > .hint {
+    display: block;
+}
+
 .command-palette {
     margin: auto;
     width: min(92%, 540px);
@@ -3529,7 +3620,7 @@ textarea.field {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: var(--action-gap);
 }
 
 .update-heading {
@@ -3698,6 +3789,9 @@ textarea.field {
 }
 
 .av-smart-controls summary {
+    margin: -8px -12px;
+    padding: 8px 12px;
+    outline-offset: -2px;
     cursor: pointer;
     font-weight: 600;
 }
@@ -3763,8 +3857,26 @@ textarea.field {
     border-radius: 8px;
 }
 
+.settings > .extra-panel {
+    padding: 0 14px 12px;
+    border: 0;
+}
+
 .extra-panel > .setting-row {
-    padding-inline: 5px;
+    padding-inline: 0;
+}
+
+.extra-panel > .productivity-card {
+    margin: var(--card-gap) 0;
+}
+
+.extra-panel > .action-row + * {
+    margin-top: var(--action-gap);
+}
+
+.extra-panel > .extra-history {
+    display: grid;
+    gap: var(--action-gap);
 }
 
 .extra-panel label {
@@ -3779,7 +3891,7 @@ textarea.field {
     width: 100%;
 }
 
-.extra-panel summary {
+:where(.extra-panel) summary {
     cursor: pointer;
     padding: 6px 0;
     font-weight: 600;
@@ -3926,7 +4038,7 @@ textarea.field {
 }
 
 .extra-task-entry {
-    gap: 6px;
+    gap: var(--action-gap);
 }
 
 .extra-task-entry > .btn {
@@ -4097,8 +4209,7 @@ textarea.field {
 
 .preparation-content {
     display: grid;
-    gap: 8px;
-    padding-top: 10px;
+    gap: var(--action-gap);
 }
 
 .preparation-content h3,
@@ -4113,13 +4224,29 @@ textarea.field {
     overflow-wrap: anywhere;
 }
 
-.preparation-links {
+.preparation-links,
+.preparation-links li {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin: 0;
+    gap: var(--action-gap);
+}
+
+.preparation-links {
+    margin: 4px 0 0;
     padding: 0;
     list-style: none;
+}
+
+.preparation-links .btn {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.schedule-options {
+    display: grid;
+    justify-items: start;
+    gap: var(--action-gap);
+    margin-top: var(--action-gap);
 }
 
 .preparation-link-editor .field {

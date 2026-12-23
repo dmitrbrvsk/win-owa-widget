@@ -88,7 +88,7 @@ function Options({
                 )}
             </div>
             {found && (
-                <div>
+                <div className='schedule-options'>
                     <p className='hint'>
                         {ru
                             ? 'Проверены ваши календари и обязательные участники с известным адресом.'
