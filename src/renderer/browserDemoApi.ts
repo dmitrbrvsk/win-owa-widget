@@ -211,7 +211,10 @@ export function mockApi(): OwaApi {
                 ? []
                 : detailsFor(snap.events.find((e) => e.id === id)!).attendees,
         meetingFiles: async (id, action, fileId) => demoFiles(snap, id, action, fileId),
-        getDetails: async (id) => detailsFor(snap.events.find((e) => e.id === id)!),
+        getDetails: async (id) =>
+            snap.settings.privacyMode
+                ? { attendees: [] }
+                : detailsFor(snap.events.find((e) => e.id === id)!),
         ...demoResponses(params, (id, action, series) => {
             const source = snap.events.find((e) => e.id === id);
             if (source)

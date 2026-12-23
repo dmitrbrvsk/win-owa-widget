@@ -40,3 +40,15 @@ it('keeps the series selection when sending a comment', async () => {
         expect.objectContaining({ eventId: event.id, series: true, comment: 'All weeks' }),
     );
 });
+
+it('prevents a second one-click series answer while the comment editor is active', async () => {
+    const { api } = await invite();
+    const respond = vi.spyOn(api, 'respond');
+    await choose('[aria-label="Reply to"]', 'series');
+    await click(t.replyWithComment);
+    await press('.rsvp button');
+    expect(respond).not.toHaveBeenCalled();
+    await press('.reply-panel .reply-head button');
+    await press('.rsvp button');
+    expect(respond).toHaveBeenCalledTimes(1);
+});

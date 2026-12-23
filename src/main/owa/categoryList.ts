@@ -7,6 +7,8 @@ import { type OwaTransport } from './owaTransport';
 import { header, soapEnvelope } from './payloads';
 import { xmlAttr, xmlTokens } from './xml';
 
+const MAX_ENCODED_LIST = 1_000_000;
+
 function readColors(json: unknown) {
     let encoded = '';
     let unavailable = false;
@@ -26,7 +28,7 @@ function readColors(json: unknown) {
 }
 function decodeColors(encoded: string) {
     const map = new Map<string, number>();
-    if (!encoded || encoded.length > 1_000_000) return map;
+    if (!encoded || encoded.length > MAX_ENCODED_LIST) return map;
     const bytes = Buffer.from(encoded, 'base64');
     const xml = bytes.toString(bytes[0] === 255 && bytes[1] === 254 ? 'utf16le' : 'utf8');
     for (const node of xmlTokens(xml)) {
@@ -59,7 +61,7 @@ async function ewsColors(transport: OwaTransport, signal: AbortSignal) {
     const head = ewsHead(xml);
     if (head.code !== 'NoError' || head.responseClass !== 'Success') return;
     let data = false;
-    for (const node of xmlTokens(xml)) {
+    for (const node of xmlTokens(xml, undefined, MAX_ENCODED_LIST + 1)) {
         if (node.t === 'open') data = node.name === 'XmlData' && !node.selfClosing;
         else if (data && node.t === 'text') return decodeColors(node.text);
         else data = false;

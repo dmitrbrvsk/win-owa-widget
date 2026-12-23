@@ -20,6 +20,7 @@ export const ruCalendar = {
     copyAll: 'Скопировать название, время и ссылку',
     copied: 'Скопировано',
     allDay: 'Весь день',
+    attachments: 'Вложения',
     meetingList: 'Встречи',
     timelineDenseDay:
         'В этот день много встреч или пересечений. Все встречи доступны по страницам.',
@@ -100,6 +101,7 @@ export const enCalendar: typeof ruCalendar = {
     copyAll: 'Copy title, time and link',
     copied: 'Copied',
     allDay: 'All day',
+    attachments: 'Attachments',
     meetingList: 'Meetings',
     timelineDenseDay: 'This day has many meetings or overlaps. Every meeting is available by page.',
     meetingPageRange: (start, end, total) => `Meetings ${start}–${end} of ${total}`,

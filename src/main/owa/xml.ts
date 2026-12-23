@@ -36,19 +36,23 @@ export function decodeXmlText(s: string): string {
 
 const localName = (qualified: string): string => qualified.slice(qualified.lastIndexOf(':') + 1);
 
-export function* xmlTokens(xml: string, maxTokens = MAX_TOKENS): Generator<XmlToken> {
+export function* xmlTokens(
+    xml: string,
+    maxTokens = MAX_TOKENS,
+    maxText = MAX_TEXT,
+): Generator<XmlToken> {
     const n = xml.length;
     let pos = 0;
     let count = 0;
     while (pos < n && count < maxTokens) {
         const lt = xml.indexOf('<', pos);
         if (lt === -1) {
-            yield { t: 'text', text: decodeXmlText(xml.slice(pos, pos + MAX_TEXT)) };
+            yield { t: 'text', text: decodeXmlText(xml.slice(pos, pos + maxText)) };
             return;
         }
         if (lt > pos) {
             count += 1;
-            yield { t: 'text', text: decodeXmlText(xml.slice(pos, Math.min(lt, pos + MAX_TEXT))) };
+            yield { t: 'text', text: decodeXmlText(xml.slice(pos, Math.min(lt, pos + maxText))) };
         }
         if (xml.startsWith('<!--', lt)) {
             const end = xml.indexOf('-->', lt + 4);
@@ -60,7 +64,7 @@ export function* xmlTokens(xml: string, maxTokens = MAX_TOKENS): Generator<XmlTo
             const end = xml.indexOf(']]>', lt + 9);
             if (end === -1) return;
             count += 1;
-            yield { t: 'text', text: xml.slice(lt + 9, Math.min(end, lt + 9 + MAX_TEXT)) };
+            yield { t: 'text', text: xml.slice(lt + 9, Math.min(end, lt + 9 + maxText)) };
             pos = end + 3;
             continue;
         }

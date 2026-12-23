@@ -63,19 +63,42 @@ export function validateAgenda(input: unknown): AgendaNode[] {
     return parse(input, 0);
 }
 
+const blocks = new Set([
+    'div',
+    'p',
+    'ul',
+    'ol',
+    'li',
+    'blockquote',
+    'h1',
+    'h2',
+    'h3',
+    'pre',
+    'table',
+    'tr',
+]);
+
+/** Chromium can put the first line directly in the editor and wrap only later lines in divs. */
 export function agendaText(nodes: AgendaNode[]): string {
-    return nodes
-        .map((node) => {
-            if (typeof node === 'string') return node;
-            const body = agendaText(node.children);
-            if (node.tag === 'td' || node.tag === 'th') return `${body}\t`;
-            if (
-                ['p', 'br', 'div', 'tr', 'li', 'h1', 'h2', 'h3', 'pre', 'blockquote'].includes(
-                    node.tag,
-                )
-            )
-                return `${body}\n`;
-            return body;
-        })
-        .join('');
+    let output = '';
+    for (const node of nodes) {
+        if (typeof node === 'string') {
+            output += node;
+            continue;
+        }
+        if (node.tag === 'br') {
+            output += '\n';
+            continue;
+        }
+        const body = agendaText(node.children);
+        if (node.tag === 'td' || node.tag === 'th') {
+            output += `${body.trimEnd()}\t`;
+            continue;
+        }
+        const block = blocks.has(node.tag);
+        if (block && output && !output.endsWith('\n')) output += '\n';
+        output += node.tag === 'tr' ? body.trimEnd() : body;
+        if (block && !body.endsWith('\n')) output += '\n';
+    }
+    return output;
 }

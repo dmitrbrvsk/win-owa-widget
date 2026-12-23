@@ -37,11 +37,14 @@ export function applyDemoEdit(
     };
 }
 
-export function demoDetailsAfterEdit(after: EditMeetingInput): EventDetails {
+export function demoDetailsAfterEdit(
+    after: EditMeetingInput,
+    unchanged?: EventDetails,
+): EventDetails {
     return {
-        attendees: attendeesOf(after.requiredAttendees, after.optionalAttendees),
         bodyText: after.body || undefined,
-        ...(after.agenda ? { agenda: after.agenda } : {}),
+        ...(unchanged ?? (after.agenda ? { agenda: after.agenda } : {})),
+        attendees: attendeesOf(after.requiredAttendees, after.optionalAttendees),
     };
 }
 

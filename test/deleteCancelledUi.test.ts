@@ -3,6 +3,7 @@ import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
 import { Calendar } from '../src/renderer/Calendar';
+import { Popup } from '../src/renderer/Popup';
 
 import { demo, press, tick } from './demoScreen';
 import { click, render } from './uiWidget';
@@ -42,4 +43,22 @@ it('deletes only the cancelled meeting in the demo account', async () => {
     const next = await api.getSnapshot();
     expect(next.events.some((e) => e.id === target.id)).toBe(false);
     expect(next.events).toHaveLength(snap.events.length - 1);
+});
+
+it('dismisses the removed meeting in a single-calendar popup without a registry', async () => {
+    const { snap } = await demo();
+    const selected = snap.events.find((e) => e.isCancelled)!;
+    const initial = { ...snap, accounts: undefined };
+    await render(h(Popup, { snap: initial }));
+    await press('.blk.cancelled .timeline-meeting-main');
+    await tick();
+    expect(document.querySelector('.detail')).toBeTruthy();
+    await click('Remove from calendar');
+    await tick();
+    expect(document.querySelector('.detail')).toBeNull();
+    await render(
+        h(Popup, { snap: { ...initial, events: snap.events.filter((e) => e.id !== selected.id) } }),
+    );
+    await tick();
+    expect(document.querySelector('.detail')).toBeNull();
 });

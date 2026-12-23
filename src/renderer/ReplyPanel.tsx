@@ -127,6 +127,7 @@ export function ReplyPanel({ series, event, events, mode, t, lang, onClose, toas
                 <button
                     type='button'
                     className='icon-btn'
+                    disabled={busy}
                     onClick={onClose}
                     aria-label={t.replyBack}
                     title={t.replyBack}

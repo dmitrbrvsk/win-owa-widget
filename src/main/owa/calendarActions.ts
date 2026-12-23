@@ -2,7 +2,6 @@ import { type ReplyOptions, type RsvpAction } from '../../shared/types';
 import { log } from '../log';
 
 import { jsonObject } from './boundedJson';
-import { ewsHead } from './ewsResponses';
 import { OwaError } from './http';
 import { parseOwaJson } from './json';
 import { calendarItemSoap, GET_ITEM_ACTION, verifyCancelled } from './occurrence';
@@ -18,6 +17,44 @@ import {
     soapEnvelope,
 } from './payloads';
 import { windowsTimezoneId } from './timezone';
+import { xmlAttr, xmlTokens } from './xml';
+
+const DELETE_RESULT = 'DeleteItemResponseMessage';
+const DELETE_PATH = 'Envelope/Body/DeleteItemResponse/ResponseMessages/DeleteItemResponseMessage';
+
+function confirmedDeletion(xml: string) {
+    const stack: string[] = [];
+    let messages = 0;
+    let codes = 0;
+    let roots = 0;
+    let code = '';
+    for (const node of xmlTokens(xml)) {
+        if (node.t === 'close') {
+            if (stack.pop() !== node.name) return false;
+        } else if (node.t === 'open') {
+            if (stack.length > 32 || node.name === 'Fault') return false;
+            if (!stack.length) roots += 1;
+            const parent = stack.at(-1);
+            stack.push(node.name);
+            if (node.name.endsWith('ResponseMessage')) {
+                if (
+                    ![DELETE_RESULT, DELETE_PATH].includes(stack.join('/')) ||
+                    xmlAttr(node.attrs, 'ResponseClass') !== 'Success'
+                )
+                    return false;
+                messages += 1;
+            }
+            if (node.name === 'ResponseCode') {
+                if (parent !== DELETE_RESULT) return false;
+                codes += 1;
+            }
+            if (node.selfClosing) stack.pop();
+        } else if (stack.at(-1) === 'ResponseCode') code += node.text;
+    }
+    return (
+        roots === 1 && !stack.length && messages === 1 && codes === 1 && code.trim() === 'NoError'
+    );
+}
 
 export async function removeCancelled(
     transport: OwaTransport,
@@ -37,8 +74,7 @@ export async function removeCancelled(
         30_000,
         { check },
     );
-    const outcome = ewsHead(result.text());
-    if (outcome.fault || outcome.responseClass !== 'Success' || outcome.code !== 'NoError')
+    if (!confirmedDeletion(result.text()))
         throw new OwaError('server', 'Exchange не подтвердил удаление встречи');
 }
 

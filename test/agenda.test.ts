@@ -91,3 +91,51 @@ it('rejects invalid or oversized formatting trees before submitting to Exchange'
         expect(() => parseCreateMeeting({ ...input, agenda }, now)).toThrow();
     }
 });
+
+it('keeps boundaries around Chromium blocks, lists and table rows in the confirmation', () => {
+    const agenda = [
+        'First',
+        { tag: 'div', children: ['Second'] },
+        { tag: 'div', children: [{ tag: 'br', children: [] }] },
+        'Next ',
+        { tag: 'strong', children: ['topic'] },
+        {
+            tag: 'ul',
+            children: [
+                { tag: 'li', children: ['One'] },
+                { tag: 'li', children: ['Two'] },
+            ],
+        },
+        {
+            tag: 'table',
+            children: [
+                {
+                    tag: 'tbody',
+                    children: [
+                        {
+                            tag: 'tr',
+                            children: [
+                                { tag: 'td', children: ['Item'] },
+                                { tag: 'td', children: ['Owner'] },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    ];
+    expect(parseCreateMeeting({ ...input, agenda }, now).body).toBe(
+        'First\nSecond\n\nNext topic\nOne\nTwo\nItem\tOwner',
+    );
+});
+it('does not turn relative targets, fragments or bare names into external web addresses', () => {
+    const result = parseEventDetails({
+        Body: {
+            BodyType: 'HTML',
+            Value: '<strong>Links</strong><a href="/owa/file">File</a><a href="slides">Slides</a><a href="//server/path">Folder</a><a href="https://example.org/doc">Doc</a>',
+        },
+    });
+    const content = JSON.stringify(result.agenda);
+    expect(content).toContain('https://example.org/doc');
+    expect(content).not.toMatch(/https:\/\/(owa|slides|server)/);
+});

@@ -88,3 +88,21 @@ it('uses EWS for an unsupported OWA method even if Exchange returned HTTP 200', 
     ]);
     expect((await client.fetchCalendarView(from, end))[0].categoryPresets).toEqual([-1, 0]);
 });
+
+it('keeps categories past the XML text token limit in a large EWS category list', async () => {
+    const content = `<categories>${'<category name="Padding" color="1"/>'.repeat(
+        500,
+    )}<category name="Team 24" color="22"/></categories>`;
+    const encoded = Buffer.from(content).toString('base64');
+    const { client } = connect([
+        reply(),
+        reply('', 404),
+        events,
+        reply('', 404),
+        reply(
+            `<GetUserConfigurationResponseMessage ResponseClass="Success"><ResponseCode>NoError</ResponseCode><UserConfiguration><XmlData>${encoded}</XmlData></UserConfiguration></GetUserConfigurationResponseMessage>`,
+        ),
+    ]);
+    const result = await client.fetchCalendarView(from, end);
+    expect(result.at(-1)?.categoryPresets).toEqual([-1, 22]);
+});

@@ -36,3 +36,30 @@ it('requires a complete success code for the move', async () => {
     ]);
     await expect(client.deleteCancelled('id', 'key')).rejects.toThrow();
 });
+
+it.each([
+    '<GetItemResponseMessage ResponseClass="Success"><ResponseCode>NoError</ResponseCode></GetItemResponseMessage>',
+    '<DeleteItemResponseMessage ResponseClass="Success"><ResponseCode>NoError</ResponseCode>',
+    '<DeleteItemResponseMessage ResponseClass="Success"><ResponseCode>NoError</ResponseCode><ResponseCode>ErrorAccessDenied</ResponseCode></DeleteItemResponseMessage>',
+    '<Envelope><Body><DeleteItemResponse><ResponseMessages><DeleteItemResponseMessage ResponseClass="Success"><ResponseCode>NoError</ResponseCode></DeleteItemResponseMessage></ResponseMessages>',
+])('refuses an ambiguous or incomplete delete result %#', async (xml) => {
+    const { client } = connect([reply(), info(true), reply(xml)]);
+    await expect(client.deleteCancelled('id', 'key')).rejects.toThrow();
+});
+it('accepts a complete namespaced DeleteItem confirmation', async () => {
+    const { client } = connect([
+        reply(),
+        info(true),
+        reply(
+            '<s:Envelope><s:Body><m:DeleteItemResponse><m:ResponseMessages><m:DeleteItemResponseMessage ResponseClass="Success"><m:ResponseCode>NoError</m:ResponseCode></m:DeleteItemResponseMessage></m:ResponseMessages></m:DeleteItemResponse></s:Body></s:Envelope>',
+        ),
+    ]);
+    await expect(client.deleteCancelled('id', 'key')).resolves.toBeUndefined();
+});
+
+it('keeps the original calendar item request version and escapes item identifiers', async () => {
+    const { client, requests } = connect([reply(), reply('<Error/>')]);
+    await expect(client.deleteCancelled('a&b', 'key')).rejects.toThrow();
+    expect(requests()[1].body).toContain('Version="Exchange2010_SP2"');
+    expect(requests()[1].body).toContain('Id="a&amp;b"');
+});

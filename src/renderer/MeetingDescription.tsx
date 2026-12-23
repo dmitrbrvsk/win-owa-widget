@@ -94,6 +94,8 @@ function renderAgenda(
 }
 
 export function MeetingDescription({
+    previousText,
+    lang,
     failed,
     details,
     t,
@@ -111,7 +113,24 @@ export function MeetingDescription({
     const bodyCut = React.useMemo(() => linkifyCut(body), [body]);
     return (
         <>
-            {failed && <div className='sec'>—</div>}
+            {failed && (
+                <div role='status' className='sec'>
+                    {previousText ? (
+                        <>
+                            <p>
+                                {lang === 'ru'
+                                    ? 'Не удалось обновить встречу. Показано предыдущее описание.'
+                                    : 'Could not refresh the meeting. Showing the previous description.'}
+                            </p>
+                            <div className='body-text'>{previousText}</div>
+                        </>
+                    ) : lang === 'ru' ? (
+                        'Не удалось загрузить данные встречи'
+                    ) : (
+                        'Could not load meeting details'
+                    )}
+                </div>
+            )}
             {!details && !failed && <div className='sec'>{t.loading}</div>}
             {details && required.length > 0 && (
                 <React.Fragment>

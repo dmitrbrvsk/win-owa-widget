@@ -8,7 +8,7 @@ import { type CalendarEvent } from '../shared/types';
 
 import { calendarDragProps, ResizeHandle, type TimeProposal } from './CalendarDrag';
 import { eventColor, joinHost } from './hooks';
-import { Icon } from './icons';
+import { FileMarker, Icon } from './icons';
 import { meetingMenuProps } from './meetingMenu';
 
 interface Props {
@@ -51,19 +51,10 @@ function meetingClasses({
         .join(' ');
 }
 
-function AttachmentMarker({ event: e, lang }: { event: CalendarEvent; lang: Lang }) {
-    return (
-        <>
-            {e.hasAttachments && (
-                <span
-                    className='file-marker'
-                    aria-label={lang === 'ru' ? 'Вложения' : 'Attachments'}
-                >
-                    <Icon name='paperclip' size={12} />
-                </span>
-            )}
-        </>
-    );
+function meetingLabel(event: CalendarEvent, t: Dict, when: string) {
+    return [displayTitle(event), when, event.accountLabel, event.hasAttachments && t.attachments]
+        .filter(Boolean)
+        .join(', ');
 }
 
 function gridTextLayout(height: number) {
@@ -117,12 +108,12 @@ export function TimelineMeeting({
                         : `timeline-meeting-main${inline ? ' timeline-meeting-inline' : ''}`
                 }
                 onClick={() => onOpen(e)}
-                aria-label={[title, when, e.accountLabel].filter(Boolean).join(', ')}
+                aria-label={meetingLabel(e, t, when)}
                 title={dense ? e.accountLabel : [title, e.accountLabel].filter(Boolean).join(' · ')}
             >
                 {inline && <span className='m tnum'>{when}</span>}
                 <span className={wrap ? 't timeline-meeting-wrap' : 't nowrap'}>
-                    <AttachmentMarker event={e} lang={lang} />
+                    <FileMarker show={e.hasAttachments} label={t.attachments} />
                     {title}
                     {noted.has(e.id) && (
                         <span className='note-mark' title={t.noteMarker} aria-label={t.noteMarker}>

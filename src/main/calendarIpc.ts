@@ -9,7 +9,7 @@ import { parseClipboardText, parseId, parseRsvpAction, parseUrlArg } from '../sh
 import { openExternal } from './appActions';
 import { runtime } from './appRuntime';
 import { allowLink, openableLinks, snapshot } from './appSnapshot';
-import { appWindows } from './appWindows';
+import { appWindows, withWindowDialog } from './appWindows';
 import { eventTarget, syncCalendars } from './calendarContext';
 import { demoAttachments } from './demo';
 import { handle } from './ipcHandlers';
@@ -75,18 +75,19 @@ export function registerCalendarIpc() {
                                   ),
                               )
                             : calendar.withMail((mail) => mail.attachment(attachment), check),
-                    choose: async (name) => {
-                        if (name) {
-                            const result = await dialog.showSaveDialog(parent, {
-                                defaultPath: name,
+                    choose: (name) =>
+                        withWindowDialog(parent, async () => {
+                            if (name) {
+                                const result = await dialog.showSaveDialog(parent, {
+                                    defaultPath: name,
+                                });
+                                return result.canceled ? undefined : result.filePath;
+                            }
+                            const result = await dialog.showOpenDialog(parent, {
+                                properties: ['openDirectory', 'createDirectory'],
                             });
-                            return result.canceled ? undefined : result.filePath;
-                        }
-                        const result = await dialog.showOpenDialog(parent, {
-                            properties: ['openDirectory', 'createDirectory'],
-                        });
-                        return result.canceled ? undefined : result.filePaths[0];
-                    },
+                            return result.canceled ? undefined : result.filePaths[0];
+                        }),
                 },
                 action,
                 fileId,

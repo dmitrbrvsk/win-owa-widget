@@ -12,7 +12,7 @@ import {
 
 import { uiLang } from './appActions';
 import { runtime } from './appRuntime';
-import { appWindows } from './appWindows';
+import { appWindows, withWindowDialog } from './appWindows';
 import { calendarRevision } from './calendarContext';
 import { confirmMeetingChange } from './changeConfirmation';
 import { connectionPrompts } from './connectionPrompts';
@@ -31,7 +31,7 @@ export async function askNative(
     try {
         const { response } =
             parent && !parent.isDestroyed()
-                ? await dialog.showMessageBox(parent, options)
+                ? await withWindowDialog(parent, () => dialog.showMessageBox(parent, options))
                 : await dialog.showMessageBox(options);
         if (revision !== calendarRevision())
             throw new Error('Аккаунт изменился: повторите действие');
@@ -108,6 +108,7 @@ export function confirmChange(
 export async function confirmReply(
     event: CalendarEvent,
     reply: MeetingReplyInput,
+    parent?: BrowserWindow,
 ): Promise<boolean> {
     if (!app.isPackaged && process.env.OWA_E2E_AUTOCONFIRM === '1') {
         log.warn(
@@ -117,16 +118,19 @@ export async function confirmReply(
     }
     const text = replyConfirmText(event, reply, uiLang());
     return (
-        (await askNative({
-            type: 'question',
-            title: 'OWA Widget',
-            message: text.message,
-            detail: text.detail,
-            buttons: text.buttons,
-            defaultId: 0,
-            cancelId: 0,
-            noLink: true,
-        })) === 1
+        (await askNative(
+            {
+                type: 'question',
+                title: 'OWA Widget',
+                message: text.message,
+                detail: text.detail,
+                buttons: text.buttons,
+                defaultId: 0,
+                cancelId: 0,
+                noLink: true,
+            },
+            parent,
+        )) === 1
     );
 }
 
