@@ -7,12 +7,14 @@ export async function combinedAvailability(
     selected: CalendarService,
     services: CalendarService[],
     request: AvailabilityRequest,
+    check?: () => void,
 ): Promise<AvailabilityResult> {
     const revisions = services.map((service) => service.accountRevision);
     const responses = await Promise.allSettled(
-        services.map((service) =>
-            service.availability(service === selected ? request : { ...request, emails: [] }),
-        ),
+        services.map((service) => {
+            const query = service === selected ? request : { ...request, emails: [] };
+            return check ? service.availability(query, check) : service.availability(query);
+        }),
     );
     const selectedResponse = responses[services.indexOf(selected)];
     if (!selectedResponse) throw new Error('Аккаунт не настроен');

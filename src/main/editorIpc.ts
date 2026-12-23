@@ -42,13 +42,18 @@ export function registerEditorIpc() {
             : null,
     );
     handle(IPC.resolvePeople, async (e, query, source) => {
+        const popup = appWindows.popup?.webContents === e.sender ? appWindows.popup : undefined;
+        const blocked = () =>
+            runtime.service.settings.privacyMode ||
+            (popup && (popup.isDestroyed() || !popup.isVisible()));
+        if (blocked()) return [];
         const q = parsePeopleQuery(query);
         if (!q || !peopleLookups.allows(Date.now())) return [];
         peopleLookups.take(Date.now());
         const { calendar, check } = calendarContext(e.sender, source);
         const people = await calendar.resolvePeople(q);
         check();
-        return calendar.local.recent.keepNames(people);
+        return blocked() ? [] : calendar.local.recent.keepNames(people);
     });
     // Only the settings page records combinations, so only it may let them go for a moment.
     handle(IPC.pauseHotkeys, (e, paused) => {

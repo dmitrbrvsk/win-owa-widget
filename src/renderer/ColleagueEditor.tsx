@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { type Colleague, personalRoom } from '../shared/colleagues';
 import { isEmail, normalizeEmail } from '../shared/email';
@@ -8,6 +8,29 @@ import { type Snapshot } from '../shared/types';
 import { api } from './api';
 import { ipcMessage, useI18n } from './hooks';
 import { useSuggestions } from './useSuggestions';
+import { usePageVisible } from './useTeam';
+
+function useColleagueSuggestions(snap: Snapshot, query: string, taken: Set<string>) {
+    const { t } = useI18n(snap);
+    const visible = usePageVisible();
+    const local = useMemo(
+        () =>
+            localPeople(
+                snap.events.filter(
+                    (event) =>
+                        !snap.selectedAccountId || event.accountId === snap.selectedAccountId,
+                ),
+            ),
+        [snap.events, snap.selectedAccountId],
+    );
+    return useSuggestions(
+        !visible || isEmail(normalizeEmail(query)) ? '' : query,
+        local,
+        taken,
+        t,
+        snap.selectedAccountId,
+    );
+}
 
 export function ColleagueEditor({
     snap,
@@ -22,19 +45,14 @@ export function ColleagueEditor({
     const ru = lang === 'ru';
     const list = snap.extraPreferences?.colleagues ?? [];
     const [query, setQuery] = useState(person?.email ?? '');
+    const [directoryName, setDirectoryName] = useState(false);
     const [name, setName] = useState(person?.name ?? '');
     const [room, setRoom] = useState(person?.room ?? '');
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
     const email = normalizeEmail(query);
     const taken = new Set(list.map((p) => p.email));
-    const { items } = useSuggestions(
-        isEmail(email) ? '' : query,
-        localPeople(snap.events),
-        taken,
-        t,
-        snap.selectedAccountId,
-    );
+    const { items } = useColleagueSuggestions(snap, query, taken);
     const emailLabel = ru ? 'Имя или почта' : 'Name or email';
     const roomLabel = ru ? 'Личная комната' : 'Personal room';
     const add = ru ? 'Добавить коллегу' : 'Add colleague';
@@ -89,6 +107,10 @@ export function ColleagueEditor({
                 maxLength={254}
                 value={query}
                 onChange={(e) => {
+                    if (directoryName && normalizeEmail(e.target.value) !== email) {
+                        setName('');
+                        setDirectoryName(false);
+                    }
                     setQuery(e.target.value);
                     setError('');
                 }}
@@ -102,6 +124,7 @@ export function ColleagueEditor({
                     onClick={() => {
                         setQuery(item.email);
                         setName(item.name.slice(0, 160));
+                        setDirectoryName(true);
                     }}
                 >
                     {item.name} · {item.email}
@@ -114,7 +137,10 @@ export function ColleagueEditor({
                 placeholder={nameLabel}
                 maxLength={160}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                    setName(e.target.value);
+                    setDirectoryName(false);
+                }}
             />
             <input
                 className='field'

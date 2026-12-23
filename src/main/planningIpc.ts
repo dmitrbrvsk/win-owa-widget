@@ -5,6 +5,7 @@ import {
     type WebContents,
 } from 'electron';
 
+import { assertSavedRoom } from '../shared/colleagues';
 import { conflictsInRange } from '../shared/conflicts';
 import { formatWhen } from '../shared/meetingConfirm';
 import { safeUrl } from '../shared/meetingUrl';
@@ -204,22 +205,16 @@ export function registerCalendarPlanning({
         );
     }
     handle(IPC.openColleagueRoom, async (e, account, email, url) => {
+        if (typeof url !== 'string' || typeof email !== 'string')
+            throw new TypeError('Invalid room');
         const context = contextFor(e.sender);
         const check = () => {
             context.check();
             if (privacy() || account !== context.calendar.participantGroupState().account)
                 throw new Error('Account changed or privacy mode is enabled');
-            if (
-                !url ||
-                !extras
-                    .preferences(account)
-                    .colleagues?.some((p) => p.email === email && p.room === url)
-            )
-                throw new Error('Room not saved');
+            assertSavedRoom(extras.preferences(account).colleagues, email, url);
         };
         check();
-        if (typeof url !== 'string' || typeof email !== 'string')
-            throw new TypeError('Invalid room');
         if (
             (await confirmLink(
                 url,

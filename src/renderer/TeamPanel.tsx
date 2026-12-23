@@ -21,7 +21,7 @@ function TeamList({ snap, emails, pick }: TeamProps) {
     const ru = lang === 'ru';
     const { workdayStartHour: from, workdayEndHour: until } = snap.settings;
     const now = useNow(30_000);
-    const { result, error, refresh } = useTeam(snap.selectedAccountId, emails);
+    const { result, error, refresh, loading } = useTeam(snap.selectedAccountId, emails);
     const [selected, setSelected] = useState(emails);
     const rows = result ? teamStatus(result.value, emails, now, from, until) : [];
     function nextLabel(next?: number, end?: number) {
@@ -45,7 +45,7 @@ function TeamList({ snap, emails, pick }: TeamProps) {
                         ? 'По календарю · шаг 30 мин · обновление каждые 2 мин'
                         : 'Calendar only · 30 min slots · updates every 2 min'}
                 </span>
-                <button type='button' className='btn compact' onClick={refresh}>
+                <button type='button' className='btn compact' disabled={loading} onClick={refresh}>
                     {t.refresh}
                 </button>
             </div>

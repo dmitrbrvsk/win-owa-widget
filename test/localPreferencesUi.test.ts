@@ -57,3 +57,28 @@ it.each([true, false])(
         expect(document.body.textContent).toContain(failed ? 'missing' : 'No history');
     },
 );
+
+it('isolates favorite rooms across account changes in the browser demo', async () => {
+    const { api, snap } = await demo();
+    const room = 'https://example.org/alex';
+    const email = 'alex@example.org';
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    await api.saveExtraPreferences(snap.participantGroups.account, {
+        colleagues: [{ email, room }],
+    });
+    await api.saveSettings({
+        settings: {
+            ...snap.settings,
+            account: { ...snap.settings.account, serverUrl: 'https://other.example.org' },
+        },
+    });
+    const second = await api.getSnapshot();
+    expect(second.participantGroups.account).not.toBe(snap.participantGroups.account);
+    await expect(
+        api.openColleagueRoom(second.participantGroups.account, email, room),
+    ).rejects.toThrow();
+    expect(open).not.toHaveBeenCalled();
+    expect(second.extraPreferences?.colleagues).toBeUndefined();
+    await api.saveSettings({ settings: snap.settings });
+    expect((await api.getSnapshot()).extraPreferences?.colleagues).toEqual([{ email, room }]);
+});

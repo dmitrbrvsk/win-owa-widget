@@ -47,6 +47,7 @@ const go = (hash: string) => {
 export function mockApi(): OwaApi {
     const params = new URLSearchParams(location.search);
     let snap = initialSnapshot(params);
+    const owner = () => participantGroupAccount(snap.settings.account);
     const fixtureEvents = snap.events;
     const lang = () => resolveLang(snap.settings.language);
     const {
@@ -62,12 +63,13 @@ export function mockApi(): OwaApi {
         storeMeetingChanges,
     } = createDemoFixtures(fixtureEvents, snap.participantGroups.account, lang);
 
+    const preferences = new Map<string, ExtraPreferences>();
     const groups = new ParticipantGroupBook();
     const templates = new Map<string, MeetingTemplate[]>([
         [snap.participantGroups.account, [demoTemplate]],
     ]);
     const templateAccount = (account: string) => {
-        if (snap.settings.privacyMode || account !== participantGroupAccount(snap.settings.account))
+        if (snap.settings.privacyMode || account !== owner())
             throw new Error('Account changed or privacy mode is enabled');
         return account;
     };
@@ -79,7 +81,7 @@ export function mockApi(): OwaApi {
             snap.settings.privacyMode
                 ? (e) => privateEvent(e, lang())
                 : (event) => {
-                      const key = participantGroupAccount(snap.settings.account) + event.id;
+                      const key = owner() + event.id;
                       const extra = extras.get(key);
                       return decorateMeeting(
                           displayEvent(event),
@@ -87,13 +89,11 @@ export function mockApi(): OwaApi {
                       );
                   },
         ),
-        extraPreferences: snap.settings.privacyMode ? undefined : snap.extraPreferences,
+        extraPreferences: snap.settings.privacyMode ? undefined : preferences.get(owner()),
         noteIds: snap.settings.privacyMode ? [] : snap.noteIds,
         participantGroups: {
-            account: participantGroupAccount(snap.settings.account),
-            groups: snap.settings.privacyMode
-                ? []
-                : groups.list(participantGroupAccount(snap.settings.account)),
+            account: owner(),
+            groups: snap.settings.privacyMode ? [] : groups.list(owner()),
         },
     });
     const notes = new Map<string, string>();
@@ -102,17 +102,14 @@ export function mockApi(): OwaApi {
         for (const l of listeners) l(view());
     };
     const setExtraPreferences = (patch: Partial<ExtraPreferences>) => {
-        const extraPreferences = mergeExtraPreferences(
-            snap.extraPreferences ?? DEFAULT_PREFERENCES,
-            patch,
-        );
-        snap = { ...snap, extraPreferences };
+        const current = preferences.get(owner()) ?? DEFAULT_PREFERENCES;
+        preferences.set(owner(), mergeExtraPreferences(current, patch));
         emit();
     };
     window.addEventListener('hashchange', emit);
     const api: OwaApi = {
         ...mockPlanningApi({
-            snapshot: () => snap,
+            snapshot: () => ({ ...snap, extraPreferences: preferences.get(owner()) }),
             accountCheck: templateAccount,
             notes,
             extrasFor: (account, id) =>

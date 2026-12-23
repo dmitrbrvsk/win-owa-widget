@@ -1,7 +1,8 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { DEFAULT_PREFERENCES, mergeExtraPreferences } from '../src/shared/meetingExtras';
 
+import { online } from './onlineWidget';
 import { bootWidget } from './widgetRuntime';
 
 const person = { email: 'alex@example.org', name: 'Alex', room: 'https://meet.example.org/alex' };
@@ -63,4 +64,91 @@ it('opens only the confirmed room still saved for this colleague', async () => {
     pending.resolve({ response: 1 });
     await expect(stale).rejects.toThrow();
     expect(h.shell.openExternal).toHaveBeenCalledExactlyOnceWith(person.room);
+});
+
+it('lets Electron report the hidden popup to the availability poller', async () => {
+    const h = await bootWidget();
+    expect(h.win('popup').options).not.toMatchObject({
+        webPreferences: { backgroundThrottling: false },
+    });
+});
+
+it.each(['privacy', 'hide', 'settings'])(
+    'checks a pending availability request again after %s',
+    async (mode) => {
+        const h = await online();
+        h.win('popup').show();
+        const pending = Promise.withResolvers<void>();
+        const started = Promise.withResolvers<void>();
+        h.client.getAvailability.mockImplementationOnce(async (emails, start, end) => {
+            started.resolve();
+            await pending.promise;
+            return {
+                start: start.toISOString(),
+                end: end.toISOString(),
+                slotMinutes: 30,
+                people: emails.map((email) => ({ email, digits: '0'.repeat(48) })),
+            };
+        });
+        const check = () =>
+            h.call(
+                mode === 'settings' ? 'settings' : 'popup',
+                'getAvailability',
+                {
+                    emails: [person.email],
+                    start: '2027-01-11T00:00:00Z',
+                    end: '2027-01-12T00:00:00Z',
+                },
+                h.account,
+            );
+        const first = check();
+        await started.promise;
+        const second = check();
+        const results = Promise.allSettled([first, second]);
+        if (mode === 'hide') {
+            h.win('popup').hide();
+        } else {
+            await h.call('popup', 'setPrivacyMode', true);
+        }
+        pending.resolve();
+        await results;
+        expect(h.client.getAvailability).toHaveBeenCalledTimes(1);
+        expect((await results)[1].status).toBe('rejected');
+    },
+);
+
+it('does not poll another account for favorites in the tray', async () => {
+    const h = await online();
+    h.win('popup').show();
+    await h.call('settings', 'addAccount', {
+        serverUrl: 'secondary.example.org',
+        label: 'Secondary',
+        username: '',
+    });
+    await h.call(
+        'popup',
+        'getAvailability',
+        { emails: [person.email], start: '2027-01-11T00:00:00Z', end: '2027-01-12T00:00:00Z' },
+        h.account,
+    );
+    expect(h.client.getAvailability).toHaveBeenCalledTimes(1);
+    expect(h.client.getAvailability.mock.calls[0][0]).toEqual([person.email]);
+});
+
+it.each(['privacy', 'hide'])('rejects late and new directory lookups after %s', async (mode) => {
+    const h = await online();
+    h.win('popup').show();
+    const { runtime } = await import('../src/main/appRuntime');
+    const pending = Promise.withResolvers<Array<{ name: string; email: string }>>();
+    const resolve = vi
+        .spyOn(runtime.accounts!.primary, 'resolvePeople')
+        .mockReturnValue(pending.promise);
+    const search = () => h.call('popup', 'resolvePeople', 'alex', h.account);
+    const inFlight = search();
+    if (mode === 'privacy') await h.call('popup', 'setPrivacyMode', true);
+    else h.win('popup').hide();
+    pending.resolve([person]);
+    expect(await inFlight).toEqual([]);
+    expect(await search()).toEqual([]);
+    expect(resolve).toHaveBeenCalledTimes(1);
 });
