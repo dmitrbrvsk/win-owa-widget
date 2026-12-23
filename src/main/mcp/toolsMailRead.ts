@@ -4,6 +4,7 @@ import { McpToolError } from '../../shared/mcpErrors';
 import { searchBounds } from '../owa/mailSearchPayloads';
 import { type MailConversation } from '../owa/mailTypes';
 
+import { readAccount } from './mailAccounts';
 import { messagePage, threadPage } from './mailContent';
 import { filterMail, listProgress, mailOnly, mailSince, searchQuery } from './mailFilters';
 import { MailFolderPages } from './mailFolderPages';
@@ -11,20 +12,8 @@ import { conversationJson, senderOf, systemGroups } from './mailFormat';
 import { ALL_FOLDERS, type FolderRef, INBOX, type MailHandles } from './mailHandles';
 import { type MailToolDeps } from './mailToolTypes';
 import { type ToolContext } from './toolbox';
-import { chooseAccount } from './toolCommon';
 
 const LIST_FILTERS = ['folder', 'unread_only', 'only', 'since', 'limit'];
-const READ_DENIED = 'Reading mail is turned off in OWA Widget MCP settings.';
-
-function account(args: Record<string, unknown>, ctx: ToolContext) {
-    return chooseAccount(
-        ctx,
-        'allowMailRead',
-        READ_DENIED,
-        optionalString(args, 'account_id', 100),
-    );
-}
-
 function sameFolder(a?: FolderRef, b?: FolderRef) {
     return (a?.id ?? 'inbox') === (b?.id ?? 'inbox');
 }
@@ -51,7 +40,7 @@ export class MailReadTools {
 
     async listFolders(args: Record<string, unknown>, ctx: ToolContext) {
         checkKeys(args, ['account_id', 'limit', 'cursor']);
-        return this.folderPages.list(args, account(args, ctx), this.deps);
+        return this.folderPages.list(args, readAccount(args, ctx), this.deps);
     }
 
     private async listOptions(args: Record<string, unknown>, accountId?: string) {
@@ -84,7 +73,7 @@ export class MailReadTools {
 
     async listMail(args: Record<string, unknown>, ctx: ToolContext) {
         checkKeys(args, [...LIST_FILTERS, 'cursor', 'account_id']);
-        const accountId = account(args, ctx);
+        const accountId = readAccount(args, ctx);
         const options = await this.listOptions(args, accountId);
         const { source, unreadOnly, only, since, limit, key } = options;
         const page = await this.deps.conversations(source?.id, key, unreadOnly, limit, accountId);
@@ -111,11 +100,11 @@ export class MailReadTools {
     }
 
     getThread(args: Record<string, unknown>, ctx: ToolContext) {
-        return threadPage(args, account(args, ctx), this.deps, this.handles);
+        return threadPage(args, readAccount(args, ctx), this.deps, this.handles);
     }
 
     getMessage(args: Record<string, unknown>, ctx: ToolContext) {
-        return messagePage(args, account(args, ctx), this.deps, this.handles);
+        return messagePage(args, readAccount(args, ctx), this.deps, this.handles);
     }
 
     private async source(args: Record<string, unknown>, accountId?: string, previous?: FolderRef) {
@@ -143,7 +132,7 @@ export class MailReadTools {
             'cursor',
             'account_id',
         ]);
-        const accountId = account(args, ctx);
+        const accountId = readAccount(args, ctx);
         const cursor = optionalString(args, 'cursor', 200);
         const previous =
             cursor === undefined ? undefined : this.handles.get(accountId, 'search', cursor);
@@ -233,7 +222,7 @@ export class MailReadTools {
 
     async digest(args: Record<string, unknown>, ctx: ToolContext) {
         checkKeys(args, ['limit', 'awaiting_days', 'account_id']);
-        const accountId = account(args, ctx);
+        const accountId = readAccount(args, ctx);
         const limit = optionalInt(args, 'limit', 1, 30) ?? 10;
         const days = optionalInt(args, 'awaiting_days', 1, 30) ?? 7;
         const unreadPage = await this.deps.conversations('inbox', undefined, true, 50, accountId);

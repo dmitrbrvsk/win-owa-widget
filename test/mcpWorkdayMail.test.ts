@@ -248,3 +248,38 @@ it('skips protected or unavailable conversations and marks incomplete data', asy
     });
     expect(d.thread).toHaveBeenCalledOnce();
 });
+
+it('distinguishes disabled title access from an empty title', async () => {
+    const { ctx, tools, eventId } = await fixture();
+    ctx.accessFor = () => mailAccess({ allowTitles: false });
+    await expect(
+        tools.handle('prepare_meeting', { event_id: eventId, query: 'API' }, ctx),
+    ).rejects.toMatchObject({ code: 'setting_disabled' });
+});
+
+it('uses explicit keywords for an untitled invitation when title access is granted', async () => {
+    const { ctx, tools, eventId } = await fixture();
+    ctx.view.events = [event({ id: 'secret', accountId: 'b', title: '' })];
+    expect(
+        await tools.handle('prepare_meeting', { event_id: eventId, query: 'API' }, ctx),
+    ).toMatchObject({ query: '"API"' });
+});
+
+it('excludes future sent dates from the last 30 days of meeting context', async () => {
+    const { ctx, tools, eventId, d, message, thread } = await fixture();
+    vi.mocked(d.thread).mockResolvedValue({
+        ...thread,
+        messages: [message, { ...message, sent: '2026-10-17T00:00:00Z', bodyHtml: 'future' }],
+    });
+    expect(await tools.handle('prepare_meeting', { event_id: eventId }, ctx)).toMatchObject({
+        threads: [{ messages: [{ excerpt: 'Hello world' }] }],
+    });
+});
+
+it('keeps the single-digit API version in the Exchange query', async () => {
+    const { ctx, tools, eventId } = await fixture();
+    ctx.view.events = [event({ id: 'secret', accountId: 'b', title: 'API 2' })];
+    expect(await tools.handle('prepare_meeting', { event_id: eventId }, ctx)).toMatchObject({
+        query: '"API" "2"',
+    });
+});

@@ -36,11 +36,13 @@ export const INBOX: FolderRef = { id: 'inbox', system: 'inbox' };
 export const ALL_FOLDERS: FolderRef = { id: WHOLE_MAILBOX, name: 'all' };
 
 interface Values {
-    commitments: {
-        key: string;
-        range: ParsedPeriod;
-        position: number;
-    };
+    commitments:
+        | { page: Record<string, unknown> }
+        | {
+              key: string;
+              range: ParsedPeriod;
+              position: number;
+          };
     folder: FolderRef;
     thread: Pick<
         MailConversation,

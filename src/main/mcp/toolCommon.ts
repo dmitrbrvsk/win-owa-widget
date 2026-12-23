@@ -73,6 +73,20 @@ export function requireCapability(
         throw new McpToolError('setting_disabled', message);
 }
 
+export function checkCalendarPrivacy(view: McpCalendarView) {
+    if (view.privacyMode)
+        throw new McpToolError('unavailable', 'Meeting text is hidden in privacy mode.');
+}
+
+export function loadedEvent(ctx: ToolContext, id: string) {
+    const raw = ctx.ids.rawIdOf(id);
+    if (!raw) return;
+    const event = ctx.view.events.find((e) => e.id === raw);
+    const allowed = ctx.view.allowedAccounts;
+    if (allowed && (!event?.accountId || !allowed.has(event.accountId))) return;
+    return event;
+}
+
 export function catalogEntries(ctx: ToolContext): CatalogEntry[] {
     const out: CatalogEntry[] = [];
     for (const event of ctx.view.events) {

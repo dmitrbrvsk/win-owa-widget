@@ -1,5 +1,6 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
+import { type CalendarService } from '../src/main/calendarService';
 import { mailSchemas } from '../src/mcp/mailToolSchemas';
 import { NO_MCP_CAPABILITIES } from '../src/shared/mcp';
 
@@ -193,4 +194,43 @@ it('blocks invalid tool arguments before touching the fake mailbox', async () =>
     expect(fake.send).not.toHaveBeenCalled();
     expect(fake.ewsSend).not.toHaveBeenCalled();
     expect(confirm).not.toHaveBeenCalled();
+});
+
+it('blocks mail preparation if privacy is enabled while Exchange searches', async () => {
+    const session = await setup();
+    const eventId = await briefing(session);
+    const { fake, ctx, call } = session;
+    const search = fake.client.search.bind(fake.client);
+    vi.spyOn(fake.client, 'search').mockImplementation(async (...args) => {
+        const result = await search(...args);
+        ctx.view = { ...ctx.view, privacyMode: true };
+        return result;
+    });
+    const read = vi.spyOn(fake.client, 'thread');
+    expect(await call('prepare_meeting', { event_id: eventId }, true)).toMatchObject({
+        error_code: 'unavailable',
+    });
+    expect(read).not.toHaveBeenCalled();
+    expect(await call('find_commitments')).toMatchObject({ candidates: [] });
+});
+
+it('drops description hits if privacy changes during a calendar read', async () => {
+    const details = vi.fn();
+    const session = await setup({ details } as unknown as CalendarService);
+    await briefing(session);
+    const { ctx, sdk } = session;
+    ctx.access.allowDetails = true;
+    details.mockImplementation(async () => {
+        ctx.view = { ...ctx.view, privacyMode: true };
+        return { attendees: [], bodyText: 'Sensitive API notes' };
+    });
+    const result = await sdk.exchange('tools/call', {
+        name: 'search_meeting_context',
+        arguments: { query: 'API' },
+    });
+    expect(JSON.stringify(result)).not.toContain('Sensitive');
+    expect(result.result).toMatchObject({
+        isError: true,
+        structuredContent: { error_code: 'unavailable' },
+    });
 });

@@ -6,6 +6,18 @@ import { McpToolError } from '../../shared/mcpErrors';
 
 import { type MailHandles } from './mailHandles';
 import { type ToolContext } from './toolbox';
+import { chooseAccount } from './toolCommon';
+
+export const READ_DENIED = 'Reading mail is turned off in OWA Widget MCP settings.';
+
+export function readAccount(args: Record<string, unknown>, ctx: ToolContext) {
+    return chooseAccount(
+        ctx,
+        'allowMailRead',
+        READ_DENIED,
+        optionalString(args, 'account_id', 100),
+    );
+}
 
 const permissions = {
     find_commitments: 'allowMailRead',

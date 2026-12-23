@@ -30,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Enabling privacy now stops MCP topic search and meeting preparation in progress. Fixed missed results in long meeting descriptions and subsequent pages of commitments.
 - The first-launch notification follows the app language. The “OWA Widget is already running” dialog uses the system language.
 
 ### Security

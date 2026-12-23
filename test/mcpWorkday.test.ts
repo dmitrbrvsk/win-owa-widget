@@ -1,5 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
+import { OwaError } from '../src/main/owa/errors';
+
 import { allAccess, call, setup } from './mcpCalendarEnv';
 import { event, UUID } from './mcpCatalogFixtures';
 
@@ -145,4 +147,71 @@ it('flags back-to-back preparation and only issues an id for the requested resul
         ],
     });
     expect(ids).toHaveBeenCalledOnce();
+});
+
+it('finds an attended meeting marked free without adding it to the busy briefing', async () => {
+    const env = setup({ events: [event({ title: 'API migration', showAs: 'free' })] });
+    expect(await call('get_morning_briefing', {}, env)).toMatchObject({ total: 0 });
+    expect(await call('search_meeting_context', { query: 'API migration' }, env)).toMatchObject({
+        matches: [{ title: 'API migration' }],
+    });
+});
+
+it('distinguishes API version numbers including single digits in search', async () => {
+    const env = setup(
+        {
+            events: [
+                event({ id: '1', title: 'API 1' }),
+                event({ id: '2', title: 'API 2' }),
+                event({ id: '12', title: 'API 12' }),
+            ],
+        },
+        { enabled: true, allowTitles: true },
+    );
+    expect(await call('search_meeting_context', { query: 'API 2' }, env)).toMatchObject({
+        matches: [{ title: 'API 2' }],
+    });
+});
+
+it('searches the full loaded description and returns a bounded excerpt near a late hit', async () => {
+    const env = setup();
+    vi.mocked(env.deps.details).mockResolvedValue({
+        attendees: [],
+        bodyText: `${'note '.repeat(5000)}API migration`,
+    });
+    const result = await call('search_meeting_context', { query: 'API migration' }, env);
+    expect(result).toMatchObject({
+        matches: [{ snippet: expect.stringMatching(/^.{0,480}API migration$/) as unknown }],
+    });
+});
+
+it('shows evidence for both keywords when a long agenda separates the terms', async () => {
+    const env = setup();
+    vi.mocked(env.deps.details).mockResolvedValue({
+        attendees: [],
+        bodyText: `API changes ${'note '.repeat(400)}migration plan`,
+    });
+    const result = await call('search_meeting_context', { query: 'API migration' }, env);
+    expect(result).toMatchObject({
+        matches: [
+            { snippet: expect.stringMatching(/^API changes.{0,470}migration plan$/) as unknown },
+        ],
+    });
+});
+
+it('stops issuing detail requests after Exchange throttles the search', async () => {
+    const env = setup({ events: [event({ id: 'a' }), event({ id: 'b' })] });
+    vi.mocked(env.deps.details).mockRejectedValue(new OwaError('server', 'sensitive', 429));
+    await expect(call('search_meeting_context', { query: 'API' }, env)).rejects.toMatchObject({
+        code: 'unavailable',
+    });
+    expect(env.deps.details).toHaveBeenCalledOnce();
+});
+
+it('distinguishes missing calendar text permissions from a genuine empty search', async () => {
+    const env = setup({}, { enabled: true, allowTitles: false, allowDetails: false });
+    await expect(call('search_meeting_context', { query: 'Planning' }, env)).rejects.toMatchObject({
+        code: 'setting_disabled',
+    });
+    expect(env.deps.details).not.toHaveBeenCalled();
 });

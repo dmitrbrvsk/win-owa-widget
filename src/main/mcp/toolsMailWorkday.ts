@@ -12,7 +12,7 @@ import { oneLine } from '../../shared/text';
 import { OwaError } from '../owa/errors';
 import { type MailConversation, type MailMessage } from '../owa/mailTypes';
 
-import { mailMetadata } from './mailAccounts';
+import { mailMetadata, READ_DENIED, readAccount } from './mailAccounts';
 import { commitment, sentAt, thisWeek } from './mailCommitments';
 import { listProgress } from './mailFilters';
 import { threadHandle } from './mailFormat';
@@ -20,32 +20,28 @@ import { ALL_FOLDERS, type MailHandles } from './mailHandles';
 import { messageHandle } from './mailMessages';
 import { type MailToolDeps } from './mailToolTypes';
 import { type ToolContext } from './toolbox';
-import { chooseAccount, displayedTitle, requireCapability } from './toolCommon';
+import { displayedTitle, loadedEvent, requireCapability } from './toolCommon';
 
 type Args = Record<string, unknown>;
-const DENIED = 'Reading mail is turned off in OWA Widget MCP settings.';
+const THREAD_LIMIT = 12;
+const CANDIDATE_LIMIT = 25;
 const SENT = { id: 'sentitems', system: 'sentitems' };
 
 function target(args: Args, ctx: ToolContext) {
     const id = optionalString(args, 'event_id', 200) ?? '';
-    const raw = ctx.ids.rawIdOf(id);
-    const event = ctx.view.events.find((e) => e.id === raw);
-    const allowed = ctx.view.allowedAccounts;
-    if (
-        !event ||
-        isEffectivelyCancelled(event) ||
-        (allowed && (!event.accountId || !allowed.has(event.accountId)))
-    )
+    const event = loadedEvent(ctx, id);
+    if (!event || isEffectivelyCancelled(event))
         throw new McpToolError('not_found', 'Meeting unavailable.');
+    requireCapability(ctx, 'allowTitles', 'Meeting titles are disabled.', event.accountId);
     const title = displayedTitle(event, ctx);
-    if (!title) throw new McpToolError('unavailable', 'Meeting title unavailable.');
-    requireCapability(ctx, 'allowMailRead', DENIED, event.accountId);
+    if (title === undefined) throw new McpToolError('unavailable', 'Meeting title unavailable.');
+    requireCapability(ctx, 'allowMailRead', READ_DENIED, event.accountId);
     return { eventId: id, title, account: event.accountId };
 }
 
 // Never interpret a meeting title as Exchange query syntax.
 function literalQuery(input: string) {
-    const words = input.replace(/^(?:(?:re|fw|fwd):\s*)+/i, '').match(/[\p{L}\p{N}]{2,40}/gu);
+    const words = input.replace(/^(?:(?:re|fw|fwd):\s*)+/i, '').match(/[\p{L}\p{N}]{2,40}|\d/gu);
     if (!words) throw new McpToolError('invalid_argument', 'Provide topic keywords.');
     return words
         .slice(0, 6)
@@ -64,6 +60,7 @@ export class WorkdayMail {
         ctx: ToolContext,
         account?: string,
         since = -Infinity,
+        until = Date.now(),
     ) {
         const threads = [];
         let partial = false;
@@ -75,7 +72,7 @@ export class WorkdayMail {
             }
             // eslint-disable-next-line no-await-in-loop -- Keep mailbox requests sequential.
             const thread = await this.deps
-                .thread(row.id, 12, account, false)
+                .thread(row.id, THREAD_LIMIT, account, false)
                 .catch((error: unknown) => {
                     if (error instanceof OwaError || error instanceof McpToolError) throw error;
                 });
@@ -85,8 +82,11 @@ export class WorkdayMail {
                 continue;
             }
             const messages = thread.messages
-                .filter((m) => !m.isDraft && !m.isProtected && sentAt(m) >= since)
-                .toSorted((a, b) => sentAt(b) - sentAt(a));
+                .filter(
+                    (m) => !m.isDraft && !m.isProtected && sentAt(m) >= since && sentAt(m) <= until,
+                )
+                .toSorted((a, b) => sentAt(b) - sentAt(a))
+                .slice(0, THREAD_LIMIT);
             if (
                 thread.incomplete ||
                 messages.length < thread.totalMessageCount ||
@@ -114,10 +114,18 @@ export class WorkdayMail {
         const { eventId, title, account } = target(args, ctx);
         const text = literalQuery(optionalString(args, 'query', 100) ?? title);
         const limit = optionalInt(args, 'limit', 1, 5) ?? 3;
-        const receivedFrom = new Date(Date.now() - 30 * 86_400_000).toISOString();
+        const now = Date.now();
+        const since = now - 30 * 86_400_000;
+        const receivedFrom = new Date(since).toISOString();
         ctx.assertActive();
         const { page, sessionId } = await this.deps.search(
-            { text, folder: ALL_FOLDERS.id, from: [], receivedFrom },
+            {
+                text,
+                folder: ALL_FOLDERS.id,
+                from: [],
+                receivedFrom,
+                receivedTo: new Date(now + 1).toISOString(),
+            },
             0,
             limit,
             account,
@@ -128,7 +136,8 @@ export class WorkdayMail {
                 page.conversations.slice(0, limit),
                 ctx,
                 account,
-                Date.parse(receivedFrom),
+                since,
+                now,
             );
             return {
                 ...mailMetadata(ctx, account),
@@ -175,16 +184,12 @@ export class WorkdayMail {
 
     async commitments(args: Args, ctx: ToolContext) {
         checkKeys(args, ['account_id', 'cursor', 'from', 'to']);
-        const account = chooseAccount(
-            ctx,
-            'allowMailRead',
-            DENIED,
-            optionalString(args, 'account_id', 100),
-        );
+        const account = readAccount(args, ctx);
         const cursor = optionalString(args, 'cursor', 200);
         if (cursor !== undefined) checkKeys(args, ['account_id', 'cursor']);
         const previous =
             cursor === undefined ? undefined : this.handles.get(account, 'commitments', cursor);
+        if (previous && 'page' in previous) return previous.page;
         const range = previous?.range ?? periodRange(args, thisWeek());
         ctx.assertActive();
         const page = await this.deps.conversations(SENT.id, previous?.key, false, 10, account);
@@ -202,26 +207,28 @@ export class WorkdayMail {
         const { threads, partial } = await this.read(rows, ctx, account);
         const { candidates, incomplete } = this.extract(threads, range, identity, account);
         const skipped = (page.rowCount ?? 0) > page.conversations.length;
-        const next =
-            continuation && (rows.length || skipped)
-                ? this.handles.put(account, 'commitments', { key: continuation, range, position })
-                : undefined;
-        return {
+        let next = continuation
+            ? this.handles.put(account, 'commitments', { key: continuation, range, position })
+            : undefined;
+        const missing = partial || incomplete || skipped || (more && !continuation);
+        const result = (start: number) => ({
             start: range.start,
             end: range.end,
-            checked: rows.length,
-            candidates: candidates.slice(0, 25),
-            partial:
-                partial ||
-                incomplete ||
-                skipped ||
-                (more && !continuation) ||
-                !!next ||
-                candidates.length > 25,
+            checked: start ? 0 : rows.length,
+            candidates: candidates.slice(start, start + CANDIDATE_LIMIT),
+            partial: missing || !!next,
             next_cursor: next,
-            warning:
-                'Possible promises made in this period. Deadlines and completion are unverified.',
-        };
+            warning: 'Possible promises. Deadlines and completion unverified.',
+        });
+        // Link overflow pages to the Exchange continuation in reverse order.
+        for (
+            let i = Math.floor((candidates.length - 1) / CANDIDATE_LIMIT) * CANDIDATE_LIMIT;
+            i > 0;
+            i -= CANDIDATE_LIMIT
+        ) {
+            next = this.handles.put(account, 'commitments', { page: result(i) });
+        }
+        return result(0);
     }
 
     private extract(
@@ -249,8 +256,10 @@ export class WorkdayMail {
                     ...this.source(m, excerpt, account),
                     thread_id: threadHandle(row, this.handles, account, SENT),
                     to: m.to.slice(0, 5).map((a) => oneLine(a.email ?? a.name, 254)),
+                    cc: m.cc.slice(0, 5).map((a) => oneLine(a.email ?? a.name, 254)),
                     sender_verified: !!owner && !!m.from?.email,
-                    more_recipients: m.to.length > 5,
+                    more_recipients:
+                        m.to.length > 5 || m.cc.length > 5 || m.hiddenRecipientCount > 0,
                     later_sent: sent.some((other) => sentAt(other) > time),
                 });
             }

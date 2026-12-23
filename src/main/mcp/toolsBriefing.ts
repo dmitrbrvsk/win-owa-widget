@@ -2,11 +2,14 @@ import { isEffectivelyCancelled, organizedByMe } from '../../shared/events';
 import { checkKeys, optionalInt, optionalString, periodRange } from '../../shared/mcpArgs';
 import { McpToolError } from '../../shared/mcpErrors';
 import { oneLine } from '../../shared/text';
+import { OwaError } from '../owa/errors';
 
 import { type CatalogEntry } from './catalogProjection';
+import { mailToolError } from './mailErrors';
 import { type ToolContext } from './toolbox';
 import {
     catalogEntries,
+    checkCalendarPrivacy,
     detailsVisible,
     displayedTitle,
     titleVisible,
@@ -18,8 +21,7 @@ type Args = Record<string, unknown>;
 
 function meetings(ctx: ToolContext) {
     return catalogEntries(ctx).filter(
-        ({ event: e }) =>
-            e.responseType !== 'declined' && !isEffectivelyCancelled(e) && e.showAs !== 'free',
+        ({ event: e }) => e.responseType !== 'declined' && !isEffectivelyCancelled(e),
     );
 }
 
@@ -59,7 +61,13 @@ export function morningBriefing(args: Args, ctx: ToolContext, deps: NewToolDeps)
     const now = deps.now();
     const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     const day = meetings(ctx)
-        .filter((e) => !e.event.isAllDay && e.end > now.getTime() && e.start < tomorrow.getTime())
+        .filter(
+            (e) =>
+                e.event.showAs !== 'free' &&
+                !e.event.isAllDay &&
+                e.end > now.getTime() &&
+                e.start < tomorrow.getTime(),
+        )
         .toSorted((a, b) => a.start - b.start);
     // The latest previous end also covers meetings nested in a longer call.
     let previousEnd = -Infinity;
@@ -87,20 +95,41 @@ function keywords(query: string) {
     return [
         ...new Set(
             words.filter(
-                (w) => w.length >= 2 && !['на', 'по', 'об', 'the', 'of', 'to'].includes(w),
+                (w) =>
+                    (w.length >= 2 || /\d/.test(w)) &&
+                    !['на', 'по', 'об', 'the', 'of', 'to'].includes(w),
             ),
         ),
     ];
 }
 
+function termIndex(lower: string, term: string) {
+    if (!/^\d+$/.test(term)) return lower.indexOf(term);
+    return lower.search(new RegExp(`(?<![0-9])${term}(?![0-9])`));
+}
+
 function evidence(text: string | undefined, words: string[], source: string) {
     if (!text) return;
-    const visible = oneLine(text, 20_000);
+    const visible = oneLine(text, text.length);
     const lower = visible.toLowerCase();
-    const starts = words.map((w) => lower.indexOf(w));
+    const starts = words.map((w) => termIndex(lower, w));
     if (starts.some((index) => index < 0)) return;
-    const begin = Math.max(0, Math.min(...starts) - 90);
-    return { source, snippet: visible.slice(begin, begin + 500), matched_terms: words };
+    const spans = starts
+        .map((start, i) => ({ start, end: start + words[i].length }))
+        .toSorted((a, b) => a.start - b.start);
+    const padding = Math.floor((500 - words.join(' … ').length) / (2 * words.length));
+    const pieces: string[] = [];
+    let begin = Math.max(0, spans[0].start - padding);
+    let end = spans[0].end + padding;
+    for (const span of spans.slice(1)) {
+        if (span.start - padding > end) {
+            pieces.push(visible.slice(begin, end));
+            begin = span.start - padding;
+        }
+        end = Math.max(end, span.end + padding);
+    }
+    pieces.push(visible.slice(begin, end));
+    return { source, snippet: pieces.join(' … '), matched_terms: words };
 }
 
 async function match(entry: CatalogEntry, words: string[], ctx: ToolContext, deps: NewToolDeps) {
@@ -108,13 +137,19 @@ async function match(entry: CatalogEntry, words: string[], ctx: ToolContext, dep
     const title = displayedTitle(event, ctx);
     const hit = evidence(title, words, 'title');
     if (hit || !detailsVisible(event, ctx)) return hit;
-    const missing = words.filter((w) => !title?.toLowerCase().includes(w));
+    const missing = words.filter((w) => termIndex(title?.toLowerCase() ?? '', w) < 0);
     const preview = evidence(event.bodyPreview, missing, 'preview');
     if (preview) return preview;
     const target = deps.findEvent(ctx.ids.idFor(event.id), ctx);
     if (!target) return null;
     ctx.assertActive();
-    const details = await deps.details(target).catch(() => {});
+    const details = await deps.details(target).catch((error: unknown) => {
+        if (
+            error instanceof OwaError &&
+            (error.status === 429 || error.status === 503 || error.retryAt !== undefined)
+        )
+            throw mailToolError(error);
+    });
     ctx.assertActive();
     if (!details) return null;
     return evidence(details.bodyText, missing, 'description');
@@ -122,8 +157,9 @@ async function match(entry: CatalogEntry, words: string[], ctx: ToolContext, dep
 
 export async function searchMeetingContext(args: Args, ctx: ToolContext, deps: NewToolDeps) {
     checkKeys(args, ['query', 'from', 'to', 'offset', 'limit']);
-    if (ctx.view.privacyMode)
-        throw new McpToolError('unavailable', 'Meeting text is hidden in privacy mode.');
+    checkCalendarPrivacy(ctx.view);
+    if (!ctx.access.allowTitles && !ctx.access.allowDetails)
+        throw new McpToolError('setting_disabled', 'Enable titles or details.');
     const words = keywords(optionalString(args, 'query', 200) ?? '');
     if (!words.length) throw new McpToolError('invalid_argument', 'Provide topic keywords.');
     const now = deps.now().getTime();

@@ -11,6 +11,7 @@ import { RequestGate } from '../limits';
 
 import { NewCalendarTools, type NewToolDeps } from './calendarTools';
 import { projectEvent } from './catalogProjection';
+import { loadedEvent } from './toolCommon';
 import { type ActiveCheck } from './toolTypes';
 
 interface FactoryOptions {
@@ -98,9 +99,7 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
         ownEmail: async (accountId) => calendarFor(accountId)?.ownAddress(),
         now: () => new Date(),
         findEvent(handle, ctx) {
-            const raw = ctx.ids.rawIdOf(handle);
-            if (!raw) return;
-            const event = ctx.view.events.find((item) => item.id === raw);
+            const event = loadedEvent(ctx, handle);
             if (!event) return;
             const target = resolve(event);
             if (!target) return;

@@ -19,8 +19,8 @@ export function commitment(m: MailMessage) {
     const cue =
         /(?:^|[^\p{L}])(?:отвечу|пришлю|вышлю|отправлю|вернусь (?:с ответом|с обратной связью|к вам)|уточню|дам (?:ответ|обратную связь)|сообщу|подготовлю|обещаю|i(?:['’]ll| will) (?:reply|respond|send|get back|follow up|check|share))(?!\p{L})/giu;
     for (const hit of text.matchAll(cue)) {
-        const before = text.slice(Math.max(0, hit.index - 12), hit.index);
-        if (/(?:^|\s)не\s*$/i.test(before)) continue;
+        const before = text.slice(Math.max(0, hit.index - 80), hit.index);
+        if (/(?:^|[^\p{L}])не(?: обещаю,? что(?: я)?)?$/iu.test(before)) continue;
         return text.slice(Math.max(0, hit.index - 100), hit.index + 300);
     }
 }
