@@ -12,21 +12,37 @@ interface FileRequest {
     download: (id: string) => Promise<Buffer>;
 }
 
+const MAX_NAME = 160;
+const SAFE_EXTENSION =
+    /\.(pdf|docx?|xlsx?|pptx?|od[stp]|txt|csv|md|log|json|png|jpe?g|gif|webp|zip|7z|rar|mp[34]|wav|ics)$/i;
+
 function safeName(raw: string) {
-    const cleaned = raw
-        .replaceAll(/[^\p{L}\p{N}_. -]/gu, '_')
-        .replaceAll(/^[. ]+|[. ]+$/g, '')
-        .slice(0, 160);
-    const name =
-        !cleaned || /^(con|prn|aux|nul|com\d|lpt\d)\s*(\.|$)/i.test(cleaned)
-            ? `_${cleaned}`
-            : cleaned;
-    return /\.(pdf|docx?|xlsx?|pptx?|od[stp]|txt|csv|md|log|json|png|jpe?g|gif|webp|zip|7z|rar|mp[34]|wav|ics)$/i.test(
-        name,
-    )
-        ? name
-        : `${name}.download`;
+    const cleaned = raw.replaceAll(/[^\p{L}\p{N}_. -]/gu, '_').replaceAll(/^[. ]+|[. ]+$/g, '');
+    // Shorten the stem only: a file that loses its extension no longer opens.
+    const ext = SAFE_EXTENSION.exec(cleaned)?.[0] ?? '.download';
+    const stem = cleaned.endsWith(ext) ? cleaned.slice(0, -ext.length) : cleaned;
+    const name = stem.slice(0, MAX_NAME - ext.length).replace(/[. ]+$/, '') + ext;
+    return /^(con|prn|aux|nul|com\d|lpt\d)\s*\./i.test(name) || name === ext ? `_${name}` : name;
 }
+
+/** Text files carry no encoding. Try a BOM, then UTF-8, then the usual encoding of Russian Windows files. */
+function decodeText(bytes: Buffer, max: number) {
+    const truncated = bytes.length > max;
+    const part = bytes.subarray(0, max);
+    let text: string;
+    if (part[0] === 0xff && part[1] === 0xfe) text = new TextDecoder('utf-16le').decode(part);
+    else if (part[0] === 0xfe && part[1] === 0xff) text = new TextDecoder('utf-16be').decode(part);
+    else {
+        try {
+            // A cut can split the last character: streaming mode does not treat that as an error.
+            text = new TextDecoder('utf-8', { fatal: true }).decode(part, { stream: truncated });
+        } catch {
+            text = new TextDecoder('windows-1251').decode(part);
+        }
+    }
+    return truncated ? `${text}\n…` : text;
+}
+
 function preview(file: MeetingFile, bytes: Buffer): FileResult {
     const head = bytes.subarray(0, 12).toString('hex');
     let mime = '';
@@ -36,8 +52,7 @@ function preview(file: MeetingFile, bytes: Buffer): FileResult {
     if (head.startsWith('52494646') && head.endsWith('57454250')) mime = 'webp';
     if (mime) return { image: `data:image/${mime};base64,${bytes.toString('base64')}` };
     if (/\.(txt|csv|md|log|json|ics)$/i.test(file.name) || file.contentType.startsWith('text/')) {
-        const max = 256 * 1024;
-        return { text: bytes.toString('utf8', 0, max) + (bytes.length > max ? '\n…' : '') };
+        return { text: decodeText(bytes, 256 * 1024) };
     }
     return {};
 }
@@ -93,6 +108,7 @@ export async function handleMeetingFiles(
     if (action === 'preview') return preview(file, await load(file));
     const path = await req.choose(safeName(file.name));
     if (!path) return {};
-    await writeFile(path, await load(file), { flag: 'wx' });
+    // The system dialog has already asked about replacing an existing file.
+    await writeFile(path, await load(file));
     return { saved: 1 };
 }

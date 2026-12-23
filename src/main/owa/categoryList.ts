@@ -9,22 +9,24 @@ import { xmlAttr, xmlTokens } from './xml';
 
 const MAX_ENCODED_LIST = 1_000_000;
 
+/** `undefined`: this server has no such action. Throws when the list could not be read this time. */
 function readColors(json: unknown) {
-    let encoded = '';
-    let unavailable = false;
+    let encoded: string | undefined;
+    let failure = '';
     walkJson(json, (obj) => {
-        if (
-            obj.ResponseCode === 'ErrorInvalidRequest' ||
-            obj.ResponseCode === 'ErrorInvalidOperation'
-        )
-            unavailable = true;
+        if (typeof obj.ResponseCode === 'string' && obj.ResponseCode !== 'NoError')
+            failure ||= obj.ResponseCode;
         if (typeof obj.XmlData === 'string') {
             encoded = obj.XmlData;
             return false;
         }
         return true;
     });
-    return unavailable ? undefined : decodeColors(encoded);
+    if (failure === 'ErrorInvalidRequest' || failure === 'ErrorInvalidOperation') return;
+    // A mailbox that never had custom categories has no list at all.
+    if (failure && failure !== 'ErrorItemNotFound')
+        throw new Error('Category list is temporarily unavailable');
+    return decodeColors(encoded ?? '');
 }
 function decodeColors(encoded: string) {
     const map = new Map<string, number>();

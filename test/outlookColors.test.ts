@@ -1,8 +1,12 @@
-import { expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 
 import { sanitizeEvents } from '../src/shared/validate';
 
 import { connect, reply } from './owaFixture';
+
+afterEach(() => {
+    vi.useRealTimers();
+});
 
 const names = ['R & D', ...Array.from({ length: 24 }, (_, i) => `Team ${i + 1}`)];
 const xml = `<categories>${names
@@ -105,4 +109,31 @@ it('keeps categories past the XML text token limit in a large EWS category list'
     ]);
     const result = await client.fetchCalendarView(from, end);
     expect(result.at(-1)?.categoryPresets).toEqual([-1, 22]);
+});
+
+it('keeps the known colors while Exchange is busy and asks again a minute later', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const start = Date.now();
+    const { client, requests } = connect([
+        reply(),
+        reply('', 404),
+        events,
+        settings,
+        reply('', 404),
+        events,
+        reply('{"Body":{"ResponseCode":"ErrorServerBusy"}}'),
+        reply('', 404),
+        events,
+        settings,
+    ]);
+    const presets = async () => (await client.fetchCalendarView(from, end))[0].categoryPresets;
+    const calls = () =>
+        requests().filter((req) => req.headers?.Action === 'GetUserConfiguration').length;
+    expect(await presets()).toEqual([-1, 0]);
+    vi.setSystemTime(start + 16 * 60_000);
+    expect(await presets()).toEqual([-1, 0]);
+    expect(calls()).toBe(2);
+    vi.setSystemTime(start + 18 * 60_000);
+    expect(await presets()).toEqual([-1, 0]);
+    expect(calls()).toBe(3);
 });
