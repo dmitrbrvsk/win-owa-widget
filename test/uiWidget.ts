@@ -2,9 +2,10 @@ import { act, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, vi } from 'vitest';
 
-import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
 import { dict } from '../src/shared/i18n';
 import { type CalendarEvent, type Snapshot } from '../src/shared/types';
+
+import { connectedSettings } from './connectedSettings';
 
 export const t = dict('en');
 
@@ -25,7 +26,7 @@ export const meeting: CalendarEvent = {
 
 export function snapshot(): Snapshot {
     return {
-        settings: { ...DEFAULT_SETTINGS, language: 'en' },
+        settings: { ...connectedSettings(), language: 'en' },
         selectedAccountId: 'work',
         participantGroups: { account: 'work', groups: [] },
         demo: false,

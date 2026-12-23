@@ -18,33 +18,6 @@ import {
     openStats,
 } from './widgetWindows';
 
-const LABELS = {
-    ru: {
-        open: 'Открыть',
-        join: 'Подключиться',
-        create: 'Создать встречу…',
-        refresh: 'Обновить',
-        findTime: 'Найти свободное время…',
-        copyFree: 'Скопировать окна на сегодня и завтра',
-        stats: 'Статистика встреч…',
-        privacy: 'Режим приватности',
-        settings: 'Настройки…',
-        quit: 'Выход',
-    },
-    en: {
-        open: 'Open',
-        join: 'Join',
-        create: 'New meeting…',
-        refresh: 'Refresh',
-        findTime: 'Find free time…',
-        copyFree: 'Copy availability for today and tomorrow',
-        stats: 'Meeting statistics…',
-        privacy: 'Privacy mode',
-        settings: 'Settings…',
-        quit: 'Quit',
-    },
-} as const;
-
 function copyFreeTime() {
     const revision = calendarRevision();
     return quickCopy(
@@ -60,57 +33,64 @@ function copyFreeTime() {
 
 export function updateTrayMenu() {
     if (!runtime.tray) return;
-    const text = LABELS[uiLang()];
+    const t = dict(uiLang());
     const join = runtime.service.settings.privacyMode
         ? []
         : joinCandidates(calendarEvents(), new Date());
     runtime.tray.setContextMenu(
         Menu.buildFromTemplate([
-            { label: text.open, click: showPopup, ...runtime.hotkeys.hint('open') },
             {
-                label: dict(uiLang()).hotkeyPalette,
+                label: uiLang() === 'ru' ? 'Открыть' : 'Open',
+                click: showPopup,
+                ...runtime.hotkeys.hint('open'),
+            },
+            {
+                label: t.hotkeyPalette,
                 click: openPalette,
                 ...runtime.hotkeys.hint('palette'),
             },
-            { label: `${dict(uiLang()).calendarTitle}…`, click: () => openCalendar() },
+            { label: `${t.calendarTitle}…`, click: () => openCalendar() },
             // A link to an unfamiliar site shows where it goes, as the buttons in the windows do.
             // The title is a stranger's text: one line, so it cannot run into the item's shortcut column or below it.
             ...join.map((e) => ({
-                label: `${text.join}${e.platform === 'generic' ? ` (${urlHost(joinUrlForActions(e)) ?? '?'})` : ''}: ${oneLine(displayTitle(e), 40)}`,
+                label: `${t.join}${e.platform === 'generic' ? ` (${urlHost(joinUrlForActions(e)) ?? '?'})` : ''}: ${oneLine(displayTitle(e), 40)}`,
                 click: () => {
                     void openExternal(joinUrlForActions(e)!);
                 },
                 ...(join.length === 1 ? runtime.hotkeys.hint('join') : {}),
             })),
             {
-                label: text.create,
+                label: `${t.createMeeting}…`,
                 click: () => openCreateMeeting(),
                 ...runtime.hotkeys.hint('create'),
             },
             {
-                label: text.refresh,
+                label: t.refresh,
                 click: () => {
                     void syncCalendars('manual');
                 },
             },
-            { label: text.findTime, click: openAvailability },
+            { label: `${t.findTime}…`, click: openAvailability },
             {
-                label: text.copyFree,
+                label:
+                    uiLang() === 'ru'
+                        ? 'Скопировать окна на сегодня и завтра'
+                        : 'Copy availability for today and tomorrow',
                 enabled: !runtime.service.settings.privacyMode,
                 click: () => {
                     void copyFreeTime();
                 },
             },
-            { label: text.stats, click: openStats },
+            { label: `${t.statsTitle}…`, click: openStats },
             { type: 'separator' as const },
             {
-                label: text.privacy,
+                label: t.privacyTitle,
                 type: 'checkbox' as const,
                 checked: runtime.service.settings.privacyMode,
                 click: () => runtime.service.setPrivacyMode(!runtime.service.settings.privacyMode),
             },
-            { label: text.settings, click: openSettings },
-            { label: text.quit, role: 'quit' as const },
+            { label: `${t.settings}…`, click: openSettings },
+            { label: t.quit, role: 'quit' as const },
         ]),
     );
 }

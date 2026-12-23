@@ -1,10 +1,11 @@
 import { afterEach, vi } from 'vitest';
 
 import { CalendarService, STALE_MEETING_MESSAGE } from '../src/main/calendarService';
-import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
 import { NoteBook } from '../src/shared/notes';
 import { ParticipantGroupBook } from '../src/shared/participantGroups';
 import { type CalendarEvent } from '../src/shared/types';
+
+import { connectedSettings } from './connectedSettings';
 
 const remote = vi.hoisted(() => ({
     fetchCalendarView: vi.fn(),
@@ -69,7 +70,7 @@ function setup(item: CalendarEvent = event, demo = false) {
     vi.setSystemTime(new Date('2027-01-11T08:00:00Z'));
     const profile = {
         partition: 'test',
-        settings: structuredClone(DEFAULT_SETTINGS),
+        settings: connectedSettings(),
         loadPassword: vi.fn(),
         loadCache: () => [item],
         saveCache: vi.fn(),

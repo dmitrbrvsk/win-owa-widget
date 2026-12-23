@@ -63,8 +63,8 @@ Under **Settings → Reminders and mini widget**, set the lead time for ordinary
 
 ### Sign-in, security and appearance
 
-- **Sign-in.** With no login or password supplied, the app uses your Windows account (Kerberos / NTLM, no password needed). With credentials supplied, it uses NTLM or, for older servers, the OWA login form. The address field needs your OWA server (the address in your browser, for example `mail.company.ru`), not an email address. The default is `owa.alfabank.ru`; Settings opens on first launch so you can replace it.
-- **Security.** Windows encrypts the password using DPAPI; it is bound to your server and sent only there. Only HTTPS is allowed; redirects to another host or port are stopped. Changing servers requires a native confirmation dialog. Certificates are checked against the Windows certificate store; trusting an internal certificate requires a native dialog showing its fingerprint. The meeting cache is encrypted. Only `http(s)` links can be opened. See [Security](#security) and [SECURITY.en.md](../SECURITY.en.md).
+- **Sign-in.** With no login or password supplied, the app uses your Windows account (Kerberos / NTLM, no password needed). With credentials supplied, it uses NTLM or, for older servers, the OWA login form. The address field needs your OWA server (the address in your browser, for example `mail.company.ru`), not an email address. Settings opens on first launch so you can enter it.
+- **Security.** Windows encrypts the password using DPAPI; it is bound to your server and sent only there. Only HTTPS is allowed; redirects to another host or port are stopped. Changing servers requires a native confirmation dialog. Certificates are checked against the Windows certificate store; trusting an internal certificate requires a native dialog showing its fingerprint. The meeting cache is encrypted. Only `http(s)` links can be opened. See [Security](#security) and [SECURITY-MODEL.en.md](SECURITY-MODEL.en.md).
 - **First-run introduction:** a short tour of the tray icon, connection settings and app features. Shown once, can be skipped with one click, and can be reopened from Settings.
 - Light and dark themes, Russian and English, startup when you sign in to Windows, and three window sizes.
 
@@ -185,7 +185,7 @@ About 70–90 MB when idle and 130–150 MB with the widget window open on Windo
 <details>
 <summary><b>Which server address should I enter?</b></summary>
 
-The OWA address from your browser's address bar, for example `mail.company.ru`. An email address (`name@company.ru`) is not valid and is rejected immediately. The default is `owa.alfabank.ru`; Settings opens on first launch so you can replace it.
+The OWA address from your browser's address bar, for example `mail.company.ru`. An email address (`name@company.ru`) is not valid and is rejected immediately. Settings opens on first launch so you can enter it.
 </details>
 
 <details>
@@ -197,7 +197,7 @@ Not necessarily. Leave both fields empty to use your Windows account (Kerberos /
 <details>
 <summary><b>Where does my data go? Is there telemetry?</b></summary>
 
-With MCP disabled, calendar data and credentials go only to the Exchange server in Settings. If you enable [Local MCP](MCP.en.md), the client may forward permitted data to its provider. Credentials remain excluded. Update checks separately ask GitHub for a release version, without calendar data or authentication. The “Notify about new versions” switch in Settings controls scheduled checks. There is no telemetry or automatic installation. Interface pages cannot make network connections. People suggestions, attendee availability, meetings for statistics, newly created meetings and invitation responses also go only to that server. Meeting search is local. See [Security](#security) and [SECURITY.en.md](../SECURITY.en.md).
+With MCP disabled, calendar data and credentials go only to the Exchange server in Settings. If you enable [Local MCP](MCP.en.md), the client may forward permitted data to its provider. Credentials remain excluded. Update checks separately ask GitHub for a release version, without calendar data or authentication. The “Notify about new versions” switch in Settings controls scheduled checks. There is no telemetry or automatic installation. Interface pages cannot make network connections. People suggestions, attendee availability, meetings for statistics, newly created meetings and invitation responses also go only to that server. Meeting search is local. See [Security](#security) and [SECURITY-MODEL.en.md](SECURITY-MODEL.en.md).
 </details>
 
 <details>
@@ -397,7 +397,7 @@ The app is designed to be entrusted with a corporate email password, so it uses 
 - **Untrusted text.** Titles, descriptions, links and server responses are parsed in linear time, size-limited and sanitized. Only `http(s)` links can be opened; unfamiliar sites show their actual host.
 - **Verifiable builds.** Every `.exe` has a checksum and build attestation showing it was built from this repository in GitHub Actions.
 
-See [SECURITY.en.md](../SECURITY.en.md) for the full description, downloaded-file verification, known limitations and vulnerability reporting.
+See the [security model](SECURITY-MODEL.en.md) for the full description and [SECURITY.en.md](../SECURITY.en.md) for downloaded-file verification, known limitations and vulnerability reporting.
 
 <p align="right"><a href="#contents">↑ Back to contents</a></p>
 

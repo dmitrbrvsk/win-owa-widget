@@ -32,11 +32,9 @@ export function loadSettings(): AppSettings {
         // The file is plain JSON that any program of this user can edit: read it through the same filter as the UI input.
         const clean = sanitizeSettings(raw, DEFAULT_SETTINGS);
         // A stored address that cannot be connected to (an e-mail typed into an older version, say) is
-        // replaced by the default rather than failing every sync until the person finds it.
+        // cleared, so the app asks for a server instead of failing every sync.
         if (clean.account.serverUrl && !checkServerUrl(clean.account.serverUrl).ok) {
-            log.warn(
-                `settings: stored server address is not a server address, using the default instead`,
-            );
+            log.warn(`settings: stored server address is not a server address, clearing it`);
             clean.account.serverUrl = DEFAULT_SETTINGS.account.serverUrl;
         }
         const hasPassword = !!loadPassword(serverKey(clean.account.serverUrl));

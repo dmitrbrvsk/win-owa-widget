@@ -1,9 +1,10 @@
 import { vi } from 'vitest';
 
-import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
 import { NoteBook } from '../src/shared/notes';
 import { ParticipantGroupBook } from '../src/shared/participantGroups';
 import { type CalendarEvent } from '../src/shared/types';
+
+import { connectedSettings } from './connectedSettings';
 
 const wire = vi.hoisted(() => ({
     jobs: [] as Array<{
@@ -34,7 +35,7 @@ vi.mock('../src/main/accountMigration', () => ({
 }));
 
 vi.mock('../src/main/store', () => ({
-    loadSettings: () => structuredClone(DEFAULT_SETTINGS),
+    loadSettings: () => connectedSettings(),
     hasUnassignedNotes: () => false,
     loadNotes: () => new NoteBook(),
     loadParticipantGroups: () => new ParticipantGroupBook(),
