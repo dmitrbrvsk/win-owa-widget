@@ -20,6 +20,8 @@ Version 1.13.0 enables Windows startup and scheduled GitHub checks by default. S
 
 ## Data on this computer
 
+The widget encrypts favorite colleagues' names, email addresses and room links locally for each account. It sends their email addresses to your Exchange server for availability checks. Privacy mode hides the list and pauses these checks.
+
 The app stores settings, a diagnostic log and calendar data in your Windows profile. Windows protects saved passwords, the meeting cache and personal notes with encryption. Notes stay local. Review support reports before sharing them. Avoid posting raw logs, internal addresses or calendar data in public issues.
 
 To clear the meeting cache and server session, use **Settings → Diagnostics → Reset cache**. This keeps your saved password and settings. Uninstall through Windows Settings to remove the app's local profile data. For a portable copy, quit the widget and remove its folder and `%APPDATA%\OWA Widget`. This profile can also be used by an installed copy. Local deletion leaves Exchange records and previously shared exports intact.

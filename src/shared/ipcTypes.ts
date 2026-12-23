@@ -146,6 +146,7 @@ export const IPC = {
     reserveFocusPlan: 'owa:reserveFocusPlan',
     rescheduleMeeting: 'owa:rescheduleMeeting',
     getPreparation: 'owa:getPreparation',
+    openColleagueRoom: 'owa:openColleagueRoom',
     openPreparationLink: 'owa:openPreparationLink',
     getMeetingExtras: 'owa:getMeetingExtras',
     saveMeetingExtras: 'owa:saveMeetingExtras',

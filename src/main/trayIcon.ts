@@ -1,6 +1,6 @@
 import { app, nativeImage, systemPreferences } from 'electron';
 
-import { dict, type Lang } from '../shared/i18n';
+import { dict, type Lang } from '../shared/i18nCommon';
 import { trayPresentation } from '../shared/status';
 import { tooltipFor } from '../shared/trayTooltip';
 

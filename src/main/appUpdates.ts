@@ -1,4 +1,4 @@
-import { type Dict, dict, type Lang } from '../shared/i18n';
+import { dict, type Lang } from '../shared/i18nCommon';
 import { canPostponeUpdate, UpdateFailure, updatePreferences } from '../shared/updateNotice';
 
 import { createElectronUpdaterInstaller, isInstalledWindowsCopy } from './electronUpdaterDriver';
@@ -94,7 +94,7 @@ export function createAppUpdates({
                 install: software.state(offered),
             };
         },
-        text(): Dict {
+        text() {
             return dict(language());
         },
         open: (

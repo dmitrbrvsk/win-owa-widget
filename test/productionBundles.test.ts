@@ -54,11 +54,19 @@ it('minifies shipped Node bundles and emits only local external source maps', ()
         expect(map.sources.length).toBeGreaterThan(0);
         expect(map.sourcesContent.length).toBe(map.sources.length);
     }
-    // The HTML parser (parse5 + named entities) and meeting tools bring main to ~932 KB.
+    // Main includes parse5, named entities and the meeting tools.
     expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(935_000);
     expect(Buffer.byteLength(read('preload/index.js'))).toBeLessThan(10_000);
     // SDK 2.6, OpenTelemetry and the 11 additional mail schemas (~535 KB).
     expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(538_000);
+});
+
+it('leaves the onboarding dictionary in the renderer', () => {
+    const metadata = JSON.parse(read('metadata/main.json')) as Metafile;
+    const main = Object.values(metadata.outputs).find(
+        (output) => output.entryPoint === 'src/main/index.ts',
+    )!;
+    expect(main.inputs['src/shared/i18nWelcome.ts']?.bytesInOutput ?? 0).toBe(0);
 });
 
 it('keeps English Zod validation and the real SDK while excluding unused locale implementations', () => {

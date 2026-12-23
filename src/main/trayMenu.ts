@@ -1,7 +1,7 @@
 import { Menu } from 'electron';
 
 import { displayTitle, joinCandidates, joinUrlForActions } from '../shared/events';
-import { dict } from '../shared/i18n';
+import { dict } from '../shared/i18nCommon';
 import { urlHost } from '../shared/meetingUrl';
 import { oneLine } from '../shared/text';
 

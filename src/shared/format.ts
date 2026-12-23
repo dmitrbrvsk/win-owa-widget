@@ -63,7 +63,7 @@ export function shortDay(d: Date | string, lang: Lang): string {
     return localDateText(d, lang, 'shortDay');
 }
 
-export function duration(min: number, t: Dict): string {
+export function duration(min: number, t: Pick<Dict, 'minShort' | 'hoursShort'>): string {
     if (min < 60) return t.minShort(min);
     return t.hoursShort(Math.floor(min / 60), min % 60);
 }

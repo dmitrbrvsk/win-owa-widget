@@ -87,6 +87,7 @@ export function mockApi(): OwaApi {
                       );
                   },
         ),
+        extraPreferences: snap.settings.privacyMode ? undefined : snap.extraPreferences,
         noteIds: snap.settings.privacyMode ? [] : snap.noteIds,
         participantGroups: {
             account: participantGroupAccount(snap.settings.account),

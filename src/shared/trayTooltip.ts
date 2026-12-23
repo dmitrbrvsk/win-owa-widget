@@ -2,7 +2,7 @@
 // come from here, in the language the widget is shown in.
 import { displayTitle } from './events';
 import { duration, hm } from './format';
-import { type Dict, type Lang } from './i18n';
+import { type Dict, type Lang } from './i18nCommon';
 import { composeTooltip, type TrayPresentation } from './status';
 import { oneLine } from './text';
 

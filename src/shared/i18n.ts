@@ -1,42 +1,12 @@
-// Russian and English strings. Russian is the default; "system" follows the Windows UI language.
-import { enAccounts, ruAccounts } from './i18nAccounts';
-import { enAvailability, ruAvailability } from './i18nAvailability';
-import { enCalendar, ruCalendar } from './i18nCalendar';
-import { enMeetings, ruMeetings } from './i18nMeetings';
-import { enSettings, ruSettings } from './i18nSettings';
-import { enShortcuts, ruShortcuts } from './i18nShortcuts';
-import { enStats, ruStats } from './i18nStats';
-import { enUpdates, ruUpdates } from './i18nUpdates';
+import { dict as common, type Lang } from './i18nCommon';
 import { enWelcome, ruWelcome } from './i18nWelcome';
 import { type LanguagePref } from './types';
 
-const ru = {
-    ...ruShortcuts,
-    ...ruUpdates,
-    ...ruAccounts,
-    ...ruCalendar,
-    ...ruSettings,
-    ...ruWelcome,
-    ...ruMeetings,
-    ...ruAvailability,
-    ...ruStats,
-};
-
+const ru = { ...common('ru'), ...ruWelcome };
 type Dict = typeof ru;
+const en: Dict = { ...common('en'), ...enWelcome };
 
-const en: Dict = {
-    ...enShortcuts,
-    ...enUpdates,
-    ...enAccounts,
-    ...enCalendar,
-    ...enSettings,
-    ...enWelcome,
-    ...enMeetings,
-    ...enAvailability,
-    ...enStats,
-};
-
-export type Lang = 'ru' | 'en';
+export type { Lang };
 
 /** The browser's language when there is a browser (a window); the main process has none and passes its own. */
 function systemLanguage(): string {

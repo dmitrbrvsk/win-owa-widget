@@ -6,7 +6,7 @@ import {
     shell,
 } from 'electron';
 
-import { dict, type Lang } from '../shared/i18n';
+import { dict, type Lang } from '../shared/i18nCommon';
 import { IPC } from '../shared/types';
 import { privacyPolicyUrl, type WelcomeChoices } from '../shared/welcome';
 
