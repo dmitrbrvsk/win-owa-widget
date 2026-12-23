@@ -8,6 +8,7 @@ import { type CalendarEvent } from '../shared/types';
 
 import { AdvancedSearch } from './AdvancedSearch';
 import { AllDayMeetings } from './AllDayMeetings';
+import { contrast } from './categoryColors';
 import { DayFree } from './FreeTime';
 import { eventColor, joinHost, type useI18n } from './hooks';
 import { Icon } from './icons';
@@ -90,7 +91,10 @@ function Banner({
                         type='button'
                         className='btn primary'
                         title={urlHost(link)}
-                        style={{ background: eventColor(event), color: '#fff' }}
+                        style={{
+                            background: eventColor(event),
+                            color: contrast(eventColor(event)),
+                        }}
                         onClick={() => onJoin(event)}
                     >
                         <Icon name='video' size={15} />

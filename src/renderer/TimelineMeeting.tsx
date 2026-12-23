@@ -51,6 +51,21 @@ function meetingClasses({
         .join(' ');
 }
 
+function AttachmentMarker({ event: e, lang }: { event: CalendarEvent; lang: Lang }) {
+    return (
+        <>
+            {e.hasAttachments && (
+                <span
+                    className='file-marker'
+                    aria-label={lang === 'ru' ? 'Вложения' : 'Attachments'}
+                >
+                    <Icon name='paperclip' size={12} />
+                </span>
+            )}
+        </>
+    );
+}
+
 function gridTextLayout(height: number) {
     // The grid button has 6px of padding and 15px per text line.
     return { inline: height < 36, wrap: height >= 51 };
@@ -107,6 +122,7 @@ export function TimelineMeeting({
             >
                 {inline && <span className='m tnum'>{when}</span>}
                 <span className={wrap ? 't timeline-meeting-wrap' : 't nowrap'}>
+                    <AttachmentMarker event={e} lang={lang} />
                     {title}
                     {noted.has(e.id) && (
                         <span className='note-mark' title={t.noteMarker} aria-label={t.noteMarker}>

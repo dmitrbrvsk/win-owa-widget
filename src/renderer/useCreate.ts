@@ -177,6 +177,7 @@ export function useCreate(snap: Snapshot) {
                 optionalAttendees: optional,
                 location: form.location.trim(),
                 body: form.body,
+                ...(form.agenda ? { agenda: form.agenda } : {}),
                 recurrence: recurrenceOf(form),
             },
         };

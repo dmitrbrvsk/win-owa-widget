@@ -47,6 +47,7 @@ export class CalendarRuntime {
     generation = 0;
     /** Answers sent since the running sync started: its older list must not undo them. */
     readonly answersDuringSync = new Map<string, ResponseType>();
+    readonly removedDuringSync = new Set<string>();
     readonly scheduler: SyncScheduler;
     inFlight?: Promise<void>;
     /** Wrong password latches automatic sync off, so a domain account is not locked out by retries. */

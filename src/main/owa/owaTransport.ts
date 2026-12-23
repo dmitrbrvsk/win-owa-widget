@@ -34,6 +34,7 @@ async function trackSubmission<T>(
 
 /** What may have happened when the answer to a change was lost, by operation. */
 const UNCERTAIN: Record<string, string> = {
+    DeleteItem: 'Проверьте календарь перед повторным удалением',
     CreateItem:
         'Нет ответа от сервера: встреча могла быть создана. Проверьте календарь, прежде чем отправлять ещё раз',
     UpdateItem:

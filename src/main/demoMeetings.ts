@@ -41,6 +41,7 @@ export function demoDetailsAfterEdit(after: EditMeetingInput): EventDetails {
     return {
         attendees: attendeesOf(after.requiredAttendees, after.optionalAttendees),
         bodyText: after.body || undefined,
+        ...(after.agenda ? { agenda: after.agenda } : {}),
     };
 }
 
@@ -69,5 +70,6 @@ export function demoDetailsAfterCreate(m: CreateMeetingInput): EventDetails {
     return {
         attendees: attendeesOf(m.requiredAttendees, m.optionalAttendees),
         bodyText: m.body || undefined,
+        ...(m.agenda ? { agenda: m.agenda } : {}),
     };
 }

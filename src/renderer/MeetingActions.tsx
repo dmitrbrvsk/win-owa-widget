@@ -9,6 +9,71 @@ import { Icon } from './icons';
 import { ReplyPanel } from './ReplyPanel';
 import { type useEventDetail } from './useEventDetail';
 
+type ActionProps = ReturnType<typeof useEventDetail>['meetingActions'];
+function RemoveCancelled({
+    event,
+    events,
+    lang,
+    toast,
+}: Pick<ActionProps, 'event' | 'events' | 'lang' | 'toast'>) {
+    const [removing, setRemoving] = React.useState(false);
+    const ru = lang === 'ru';
+    const remove = async (all: boolean) => {
+        setRemoving(true);
+        try {
+            const result = await api.deleteCancelled(event.id, all);
+            if (result)
+                toast(
+                    (ru ? 'Удалено — ' : 'Removed — ') +
+                        result.removed +
+                        (result.failed
+                            ? (ru ? ' · Не удалось — ' : ' · Failed — ') + result.failed
+                            : ''),
+                );
+        } catch (error) {
+            toast(ipcMessage(error));
+        } finally {
+            setRemoving(false);
+        }
+    };
+    return (
+        <>
+            {event.isCancelled && event.changeKey && (
+                <div className='reply-options'>
+                    <button
+                        type='button'
+                        className='btn compact'
+                        disabled={removing}
+                        onClick={() => {
+                            void remove(false);
+                        }}
+                    >
+                        {ru ? 'Удалить из календаря' : 'Remove from calendar'}
+                    </button>
+                    {events.some(
+                        (e) =>
+                            e.id !== event.id &&
+                            e.accountId === event.accountId &&
+                            e.isCancelled &&
+                            e.changeKey,
+                    ) && (
+                        <button
+                            type='button'
+                            className='btn compact danger'
+                            disabled={removing}
+                            onClick={() => {
+                                void remove(true);
+                            }}
+                        >
+                            {ru ? 'Удалить все отмененные' : 'Remove all cancelled'}
+                        </button>
+                    )}
+                </div>
+            )}
+        </>
+    );
+}
+
 export function MeetingActions({
     event,
     busy,
@@ -17,11 +82,15 @@ export function MeetingActions({
     t,
     callOff,
     canRespond,
+    series,
+    setSeries,
+    notify,
+    setNotify,
     respond,
     reply,
     setReply,
     events,
-}: ReturnType<typeof useEventDetail>['meetingActions']) {
+}: ActionProps) {
     const respBtn = (action: RsvpAction, label: string, state: ResponseType) => (
         <button
             type='button'
@@ -70,17 +139,48 @@ export function MeetingActions({
                     </button>
                 </div>
             )}
+            <RemoveCancelled event={event} events={events} lang={lang} toast={toast} />
             {canRespond && (
                 <React.Fragment>
                     <div className='section-title' style={{ marginTop: 4 }}>
                         {t.yourAnswer}
+                    </div>
+                    <div className='reply-options'>
+                        {event.isRecurring && (
+                            <select
+                                className='field'
+                                aria-label={lang === 'ru' ? 'Ответить на' : 'Reply to'}
+                                value={series ? 'series' : 'occurrence'}
+                                disabled={busy || !!reply}
+                                onChange={(e) => setSeries(e.target.value === 'series')}
+                            >
+                                <option value='occurrence'>
+                                    {lang === 'ru' ? 'Этот повтор' : 'This occurrence'}
+                                </option>
+                                <option value='series'>
+                                    {lang === 'ru' ? 'Вся серия' : 'Entire series'}
+                                </option>
+                            </select>
+                        )}
+                        <label>
+                            <input
+                                type='checkbox'
+                                aria-label={
+                                    lang === 'ru' ? 'Уведомить организатора' : 'Notify organizer'
+                                }
+                                checked={notify}
+                                disabled={busy || !!reply}
+                                onChange={(e) => setNotify(e.target.checked)}
+                            />
+                            {lang === 'ru' ? 'Уведомить организатора' : 'Notify organizer'}
+                        </label>
                     </div>
                     <div className='rsvp'>
                         {respBtn('accept', t.accept, 'accepted')}
                         {respBtn('tentative', t.tentative, 'tentative')}
                         {respBtn('decline', t.decline, 'declined')}
                     </div>
-                    {!reply && (
+                    {notify && !reply && (
                         <div className='action-row'>
                             <button
                                 type='button'
@@ -91,19 +191,22 @@ export function MeetingActions({
                                 <Icon name='mail' size={14} />
                                 {t.replyWithComment}
                             </button>
-                            <button
-                                type='button'
-                                className='btn compact'
-                                disabled={busy}
-                                onClick={() => setReply('propose')}
-                            >
-                                <Icon name='clock' size={14} />
-                                {t.proposeTime}
-                            </button>
+                            {!series && (
+                                <button
+                                    type='button'
+                                    className='btn compact'
+                                    disabled={busy}
+                                    onClick={() => setReply('propose')}
+                                >
+                                    <Icon name='clock' size={14} />
+                                    {t.proposeTime}
+                                </button>
+                            )}
                         </div>
                     )}
                     {reply && (
                         <ReplyPanel
+                            series={series}
                             event={event}
                             events={events}
                             mode={reply}

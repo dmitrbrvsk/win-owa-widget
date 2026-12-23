@@ -41,14 +41,14 @@ export function initialSnapshot(params: URLSearchParams): Snapshot {
 
 export function demoResponses(
     params: URLSearchParams,
-    update: (id: string, action: Parameters<OwaApi['respond']>[1]) => void,
+    update: (id: string, action: Parameters<OwaApi['respond']>[1], series?: boolean) => void,
 ): Pick<OwaApi, 'respond' | 'replyToMeeting'> {
     return {
-        respond: async (id, action) => update(id, action),
+        respond: async (id, action, options) => update(id, action, options?.series),
         replyToMeeting: async (input) => {
             if (params.get('cancel') === 'reply') return { status: 'cancelled' };
             if (params.get('error') === 'reply') throw new Error('Exchange: ErrorAccessDenied');
-            update(input.eventId, input.action);
+            update(input.eventId, input.action, input.series);
             return { status: 'replied', invited: 1 };
         },
     };
@@ -134,3 +134,38 @@ export function demoCalendar(
         openStats: async () => go('#/stats'),
     };
 }
+
+export function demoDelete(snap: Snapshot, id: string, all: boolean, lang: string) {
+    const target = snap.events.find((e) => e.id === id);
+    if (
+        !target?.isCancelled ||
+        // eslint-disable-next-line no-alert -- The web demo has no native Windows confirmation dialog.
+        !window.confirm(
+            lang === 'ru' ? 'Удалить отмененные встречи?' : 'Remove cancelled meetings?',
+        )
+    )
+        return null;
+    const events = snap.events.filter(
+        (e) => !e.isCancelled || e.accountId !== target.accountId || (!all && e.id !== id),
+    );
+    const removed = snap.events.length - events.length;
+    return { events, removed };
+}
+
+export const demoFiles = async (
+    snap: Snapshot,
+    ...[id, action, fileId]: Parameters<OwaApi['meetingFiles']>
+) => {
+    if (snap.events.every((e) => e.id !== id || !e.hasAttachments) || snap.settings.privacyMode)
+        throw new Error('Attachment unavailable');
+    const files = demo.demoAttachments.filter((file) => action === 'all' || file.id === fileId);
+    if (!files.length) throw new Error('Attachment unavailable');
+    if (action === 'preview') return { text: files[0].text };
+    for (const file of files) {
+        const link = document.createElement('a');
+        link.download = file.name;
+        link.href = `data:${file.contentType};charset=utf-8,${encodeURIComponent(file.text)}`;
+        link.click();
+    }
+    return { saved: files.length };
+};

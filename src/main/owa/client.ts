@@ -4,6 +4,7 @@ import {
     type EditMeetingInput,
     type MeetingBefore,
     type PersonSuggestion,
+    type ReplyOptions,
     type RsvpAction,
 } from '../../shared/types';
 import { log } from '../log';
@@ -15,6 +16,7 @@ import {
     personProfile as readPersonProfile,
 } from './addressBook';
 import { fetchAvailability } from './availabilityRequest';
+import { removeCancelled, respondToEvent } from './calendarActions';
 import { CalendarReader } from './calendarReader';
 import {
     cancelMeetingSoap,
@@ -37,13 +39,6 @@ import { createMailClient, type MailClient } from './mailClient';
 import { calendarItemSoap, GET_ITEM_ACTION, verifiedCalendarItem } from './occurrence';
 import { type OwaClientOptions } from './owaSession';
 import { OwaTransport } from './owaTransport';
-import {
-    isStaleChangeKeyCode,
-    parseRsvpResponse,
-    rsvpElementName,
-    rsvpFailureText,
-    rsvpSoap,
-} from './payloads';
 import { type OrgHierarchy, type PersonProfile } from './people';
 import { windowsTimezoneId } from './timezone';
 
@@ -124,6 +119,10 @@ export class OwaClient {
             throw new OwaError('server', createFailureText(outcome), undefined, outcome.code);
         }
         log.info('createMeeting: created');
+    }
+
+    deleteCancelled(id: string, changeKey: string, check?: () => void) {
+        return removeCancelled(this.transport, id, changeKey, check);
     }
 
     /** Accept only individual calendar items, including exceptions to a series. */
@@ -232,37 +231,9 @@ export class OwaClient {
         changeKey: string | undefined,
         action: RsvpAction,
         message?: string,
+        options?: ReplyOptions,
     ): Promise<void> {
-        if (!this.transport.hasSession) await this.transport.authenticate(); // a GET first: some servers drop a POST on a fresh NTLM connection
-        const call = (ck?: string) =>
-            this.transport.send({
-                method: 'POST',
-                url: this.transport.url('/EWS/Exchange.asmx'),
-                headers: {
-                    'Content-Type': 'text/xml; charset=utf-8',
-                    SOAPAction:
-                        '"http://schemas.microsoft.com/exchange/services/2006/messages/CreateItem"',
-                },
-                body: rsvpSoap(itemId, ck, action, message),
-                timeoutMs: 20_000,
-            });
-
-        const res = await this.transport.withSession(
-            () => call(changeKey),
-            rsvpElementName(action),
-        );
-        let outcome = parseRsvpResponse(res.text());
-        if (!outcome.ok && changeKey && outcome.code && isStaleChangeKeyCode(outcome.code)) {
-            outcome = parseRsvpResponse(
-                (await this.transport.withSession(() => call(), rsvpElementName(action))).text(),
-            );
-        }
-        if (outcome.ok) return;
-        // The log says an answer failed, never what it said: the message is the person's own words.
-        log.warn(
-            `respond: ${rsvpElementName(action)} not confirmed (${outcome.code ?? 'answer not readable'})`,
-        );
-        throw new OwaError('server', rsvpFailureText(outcome.code));
+        return respondToEvent(this.transport, { itemId, changeKey, action, options, message });
     }
 
     /**

@@ -5,6 +5,7 @@ import { urlHost } from '../shared/meetingUrl';
 
 import { AlternativeTimes } from './AlternativeTimes';
 import { api } from './api';
+import { contrast, presetColor } from './categoryColors';
 import { ConflictNote } from './ConflictNote';
 import { EventOptionsHint, EventTimeFacts } from './EventTimeFacts';
 import { eventColor, joinHost } from './hooks';
@@ -12,6 +13,7 @@ import { Icon } from './icons';
 import { MeetingActions } from './MeetingActions';
 import { linkify, MeetingDescription } from './MeetingDescription';
 import { MeetingExtrasPanel } from './MeetingExtras';
+import { MeetingFiles } from './MeetingFiles';
 import { meetingMenuProps } from './meetingMenu';
 import { MeetingNote } from './MeetingNote';
 import { MeetingPreparation } from './MeetingPreparation';
@@ -70,6 +72,23 @@ function EventDetail(props: Props) {
 
             <div className='detail-body scroll'>
                 {event.accountLabel && <div className='hint'>{event.accountLabel}</div>}
+                {!!event.categoryPresets?.length && (
+                    <div className='outlook-categories'>
+                        {[...new Set(event.categories)].map((cat) => (
+                            <span
+                                key={cat}
+                                style={{
+                                    borderInlineStartColor:
+                                        presetColor(
+                                            event.categoryPresets?.[event.categories.indexOf(cat)],
+                                        ) ?? 'var(--line)',
+                                }}
+                            >
+                                {cat}
+                            </span>
+                        ))}
+                    </div>
+                )}
                 <EventOptionsHint event={event} lang={lang} />
                 <div className='facts'>
                     <EventTimeFacts event={event} t={t} lang={lang} />
@@ -101,7 +120,10 @@ function EventDetail(props: Props) {
                             type='button'
                             className='btn primary'
                             title={urlHost(link)}
-                            style={{ background: eventColor(event), color: '#fff' }}
+                            style={{
+                                background: eventColor(event),
+                                color: contrast(eventColor(event)),
+                            }}
                             onClick={() => onJoin(event)}
                         >
                             <Icon name='video' size={16} />
@@ -152,10 +174,20 @@ function EventDetail(props: Props) {
                     toast={toast}
                 />
                 <ConflictNote event={event} events={events} t={t} lang={lang} toast={toast} />
-                <AlternativeTimes event={event} events={events} lang={lang} toast={toast} />
+                {meetingActions.notify && !meetingActions.series && (
+                    <AlternativeTimes event={event} events={events} lang={lang} toast={toast} />
+                )}
 
                 <MeetingActions {...meetingActions} />
 
+                {details?.attachments?.length ? (
+                    <MeetingFiles
+                        key={event.changeKey}
+                        id={event.id}
+                        files={details.attachments}
+                        lang={lang}
+                    />
+                ) : null}
                 <MeetingDescription {...meetingDescription} />
 
                 <MeetingNote eventId={event.id} t={t} />
