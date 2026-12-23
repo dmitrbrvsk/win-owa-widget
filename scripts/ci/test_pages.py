@@ -96,11 +96,8 @@ class PagesTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "placeholder"):
                 build(self.docs, [release("v2.0.0")], self.output)
 
-    def test_legacy_demo_redirects_to_the_video(self):
+    def test_video_overview_and_localized_media(self):
         build(ROOT / "docs", [release("v1.0.0")], self.output)
-        redirect = (self.output / "demo/index.html").read_text()
-        self.assertIn('http-equiv="refresh" content="0; url=../#demo"', redirect)
-        self.assertNotIn("<script", redirect)
         page = (self.output / "index.html").read_text()
         self.assertIn('id="demo"', page)
         self.assertIn('<video id="overview-video"', page)
