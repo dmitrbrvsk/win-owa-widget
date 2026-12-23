@@ -8,7 +8,12 @@ import {
 } from './events';
 import { busySpans, freeWindows, type Span, workdaySpan } from './freeTime';
 import { type Workday } from './timeline';
-import { type CalendarEvent, type CreateMeetingPrefill, type SyncState } from './types';
+import {
+    type CalendarEvent,
+    type CreateMeetingPrefill,
+    type Snapshot,
+    type SyncState,
+} from './types';
 
 export type CalendarMode = 'day' | 'week' | 'month';
 
@@ -38,6 +43,14 @@ export function dateIsLoaded(day: Date, sync: SyncState, demo: boolean): boolean
     if (!demo && !sync.lastSuccess) return false;
     const { start, end } = localCalendarRange(new Date(sync.lastSuccess ?? Date.now()));
     return day >= start && day < end;
+}
+
+// Free time includes every account. During refresh the aggregate status omits lastSuccess,
+// but each account retains the range of its last successful sync.
+export function calendarDayLoaded(day: Date, { accounts, sync, demo }: Snapshot): boolean {
+    return accounts?.length
+        ? accounts.every((account) => dateIsLoaded(day, account, demo))
+        : dateIsLoaded(day, sync, demo);
 }
 
 export function dayBriefing(events: CalendarEvent[], day: Date, workday: Workday, now: Date) {

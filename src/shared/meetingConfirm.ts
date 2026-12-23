@@ -38,7 +38,7 @@ function invitationDetails(
     return [
         `${ru ? 'Тема' : 'Subject'}: ${field(m.title)}`,
         `${ru ? 'Когда' : 'When'}: ${meetingWhen(m, lang, timeZone)}`,
-        ...pastStartNotice(m.start, ru),
+        ...pastStartNotice(m, ru),
         ...confirmationOptions(m, lang),
         ...(m.location ? [`${ru ? 'Место' : 'Location'}: ${field(m.location)}`] : []),
         // The description goes out with the invitation too, so its beginning is shown (one line, clipped).
@@ -156,10 +156,15 @@ export function meetingChangeText(
         lines.push(
             `${ru ? 'Было' : 'Was'}: ${meetingWhen(before, lang, timeZone)}`,
             `${ru ? 'Станет' : 'Becomes'}: ${meetingWhen(after, lang, timeZone)}`,
-            ...(after.start === before.start ? [] : pastStartNotice(after.start, ru)),
         );
     }
-    lines.push(...optionChanges(before, after, fields, lang));
+    lines.push(
+        ...pastStartNotice(after, ru, {
+            start: before.start,
+            emails: before.requiredAttendees.concat(before.optionalAttendees),
+        }),
+        ...optionChanges(before, after, fields, lang),
+    );
     if (fields.includes('location'))
         lines.push(changeLine(ru ? 'Место' : 'Location', before.location, after.location, ru));
     if (fields.includes('body'))

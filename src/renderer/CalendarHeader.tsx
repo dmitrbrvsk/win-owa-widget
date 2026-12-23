@@ -1,7 +1,7 @@
 import { calendarDateValue, dateOfCalendarDay } from '../shared/calendar';
 import { startOfDay } from '../shared/events';
 import { dayTitle } from '../shared/format';
-import { dateIsLoaded, moveCalendar, overviewDays } from '../shared/productivity';
+import { calendarDayLoaded, moveCalendar, overviewDays } from '../shared/productivity';
 
 import { api } from './api';
 import { CalendarScale } from './CalendarScale';
@@ -194,7 +194,7 @@ export function CalendarHeader({
                 <span className='grow' />
                 {mode === 'day' && (
                     <span className='hint calendar-count'>
-                        {dateIsLoaded(day, snap.sync, snap.demo)
+                        {calendarDayLoaded(day, snap)
                             ? t.calendarDayCount(dayEvents.length)
                             : lang === 'ru'
                               ? 'Нет данных'

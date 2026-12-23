@@ -154,3 +154,30 @@ it('times out the whole sync, keeps the last calendar and ignores a result that 
         vi.useRealTimers();
     }
 });
+
+it('forgets the loaded range when the cache is cleared offline', async () => {
+    // Arrange
+    let online = true;
+    const service = new CalendarService(false, () => online);
+    const first = service.syncNow();
+    wire.jobs[0].resolve([event]);
+    await first;
+    expect(service.sync.lastSuccess).toBeDefined();
+    const changed = vi.fn(() => service.sync.lastSuccess);
+    service.on('changed', changed);
+
+    // Act
+    online = false;
+    await service.clearCache();
+
+    // Assert
+    expect(service.events).toEqual([]);
+    expect(service.sync.phase).toBe('error');
+    expect(service.sync.lastSuccess).toBeUndefined();
+    expect(changed.mock.results.every(({ value }) => value === undefined)).toBe(true);
+    online = true;
+    const refresh = service.syncNow();
+    wire.jobs[1].resolve([]);
+    await refresh;
+    expect(service.sync.lastSuccess).toBeDefined();
+});

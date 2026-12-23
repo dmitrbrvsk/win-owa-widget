@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import { displayTitle } from '../shared/events';
-import { dateIsLoaded } from '../shared/productivity';
+import { calendarDayLoaded } from '../shared/productivity';
 import { type Snapshot } from '../shared/types';
 
 import { AccountFilters } from './AccountControls';
@@ -53,6 +53,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
         message,
         calendarHeader,
     } = useCalendar(snap);
+    const loaded = calendarDayLoaded(day, snap);
     return (
         <main className='calendar-view'>
             <CalendarHeader {...calendarHeader} />
@@ -95,10 +96,17 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                                     />
                                 )}
                             </React.Fragment>
-                        ) : dateIsLoaded(day, snap.sync, snap.demo) || dayEvents.length > 0 ? (
+                        ) : loaded || dayEvents.length > 0 ? (
                             <React.Fragment>
                                 {today && <DailyBriefing snap={snap} now={now} />}
-                                <FocusTime snap={snap} day={day} now={now} onError={setMessage} />
+                                {loaded && (
+                                    <FocusTime
+                                        snap={snap}
+                                        day={day}
+                                        now={now}
+                                        onError={setMessage}
+                                    />
+                                )}
                                 <AllDayMeetings
                                     key={day.toDateString()}
                                     events={allDay}
@@ -106,13 +114,15 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                                     onOpen={open}
                                     selectedId={selectedId}
                                 />
-                                <DayFree
-                                    {...freeTime}
-                                    isToday={today}
-                                    workdayOver={now.getHours() >= workday.endHour}
-                                    t={t}
-                                    lang={lang}
-                                />
+                                {loaded && (
+                                    <DayFree
+                                        {...freeTime}
+                                        isToday={today}
+                                        workdayOver={now.getHours() >= workday.endHour}
+                                        t={t}
+                                        lang={lang}
+                                    />
+                                )}
                                 <Timeline
                                     events={dayEvents}
                                     onReschedule={planning.proposeTime}
@@ -120,13 +130,13 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                                     now={now}
                                     workday={workday}
                                     scale={scale}
-                                    free={freeTime.free}
+                                    free={loaded ? freeTime.free : undefined}
                                     t={t}
                                     lang={lang}
                                     onOpen={open}
                                     onJoin={join}
                                     noteIds={snap.noteIds}
-                                    emptyText={t.calendarEmptyDay}
+                                    emptyText={loaded ? t.calendarEmptyDay : t.dayNotLoaded}
                                     selectedId={selectedId}
                                 />
                             </React.Fragment>

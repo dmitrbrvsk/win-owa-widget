@@ -105,16 +105,15 @@ export function ResizeHandle({
     lang: Lang;
     style?: React.CSSProperties;
 }) {
-    const pointer = useRef<{
-        id: number;
-        y: number;
-    } | null>(null);
+    const pointer = useRef<{ id: number; y: number } | null>(null);
     const [delta, setDelta] = useState(0);
     if (!editableTime(event)) return null;
     const label =
         lang === 'ru'
             ? 'Изменить длительность: потяните или нажмите стрелку вверх/вниз'
             : 'Resize: drag or press Up/Down';
+    const grip = short ? null : '⋯';
+    const deltaText = delta > 0 ? `+${delta}` : String(delta);
     const propose = (change: number) => {
         const start = Date.parse(event.start);
         const end = Date.parse(event.end) + change * 60_000;
@@ -169,7 +168,7 @@ export function ResizeHandle({
                 setDelta(0);
             }}
         >
-            {delta ? `${delta > 0 ? '+' : ''}${delta}` : '⋯'}
+            {delta ? <span className='resize-delta'>{deltaText}</span> : grip}
         </button>
     );
 }

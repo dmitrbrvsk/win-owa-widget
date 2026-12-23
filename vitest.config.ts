@@ -6,6 +6,8 @@ export default defineConfig({
     test: {
         include: ['test/**/*.test.ts'],
         environment: 'node',
+        // Keep explicitly requested CSS text available for layout regression tests.
+        css: { include: [/\.css\?raw$/] },
         globalSetup: ['test/globalSetup.ts'],
         coverage: {
             provider: 'v8',

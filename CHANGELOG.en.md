@@ -10,10 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
-- The widget no longer calls a day free when the calendar for that date is not loaded: no server set, server unavailable, or a date outside the synchronized range.
-- A short meeting of your own in the large calendar opens from a click anywhere on it. The resize handle used to intercept the click.
+- Free slots appear only for days loaded across all accounts. The schedule stays visible during refresh. After a cache reset, free slots return once sync succeeds.
+- The resize handle on a short meeting no longer overlaps the next meeting in the weekly calendar. Clicking the handle opens the meeting and dragging shows the change in minutes.
 - A meeting that starts later than its neighbour by more than the reminder time gets its own reminder. It used to be lost.
-- The invitation review and the system confirmation warn when the meeting start time has already passed.
+- Creating a meeting, changing its start or adding attendees triggers a warning if the meeting started more than five minutes ago.
 
 ### Security
 

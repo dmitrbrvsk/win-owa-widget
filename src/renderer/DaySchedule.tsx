@@ -1,4 +1,4 @@
-import { dateIsLoaded } from '../shared/productivity';
+import { calendarDayLoaded } from '../shared/productivity';
 
 import { DayFree } from './FreeTime';
 import { FocusTime } from './Productivity';
@@ -35,8 +35,8 @@ export function DaySchedule({
     join,
     setOpen,
 }: DayScheduleProps) {
-    // An empty list proves a free day only when the calendar for that date has been received.
-    if (!dateIsLoaded(day, snap.sync, snap.demo) && !dayEvents.length)
+    const loaded = calendarDayLoaded(day, snap);
+    if (!loaded && dayEvents.every((event) => event.isAllDay))
         return (
             <div className='calendar-placeholder' role='status'>
                 {t.dayNotLoaded}
@@ -44,14 +44,18 @@ export function DaySchedule({
         );
     return (
         <>
-            <DayFree
-                {...freeTime}
-                isToday={isToday}
-                workdayOver={now.getHours() >= workday.endHour}
-                t={t}
-                lang={lang}
-            />
-            <FocusTime snap={snap} day={day} now={now} onError={toast} />
+            {loaded && (
+                <>
+                    <DayFree
+                        {...freeTime}
+                        isToday={isToday}
+                        workdayOver={now.getHours() >= workday.endHour}
+                        t={t}
+                        lang={lang}
+                    />
+                    <FocusTime snap={snap} day={day} now={now} onError={toast} />
+                </>
+            )}
             <Timeline
                 events={dayEvents}
                 day={day}
@@ -62,7 +66,8 @@ export function DaySchedule({
                 onOpen={setOpen}
                 onJoin={join}
                 noteIds={snap.noteIds}
-                free={freeTime.free}
+                free={loaded ? freeTime.free : undefined}
+                emptyText={dayEvents.length ? t.calendarEmptyDay : t.noMeetings}
             />
         </>
     );
