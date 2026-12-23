@@ -47,6 +47,19 @@ it('reloads the open card when the meeting gets a new version', async () => {
     expect(document.body.textContent).not.toContain('Old agenda');
 });
 
+it('keeps the standard field style when a number input has a custom width', async () => {
+    await render(
+        createElement(NumberField, {
+            className: 'repeat-count',
+            value: 3,
+            min: 1,
+            max: 10,
+            onChange: vi.fn(),
+        }),
+    );
+    expect(document.querySelector('input.field.repeat-count')).not.toBeNull();
+});
+
 it('does not take an unfinished number for a value', async () => {
     // Arrange
     const onChange = vi.fn();

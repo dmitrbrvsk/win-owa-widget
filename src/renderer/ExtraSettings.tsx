@@ -128,7 +128,6 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                                 ['Normal', 'Important', 'Recurring'][i],
                             )}
                             <NumberField
-                                className='field'
                                 min={-1}
                                 max={60}
                                 disabled={busy}

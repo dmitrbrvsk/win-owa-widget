@@ -106,6 +106,10 @@
     padding: 4px 10px 10px;
 }
 
+.colleague-form .field {
+    width: 100%;
+}
+
 .colleague-row {
     display: flex;
     gap: 6px;

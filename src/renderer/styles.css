@@ -3,6 +3,8 @@
     --action-gap: 8px;
     --card-gap: 12px;
     --target-size: 24px;
+    --field-height: 32px;
+    --text-size: 13px;
     --bg: #f3f3f3;
     --surface: #fff;
     --surface-2: #f9f9f9;
@@ -90,7 +92,7 @@ body,
 
 body {
     font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
-    font-size: 13px;
+    font-size: var(--text-size);
     line-height: 1.35;
     color: var(--fg);
     background: var(--bg);
@@ -101,6 +103,7 @@ body {
 
 button,
 input,
+textarea,
 select {
     font: inherit;
     color: inherit;
@@ -308,15 +311,28 @@ svg.ico {
     padding: 12px;
 }
 
-.account-fields {
+.account-appearance,
+.account-fields,
+.account-fields > label,
+.account-fields .field,
+.account-appearance .field {
     width: 100%;
 }
 
+.account-appearance {
+    align-items: end;
+}
+
+.account-appearance > label:first-child {
+    flex: 1 1 132px;
+    min-width: 0;
+}
+
+.account-appearance > label,
 .account-fields > label {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 4px;
-    width: 100%;
-    max-width: 440px;
 }
 
 .demo-chip {
@@ -401,6 +417,59 @@ svg.ico {
     min-height: 220px;
 }
 
+/* Single controls and composite editors share one frame. Inner inputs stay borderless. */
+.field,
+.searchbox,
+.chips-field,
+.agenda-box {
+    min-height: var(--field-height);
+    border: 1px solid var(--line);
+    border-bottom-color: var(--fg3);
+    border-radius: 4px;
+    background: var(--surface-2);
+    font-size: var(--text-size);
+    font-weight: 400;
+    color: var(--fg);
+}
+
+.field {
+    width: 260px;
+    padding: 4px 10px;
+    user-select: text;
+}
+
+.field.account-color {
+    padding: 4px;
+    cursor: pointer;
+}
+
+.field:disabled {
+    color: var(--fg2);
+}
+
+:is(.field, .search-input, .chips-field input)::placeholder {
+    color: var(--fg3);
+}
+
+/* Draw the second pixel inside the frame so focus never moves text or adjacent controls. */
+:is(.field, .searchbox, .chips-field, .agenda-box):focus-within {
+    border-bottom-color: var(--accent);
+    box-shadow: inset 0 -1px var(--accent);
+    outline: none;
+}
+
+.field:is(.bad, [aria-invalid='true']),
+.chips-field.bad {
+    border-bottom-color: var(--danger);
+    box-shadow: inset 0 -1px var(--danger);
+}
+
+@media (forced-colors: active) {
+    :is(.field, .searchbox, .chips-field, .agenda-box):focus-within {
+        outline: 2px solid Highlight;
+    }
+}
+
 /* ---------- Search ---------- */
 .searchbox {
     flex: 1;
@@ -408,32 +477,21 @@ svg.ico {
     display: flex;
     align-items: center;
     gap: 6px;
-    height: 32px;
+    height: var(--field-height);
     margin-right: 4px;
     padding: 0 3px 0 10px;
-    border-radius: 6px;
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--line);
 }
 
-.searchbox:focus-within {
-    box-shadow:
-        inset 0 0 0 1px var(--line),
-        inset 0 -2px 0 var(--accent);
-}
-
-.search-input {
+.search-input,
+.chips-field input {
     flex: 1;
     min-width: 0;
     height: 100%;
+    padding: 0;
     border: 0;
     outline: none;
     background: transparent;
     user-select: text;
-}
-
-.search-input::placeholder {
-    color: var(--fg3);
 }
 
 .search-results {
@@ -1215,26 +1273,6 @@ svg.ico {
     color: var(--fg2);
 }
 
-.field {
-    width: 260px;
-    min-height: 32px;
-    padding: 4px 10px;
-    border-radius: 4px;
-    background: var(--surface-2);
-    border: 1px solid var(--line);
-    border-bottom-color: var(--fg3);
-    user-select: text;
-}
-
-.field:focus {
-    outline: none;
-    border-bottom: 2px solid var(--accent);
-}
-
-.field.bad {
-    border-bottom: 2px solid var(--danger);
-}
-
 select.field {
     width: 200px;
 }
@@ -1611,57 +1649,10 @@ select.field {
 .av-label {
     font-size: 12px;
     color: var(--fg2);
-    margin-bottom: 3px;
 }
 
-.av-people-wrap {
-    min-width: 0;
-}
-
-.av-people {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    align-items: center;
-    min-height: 34px;
-    max-height: 96px;
-    overflow-y: auto;
-    padding: 3px 6px;
-    border-radius: 4px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-bottom-color: var(--fg3);
-    cursor: text;
-}
-
-.av-people:focus-within {
-    border-bottom: 2px solid var(--accent);
-}
-
-.chip-x {
-    width: var(--target-size);
-    height: var(--target-size);
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    flex: none;
-}
-
-.chip-x:hover {
-    background: var(--press);
-}
-
-.av-input {
-    flex: 1;
-    min-width: 220px;
-    height: 26px;
-    border: 0;
-    background: transparent;
-    user-select: text;
-}
-
-.av-input:focus {
-    outline: none;
+.av-field > .av-label {
+    margin-bottom: 4px;
 }
 
 .av-seg {
@@ -2134,7 +2125,6 @@ textarea.field {
     resize: vertical;
     min-height: 96px;
     line-height: 1.4;
-    font-family: inherit;
 }
 
 .when-inputs,
@@ -2164,7 +2154,6 @@ textarea.field {
 .date-range .field.date {
     width: 100%;
     min-width: 0;
-    font-size: 13px;
 }
 
 .form-row:has(.date-range) > .form-label {
@@ -2198,24 +2187,9 @@ textarea.field {
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
-    min-height: 34px;
-    padding: 3px 6px;
-    border-radius: 4px;
-    background: var(--surface-2);
-    border: 1px solid var(--line);
-    border-bottom-color: var(--fg3);
+    padding: 2px 6px;
     cursor: text;
     user-select: text;
-}
-
-.chips-field:focus-within {
-    border-bottom: 2px solid var(--accent);
-    padding-bottom: 2px;
-}
-
-.chips-field.bad {
-    border-bottom: 2px solid var(--danger);
-    padding-bottom: 2px;
 }
 
 .chip {
@@ -2250,13 +2224,9 @@ textarea.field {
 }
 
 .chips-field input {
-    flex: 1;
-    min-width: 140px;
+    min-width: min(140px, 100%);
     height: 26px;
     padding: 2px 4px;
-    border: 0;
-    outline: none;
-    background: transparent;
 }
 
 .people-msg {
@@ -2999,10 +2969,6 @@ textarea.field {
 
 .calendar-search .searchbox {
     margin-right: 0;
-    background: var(--surface);
-    border-radius: 6px;
-    padding-left: 10px;
-    border: 1px solid var(--line);
 }
 
 .calendar-search-toggle[aria-expanded='true'] {
@@ -3827,9 +3793,9 @@ details.productivity-card[open] {
     min-width: 0;
 }
 
-.av-smart-bar .av-smart-field .field {
+.av-smart-bar .av-smart-field .field,
+.av-smart-range .field {
     width: 200px;
-    min-height: 34px;
 }
 
 .av-smart-person-field .people {
@@ -3875,7 +3841,8 @@ details.productivity-card[open] {
     margin: 8px 0;
 }
 
-.av-smart-field {
+.av-smart-field,
+.av-smart-field > label {
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -3883,14 +3850,9 @@ details.productivity-card[open] {
     font-size: 12px;
 }
 
-.av-smart-field > label {
-    display: flex;
-    flex-direction: column;
-}
-
 .av-smart-range {
     display: flex;
-    gap: 8px;
+    gap: 14px;
 }
 
 .av-smart-checks {
@@ -3994,8 +3956,6 @@ details.productivity-card[open] {
 .extra-field .field {
     width: 100%;
     min-width: 0;
-    color: var(--fg);
-    font-size: 13px;
 }
 
 .advanced-search {

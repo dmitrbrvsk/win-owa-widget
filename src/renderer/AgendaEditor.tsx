@@ -135,7 +135,7 @@ export function AgendaEditor({ form, t, lang, patch, locked }: EditorProps) {
     }
     if (!agenda)
         return (
-            <div>
+            <div className='agenda-plain'>
                 <button
                     className='btn compact agenda-toggle'
                     type='button'

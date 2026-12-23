@@ -53,7 +53,7 @@ export function TimeAndRecurrence({
                                 </select>
                                 {form.endKind === 'count' ? (
                                     <NumberField
-                                        className='field repeat-count'
+                                        className='repeat-count'
                                         min={1}
                                         max={MAX_OCCURRENCES}
                                         aria-label={t.repeatTimes}

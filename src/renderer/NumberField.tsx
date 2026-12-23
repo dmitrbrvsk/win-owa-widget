@@ -9,6 +9,7 @@ export function NumberField({
     min,
     max,
     onChange,
+    className,
     ...input
 }: {
     value: number;
@@ -24,6 +25,7 @@ export function NumberField({
         <input
             {...input}
             type='number'
+            className={className ? `field ${className}` : 'field'}
             min={min}
             max={max}
             value={draft ?? value}
