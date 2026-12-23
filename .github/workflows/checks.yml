@@ -2,8 +2,6 @@ name: Build checks
 
 on:
   pull_request:
-  push:
-    branches: [feat/msix]
   workflow_call:
     secrets:
       WIN_CSC_LINK:

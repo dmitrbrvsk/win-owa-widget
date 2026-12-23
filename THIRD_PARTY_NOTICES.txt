@@ -1126,7 +1126,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ========================================================================
-Widget / semver 7.7.4 — ISC
+Widget / semver 7.8.6 — ISC
 
 --- LICENSE ---
 
