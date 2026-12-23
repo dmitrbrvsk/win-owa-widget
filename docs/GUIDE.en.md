@@ -43,7 +43,7 @@ Details about features, connection and diagnostics. New interface demos are in t
 
 Under **Settings → Reminders and mini widget**, set the lead time for ordinary, important and recurring meetings. Choose the Work, Vacation, Presentation or Quiet profile, show the movable always-on-top timer or open notification history. Quiet shows only important meetings. The global reminder switch applies across profiles.
 
-[Open the interactive demo](https://dmitrbrvsk.github.io/win-owa-widget/#features)
+[Watch the video demo](https://dmitrbrvsk.github.io/win-owa-widget/?lang=en#demo)
 
 ### Calls
 
@@ -451,7 +451,6 @@ yarn dev:demo        # fictional meetings; no Exchange required
 yarn dev             # with a real account
 yarn lint            # ESLint, Stylelint and formatting
 yarn test            # OWA parsing, meeting logic, notifications and safeguards
-yarn build:pages-demo # rebuild the embedded GitHub Pages demo
 yarn dist            # installer and portable .zip in release/ (on Windows with PowerShell 7)
 ```
 

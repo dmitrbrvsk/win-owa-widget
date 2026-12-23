@@ -53,7 +53,6 @@ yarn build
 
 CI runs the same checks. Also:
 
-- after changing the browser demo, refresh `docs/demo/index.html` with `yarn build:pages-demo`;
 - on Windows with PowerShell 7, run `yarn dist` if packaging, icons or the native part changed;
 - tests must pass without warnings. CI rejects linter warnings and audits dependencies with `yarn npm audit`.
 
