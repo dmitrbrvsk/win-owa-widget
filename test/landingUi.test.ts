@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
 
+import { activeMeetings, nextMeetingGroup } from '../src/shared/events';
+
 import { demo, tick } from './demoScreen';
 
 vi.mock('../src/renderer/api', () => ({ api: {}, isBrowserDemo: true }));
@@ -10,6 +12,7 @@ const originalLang = document.documentElement.lang;
 afterEach(() => {
     Object.defineProperty(window, 'parent', original);
     document.documentElement.lang = originalLang;
+    delete document.documentElement.dataset.landing;
 });
 async function embedded() {
     const frame = document.createElement('iframe');
@@ -25,6 +28,26 @@ async function embedded() {
     };
     return { api, snap, post, send };
 }
+
+it('sends the demo review start to the landing countdown without meeting details', async () => {
+    const { snap, post } = await embedded();
+    const review = snap.events.find((event) => event.title.includes('Дизайн-ревью'));
+    expect(activeMeetings(snap.events, new Date())).toEqual([]);
+    expect(nextMeetingGroup(snap.events, new Date())).toEqual([review]);
+    expect(review?.start).toBe(new Date(Date.now() + 12 * 60_000).toISOString());
+    expect(post).toHaveBeenCalledWith({ channel, type: 'review', value: review?.start }, '*');
+});
+
+it('acknowledges demo links without opening a new tab or sharing URLs', async () => {
+    const { api, snap, post } = await embedded();
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    await api.openUrl(snap.events.find((event) => event.joinUrl)!.joinUrl!);
+    expect(post).toHaveBeenCalledWith({ channel, type: 'status', value: 'join' }, '*');
+    await api.openUrl('https://example.com');
+    expect(post).toHaveBeenCalledWith({ channel, type: 'status', value: 'link' }, '*');
+    expect(open).not.toHaveBeenCalled();
+});
+
 it.each([
     ['workday', 'calendar'],
     ['meeting', 'calendar'],

@@ -237,6 +237,11 @@ export function mockApi(): OwaApi {
             return n;
         },
         openUrl: async (url) => {
+            if (window.parent !== window) {
+                const meeting = snap.events.some((event) => event.joinUrl === url);
+                postPagesDemo('status', meeting ? 'join' : 'link');
+                return;
+            }
             void window.open(url, '_blank');
         },
         copyText: async (value) => navigator.clipboard?.writeText(value),

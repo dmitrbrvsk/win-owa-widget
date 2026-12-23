@@ -1,6 +1,7 @@
 import { version as appVersion } from '../../package.json';
 import * as demo from '../main/demo';
 import { initialDiagnostics, supportReport } from '../shared/diagnostics';
+import { sameDay } from '../shared/events';
 import { participantGroupAccount } from '../shared/participantGroups';
 import {
     type CalendarSelection,
@@ -9,7 +10,26 @@ import {
     type Snapshot,
 } from '../shared/types';
 
-import { demoSettings, demoSync } from './browserDemoFixtures';
+import { demoSettings, demoSync, DESIGN_REVIEW_TITLE } from './browserDemoFixtures';
+
+// In the embedded preview, leave the 11:00 gap for the upcoming review at any local time.
+// The standalone demo keeps its fixed office hours.
+function previewSchedule(events: Snapshot['events'], now: Date) {
+    const quarter = Math.floor(now.getMinutes() / 15) * 15;
+    const offset = (now.getHours() - 11) * 60 + quarter;
+    return events.map((event) => {
+        const start = new Date(event.start);
+        if (event.isAllDay || event.title === DESIGN_REVIEW_TITLE || !sameDay(start, now))
+            return event;
+        // Keep the 45-minute review clear of the two meetings after it.
+        const shift = (offset + (start.getHours() >= 12 ? 15 : 0)) * 60_000;
+        return {
+            ...event,
+            start: new Date(start.getTime() + shift).toISOString(),
+            end: new Date(Date.parse(event.end) + shift).toISOString(),
+        };
+    });
+}
 
 export function initialSnapshot(params: URLSearchParams): Snapshot {
     const settings = demoSettings(params);
@@ -20,7 +40,8 @@ export function initialSnapshot(params: URLSearchParams): Snapshot {
             ? appVersion.replace(/\d+$/, (patch) => String(Number(patch) + 1))
             : undefined;
     return {
-        events: fixtureEvents,
+        events:
+            window.parent === window ? fixtureEvents : previewSchedule(fixtureEvents, new Date()),
         sync: demoSync(params),
         settings,
         demo: true,

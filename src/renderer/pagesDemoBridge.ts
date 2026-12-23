@@ -14,7 +14,10 @@ const SCENARIOS = new Set([
     'stats',
 ]);
 
-export function postPagesDemo(type: 'route' | 'theme' | 'language' | 'close', value?: string) {
+export function postPagesDemo(
+    type: 'route' | 'theme' | 'language' | 'close' | 'review' | 'status',
+    value?: string,
+) {
     if (window.parent !== window) window.parent.postMessage({ channel: CHANNEL, type, value }, '*');
 }
 
@@ -59,6 +62,7 @@ async function applyDemoPreferences(api: OwaApi, value: unknown) {
 
 export function connectPagesDemo(api: OwaApi, reviewEventId: string | undefined) {
     if (window.parent === window) return;
+    document.documentElement.dataset.landing = 'true';
     const sendRoute = () => postPagesDemo('route', location.hash.replace(/^#\/?/, '') || 'popup');
     window.addEventListener('hashchange', sendRoute);
     window.addEventListener('message', (event) => {
@@ -108,4 +112,9 @@ export function connectPagesDemo(api: OwaApi, reviewEventId: string | undefined)
         }
     });
     sendRoute();
+    // Keep the landing countdown on the same minute boundary as the demo meeting.
+    void api.getSnapshot().then(({ events }) => {
+        const review = events.find((event) => event.id === reviewEventId);
+        if (review) postPagesDemo('review', review.start);
+    });
 }

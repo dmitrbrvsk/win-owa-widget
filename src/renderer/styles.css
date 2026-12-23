@@ -374,6 +374,27 @@ svg.ico {
     min-height: 220px;
 }
 
+/* Keep the agenda visible at laptop heights. The full calendar has its own planning panels. */
+:root[data-landing] .popup-scroll > :is(.extra-panel, .productivity-card, .dayfree) {
+    display: none;
+}
+
+@media (min-width: 450px) and (min-height: 650px) {
+    :root[data-landing]:has(.popup) {
+        zoom: 1.13;
+    }
+}
+
+@media (max-width: 390px) {
+    :root[data-landing] .popup-head .icon-btn {
+        width: 28px;
+    }
+
+    :root[data-landing] .popup-head .demo-chip {
+        display: none;
+    }
+}
+
 /* ---------- Search ---------- */
 .searchbox {
     flex: 1;
