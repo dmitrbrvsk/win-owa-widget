@@ -71,10 +71,15 @@ const render = () =>
     });
 const initialLeft = (model: ReturnType<typeof render>) => {
     const day = model.grid.days.find((d) => d.date === model.today);
-    return day ? Math.max(0, day.first * 14 - 28) : 0;
+    return (day?.first ?? 0) * 14;
 };
 
 describe('availability model and initial scrolling', () => {
+    it('aligns Wednesday with the name column after two 12-hour workdays', () => {
+        render();
+        expect(scroller.current.scrollLeft).toBe(2 * 12 * 2 * 14);
+    });
+
     it('keeps the model and manual scroll on minute ticks and visibility refreshes', () => {
         const first = render();
         expect(scroller.current.scrollLeft).toBe(initialLeft(first));

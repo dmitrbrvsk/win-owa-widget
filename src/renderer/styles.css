@@ -252,6 +252,7 @@ svg.ico {
 }
 
 .popup-head h1 {
+    white-space: nowrap;
     font-size: 14px;
     font-weight: 600;
     flex: 1;
@@ -324,7 +325,7 @@ svg.ico {
     border-radius: 99px;
     background: var(--accent-soft);
     color: var(--accent);
-    margin-right: 6px;
+    margin-inline: 6px;
 }
 
 .datenav {
@@ -793,7 +794,6 @@ svg.ico {
 
 .tl-now {
     position: absolute;
-    z-index: 3;
     right: 0;
     left: 52px;
     height: 2px;
@@ -1878,7 +1878,7 @@ select.field {
 }
 
 .av-band {
-    z-index: 5;
+    z-index: 2;
     pointer-events: none;
     border: 2px solid var(--accent);
     border-radius: 3px;
@@ -2109,13 +2109,16 @@ select.field {
 
 .form-row.tight {
     padding-top: 0;
-    margin-top: -4px;
 }
 
 .form-row > label,
 .form-row > .form-label {
     padding-top: 7px;
     color: var(--fg2);
+}
+
+.form-row:has(> :is(.quick, .quick-chips, .schedule-line)) > .form-label {
+    padding-top: 3px;
 }
 
 .hint {
@@ -2134,11 +2137,38 @@ textarea.field {
     font-family: inherit;
 }
 
-.when-inputs {
+.when-inputs,
+.time-range {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--action-gap);
+}
+
+.when-inputs {
     flex-wrap: wrap;
+}
+
+.date-range {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--action-gap);
+}
+
+.date-range label {
+    display: grid;
+    align-content: end;
+    gap: 4px;
+    font-size: 12px;
+}
+
+.date-range .field.date {
+    width: 100%;
+    min-width: 0;
+    font-size: 13px;
+}
+
+.form-row:has(.date-range) > .form-label {
+    padding-top: 0;
 }
 
 .field.date {
@@ -3027,16 +3057,21 @@ textarea.field {
 .calendar-schedule {
     display: flex;
     flex-direction: column;
+    overflow-y: auto;
+}
+
+.calendar-schedule > * {
+    flex-shrink: 0;
 }
 
 .calendar-schedule .timeline {
     flex: 1;
-    min-height: 0;
+    min-height: 160px;
     overflow-anchor: none;
 }
 
-.calendar-schedule .search-results {
-    flex: 1;
+:is(.calendar-schedule, .popup-scroll) > .search-results {
+    flex: 1 0 120px;
 }
 
 .calendar-inspector {
@@ -3390,6 +3425,7 @@ details.productivity-card[open] {
 }
 
 .overview-date {
+    min-height: var(--target-size);
     font-weight: 600;
     text-align: left;
     color: var(--fg);
@@ -3640,7 +3676,7 @@ details.productivity-card[open] {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    min-height: 22px;
+    min-height: var(--target-size);
     font-size: 12px;
     color: var(--accent);
     cursor: pointer;
@@ -3778,6 +3814,11 @@ details.productivity-card[open] {
     min-width: 0;
 }
 
+.av-smart-bar .av-smart-field .field {
+    width: 200px;
+    min-height: 34px;
+}
+
 .av-smart-person-field .people {
     position: relative;
 }
@@ -3799,8 +3840,6 @@ details.productivity-card[open] {
     border: 1px solid var(--line);
     border-radius: 8px;
     background: var(--surface);
-    max-height: 185px;
-    overflow-y: auto;
 }
 
 .av-smart-controls summary {
@@ -3809,6 +3848,10 @@ details.productivity-card[open] {
     outline-offset: -2px;
     cursor: pointer;
     font-weight: 600;
+}
+
+.av-smart-controls[open] summary {
+    margin-bottom: 0;
 }
 
 .av-smart-fields {
@@ -3889,6 +3932,10 @@ details.productivity-card[open] {
     margin-top: var(--action-gap);
 }
 
+.extra-panel > .extra-fields {
+    margin-block: var(--action-gap);
+}
+
 .extra-panel > .extra-history {
     display: grid;
     gap: var(--action-gap);
@@ -3947,6 +3994,7 @@ details.productivity-card[open] {
 
 .advanced-search-form,
 .meeting-extras-form {
+    grid-template-columns: minmax(0, 1fr);
     margin: 6px 0 0;
     min-width: 0;
     padding: 0;
@@ -3998,6 +4046,19 @@ details.productivity-card[open] {
     justify-self: start;
 }
 
+:is(.settings, .when-inputs) label:has(> input[type='checkbox']):not(.extra-check) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+input[type='checkbox'] {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    accent-color: var(--accent);
+}
+
 .extra-panel .extra-check {
     display: flex;
     align-items: flex-start;
@@ -4005,12 +4066,8 @@ details.productivity-card[open] {
     margin: 0;
 }
 
-.extra-check input {
-    flex: none;
-    width: 14px;
-    height: 14px;
+.extra-panel .extra-check input {
     margin-top: 2px;
-    accent-color: var(--accent);
 }
 
 .extra-color {
@@ -4035,6 +4092,7 @@ details.productivity-card[open] {
 
 .extra-tasks {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     padding-top: 8px;
     border-top: 1px solid var(--line);
@@ -4278,6 +4336,10 @@ details.productivity-card[open] {
 
 .calendar-resize-handle {
     position: absolute;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    font-size: 10px;
     z-index: 3;
     right: 2px;
     bottom: 0;
