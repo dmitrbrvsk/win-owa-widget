@@ -21,10 +21,10 @@ function key(h: Widget, keyName: string) {
     shortcut[1]();
 }
 it.each([
-    [/New meeting/, 'create'],
+    [/Create meeting/, 'create'],
     [/Calendar/, 'calendar'],
     [/Find free time/, 'availability'],
-    [/statistics/, 'stats'],
+    [/Meeting statistics/, 'stats'],
     [/Settings/, 'settings'],
 ] as const)('opens %s from the system tray', async (label, route) => {
     // Arrange
@@ -40,7 +40,7 @@ it.each([
 it('toggles the popup with the global shortcut and requests its palette', async () => {
     // Arrange
     const h = await bootWidget();
-    item(h, /Open/).click?.();
+    item(h, /^Open$/).click?.();
 
     // Act
     key(h, 'W');
@@ -95,7 +95,7 @@ it('hides meeting links and blocks palette and copy in private mode', async () =
     expect(h.shell.openExternal).not.toHaveBeenCalled();
     expect(h.win('popup').webContents.send).not.toHaveBeenCalledWith(IPC.paletteRequested);
     expect(item(h, /Copy availability/).enabled).toBe(false);
-    expect(() => item(h, /Join/)).toThrow();
+    expect(() => item(h, /^Join/)).toThrow();
 });
 
 it('uses the same current conference from the tray and the join shortcut', async () => {
@@ -103,7 +103,7 @@ it('uses the same current conference from the tray and the join shortcut', async
     const h = await online();
 
     // Act
-    item(h, /Join/).click?.();
+    item(h, /^Join/).click?.();
     key(h, 'J');
     h.ready();
     await vi.advanceTimersByTimeAsync(0);

@@ -132,14 +132,14 @@ for example `НАСТР-03`. The original Cyrillic IDs are retained in this tran
 - **Expected result:** No administrator permission prompt (UAC) appears. Installation finishes in one step without questions. An **OWA Widget** shortcut appears in the Start menu.
 - **Priority:** high
 
-### УСТ-03 — First launch opens settings with a prefilled address
+### УСТ-03 — First launch opens settings with an empty address
 - **ID:** УСТ-03
-- **Title:** First launch opens settings with a prefilled address
+- **Title:** First launch opens settings with an empty address
 - **Preconditions:** Installation is complete; the app has never run in this user profile.
 - **Steps:**
   1. Launch **OWA Widget** from the Start menu.
   2. Complete or skip the first-run introduction, then inspect the Settings window.
-- **Expected result:** After the introduction, Settings opens with `owa.alfabank.ru` already entered in **OWA server address**, and that field has focus. Its hint explains that the OWA address from the browser address bar is required.
+- **Expected result:** After the introduction, Settings opens with an empty **OWA server address** field that shows `mail.company.ru` as an example and has focus. Its hint explains that the OWA address from the browser address bar is required.
 - **Priority:** high
 
 ### УСТ-04 — Run the portable build from an archive

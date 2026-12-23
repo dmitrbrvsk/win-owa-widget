@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The server address field is empty on first launch. It used to contain a specific company's server. Saved accounts are unchanged.
+
+### Fixed
+
+- The first-launch notification follows the app language. The “OWA Widget is already running” dialog uses the system language.
+
 ## [1.15.0] — 2026-12-22
 
 ### Added

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { type AccountDraft, type AccountSummary, DEFAULT_SERVER_URL } from '../shared/accounts';
+import { type AccountDraft, type AccountSummary } from '../shared/accounts';
 import { type Snapshot } from '../shared/types';
 
 import { AccountPicker } from './AccountControls';
@@ -148,7 +148,6 @@ function AddAccountForm({
                     className='field'
                     name='server'
                     placeholder='mail.company.ru'
-                    defaultValue={snap.accounts?.length ? '' : DEFAULT_SERVER_URL}
                     required={true}
                 />
             </label>
