@@ -174,6 +174,25 @@ it('records shortcuts without triggering global shortcuts or accepting duplicate
     expect(saved.settings.hotkeys.join).toContain('Q');
 });
 
+it('uses the standard numeric fields for all three smart reminder settings', async () => {
+    // Arrange
+    await settings();
+    const smart = element<HTMLInputElement>('.extra-panel input[type=checkbox]');
+
+    // Act
+    if (!smart.checked) await press('.extra-panel input[type=checkbox]');
+    const fields = document.querySelectorAll<HTMLInputElement>(
+        '.extra-panel .extra-fields input.field[type=number]',
+    );
+
+    // Assert
+    expect(Array.from(fields, (field) => field.labels?.[0]?.textContent)).toEqual([
+        'Normal',
+        'Important',
+        'Recurring',
+    ]);
+});
+
 it('applies the notification profile and loads notification history', async () => {
     // Arrange
     const { api } = await settings();

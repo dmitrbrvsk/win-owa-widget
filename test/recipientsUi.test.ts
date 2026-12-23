@@ -130,14 +130,17 @@ it('switches from a timed lunch to all-day leave with private visibility', async
     await click('Time off');
     await click('Private');
     const leave = element<HTMLSelectElement>('[aria-label="Availability status"]').value;
-    const dates = document.querySelectorAll('input[type=date]').length;
+    const dates = Array.from(
+        document.querySelectorAll<HTMLInputElement>('input[type=date]'),
+        (field) => field.labels?.[0]?.textContent,
+    );
     await press('.when-inputs input[type=checkbox]');
     await choose('[aria-label="Availability status"]', 'tentative');
 
     // Assert
     expect(lunch).toBe('busy');
     expect(leave).toBe('oof');
-    expect(dates).toBe(2);
+    expect(dates).toEqual(['Start date', 'Through date (inclusive)']);
     expect(document.querySelectorAll('input[type=time]')).toHaveLength(2);
     expect(element<HTMLSelectElement>('[aria-label="Availability status"]').value).toBe(
         'tentative',

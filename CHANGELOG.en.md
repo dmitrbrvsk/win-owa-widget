@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The availability grid aligns with the start of today even at the end of the week. The attendee column no longer hides the start of a selected time slot.
+- Start and end times wrap together in narrow windows when creating a meeting or proposing another time. The current time line no longer crosses meeting labels in the weekly calendar.
 - Free slots appear only for days loaded across all accounts. The schedule stays visible during refresh. After a cache reset, free slots return once sync succeeds.
 - The resize handle on a short meeting no longer overlaps the next meeting in the weekly calendar. Clicking the handle opens the meeting and dragging shows the change in minutes.
 - A meeting that starts later than its neighbour by more than the reminder time gets its own reminder. It used to be lost.

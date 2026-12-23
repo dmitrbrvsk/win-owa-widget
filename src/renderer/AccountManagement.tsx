@@ -195,7 +195,7 @@ function AccountAppearance({
     const [color, setColor] = useState(account.color);
     return (
         <form
-            className='account-actions'
+            className='account-actions account-appearance'
             onSubmit={(event) => {
                 event.preventDefault();
                 void onSave(label, color);
@@ -214,6 +214,7 @@ function AccountAppearance({
                 {labels.color}{' '}
                 <input
                     type='color'
+                    className='field account-color'
                     value={color}
                     onChange={(event) => setColor(event.target.value)}
                 />

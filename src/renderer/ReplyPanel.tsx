@@ -13,6 +13,7 @@ import { api } from './api';
 import { ConflictNote } from './ConflictNote';
 import { ipcMessage, useNow } from './hooks';
 import { Icon } from './icons';
+import { TimeRangeFields } from './TimeRangeFields';
 
 export type ReplyMode = 'comment' | 'propose';
 
@@ -163,20 +164,12 @@ export function ReplyPanel({ series, event, events, mode, t, lang, onClose, toas
                             onChange={(e) => setDate(e.target.value)}
                             aria-label={t.replyNewTime}
                         />
-                        <input
-                            className='field time'
-                            type='time'
-                            value={from}
-                            onChange={(e) => setFrom(e.target.value)}
-                            aria-label={t.replyNewTime}
-                        />
-                        <span>–</span>
-                        <input
-                            className='field time'
-                            type='time'
-                            value={to}
-                            onChange={(e) => setTo(e.target.value)}
-                            aria-label={t.replyNewTime}
+                        <TimeRangeFields
+                            t={t}
+                            start={from}
+                            end={to}
+                            onStart={setFrom}
+                            onEnd={setTo}
                         />
                     </div>
                     {timeProblem && <div className='field-error'>{timeProblem}</div>}

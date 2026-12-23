@@ -1,4 +1,3 @@
-import * as React from 'react';
 import { useState } from 'react';
 
 import { duration, localDateText } from '../shared/format';
@@ -17,6 +16,7 @@ import {
 import { allDayRange } from '../shared/meetingOptions';
 
 import { type Form } from './createFormState';
+import { TimeRangeFields } from './TimeRangeFields';
 
 export function CreateTimeFields({
     form,
@@ -40,16 +40,16 @@ export function CreateTimeFields({
         endText = ` · ${lang === 'ru' ? 'до' : 'until'} ${localDateText(range.end, lang, 'dayMonthLong')}`;
     else if (endsNextDay(form.slot)) endText = ` · ${t.endsNextDay}`;
     return (
-        <React.Fragment>
-            {' '}
-            <div className='form-row'>
-                <span className='form-label'>{t.fieldWhen}</span>
-                <div className='when'>
-                    <div className='when-inputs'>
+        <div className='form-row'>
+            <span className='form-label'>{t.fieldWhen}</span>
+            <div className='when'>
+                <div className={form.isAllDay ? 'date-range' : 'when-inputs'}>
+                    <label>
+                        {form.isAllDay && (lang === 'ru' ? 'Дата начала' : 'Start date')}
                         <input
                             type='date'
                             className='field date'
-                            aria-label={t.fieldDate}
+                            aria-label={form.isAllDay ? undefined : t.fieldDate}
                             value={form.slot.date}
                             min={minDate}
                             onChange={(e) =>
@@ -63,67 +63,53 @@ export function CreateTimeFields({
                                 })
                             }
                         />
-                        {!form.isAllDay && (
-                            <React.Fragment>
-                                <input
-                                    type='time'
-                                    className='field time'
-                                    aria-label={t.timeStart}
-                                    value={form.slot.start}
-                                    onChange={(e) => onSlot(withStart(form.slot, e.target.value))}
-                                />
-                                <span className='sec' aria-hidden='true'>
-                                    –
-                                </span>
-                                <input
-                                    type='time'
-                                    className='field time'
-                                    aria-label={t.timeEnd}
-                                    value={form.slot.end}
-                                    onChange={(e) => onSlot(withEnd(form.slot, e.target.value))}
-                                />
-                            </React.Fragment>
-                        )}
-                        {form.isAllDay && (
-                            <label>
-                                {lang === 'ru'
-                                    ? 'По дату включительно'
-                                    : 'Through date (inclusive)'}
-                                <input
-                                    type='date'
-                                    className='field date'
-                                    value={form.lastDate}
-                                    min={form.slot.date}
-                                    onChange={(e) => onChange({ lastDate: e.target.value })}
-                                />
-                            </label>
-                        )}
-                    </div>
+                    </label>
                     {!form.isAllDay && (
-                        <div className='when-extra'>
-                            <div className='quick'>
-                                {QUICK_DURATIONS.map((m) => (
-                                    <button
-                                        type='button'
-                                        key={m}
-                                        className={`btn compact${minutes === m ? ' on' : ''}`}
-                                        title={t.quickDurationTitle(m)}
-                                        onClick={() => onSlot(withDuration(form.slot, m))}
-                                    >
-                                        {t.quickDuration(m)}
-                                    </button>
-                                ))}
-                            </div>
-                            <span
-                                className={`msg${range ? ' sec' : ' bad'}`}
-                                role={range ? undefined : 'alert'}
-                            >
-                                {range ? `${lengthText}${endText}` : t.timeInvalid}
-                            </span>
-                        </div>
+                        <TimeRangeFields
+                            t={t}
+                            start={form.slot.start}
+                            end={form.slot.end}
+                            onStart={(value) => onSlot(withStart(form.slot, value))}
+                            onEnd={(value) => onSlot(withEnd(form.slot, value))}
+                        />
+                    )}
+                    {form.isAllDay && (
+                        <label>
+                            {lang === 'ru' ? 'По дату включительно' : 'Through date (inclusive)'}
+                            <input
+                                type='date'
+                                className='field date'
+                                value={form.lastDate}
+                                min={form.slot.date}
+                                onChange={(e) => onChange({ lastDate: e.target.value })}
+                            />
+                        </label>
                     )}
                 </div>
+                {!form.isAllDay && (
+                    <div className='when-extra'>
+                        <div className='quick'>
+                            {QUICK_DURATIONS.map((m) => (
+                                <button
+                                    type='button'
+                                    key={m}
+                                    className={`btn compact${minutes === m ? ' on' : ''}`}
+                                    title={t.quickDurationTitle(m)}
+                                    onClick={() => onSlot(withDuration(form.slot, m))}
+                                >
+                                    {t.quickDuration(m)}
+                                </button>
+                            ))}
+                        </div>
+                        <span
+                            className={`msg${range ? ' sec' : ' bad'}`}
+                            role={range ? undefined : 'alert'}
+                        >
+                            {range ? `${lengthText}${endText}` : t.timeInvalid}
+                        </span>
+                    </div>
+                )}
             </div>
-        </React.Fragment>
+        </div>
     );
 }

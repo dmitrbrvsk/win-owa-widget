@@ -118,23 +118,26 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                 />{' '}
                 {tr(lang, 'Умные напоминания', 'Smart reminders')}
             </label>
-            {prefs.smart &&
-                (['normal', 'important', 'recurring'] as const).map((key, i) => (
-                    <label key={key}>
-                        {tr(
-                            lang,
-                            ['Обычные', 'Важные', 'Повторяющиеся'][i],
-                            ['Normal', 'Important', 'Recurring'][i],
-                        )}
-                        <NumberField
-                            min={-1}
-                            max={60}
-                            disabled={busy}
-                            value={prefs[key]}
-                            onChange={(value) => setChanges((p) => ({ ...p, [key]: value }))}
-                        />
-                    </label>
-                ))}
+            {prefs.smart && (
+                <div className='extra-fields'>
+                    {(['normal', 'important', 'recurring'] as const).map((key, i) => (
+                        <label className='extra-field' key={key}>
+                            {tr(
+                                lang,
+                                ['Обычные', 'Важные', 'Повторяющиеся'][i],
+                                ['Normal', 'Important', 'Recurring'][i],
+                            )}
+                            <NumberField
+                                min={-1}
+                                max={60}
+                                disabled={busy}
+                                value={prefs[key]}
+                                onChange={(value) => setChanges((p) => ({ ...p, [key]: value }))}
+                            />
+                        </label>
+                    ))}
+                </div>
+            )}
             <p className='hint'>
                 {tr(
                     lang,

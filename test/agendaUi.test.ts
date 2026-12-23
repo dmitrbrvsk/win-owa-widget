@@ -39,6 +39,16 @@ it('displays the agenda as a table and a formatted list, with literal markup esc
     expect(document.querySelector('.detail img')).toBeNull();
 });
 
+it('keeps the plain editor and formatting button in the same form column', async () => {
+    const { snap } = await demo();
+    await render(h(Create, { snap }));
+    await tick();
+    const row = document.querySelector('label[for="cm-body"]')!.parentElement!;
+    expect(row.children).toHaveLength(2);
+    expect(row.querySelector(':scope > .agenda-plain > .agenda-toggle')).not.toBeNull();
+    expect(row.querySelector(':scope > .agenda-plain > textarea#cm-body')).not.toBeNull();
+});
+
 it('formats selected agenda text and inserts a table before saving a meeting', async () => {
     const { api, snap } = await demo();
     const create = vi.spyOn(api, 'createMeeting');

@@ -89,7 +89,7 @@ function Banner({
                 {showJoin && (
                     <button
                         type='button'
-                        className='btn primary'
+                        className='btn primary join-btn'
                         title={urlHost(link)}
                         style={{
                             background: eventColor(event),
