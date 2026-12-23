@@ -61,8 +61,6 @@ jobs:
           python3 scripts/ci/test_pages.py
       - name: Verify bundled dependency licenses and third-party notices
         run: yarn check:licenses
-      - name: Check the committed browser demo is up to date
-        run: yarn check:pages-demo
       # Include devDependencies because Electron ships with the app.
       - name: Audit dependencies and block critical vulnerabilities
         run: |

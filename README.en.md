@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/dmitrbrvsk/win-owa-widget/releases/latest"><strong>Download for Windows →</strong></a>
-  &nbsp; · &nbsp; <a href="https://dmitrbrvsk.github.io/win-owa-widget/">Try the demo (Russian)</a>
+  &nbsp; · &nbsp; <a href="https://dmitrbrvsk.github.io/win-owa-widget/?lang=en#demo">Watch the video demo</a>
   &nbsp; · &nbsp; <a href="#install-and-connect">Get started</a>
   &nbsp; · &nbsp; <a href="docs/GUIDE.en.md">Guide and FAQ</a>
   &nbsp; · &nbsp; <a href="CHANGELOG.en.md">Changelog</a>
@@ -32,11 +32,11 @@
 
 OWA Widget lives in the Windows notification area. Check what is next, reply to an invitation or find a shared time with colleagues in a compact tray popup. In the full calendar, select the envelope to [write an email, schedule delivery or undo sending](docs/GUIDE.en.md#outbox).
 
-## Try the new calendar
+## The calendar in action
 
-You can try the widget’s features in the browser demo. See the [changelog](CHANGELOG.en.md) for the complete list. All meetings and participants are fictional. [Open the interactive demo](https://dmitrbrvsk.github.io/win-owa-widget/#features)
+[Watch the video demo](https://dmitrbrvsk.github.io/win-owa-widget/?lang=en#demo) on your phone or computer. All meetings and participants are fictional. See the [changelog](CHANGELOG.en.md) for the full list of changes.
 
-| Scenario | What you can try |
+| Scenario | What you can do |
 | --- | --- |
 | Workday | Read the compact daily briefing, switch between day, week and month, and find a Focus Time slot. |
 | Meetings | Open a meeting, set a category, add checklist items, pin or duplicate the meeting, and edit an individual occurrence. |

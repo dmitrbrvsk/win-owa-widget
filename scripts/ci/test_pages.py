@@ -22,8 +22,8 @@ class PagesTests(unittest.TestCase):
         self.output = self.root / "output"
         (self.root / "package.json").write_text(json.dumps({"version": "2.0.0"}))
         (self.docs / "index.html").write_text(f"<main>{MARKER}</main>")
-        (self.docs / "demo").mkdir()
-        (self.docs / "demo/index.html").write_text("demo")
+        (self.docs / "media").mkdir()
+        (self.docs / "media/cover.webp").write_bytes(b"cover")
         self.ru = self.notes / "v2.0.0.md"
         self.en = self.notes / "v2.0.0.en.md"
         self.ru.write_text('**События**\n## Что изменилось\n- **Новый день.** Календарь\n')
@@ -40,7 +40,7 @@ class PagesTests(unittest.TestCase):
         self.assertIn('/releases/tag/v2.0.0"', html)
         self.assertEqual(html.count("<details"), 1)
         self.assertEqual((self.docs / "index.html").read_text(), f"<main>{MARKER}</main>")
-        self.assertEqual((self.output / "demo/index.html").read_text(), "demo")
+        self.assertEqual((self.output / "media/cover.webp").read_bytes(), b"cover")
 
     def test_newest_first_by_publication_time_then_numeric_version(self):
         records = [release("v1.10.0"), release("v1.9.0"), release("v2.0.0", "2026-12-20T21:14:00Z")]
@@ -95,6 +95,17 @@ class PagesTests(unittest.TestCase):
             (self.docs / "index.html").write_text(text)
             with self.assertRaisesRegex(ValueError, "placeholder"):
                 build(self.docs, [release("v2.0.0")], self.output)
+
+    def test_video_overview_and_localized_media(self):
+        build(ROOT / "docs", [release("v1.0.0")], self.output)
+        page = (self.output / "index.html").read_text()
+        self.assertIn('id="demo"', page)
+        self.assertIn('<video id="overview-video"', page)
+        for language in ("ru", "en"):
+            for theme in ("light", "dark"):
+                for extension in ("mp4", "webp"):
+                    asset = self.output / "media" / f"owa-widget-{language}-{theme}.{extension}"
+                    self.assertGreater(asset.stat().st_size, 0, asset.name)
 
     def test_real_template_and_legacy_headings(self):
         rows = [release("v1.0.0"), release("v1.5.0")]
