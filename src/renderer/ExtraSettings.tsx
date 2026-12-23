@@ -61,8 +61,7 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
         quiet: tr(lang, 'Тихий (только важные)', 'Quiet (important only)'),
     };
     return (
-        <div className='extra-panel'>
-            <h3>{tr(lang, 'Напоминания и мини-виджет', 'Reminders and mini widget')}</h3>
+        <div className='card extra-panel' role='group' aria-labelledby='reminders-title'>
             {snap.extrasStorage?.nearLimit && (
                 <p className='msg bad' role='status'>
                     {tr(
@@ -157,23 +156,25 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                 ru={lang === 'ru'}
                 save={(checks) => setChanges((p) => ({ ...p, checks }))}
             />
-            <button
-                className='btn'
-                type='button'
-                disabled={busy || !Object.keys(changes).length}
-                onClick={() => {
-                    void save();
-                }}
-            >
-                {tr(lang, 'Применить', 'Apply')}
-            </button>
-            <button
-                type='button'
-                className='btn'
-                onClick={() => setHistoryRequest((previous) => previous + 1)}
-            >
-                {tr(lang, 'История уведомлений', 'Notification history')}
-            </button>
+            <div className='action-row'>
+                <button
+                    className='btn'
+                    type='button'
+                    disabled={busy || !Object.keys(changes).length}
+                    onClick={() => {
+                        void save();
+                    }}
+                >
+                    {tr(lang, 'Применить', 'Apply')}
+                </button>
+                <button
+                    type='button'
+                    className='btn'
+                    onClick={() => setHistoryRequest((previous) => previous + 1)}
+                >
+                    {tr(lang, 'История уведомлений', 'Notification history')}
+                </button>
+            </div>
             {message && <p role='status'>{message}</p>}
             {history && (
                 <div className='extra-history'>
