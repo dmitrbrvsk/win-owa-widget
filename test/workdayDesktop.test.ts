@@ -110,3 +110,148 @@ it('returns only person-hours for the selected period, including an event outsid
     await h.call('settings', 'setPrivacyMode', true);
     await expect(request()).rejects.toThrow();
 });
+
+it.each(['rescheduled', 'deleted', 'cancelled'])(
+    'retires a stale call reminder when the meeting is %s',
+    async (change) => {
+        const h = await online();
+        await h.save({ reminderStyle: 'window', reminderMinutes: 1 });
+        const time = (m: number) => new Date(Date.now() + 60_000 * m).toISOString();
+        const active = {
+            ...h.events[2],
+            id: 'now',
+            responseType: 'accepted' as const,
+            start: time(-10),
+            end: time(3),
+        };
+        const next = {
+            ...active,
+            id: 'next',
+            start: time(2),
+            end: time(30),
+            joinUrl: 'https://example.org/old',
+        };
+        await h.sync([active, next]);
+        const { checkCalls } = await import('../src/main/callNotifications');
+        await checkCalls();
+        expect(await h.call('settings', 'getReminder')).toMatchObject({
+            events: [{ joinUrl: next.joinUrl }],
+        });
+        const updated =
+            change === 'cancelled'
+                ? { ...next, isCancelled: true }
+                : { ...next, start: time(60), end: time(90), joinUrl: 'https://example.org/new' };
+        await h.sync(change === 'deleted' ? [active] : [active, updated]);
+        expect(await h.call('settings', 'getReminder')).toBeNull();
+    },
+);
+
+it('invalidates an open outbox and its stored mail on owner change with the same account id', async () => {
+    const h = await online();
+    await h.call('settings', 'openCalendar');
+    await h.call('calendar', 'queueLetter', h.account, draft);
+    const before = await h.snap('calendar');
+    const original = before.accounts!.find((a) => a.id === h.account)!;
+    const { settings } = await h.snap('settings');
+    await h.save({ account: { ...settings.account, serverUrl: 'new.example.org' } });
+    const after = await h.snap('calendar');
+    const current = after.accounts!.find((a) => a.id === h.account)!;
+    expect(current.ownerRevision).not.toEqual(original.ownerRevision);
+    expect(await h.call('calendar', 'listLetters', h.account)).toEqual([]);
+});
+
+it('does not repeat a missing-link toast on an unrelated invitation update', async () => {
+    const h = await online();
+    await h.save({ reminderStyle: 'system', reminderMinutes: 1 });
+    const event = {
+        ...h.events[2],
+        id: 'no-link',
+        changeKey: 'a',
+        isOrganizer: false,
+        responseType: 'accepted' as const,
+        start: new Date(Date.now() + 540_000).toISOString(),
+        end: new Date(Date.now() + 3_600_000).toISOString(),
+        joinUrl: undefined,
+        location: undefined,
+        bodyPreview: undefined,
+    };
+    await h.sync([event]);
+    h.client.fetchDetails.mockResolvedValue({ attendees: [] });
+    const { checkCalls } = await import('../src/main/callNotifications');
+    h.notifications.showToast.mockClear();
+    await checkCalls();
+    await h.sync([{ ...event, changeKey: 'b', title: 'Corrected title' }]);
+    await checkCalls();
+    expect(
+        h.notifications.showToast.mock.calls.filter(
+            ([note]) => note.title === 'No call link found',
+        ),
+    ).toHaveLength(1);
+});
+
+it('still warns of a call transition when another link lookup is taking a long time', async () => {
+    const h = await online();
+    await h.save({ reminderStyle: 'system', reminderMinutes: 1 });
+    const time = (m: number) => new Date(Date.now() + 60_000 * m).toISOString();
+    const active = {
+        ...h.events[2],
+        id: 'now',
+        responseType: 'accepted' as const,
+        start: time(-10),
+        end: time(3),
+    };
+    const unlinked = {
+        ...active,
+        id: 'other',
+        isOrganizer: false,
+        start: time(9),
+        end: time(40),
+        joinUrl: undefined,
+    };
+    await h.sync([active, unlinked]);
+    const { checkCalls } = await import('../src/main/callNotifications');
+    const pending = Promise.withResolvers<{ attendees: [] }>();
+    h.client.fetchDetails.mockReturnValueOnce(pending.promise);
+    const lookup = checkCalls();
+    await h.sync([
+        active,
+        unlinked,
+        {
+            ...active,
+            id: 'next',
+            start: time(2),
+            end: time(30),
+            joinUrl: 'https://example.org/call',
+        },
+    ]);
+    await checkCalls();
+    pending.resolve({ attendees: [] });
+    await lookup;
+    expect(h.notifications.showToast.mock.calls.map(([note]) => note.title)).toContain(
+        'Your next meeting is starting',
+    );
+});
+
+it('drops an obsolete link check when the invitation was declined during the lookup', async () => {
+    const h = await online();
+    await h.save({ reminderStyle: 'window', reminderMinutes: 1 });
+    const event = {
+        ...h.events[2],
+        id: 'no-link',
+        isOrganizer: false,
+        responseType: 'accepted' as const,
+        start: new Date(Date.now() + 540_000).toISOString(),
+        end: new Date(Date.now() + 3_600_000).toISOString(),
+        joinUrl: undefined,
+        changeKey: undefined,
+    };
+    await h.sync([event]);
+    const { checkCalls } = await import('../src/main/callNotifications');
+    const pending = Promise.withResolvers<{ attendees: [] }>();
+    h.client.fetchDetails.mockReturnValueOnce(pending.promise);
+    const lookup = checkCalls();
+    await h.sync([{ ...event, responseType: 'declined' }]);
+    pending.resolve({ attendees: [] });
+    await lookup;
+    expect(await h.call('settings', 'getReminder')).toBeNull();
+});

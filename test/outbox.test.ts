@@ -97,3 +97,20 @@ it('rejects invalid addresses, altered timings and hidden characters and dedupli
         expect(() => box.enqueue({ ...letter, ...invalid } as Delivery, 0)).toThrow();
     expect(() => parseEntries([{ letter, id: '1', due: 12_000, status: 'bad' }])).toThrow();
 });
+
+it('allows a user to resolve a claimed letter after the disk fails at delivery time', async () => {
+    let writable = true;
+    const box = new Outbox([], () => {
+        if (!writable) throw new Error('disk full');
+    });
+    const item = box.enqueue(letter, 0);
+    const send = vi.fn(async () => {
+        writable = false;
+    });
+    expect(await box.dispatch(send, 20_000)).toBe('unknown');
+    expect(box.list()[0].status).toBe('unknown');
+    writable = true;
+    await box.dispatch(send, 60_000);
+    expect(send).toHaveBeenCalledOnce();
+    expect(box.cancel(item.id).body).toBe('Hello');
+});

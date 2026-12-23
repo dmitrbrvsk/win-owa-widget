@@ -96,6 +96,7 @@ export function aggregateSync(
     return { sync: { ...primary.sync, cacheWriteFailed }, accountId: primaryId };
 }
 
+// Keep the persisted flag name for profiles written before the outbox existed.
 export function cleanConference(profile: SavedAccount, save: (next: SavedAccount) => void) {
     const { id } = profile;
     if (!profile.conferenceCleanupPending) return true;
@@ -104,7 +105,7 @@ export function cleanConference(profile: SavedAccount, save: (next: SavedAccount
         save({ ...profile, conferenceCleanupPending: undefined });
         return true;
     } catch {
-        log.warn('conference: cleanup will retry before use and on restart');
+        log.warn('accounts: conference and outbox cleanup pending until retry or restart');
         return false;
     }
 }

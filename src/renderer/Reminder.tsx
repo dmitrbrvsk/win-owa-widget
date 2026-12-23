@@ -40,10 +40,13 @@ export function Reminder({ snap }: { snap: Snapshot }) {
         return () => window.removeEventListener('keydown', onKey);
     }, []);
     if (!payload) return null;
-    const events = payload.events.map(
-        (event) => snap.events.find((e) => e.id === event.id && e.start === event.start) ?? event,
-    );
+    const events = payload.events.flatMap((event) => {
+        const current = snap.events.find((e) => e.id === event.id);
+        if (current && current.start !== event.start) return [];
+        return [current ?? event];
+    });
     const first = events[0];
+    if (!first) return null;
     const until = minutesBetween(now, new Date(first.start));
     const join = (e: CalendarEvent) => {
         const url = joinUrlForActions(e);

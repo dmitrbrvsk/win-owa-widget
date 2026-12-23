@@ -33,6 +33,7 @@ import { CalendarService } from './calendarService';
 // eslint-disable-next-line unicorn/prefer-event-target -- CalendarService and the application already use named EventEmitter events.
 export class CalendarAccounts extends EventEmitter {
     private readonly runtimes = new Map<string, CalendarService>();
+    private readonly ownerRevisions = new WeakMap<CalendarService, number>();
     private readonly eventIndex = new CalendarEventIndex();
     private profiles: AccountProfiles;
     private global: AppSettings;
@@ -72,13 +73,14 @@ export class CalendarAccounts extends EventEmitter {
     }
 
     summaries(anonymous = false): AccountSummary[] {
-        return this.profiles.accounts.map((profile, index) =>
-            profileSummary(
-                profile,
-                this.calendar(profile.id).sync,
-                anonymous ? String(index + 1) : undefined,
-            ),
-        );
+        return this.profiles.accounts.map((profile, index) => {
+            const service = this.calendar(profile.id);
+            const label = anonymous ? String(index + 1) : undefined;
+            const summary = profileSummary(profile, service.sync, label);
+            const revision = this.ownerRevisions.get(service);
+            if (!anonymous && revision) summary.ownerRevision = revision;
+            return summary;
+        });
     }
 
     profile(id: unknown): SavedAccount {
@@ -273,8 +275,10 @@ export class CalendarAccounts extends EventEmitter {
         service.on('settings', (before, after) => this.emit('settings', before, after));
         service.on('accountChanged', (previousOwner: string) => {
             this.revision += 1;
-            if (previousOwner !== accountOwner(service.settings.account))
+            if (previousOwner !== accountOwner(service.settings.account)) {
+                this.ownerRevisions.set(service, this.revision);
                 this.emit('ownerChanged', profile.id, previousOwner);
+            }
             this.emit('accountChanged', profile.id);
         });
         service.on('cacheCleared', () => this.emit('cacheCleared'));

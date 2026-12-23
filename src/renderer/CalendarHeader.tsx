@@ -67,15 +67,7 @@ export function CalendarHeader({
                     lang={lang}
                 />
                 <div className='calendar-actions'>
-                    <OutboxButton
-                        key={JSON.stringify([
-                            snap.accounts?.map((a) => a.id),
-                            snap.primaryAccountId,
-                            snap.settings.privacyMode,
-                        ])}
-                        snap={snap}
-                        ru={lang === 'ru'}
-                    />
+                    <OutboxButton snap={snap} ru={lang === 'ru'} />
                     <button
                         type='button'
                         className='icon-btn'

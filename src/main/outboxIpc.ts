@@ -80,6 +80,7 @@ async function deliver(calendar: CalendarService, letter: Letter, guard: () => v
     try {
         await calendar.withMail((mail) => mail.send({ ...letter, kind: 'new' }), guard);
     } catch (error) {
+        if (error instanceof NotSent) throw error;
         if (error instanceof MailSendRejected || notSubmitted(error))
             throw new NotSent('Message not sent');
         throw new Error(
@@ -159,9 +160,10 @@ async function sendDue(id: string) {
     const revision = calendar.accountRevision;
     const result = await box.dispatch((letter) =>
         deliver(calendar, letter, () => {
-            available();
             if (calendar !== account(id) || calendar.accountRevision !== revision)
                 throw new NotSent('Account changed');
+            if (runtime.quitting || runtime.service.settings.privacyMode)
+                throw new NotSent('Delivery paused', 'paused');
         }),
     );
     if (!result || runtime.service.settings.privacyMode) return;

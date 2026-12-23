@@ -93,19 +93,27 @@ export class Outbox {
         if (this.active) return;
         const entry = this.entries.find((e) => e.status === 'waiting' && e.due <= now);
         if (!entry) return;
-        const update = (status: Entry['status']) =>
-            this.commit(this.entries.map((e) => (e.id === entry.id ? { ...e, status } : e)));
+        const withStatus = (status: Entry['status']) =>
+            this.entries.map((e) => (e.id === entry.id ? { ...e, status } : e));
         // Persist the claim before starting any I/O. Cancellation wins until this point.
-        update('sending');
+        this.commit(withStatus('sending'));
         this.active = entry.id;
         try {
             await send(entry.letter);
             this.commit(this.entries.filter((e) => e.id !== entry.id));
             return 'sent';
         } catch (error) {
+            const paused = error instanceof NotSent && error.reason === 'paused';
             const status = error instanceof NotSent ? 'failed' : 'unknown';
-            update(status);
-            return status;
+            try {
+                this.commit(withStatus(paused ? 'waiting' : status));
+            } catch {
+                // The durable claim already prevents a retry after restart. Don't leave
+                // the UI stuck on "sending" if the final write failed.
+                this.entries = withStatus('unknown');
+                return 'unknown';
+            }
+            return paused ? undefined : status;
         } finally {
             this.active = undefined;
         }

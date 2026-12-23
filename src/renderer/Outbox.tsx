@@ -7,7 +7,7 @@ import { type Snapshot } from '../shared/types';
 import { api } from './api';
 import { ipcMessage, useNow } from './hooks';
 import { Icon } from './icons';
-import { Queue } from './OutboxQueue';
+import { Queue, useOutbox } from './OutboxQueue';
 
 function tomorrow() {
     const day = new Date();
@@ -19,7 +19,19 @@ const empty = { to: '', cc: '', subject: '', body: '' };
 const split = (value: string) => value.split(/[;,\s]+/).filter(Boolean);
 
 export function OutboxButton({ snap, ru }: { snap: Snapshot; ru: boolean }) {
-    const [open, setOpen] = useState(false);
+    const [sender, setSender] = useState<{ id: string; revision?: number }>();
+    const select = (id: string) =>
+        setSender({
+            id,
+            revision: snap.accounts?.find((a) => a.id === id)?.ownerRevision,
+        });
+    const current =
+        sender &&
+        (snap.demo
+            ? sender.id === 'demo'
+            : snap.accounts?.some(
+                  (a) => a.id === sender.id && a.ownerRevision === sender.revision,
+              ));
     const title = ru ? 'Написать письмо и открыть исходящие' : 'Compose and view outbox';
     if (snap.settings.privacyMode) return null;
     return (
@@ -29,54 +41,52 @@ export function OutboxButton({ snap, ru }: { snap: Snapshot; ru: boolean }) {
                 className='icon-btn'
                 title={title}
                 aria-label={title}
-                onClick={() => setOpen(true)}
+                disabled={!snap.demo && !snap.primaryAccountId}
+                onClick={() => select(snap.demo ? 'demo' : (snap.primaryAccountId ?? ''))}
             >
                 <Icon name='mail' />
             </button>
-            {open && <Compose snap={snap} ru={ru} close={() => setOpen(false)} />}
+            {current && (
+                <Compose
+                    snap={snap}
+                    ru={ru}
+                    close={() => setSender(undefined)}
+                    account={sender.id}
+                    setAccount={select}
+                />
+            )}
         </>
     );
 }
 
-function Compose({ snap, ru, close }: { snap: Snapshot; ru: boolean; close: () => void }) {
+function Compose({
+    snap,
+    ru,
+    close,
+    account,
+    setAccount,
+}: {
+    snap: Snapshot;
+    ru: boolean;
+    close: () => void;
+    account: string;
+    setAccount: (id: string) => void;
+}) {
     const dialog = useRef<HTMLDialogElement>(null);
-    const [account, setAccount] = useState(snap.demo ? 'demo' : (snap.primaryAccountId ?? ''));
     const [draft, setDraft] = useState(empty);
-    const [items, setItems] = useState<OutboxItem[]>([]);
     const [scheduled, setScheduled] = useState(false);
     const [when, setWhen] = useState(tomorrow);
     const [undo, setUndo] = useState<Delivery['undo']>(20);
     const [busy, setBusy] = useState(false);
-    const [error, setError] = useState('');
+    const { items, setItems, readError } = useOutbox(account, busy);
+    const [actionError, setError] = useState('');
+    const error = actionError || readError;
     const [message, setMessage] = useState<'' | keyof ReturnType<typeof deliveryMessage>>('');
     const now = useNow(1000);
     const changed = Object.values(draft).some(Boolean);
     useEffect(() => {
         dialog.current?.showModal();
     }, []);
-    useEffect(() => {
-        if (busy || !account) return;
-        let alive = true;
-        const refresh = async () => {
-            try {
-                const entries = await api.listLetters(account);
-                if (alive) {
-                    setItems(entries);
-                    if (!entries.length) setMessage((value) => (value === 'queued' ? '' : value));
-                }
-            } catch (e) {
-                if (alive) setError(ipcMessage(e));
-            }
-        };
-        void refresh();
-        const timer = setInterval(() => {
-            void refresh();
-        }, 1000);
-        return () => {
-            alive = false;
-            clearInterval(timer);
-        };
-    }, [account, busy]);
     async function send() {
         setBusy(true);
         setError('');
@@ -164,7 +174,9 @@ function Compose({ snap, ru, close }: { snap: Snapshot; ru: boolean; close: () =
             )}
             <Queue items={items} busy={busy} ru={ru} cancel={cancel} now={now} />
             {error && <div role='alert'>{error}</div>}
-            {message && <div role='status'>{deliveryMessage(ru)[message]}</div>}
+            {message && (message !== 'queued' || items.length > 0) && (
+                <div role='status'>{deliveryMessage(ru)[message]}</div>
+            )}
             <form
                 onSubmit={(e) => {
                     e.preventDefault();

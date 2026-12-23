@@ -1,4 +1,38 @@
+import { useEffect, useState } from 'react';
+
 import { type OutboxItem } from '../shared/outbox';
+
+import { api } from './api';
+import { ipcMessage } from './hooks';
+
+export function useOutbox(account: string, busy: boolean) {
+    const [items, setItems] = useState<OutboxItem[]>([]);
+    const [readError, setReadError] = useState('');
+    useEffect(() => {
+        if (busy || !account) return;
+        let alive = true;
+        const refresh = async () => {
+            try {
+                const entries = await api.listLetters(account);
+                if (alive) {
+                    setItems(entries);
+                    setReadError('');
+                }
+            } catch (e) {
+                if (alive) setReadError(ipcMessage(e));
+            }
+        };
+        void refresh();
+        const timer = setInterval(() => {
+            void refresh();
+        }, 1000);
+        return () => {
+            alive = false;
+            clearInterval(timer);
+        };
+    }, [account, busy]);
+    return { items, setItems, readError };
+}
 
 export function Queue({
     items,

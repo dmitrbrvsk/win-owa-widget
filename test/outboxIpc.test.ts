@@ -145,3 +145,21 @@ it('accepts a single native click only for the advertised organizer and fixed fi
     expect(env.ask).toHaveBeenCalledOnce();
     expect(env.send).toHaveBeenCalledOnce();
 });
+
+it('pauses a scheduled letter if privacy starts while it waits for the mail connection', async () => {
+    const context = { sender: env.sender };
+    await env.handlers.get(IPC.queueLetter)!(context, 'work', payload);
+    vi.spyOn(env.calendar, 'withMail').mockImplementationOnce(async (_call, guard) => {
+        env.calendar.settings.privacyMode = true;
+        guard();
+    });
+    await vi.advanceTimersByTimeAsync(12_000);
+    expect(env.send).not.toHaveBeenCalled();
+    env.calendar.settings.privacyMode = false;
+    expect(env.handlers.get(IPC.listLetters)!(context, 'work')).toMatchObject([
+        { status: 'waiting' },
+    ]);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(env.send).toHaveBeenCalledOnce();
+    expect(env.handlers.get(IPC.listLetters)!(context, 'work')).toEqual([]);
+});

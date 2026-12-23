@@ -185,3 +185,52 @@ it('counts organizer once, deduplicates guests, clips time and exposes missing t
     );
     expect(result).toEqual({ hours: 1.5, checked: 2, total: 3, meetings: 1 });
 });
+
+it('keeps shifted weekdays that fit before an inclusive series end', async () => {
+    const options = await planSeries(
+        {
+            ...series,
+            recurrence: { kind: 'weekly', end: { kind: 'until', date: '2027-01-25' } },
+        },
+        async (request) => {
+            const answer = free(request);
+            answer.self.digits = Array.from(answer.self.digits, (digit, i) =>
+                new Date(Date.parse(request.start) + i * 1_800_000).getDay() === 2 ? digit : '2',
+            ).join('');
+            return answer;
+        },
+        0,
+    );
+    expect(options[0]).toMatchObject({ total: 2, free: 2, slot: { date: '2027-01-12' } });
+});
+
+it('includes link changes in the summary of a rescheduled series', () => {
+    const before = Array.from({ length: 4 }, (_, i) => ({ ...linked, id: String(i) }));
+    const after = before.map((e) => ({
+        ...e,
+        end: '2026-10-16T11:00:00Z',
+        joinUrl: 'https://example.com/new',
+    }));
+    const [note] = describeChanges(diffEvents(before, after, now), now, 'en');
+    expect(note.body).toContain('rescheduled: 4');
+    expect(note.body).toContain('location or link: 4');
+});
+
+it('recognizes organizer response even if Exchange omits IsOrganizer', async () => {
+    const own = {
+        ...linked,
+        responseType: 'organizer' as const,
+        isOrganizer: false,
+        joinUrl: undefined,
+    };
+    expect.soft(canWarnOrganizer(own, now.getTime())).toBe(false);
+    expect.soft(linkMissing(own, { attendees: [] })).toBe(false);
+    expect.soft(diffEvents([own], [{ ...own, location: 'Room 2' }], now)).toEqual([]);
+    const result = await teamStats(
+        [own],
+        RANGE,
+        async () => [{ name: 'Guest', kind: 'required', response: 'accepted' }],
+        vi.fn(),
+    );
+    expect(result).toMatchObject({ meetings: 1, hours: 2 });
+});

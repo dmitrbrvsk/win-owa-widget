@@ -1,13 +1,13 @@
 // What changed in the calendar between two syncs, and how to say it in a notification.
 // Pure functions: the main process shows the result with a Windows notification.
-import { displayTitle, isEffectivelyCancelled } from './events';
+import { displayTitle, isEffectivelyCancelled, organizedByMe } from './events';
 import { oneLine } from './text';
 import { type CalendarEvent } from './types';
 
 export type ChangeKind = 'moved' | 'cancelled' | 'invited' | 'venue';
 
 function changedVenue(was: CalendarEvent, event: CalendarEvent) {
-    if (event.isOrganizer || event.responseType === 'declined' || isEffectivelyCancelled(was))
+    if (organizedByMe(event) || event.responseType === 'declined' || isEffectivelyCancelled(was))
         return;
     const link = (was.joinUrl ?? '') !== (event.joinUrl ?? '');
     const room = (e: CalendarEvent) => (e.location ?? '').replace(e.joinUrl || '', '').trim();
@@ -48,7 +48,7 @@ export function diffEvents(
             // Something new that is waiting for an answer: an invitation from someone else.
             if (
                 e.responseType === 'notResponded' &&
-                !e.isOrganizer &&
+                !organizedByMe(e) &&
                 !isEffectivelyCancelled(e) &&
                 Date.parse(e.start) < known
             )
@@ -203,14 +203,14 @@ export const MAX_INDIVIDUAL = 3;
 export function describeChanges(changes: EventChange[], now: Date, lang: Lang): Note[] {
     if (changes.length === 0) return [];
     if (changes.length <= MAX_INDIVIDUAL) return changes.map((c) => describeChange(c, now, lang));
+    const venues = changes.filter((c) => c.kind === 'venue' || c.venue).length;
     const count = (k: ChangeKind) => changes.filter((c) => c.kind === k).length;
     return [
         {
             title: WORDS[lang].summary,
             body: [
                 WORDS[lang].counts(count('moved'), count('cancelled'), count('invited')),
-                count('venue') &&
-                    (lang === 'ru' ? 'место или ссылка: ' : 'location or link: ') + count('venue'),
+                venues && (lang === 'ru' ? 'место или ссылка: ' : 'location or link: ') + venues,
             ]
                 .filter(Boolean)
                 .join(' · '),

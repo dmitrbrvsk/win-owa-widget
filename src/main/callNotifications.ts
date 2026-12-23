@@ -25,6 +25,17 @@ function allowed(event: CalendarEvent) {
     );
 }
 
+function currentAlert(source: CalendarEvent, kind: CallAlert) {
+    const current = callAlerts(decoratedEvents(), new Date()).find(
+        ({ event, kind: next }) =>
+            next === kind &&
+            event.id === source.id &&
+            event.start === source.start &&
+            (kind === 'switch' || event.changeKey === source.changeKey),
+    )?.event;
+    return current && allowed(current) ? current : undefined;
+}
+
 function notify(event: CalendarEvent, kind: CallAlert) {
     const ru = uiLang() === 'ru';
     const minutes = minutesBetween(new Date(), new Date(event.start));
@@ -36,9 +47,8 @@ function notify(event: CalendarEvent, kind: CallAlert) {
         oneLine(displayTitle(event), 90);
     const open = () => openMeeting(event.id);
     const fallback = () => {
-        const current = decoratedEvents().find((e) => e.id === event.id && e.start === event.start);
-        if (current && allowed(current) && Date.parse(current.start) > Date.now())
-            appWindows.reminderWindow.alert(current, kind);
+        const current = currentAlert(event, kind);
+        if (current) appWindows.reminderWindow.alert(current, kind);
     };
     if (!reminderAsToast(runtime.service.settings.reminderStyle)) return fallback();
     const shown = showToast(
@@ -49,45 +59,43 @@ function notify(event: CalendarEvent, kind: CallAlert) {
     if (!shown) fallback();
 }
 
-export async function checkCalls() {
-    if (checking || runtime.service.settings.privacyMode) return;
+async function checkLink(event: CalendarEvent, key: string, version: string) {
     checking = true;
     try {
-        const now = new Date();
-        for (const [key, time] of sent) if (time <= now.getTime()) sent.delete(key);
-        const alerts = callAlerts(decoratedEvents(), now).toSorted(
-            (a, b) => Number(b.kind === 'switch') - Number(a.kind === 'switch'),
-        );
-        for (const { event, kind } of alerts) {
-            const key = JSON.stringify([
-                event.id,
-                event.start,
-                kind,
-                kind === 'missing' ? event.changeKey : undefined,
-            ]);
-            if (sent.has(key) || !allowed(event)) continue;
-            if (kind === 'missing') {
-                // On failure leave time for other meetings to be checked before retrying.
-                sent.set(key, now.getTime() + 60_000);
-                const { calendar, id } = eventTarget(event.id);
-                // Only one detail request per tick, never treat a network failure as an absent link.
-                // eslint-disable-next-line no-await-in-loop -- Stop after the first missing-link check.
-                const details = await calendar.details(id);
-                const fresh = decoratedEvents().find(
-                    (e) =>
-                        e.id === event.id &&
-                        e.start === event.start &&
-                        e.changeKey === event.changeKey,
-                );
-                if (!fresh || !allowed(fresh) || Date.parse(fresh.start) <= Date.now()) return;
-                if (linkMissing(fresh, details)) notify(fresh, kind);
-            } else notify(event, kind);
-            sent.set(key, Date.parse(event.start));
-            if (kind === 'missing') return;
-        }
+        // On failure leave time for other meetings to be checked before retrying.
+        sent.set(version, Date.now() + 60_000);
+        const { calendar, id } = eventTarget(event.id);
+        const details = await calendar.details(id);
+        const fresh = currentAlert(event, 'missing');
+        if (!fresh) return;
+        // Recheck changed descriptions only until the first warning for this occurrence.
+        const missing = linkMissing(fresh, details);
+        if (missing) notify(fresh, 'missing');
+        sent.set(missing ? key : version, Date.parse(fresh.start));
     } catch {
-        // A later poll can recheck the account and meeting after a failed lookup.
+        // A network failure does not prove that the link is missing.
     } finally {
         checking = false;
+    }
+}
+
+export async function checkCalls() {
+    if (runtime.service.settings.privacyMode) return;
+    const now = new Date();
+    for (const [key, time] of sent) if (time <= now.getTime()) sent.delete(key);
+    const alerts = callAlerts(decoratedEvents(), now).toSorted(
+        (a, b) => Number(b.kind === 'switch') - Number(a.kind === 'switch'),
+    );
+    for (const { event, kind } of alerts) {
+        const key = JSON.stringify([event.id, event.start, kind]);
+        if (sent.has(key) || !allowed(event)) continue;
+        if (kind === 'switch') {
+            notify(event, kind);
+            sent.set(key, Date.parse(event.start));
+        } else if (!checking) {
+            const version = JSON.stringify([event.id, event.start, kind, event.changeKey]);
+            // Only detail requests wait for one another. A transition never needs the network.
+            if (!sent.has(version)) return checkLink(event, key, version);
+        }
     }
 }

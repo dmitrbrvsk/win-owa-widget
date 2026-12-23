@@ -2,6 +2,7 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
+import { Calendar } from '../src/renderer/Calendar';
 import { OutboxButton } from '../src/renderer/Outbox';
 
 import { choose, demo, element, press, tick } from './demoScreen';
@@ -123,3 +124,73 @@ it.each([true, false])(
         expect(element('[role=status]').textContent).toContain(ru ? 'Удалено' : 'Removed');
     },
 );
+
+it('discards the previous owner’s draft only when its own sender changes identity', async () => {
+    const { snap } = await demo();
+    snap.demo = false;
+    snap.primaryAccountId = 'work';
+    const account = {
+        id: 'work',
+        label: 'Work',
+        phase: 'ok' as const,
+        color: '#123456',
+        visible: true,
+    };
+    const show = async (work: number, other: number) =>
+        render(
+            h(OutboxButton, {
+                ru: false,
+                snap: {
+                    ...snap,
+                    accounts: [
+                        { ...account, ownerRevision: work },
+                        { ...account, id: 'other', label: 'Other', ownerRevision: other },
+                    ],
+                },
+            }),
+        );
+    await show(0, 0);
+    await click('Compose and view outbox');
+    await choose('dialog select', 'other');
+    await typeText(element<HTMLTextAreaElement>('textarea'), 'Private notes');
+    await show(1, 0);
+    expect(element<HTMLTextAreaElement>('textarea').value).toBe('Private notes');
+    await show(1, 1);
+    expect(document.querySelector('dialog')).toBeNull();
+    await click('Compose and view outbox');
+    expect(element<HTMLTextAreaElement>('textarea').value).toBe('');
+});
+
+it('clears a temporary outbox read error after the next successful refresh', async () => {
+    const { api, snap } = await demo();
+    vi.spyOn(api, 'listLetters')
+        .mockRejectedValueOnce(new Error('Outbox unavailable'))
+        .mockResolvedValue([]);
+    await render(h(OutboxButton, { snap, ru: false }));
+    await click('Compose and view outbox');
+    expect(element('[role=alert]').textContent).toContain('Outbox unavailable');
+    await tick(1000);
+    expect(document.querySelector('[role=alert]')).toBeNull();
+});
+
+it('keeps unsent text with its sender across default changes and closes it on sender removal', async () => {
+    const { snap } = await demo();
+    const first = {
+        id: 'work',
+        label: 'Work',
+        phase: 'ok' as const,
+        color: '#123456',
+        visible: true,
+    };
+    const second = { ...first, id: 'other', label: 'Other' };
+    const show = async (primaryAccountId: string, accounts: Array<typeof first>) =>
+        render(h(Calendar, { snap: { ...snap, demo: false, primaryAccountId, accounts } }));
+    await show(first.id, [first, second]);
+    await click('Compose and view outbox');
+    await typeText(element<HTMLTextAreaElement>('.outbox textarea'), 'Unsent text');
+    await show(second.id, [first, second]);
+    expect(element<HTMLTextAreaElement>('.outbox textarea').value).toBe('Unsent text');
+    expect(element<HTMLSelectElement>('.outbox select').value).toBe(first.id);
+    await show(second.id, [second]);
+    expect(document.querySelector('dialog.outbox')).toBeNull();
+});

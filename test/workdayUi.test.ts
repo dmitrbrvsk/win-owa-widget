@@ -189,3 +189,52 @@ it.each([true, false])('explains busy and unverified dates separately (ru=%s)', 
         ru ? 'Нет данных · 2027-01-13' : 'Unknown · 2027-01-13',
     );
 });
+
+it('never offers an old call link while a rescheduled reminder is being dismissed', async () => {
+    const { api, snap } = await demo();
+    const old = {
+        ...meeting,
+        joinUrl: 'https://example.com/previous',
+        start: new Date(Date.now() + 60_000).toISOString(),
+    };
+    vi.spyOn(api, 'getReminder').mockResolvedValue({
+        events: [old],
+        callAlerts: [{ id: old.id, kind: 'switch' }],
+    });
+    await render(h(Reminder, { snap: { ...snap, events: [old] } }));
+    expect(element('.item .primary').title).toBe('example.com');
+    const moved = {
+        ...old,
+        start: new Date(Date.now() + 3_600_000).toISOString(),
+        joinUrl: 'https://example.org/new',
+    };
+    await render(h(Reminder, { snap: { ...snap, events: [moved] } }));
+    expect(document.querySelector('[title="example.com"]')).toBeNull();
+    expect(document.body.textContent).not.toContain('Your next meeting is starting');
+});
+
+it('does not let a free block or pending invite hide the confirmed call in the mini widget', async () => {
+    const { api, snap } = await demo();
+    const at = (m: number) => new Date(Date.now() + 60_000 * m).toISOString();
+    const current = { ...meeting, start: at(-10), end: at(2) };
+    const next = {
+        ...meeting,
+        id: 'next',
+        title: 'Actual call',
+        platform: 'teams' as const,
+        joinUrl: 'https://teams.microsoft.com/next',
+        start: at(2),
+        end: at(30),
+    };
+    snap.events = [
+        current,
+        { ...next, id: 'free', title: 'Placeholder', start: at(1), showAs: 'free' },
+        { ...next, id: 'pending', title: 'Invite', responseType: 'notResponded' },
+        next,
+    ];
+    const open = vi.spyOn(api, 'openUrl').mockResolvedValue(undefined);
+    await render(h(MiniWidget, { snap }));
+    expect(element('.mini-open').textContent).toContain('Actual call');
+    await click('Join next call');
+    expect(open).toHaveBeenCalledExactlyOnceWith(next.joinUrl);
+});

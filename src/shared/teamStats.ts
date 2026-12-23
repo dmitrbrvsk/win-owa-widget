@@ -1,4 +1,4 @@
-import { isEffectivelyCancelled } from './events';
+import { isEffectivelyCancelled, organizedByMe } from './events';
 import { type CalendarEvent, type EventAttendee, type StatsRequest } from './types';
 
 export interface TeamStats {
@@ -31,7 +31,7 @@ export async function teamStats(
     const until = Date.parse(range.end);
     const owned = events.filter(
         (e) =>
-            e.isOrganizer &&
+            organizedByMe(e) &&
             !e.isAllDay &&
             !isEffectivelyCancelled(e) &&
             e.showAs !== 'free' &&

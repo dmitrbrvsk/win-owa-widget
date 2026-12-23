@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { attendsCall } from '../shared/callAlerts';
 import { activeMeetings, joinUrlForActions, nextMeetingGroup } from '../shared/events';
 import { type Snapshot } from '../shared/types';
 
@@ -81,8 +82,9 @@ export function MiniWidget({ snap }: { snap: Snapshot }) {
 }
 
 function miniState(snap: Snapshot, now: Date) {
-    const active = activeMeetings(snap.events, now);
-    const group = nextMeetingGroup(snap.events, now);
+    const meetings = snap.events.filter(attendsCall);
+    const active = activeMeetings(meetings, now);
+    const group = nextMeetingGroup(meetings, now);
     const next = group[0];
     const current = active[0];
     const hidden = snap.settings.privacyMode || snap.extraPreferences?.profile === 'presentation';

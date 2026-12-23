@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- A single click on a Windows reminder lets the organizer know you will be five minutes late. The meeting card offers 5, 10 and 15 minutes.
+- The widget warns you about the next meeting during a call, changes to call links and rooms, and missing links ten minutes before a meeting. Join the next call from the mini widget.
+- The meeting editor compares availability for the first 12 occurrences of a series. Meeting statistics can estimate person-hours for meetings you organize.
+- The [outbox](docs/GUIDE.en.md#outbox) lets you schedule new messages or choose 10, 20 or 30 seconds to undo sending. Delivery needs the widget running and connected to Exchange.
 - Meeting attachments with a timeline paperclip, inline previews, individual downloads and Save all.
 - Replies to one occurrence or the whole series, with an option to skip notifying the organizer.
 - Confirmed removal of one or all loaded cancelled meetings in the selected account.

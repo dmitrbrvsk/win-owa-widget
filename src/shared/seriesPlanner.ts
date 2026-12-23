@@ -97,9 +97,10 @@ function candidates(input: SeriesInput, now: number) {
     const variants: Array<{ dates: Date[]; options: SeriesOption[] }> = [];
     const until = input.recurrence.end;
     for (let offset = 0; offset < (weekly ? 7 : 1); offset++) {
-        const dates = days.map((day) => localDate(dateText(day), '00:00', offset)!);
-        if (offset && !weekdaysOnly(dates[0])) continue;
-        if (until?.kind === 'until' && dateText(dates.at(-1)!) > until.date) continue;
+        const dates = days
+            .map((day) => localDate(dateText(day), '00:00', offset)!)
+            .filter((date) => until?.kind !== 'until' || dateText(date) <= until.date);
+        if (!dates.length || (offset && !weekdaysOnly(dates[0]))) continue;
         const options: SeriesOption[] = [];
         for (
             let min = input.fromHour * 60;

@@ -13,6 +13,8 @@ export const ACCOUNT_COLORS = [
 ] as const;
 
 export interface AccountSummary {
+    /** Ephemeral value to discard drafts if a profile is reassigned to another mailbox. */
+    ownerRevision?: number;
     id: string;
     label: string;
     color: string;
