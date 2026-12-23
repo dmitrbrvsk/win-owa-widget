@@ -1,4 +1,5 @@
 // Browser demo data is built only for development or the explicit browser-demo target.
+import { applyResponse } from '../shared/events';
 import { resolveLang } from '../shared/i18n';
 import {
     decorateMeeting,
@@ -23,7 +24,14 @@ import {
     demoTemplate,
 } from './browserDemoFixtures';
 import { mockReportsApi } from './browserDemoReports';
-import { demoCalendar, demoConnection, demoResponses, initialSnapshot } from './browserDemoState';
+import {
+    demoCalendar,
+    demoConnection,
+    demoDelete,
+    demoFiles,
+    demoResponses,
+    initialSnapshot,
+} from './browserDemoState';
 import { mockMcpApi } from './mcpMock';
 import { connectPagesDemo, postPagesDemo } from './pagesDemoBridge';
 import { mockPlanningApi } from './planningMock';
@@ -202,24 +210,12 @@ export function mockApi(): OwaApi {
             snap.settings.privacyMode
                 ? []
                 : detailsFor(snap.events.find((e) => e.id === id)!).attendees,
+        meetingFiles: async (id, action, fileId) => demoFiles(snap, id, action, fileId),
         getDetails: async (id) => detailsFor(snap.events.find((e) => e.id === id)!),
-        ...demoResponses(params, (id, action) => {
-            snap = {
-                ...snap,
-                events: snap.events.map((e) =>
-                    e.id === id
-                        ? {
-                              ...e,
-                              responseType:
-                                  action === 'accept'
-                                      ? 'accepted'
-                                      : action === 'tentative'
-                                        ? 'tentative'
-                                        : 'declined',
-                          }
-                        : e,
-                ),
-            };
+        ...demoResponses(params, (id, action, series) => {
+            const source = snap.events.find((e) => e.id === id);
+            if (source)
+                snap = { ...snap, events: applyResponse(snap.events, source, action, series) };
             emit();
         }),
         getNote: async (id) => notes.get(id) ?? '',
@@ -267,6 +263,13 @@ export function mockApi(): OwaApi {
             snap = { ...snap, events };
             emit();
             return result;
+        },
+        deleteCancelled: async (id, all) => {
+            const result = demoDelete(snap, id, all, lang());
+            if (!result) return null;
+            snap = { ...snap, events: result.events };
+            emit();
+            return { removed: result.removed, failed: 0 };
         },
         cancelMeeting: async () => ({ status: 'cancelledMeeting', invited: 2 }),
         ...mockWelcome(() => snap, lang, go),

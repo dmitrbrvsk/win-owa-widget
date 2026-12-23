@@ -53,6 +53,8 @@ export function useEventDetail({
     const [failed, setFailed] = useState(false);
     const [showAll, setShowAll] = useState(false);
     const [showAllOptional, setShowAllOptional] = useState(false);
+    const [series, setSeries] = useState(false);
+    const [notify, setNotify] = useState(true);
     const [busy, setBusy] = useState(false);
     const [reply, setReply] = useState<ReplyMode | null>(null);
     const link = joinUrlForActions(event);
@@ -117,8 +119,15 @@ export function useEventDetail({
     async function respond(action: RsvpAction) {
         setBusy(true);
         try {
-            await api.respond(event.id, action);
-            toast(t.answered);
+            if (series || !notify) await api.respond(event.id, action, { series, notify });
+            else await api.respond(event.id, action);
+            toast(
+                notify
+                    ? t.answered
+                    : lang === 'ru'
+                      ? 'Ответ сохранен без письма'
+                      : 'Saved without notifying the organizer',
+            );
         } catch (e) {
             toast(ipcMessage(e));
         } finally {
@@ -159,6 +168,10 @@ export function useEventDetail({
             t,
             callOff,
             canRespond,
+            series,
+            setSeries,
+            notify,
+            setNotify,
             respond,
             reply,
             setReply,

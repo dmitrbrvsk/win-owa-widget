@@ -14,6 +14,7 @@ const remote = vi.hoisted(() => ({
     createMeeting: vi.fn(),
     updateMeeting: vi.fn(),
     cancelMeeting: vi.fn(),
+    deleteCancelled: vi.fn(),
     respond: vi.fn(),
     resolveNames: vi.fn(),
     ownAddress: vi.fn(),

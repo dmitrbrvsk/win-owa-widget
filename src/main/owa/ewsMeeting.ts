@@ -4,6 +4,7 @@
 import { EXCHANGE_SHOW_AS } from '../../shared/meetingOptions';
 import { type CreateMeetingInput } from '../../shared/types';
 
+import { meetingBody } from './agenda';
 import { attendees, recurrenceXml, soapInstant, timeZoneContext, xmlText } from './ewsFields';
 import { soapEnvelope } from './payloads';
 
@@ -50,7 +51,7 @@ export function createMeetingSoap(m: CreateMeetingInput, timeZoneId?: string): s
         ...(m.isPrivate === undefined
             ? []
             : [`<t:Sensitivity>${m.isPrivate ? 'Private' : 'Normal'}</t:Sensitivity>`]),
-        m.body ? `<t:Body BodyType="Text">${xmlText(m.body)}</t:Body>` : '',
+        m.body ? meetingBody(m, xmlText) : '',
         `<t:Start>${soapInstant(m.start)}</t:Start>`,
         `<t:End>${soapInstant(m.end)}</t:End>`,
         ...(m.isAllDay === undefined ? [] : [`<t:IsAllDayEvent>${m.isAllDay}</t:IsAllDayEvent>`]),

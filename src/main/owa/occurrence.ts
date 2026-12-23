@@ -5,7 +5,7 @@ import { xmlAttr, xmlTokens } from './xml';
 export const GET_ITEM_ACTION =
     '"http://schemas.microsoft.com/exchange/services/2006/messages/GetItem"';
 export function calendarItemSoap(id: string): string {
-    return `<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:t="http://schemas.microsoft.com/exchange/services/2006/types" xmlns:m="http://schemas.microsoft.com/exchange/services/2006/messages"><soap:Header><t:RequestServerVersion Version="Exchange2010_SP2"/></soap:Header><soap:Body><m:GetItem><m:ItemShape><t:BaseShape>IdOnly</t:BaseShape><t:AdditionalProperties><t:FieldURI FieldURI="calendar:CalendarItemType"/></t:AdditionalProperties></m:ItemShape><m:ItemIds><t:ItemId Id="${xmlText(id)}"/></m:ItemIds></m:GetItem></soap:Body></soap:Envelope>`;
+    return `<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:t="http://schemas.microsoft.com/exchange/services/2006/types" xmlns:m="http://schemas.microsoft.com/exchange/services/2006/messages"><soap:Header><t:RequestServerVersion Version="Exchange2010_SP2"/></soap:Header><soap:Body><m:GetItem><m:ItemShape><t:BaseShape>IdOnly</t:BaseShape><t:AdditionalProperties><t:FieldURI FieldURI="calendar:CalendarItemType"/><t:FieldURI FieldURI="calendar:IsCancelled"/></t:AdditionalProperties></m:ItemShape><m:ItemIds><t:ItemId Id="${xmlText(id)}"/></m:ItemIds></m:GetItem></soap:Body></soap:Envelope>`;
 }
 const RESPONSE = 'Envelope/Body/GetItemResponse/ResponseMessages/GetItemResponseMessage';
 const ITEM = `${RESPONSE}/Items/CalendarItem`;
@@ -13,9 +13,24 @@ const CODE = `${RESPONSE}/ResponseCode`;
 const ID = `${ITEM}/ItemId`;
 const KIND = `${ITEM}/CalendarItemType`;
 
+function confirmedItem(
+    stack: string[],
+    success: boolean,
+    code: string,
+    counts: Record<string, number>,
+) {
+    return (
+        !stack.length &&
+        success &&
+        code.trim() === 'NoError' &&
+        Object.values(counts).every((count) => count === 1)
+    );
+}
 function calendarItemFromXml(xml: string) {
     const stack: string[] = [];
     const counts = { message: 0, code: 0, item: 0, id: 0, kind: 0 };
+    let cancelled = '';
+    let cancellationFields = 0;
     let success = false;
     let code = '';
     let kind = '';
@@ -41,6 +56,9 @@ function calendarItemFromXml(xml: string) {
                     id = xmlAttr(token.attrs, 'Id') ?? '';
                     changeKey = xmlAttr(token.attrs, 'ChangeKey') ?? '';
                     break;
+                case `${ITEM}/IsCancelled`:
+                    cancellationFields += 1;
+                    break;
                 case KIND:
                     counts.kind += 1;
                     break;
@@ -50,15 +68,46 @@ function calendarItemFromXml(xml: string) {
             if (!token.selfClosing) stack.push(token.name);
         } else if (token.t === 'close') {
             if (stack.pop() !== token.name) throw new Error('Invalid Exchange response');
-        } else if (parent === CODE) code += token.text;
-        else if (parent === KIND) kind += token.text;
+        } else {
+            switch (parent) {
+                case CODE: {
+                    code += token.text;
+                    break;
+                }
+                case `${ITEM}/IsCancelled`: {
+                    cancelled += token.text;
+                    break;
+                }
+                case KIND: {
+                    kind += token.text;
+                    break;
+                }
+                default:
+                    break;
+            }
+        }
     }
-    const confirmed =
-        !stack.length &&
-        success &&
-        code.trim() === 'NoError' &&
-        Object.values(counts).every((count) => count === 1);
-    return { confirmed, kind: kind.trim(), id, changeKey };
+    const confirmed = confirmedItem(stack, success, code, counts);
+    return {
+        confirmed,
+        cancelled: cancellationFields === 1 && cancelled.trim() === 'true',
+        kind: kind.trim(),
+        id,
+        changeKey,
+    };
+}
+
+export function verifyCancelled(xml: string, expected: string, key: string) {
+    const item = calendarItemFromXml(xml);
+    if (
+        !item.confirmed ||
+        !item.cancelled ||
+        !key ||
+        item.id !== expected ||
+        item.changeKey !== key ||
+        !['Single', 'Occurrence', 'Exception'].includes(item.kind)
+    )
+        throw new Error('Exchange не подтвердил отмену этой версии встречи');
 }
 
 export function verifiedCalendarItem(

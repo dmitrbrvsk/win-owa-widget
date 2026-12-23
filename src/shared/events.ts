@@ -1,5 +1,5 @@
 // Small rules about meetings shared by the tray status, reminders and the UI.
-import { type CalendarEvent } from './types';
+import { type CalendarEvent, type RsvpAction } from './types';
 
 const CANCEL_PREFIXES = ['отменено:', 'cancelled:', 'canceled:'];
 
@@ -125,4 +125,30 @@ export function addDays(d: Date, n: number): Date {
     const r = new Date(d);
     r.setDate(r.getDate() + n);
     return r;
+}
+
+/** Only propagate a series answer when Exchange gave us a stable series id in this account. */
+export function applyResponse(
+    events: CalendarEvent[],
+    source: CalendarEvent,
+    action: RsvpAction,
+    series = false,
+    onChange?: (event: CalendarEvent) => void,
+) {
+    const responseType = (
+        { accept: 'accepted', tentative: 'tentative', decline: 'declined' } as const
+    )[action];
+    return events.map((event) => {
+        const sameSeries =
+            series &&
+            source.seriesId &&
+            source.seriesId === event.seriesId &&
+            source.accountId === event.accountId &&
+            !event.isOrganizer &&
+            !isEffectivelyCancelled(event);
+        if (event.id !== source.id && !sameSeries) return event;
+        const updated = { ...event, responseType };
+        onChange?.(updated);
+        return updated;
+    });
 }

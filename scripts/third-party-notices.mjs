@@ -70,7 +70,10 @@ export function notices(groups) {
         for (const dir of dirs) {
             const pkg = json(path.join(dir, 'package.json'));
             const { name, version, license } = pkg;
-            if (!name || !version || !approved.has(license)) {
+            // parse5's entity table ships its BSD copyright and terms in LICENSE.
+            const entityTable =
+                name === 'entities' && version === '9.0.0' && license === 'BSD-2-Clause';
+            if (!name || !version || (!approved.has(license) && !entityTable)) {
                 throw new Error(`Review license for ${dir}: ${license}`);
             }
             const key = `${name} ${version}`;

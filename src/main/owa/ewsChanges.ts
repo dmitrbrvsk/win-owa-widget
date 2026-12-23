@@ -2,6 +2,7 @@ import { EXCHANGE_SHOW_AS } from '../../shared/meetingOptions';
 import { oneLine } from '../../shared/text';
 import { type EditMeetingInput, type MeetingBefore } from '../../shared/types';
 
+import { meetingBody } from './agenda';
 import { attendees, soapInstant, timeZoneContext, xmlText } from './ewsFields';
 import { type CreateOutcome, FAILURES } from './ewsResponses';
 import { soapEnvelope } from './payloads';
@@ -42,7 +43,7 @@ export function changedFields(before: MeetingBefore, after: EditMeetingInput): M
     const out: MeetingField[] = [];
     // The form tidies spaces and line breaks: that alone is not a change to mail everyone about.
     if (tidy(before.title) !== tidy(after.title)) out.push('title');
-    if (tidyBody(before.body) !== tidyBody(after.body)) out.push('body');
+    if (after.agenda || tidyBody(before.body) !== tidyBody(after.body)) out.push('body');
     const timeMoved =
         Date.parse(before.start) !== Date.parse(after.start) ||
         Date.parse(before.end) !== Date.parse(after.end);
@@ -62,7 +63,7 @@ function fieldValue(field: MeetingField, m: EditMeetingInput): string {
         case 'title':
             return `<t:Subject>${xmlText(m.title)}</t:Subject>`;
         case 'body':
-            return `<t:Body BodyType="Text">${xmlText(m.body)}</t:Body>`;
+            return meetingBody(m, xmlText);
         case 'start':
             return `<t:Start>${soapInstant(m.start)}</t:Start>`;
         case 'end':

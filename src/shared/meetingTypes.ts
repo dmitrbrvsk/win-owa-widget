@@ -1,3 +1,4 @@
+import { type AgendaNode } from './agenda';
 import { type AttendeeKind } from './calendarTypes';
 import { type MeetingOptions } from './meetingOptions';
 
@@ -47,6 +48,7 @@ export interface CreateMeetingInput extends MeetingOptions {
     location: string;
     /** Plain text. */
     body: string;
+    agenda?: AgendaNode[];
     recurrence: Recurrence;
 }
 

@@ -47,7 +47,19 @@ export function parseMeetingReply(raw: unknown, now: Date = new Date()): Meeting
         proposal = { start: new Date(start).toISOString(), end: new Date(end).toISOString() };
     }
     if (!comment && !proposal) fail('Напишите комментарий или предложите время');
-    return proposal ? { eventId, action, comment, proposal } : { eventId, action, comment };
+    validateScope(raw.series, proposal);
+    return {
+        eventId,
+        action,
+        comment,
+        ...(proposal ? { proposal } : {}),
+        ...(raw.series ? { series: true } : {}),
+    };
+}
+
+function validateScope(series: unknown, proposal: MeetingReplyInput['proposal']) {
+    if (series !== undefined && typeof series !== 'boolean') return fail('Некорректная серия');
+    if (series && proposal) return fail('Выберите отдельный повтор');
 }
 
 function replyComment(v: unknown): string {

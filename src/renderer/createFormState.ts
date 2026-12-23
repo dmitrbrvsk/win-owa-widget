@@ -1,3 +1,4 @@
+import { type AgendaNode } from '../shared/agenda';
 import { dedupeEmails } from '../shared/email';
 import { dateText, defaultSlot, type Slot, slotFromPrefill } from '../shared/meetingForm';
 import { type ShowAs } from '../shared/meetingOptions';
@@ -21,6 +22,7 @@ export interface Form {
     draftOptional: string;
     location: string;
     body: string;
+    agenda?: AgendaNode[];
     bodyTruncated?: boolean;
     repeat: RecurrenceKind;
     /** How the series ends; only read when `repeat` is not "none". */

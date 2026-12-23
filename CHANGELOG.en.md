@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Meeting attachments with a timeline paperclip, inline previews, individual downloads and Save all.
+- Replies to one occurrence or the whole series, with an option to skip notifying the organizer.
+- Confirmed removal of one or all loaded cancelled meetings in the selected account.
+- Formatted agendas and a description editor with tables, lists and emphasis.
+- All 25 Outlook category colors, including categories with custom names.
+
 ### Changed
 
 - The server address field is empty on first launch. It used to contain a specific company's server. Saved accounts are unchanged.

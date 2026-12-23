@@ -8,6 +8,7 @@ import { type SnapshotMessage } from '../shared/snapshotTypes';
 import { type CalendarEvent, type MeetingPlatform, type Snapshot } from '../shared/types';
 
 import { api } from './api';
+import { presetColor } from './categoryColors';
 
 /** The first snapshot, or the reason it never came: a page must never stay silently blank. */
 /** Electron prefixes errors from the main process with "Error invoking remote method '…': Error: "; the person needs only the rest. */
@@ -98,7 +99,11 @@ export const PLATFORM_COLOR: Record<MeetingPlatform, string> = {
 };
 
 export const eventColor = (e: CalendarEvent) =>
-    e.localColor ? COLORS[e.localColor] : (e.accountColor ?? PLATFORM_COLOR[e.platform]);
+    e.localColor
+        ? COLORS[e.localColor]
+        : (e.categoryPresets?.map(presetColor).find(Boolean) ??
+          e.accountColor ??
+          PLATFORM_COLOR[e.platform]);
 
 /**
  * What a Join button adds after "Join": nothing for a link to a known service (Teams, Zoom, Webex,

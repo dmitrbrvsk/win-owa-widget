@@ -15,6 +15,7 @@ import {
     type MeetingBefore,
     type ParticipantGroupState,
     type PersonSuggestion,
+    type ReplyOptions,
     type RsvpAction,
     type SaveResult,
     type SettingsUpdate,
@@ -109,11 +110,19 @@ export class CalendarService extends EventEmitter {
     attendeesForSearch(id: string): Promise<EventAttendee[]> {
         return this.meetings.attendeesForSearch(id);
     }
+    deleteCancelled(events: CalendarEvent[], check: () => void) {
+        return this.meetings.deleteCancelled(events, check);
+    }
     replyTarget(id: string): CalendarEvent {
         return this.meetings.replyTarget(id);
     }
-    respond(id: string, action: RsvpAction, message?: string): Promise<void> {
-        return this.meetings.respond(id, action, message);
+    respond(
+        id: string,
+        action: RsvpAction,
+        message?: string,
+        options?: ReplyOptions,
+    ): Promise<void> {
+        return this.meetings.respond(id, action, message, options);
     }
     createMeeting(m: CreateMeetingInput): Promise<void> {
         return this.meetings.createMeeting(m);

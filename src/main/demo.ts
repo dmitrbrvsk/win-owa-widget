@@ -83,6 +83,7 @@ export function demoEvents(): CalendarEvent[] {
         }),
         ev(0, soon, soonEnd, 'Дизайн-ревью: новый онбординг', {
             organizer: 'Иван Иванов',
+            hasAttachments: true,
             joinUrl: teams,
             platform: 'teams',
             location: 'Переговорная «Байкал» / Teams',
@@ -103,7 +104,8 @@ export function demoEvents(): CalendarEvent[] {
             organizer: 'Павел Никитин',
             joinUrl: ktalk,
             platform: 'ktalk',
-            categories: ['Красная категория'],
+            categories: ['Красная категория', 'Product'],
+            categoryPresets: [0, 7],
         }),
         ev(0, '14:30', '15:00', 'Кофе с Анной', { organizer: 'Анна Лебедева' }),
         ev(0, '16:00', '16:30', 'Отменено: Ретро', {
@@ -144,11 +146,47 @@ export function demoEvents(): CalendarEvent[] {
     ];
 }
 
+export const demoAttachments = [
+    {
+        id: 'demo-outline',
+        name: 'Review.txt',
+        contentType: 'text/plain',
+        text: 'Design review\n1. Welcome screen\n2. Plan selection\n3. Next steps',
+    },
+    {
+        id: 'demo-checklist',
+        name: 'Checklist.csv',
+        contentType: 'text/csv',
+        text: 'Screen,Status\nWelcome,Ready\nPlans,Review',
+    },
+];
+
 export function demoDetails(
     e: CalendarEvent,
     text: (label: string) => string = (label) => label,
 ): EventDetails {
     return {
+        ...(e.hasAttachments
+            ? {
+                  attachments: demoAttachments.map(({ id, name, contentType, text: contents }) => ({
+                      id,
+                      name,
+                      contentType,
+                      size: contents.length,
+                  })),
+                  agenda: [
+                      { tag: 'p' as const, children: [e.bodyPreview ?? ''] },
+                      { tag: 'strong' as const, children: [text('Повестка:')] },
+                      {
+                          tag: 'ul' as const,
+                          children: ['Статус по задачам', 'Риски релиза', 'Следующие шаги'].map(
+                              (label) => ({ tag: 'li' as const, children: [text(label)] }),
+                          ),
+                      },
+                      { tag: 'p' as const, children: [`${text('Ссылка:')} ${e.joinUrl ?? '—'}`] },
+                  ],
+              }
+            : {}),
         attendees: [
             {
                 name: e.organizer ?? text('Дмитрий Боровский'),

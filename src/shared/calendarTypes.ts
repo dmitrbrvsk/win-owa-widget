@@ -1,3 +1,4 @@
+import { type AgendaNode } from './agenda';
 import { type COLORS } from './meetingExtras';
 import { type MeetingOptions } from './meetingOptions';
 
@@ -32,7 +33,10 @@ export interface CalendarEvent extends MeetingOptions {
     isOrganizer: boolean;
     responseType: ResponseType;
     categories: string[];
+    /** Parallel to categories. -1 denotes an uncolored or unknown category. */
+    categoryPresets?: number[];
     isRecurring: boolean;
+    hasAttachments?: boolean;
     favorite?: boolean;
     important?: boolean;
     localCategory?: string;
@@ -47,11 +51,17 @@ export interface ReplyProposal {
 
 /** An answer to an invitation that carries words: a comment, another time, or both. */
 export interface MeetingReplyInput {
+    series?: boolean;
     eventId: string;
     action: RsvpAction;
     /** Plain text, at most `MAX_REPLY_COMMENT` characters; may be empty when a time is proposed. */
     comment: string;
     proposal?: ReplyProposal;
+}
+
+export interface ReplyOptions {
+    series: boolean;
+    notify: boolean;
 }
 
 export type AttendeeKind = 'required' | 'optional';
@@ -63,7 +73,24 @@ export interface EventAttendee {
     response: ResponseType;
 }
 
+export interface MeetingFile {
+    id: string;
+    name: string;
+    size: number;
+    contentType: string;
+}
+
+export type FileAction = 'preview' | 'save' | 'all';
+export interface FileResult {
+    text?: string;
+    image?: string;
+    saved?: number;
+    failed?: number;
+}
+
 export interface EventDetails {
+    attachments?: MeetingFile[];
+    agenda?: AgendaNode[];
     attendees: EventAttendee[];
     /** Plain text only: markup from an invitation never reaches the window. */
     bodyText?: string;

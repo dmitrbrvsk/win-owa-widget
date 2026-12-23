@@ -2,6 +2,9 @@
 import * as React from 'react';
 
 const P: Record<string, React.ReactNode> = {
+    paperclip: (
+        <path d='m20 11-8.6 8.6a6 6 0 0 1-8.5-8.5l9.4-9.4a4 4 0 0 1 5.7 5.7l-9.4 9.4a2 2 0 0 1-2.8-2.8l8.4-8.4' />
+    ),
     external: (
         <path d='M13 4h7v7m0-7L10 14M9 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4' />
     ),

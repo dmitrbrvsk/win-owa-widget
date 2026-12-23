@@ -60,7 +60,15 @@ test('rejects unknown licenses, missing text, empty licenses and conflicting cop
 
 test('the checked-in notices cover the updater, renderer, transitive XML parser and MCP', () => {
     const text = readFileSync('THIRD_PARTY_NOTICES.txt', 'utf8');
-    for (const name of ['electron-updater', 'sax', 'react', 'react-dom', 'scheduler']) {
+    for (const name of [
+        'electron-updater',
+        'sax',
+        'parse5',
+        'entities',
+        'react',
+        'react-dom',
+        'scheduler',
+    ]) {
         assert.ok(text.includes(`Widget / ${name} `), name);
     }
     for (const name of [

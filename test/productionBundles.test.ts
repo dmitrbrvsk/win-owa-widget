@@ -54,9 +54,8 @@ it('minifies shipped Node bundles and emits only local external source maps', ()
         expect(map.sources.length).toBeGreaterThan(0);
         expect(map.sourcesContent.length).toBe(map.sources.length);
     }
-    // The calendar, mail, MCP and meeting fixes use ~749 KB. The semver 7.8.6
-    // update and localized startup messages bring the main bundle to ~752 KB.
-    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(753_000);
+    // The HTML parser (parse5 + named entities) and meeting tools bring main to ~932 KB.
+    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(935_000);
     expect(Buffer.byteLength(read('preload/index.js'))).toBeLessThan(10_000);
     // SDK 2.6, OpenTelemetry and the 11 additional mail schemas (~535 KB).
     expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(538_000);

@@ -1,5 +1,6 @@
 import { checkedTime } from '../shared/alternatives';
 import { replyBody } from '../shared/replyText';
+import { oneLine } from '../shared/text';
 import { type EditMeetingInput, IPC, type MeetingBefore } from '../shared/types';
 import { assertBodyLength, parseEditMeeting, parseMeetingReply } from '../shared/validate';
 
@@ -11,7 +12,7 @@ import { calendarContext, calendarEvents, eventTarget } from './calendarContext'
 import { STALE_MEETING_MESSAGE } from './calendarService';
 import { handle } from './ipcHandlers';
 import { log } from './log';
-import { confirmCancellation, confirmChange, confirmReply } from './meetingDialogs';
+import { askNative, confirmCancellation, confirmChange, confirmReply } from './meetingDialogs';
 import { type MeetingGate } from './meetingGate';
 import { openCreateMeeting } from './widgetWindows';
 
@@ -121,7 +122,13 @@ export function registerEditIpc(meetingGate: MeetingGate) {
                     deliver: async () => {
                         if (calendar.accountRevision !== revision)
                             throw new Error('Аккаунт изменился');
-                        await calendar.respond(id, reply.action, replyBody(event, reply, uiLang()));
+                        const text = replyBody(event, reply, uiLang());
+                        if (reply.series)
+                            await calendar.respond(id, reply.action, text, {
+                                series: true,
+                                notify: true,
+                            });
+                        else await calendar.respond(id, reply.action, text);
                         return { status: 'replied', invited: 1 };
                     },
                 };
@@ -134,6 +141,52 @@ export function registerEditIpc(meetingGate: MeetingGate) {
             );
             throw e;
         }
+    });
+    handle(IPC.deleteCancelled, async (_e, raw, all) => {
+        const { calendar, id } = eventTarget(raw);
+        const revision = calendar.accountRevision;
+        const check = () => {
+            if (
+                typeof all !== 'boolean' ||
+                runtime.service.settings.privacyMode ||
+                calendar.accountRevision !== revision ||
+                eventTarget(raw).calendar !== calendar
+            )
+                throw new Error(STALE_MEETING_MESSAGE);
+        };
+        check();
+        const targets = calendar.events.filter(
+            (e) => e.isCancelled && !!e.changeKey && (all || e.id === id),
+        );
+        if (targets.every((e) => e.id !== id)) throw new Error(STALE_MEETING_MESSAGE);
+        const ru = uiLang() === 'ru';
+        const question = ru ? 'Удалить отмененную встречу?' : 'Remove cancelled meeting?';
+        const questionAll = ru
+            ? 'Удалить все загруженные отмененные встречи этого аккаунта?'
+            : 'Remove all loaded cancelled meetings in this account?';
+        const label = calendarEvents().find((e) => e.id === raw)?.accountLabel;
+        const answer = await askNative({
+            type: 'warning',
+            buttons: ru ? ['Отмена', 'Удалить'] : ['Cancel', 'Remove'],
+            defaultId: 0,
+            cancelId: 0,
+            noLink: true,
+            message: all ? questionAll : question,
+            detail: [
+                label,
+                (ru ? 'Встреч — ' : 'Meetings — ') + targets.length,
+                ...targets.slice(0, 8).map((e) => oneLine(e.title, 100)),
+                targets.length > 8 ? '…' : '',
+                ru
+                    ? 'Встречи переместятся в «Удаленные». Никто не получит письмо.'
+                    : 'Moves to Deleted Items. Nobody will receive an email.',
+            ]
+                .filter(Boolean)
+                .join('\n'),
+        });
+        if (answer !== 1) return null;
+        check();
+        return calendar.deleteCancelled(targets, check);
     });
     handle(IPC.cancelMeeting, async (_e, id) => {
         try {

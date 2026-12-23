@@ -6,6 +6,7 @@ import { urlHost } from '../shared/meetingUrl';
 import { type CalendarEvent, type ReminderPayload, type Snapshot } from '../shared/types';
 
 import { api, isBrowserDemo } from './api';
+import { contrast } from './categoryColors';
 import { eventColor, joinHost, useI18n, useNow } from './hooks';
 import { Icon } from './icons';
 
@@ -94,7 +95,7 @@ export function Reminder({ snap }: { snap: Snapshot }) {
                             type='button'
                             className='btn primary'
                             title={urlHost(joinUrlForActions(e))}
-                            style={{ background: eventColor(e), color: '#fff' }}
+                            style={{ background: eventColor(e), color: contrast(eventColor(e)) }}
                             onClick={() => join(e)}
                         >
                             <Icon name='video' size={15} />

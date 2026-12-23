@@ -51,6 +51,7 @@ function sanitizeEvent(raw: unknown): CalendarEvent | null {
         isAllDay: raw.isAllDay === true,
         showAs: readShowAs(raw.showAs),
         isPrivate: raw.isPrivate === true,
+        ...(raw.hasAttachments === true ? { hasAttachments: true } : {}),
         seriesId: opt(raw.seriesId, 2048),
         location: opt(raw.location, 500),
         organizer: opt(raw.organizer, 200),
@@ -61,6 +62,20 @@ function sanitizeEvent(raw: unknown): CalendarEvent | null {
         isCancelled: raw.isCancelled === true,
         isOrganizer: raw.isOrganizer === true,
         responseType: oneOf(raw.responseType, RESPONSES, 'notResponded'),
+        ...(Array.isArray(raw.categoryPresets)
+            ? {
+                  categoryPresets: raw.categoryPresets
+                      .slice(0, 20)
+                      .map((value) =>
+                          typeof value === 'number' &&
+                          Number.isInteger(value) &&
+                          value >= 0 &&
+                          value < 25
+                              ? value
+                              : -1,
+                      ),
+              }
+            : {}),
         categories: Array.isArray(raw.categories)
             ? raw.categories
                   .filter((c): c is string => typeof c === 'string')

@@ -1,3 +1,4 @@
+import { agendaText, validateAgenda } from './agenda';
 import { dedupeEmails, emailKey, isEmail } from './email';
 import { allDayLength, parseMeetingOptions } from './meetingOptions';
 import { clean, oneLine } from './text';
@@ -106,7 +107,11 @@ export function parseCreateMeeting(
     if (!isObj(raw)) return fail('Недопустимые данные встречи');
     const title = lineField(raw.title, MAX_MEETING_TITLE, 'Тема', true);
     const location = lineField(raw.location, MAX_MEETING_LOCATION, 'Место', false);
-    const body = bodyField(raw.body, maxBody);
+    const agenda = raw.agenda === undefined ? undefined : validateAgenda(raw.agenda);
+    const body = bodyField(
+        agenda ? agendaText(agenda) : raw.body,
+        agenda ? MAX_MEETING_BODY : maxBody,
+    );
 
     const required = dedupeEmails(
         addressesField(raw.requiredAttendees, MAX_MEETING_ATTENDEES, 'Обязательные'),
@@ -130,6 +135,7 @@ export function parseCreateMeeting(
         optionalAttendees: optional,
         location,
         body,
+        ...(agenda && body ? { agenda } : {}),
         recurrence: parseRecurrence(raw.recurrence, start, now),
         ...options,
     };
