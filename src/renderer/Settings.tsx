@@ -86,6 +86,9 @@ export function Settings({ snap }: { snap: Snapshot }) {
                 t={t}
             />
 
+            <h2 id='reminders-title'>
+                {lang === 'ru' ? 'Напоминания и мини-виджет' : 'Reminders and mini widget'}
+            </h2>
             <ExtraSettings key={snap.participantGroups.account} snap={snap} />
             <UpdateCheck version={snap.version} t={t} notice={snap.updateNotice} />
             <PrivacyLink lang={lang} />

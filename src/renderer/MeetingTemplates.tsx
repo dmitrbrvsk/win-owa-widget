@@ -73,7 +73,7 @@ export function MeetingTemplates({
             <summary>
                 {ru ? 'Шаблоны встреч' : 'Meeting templates'} ({templates.length})
             </summary>
-            <div className='row'>
+            <div className='action-row'>
                 <select
                     className='field grow'
                     value={selected}
@@ -107,7 +107,7 @@ export function MeetingTemplates({
                     {ru ? 'Удалить' : 'Delete'}
                 </button>
             </div>
-            <div className='row'>
+            <div className='action-row'>
                 <input
                     className='field grow'
                     value={name}

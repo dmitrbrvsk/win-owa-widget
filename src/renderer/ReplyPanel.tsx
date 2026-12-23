@@ -204,7 +204,7 @@ export function ReplyPanel({ event, events, mode, t, lang, onClose, toast }: Pro
                 {t.replyCount(comment.length, MAX_REPLY_COMMENT)}
             </div>
 
-            <div className='row' style={{ gap: 6, marginTop: 8 }}>
+            <div className='action-row'>
                 <button
                     type='button'
                     className='btn primary'
