@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 
 import { createMeetingSoap } from '../src/main/owa/ewsMeeting';
 import { parseEventDetails } from '../src/main/owa/parse';
+import { editableAgenda } from '../src/shared/agenda';
 import { parseCreateMeeting } from '../src/shared/validateMeetings';
 
 it('keeps table, list and emphasis semantics without exposing HTML, attributes or executable content', () => {
@@ -138,4 +139,39 @@ it('does not turn relative targets, fragments or bare names into external web ad
     const content = JSON.stringify(result.agenda);
     expect(content).toContain('https://example.org/doc');
     expect(content).not.toMatch(/https:\/\/(owa|slides|server)/);
+});
+
+it('drops line breaks of the HTML source but keeps spaces between words and preformatted text', () => {
+    const details = parseEventDetails({
+        Body: {
+            BodyType: 'HTML',
+            Value: '\r\n<h2>\r\n  Plan\r\n</h2>\r\n<p>Long\r\nline <b>one</b> <i>two</i></p>\r\n<p>&nbsp;</p>\r\n<pre>a\n  b</pre>\r\n',
+        },
+    });
+    expect(details.agenda).toEqual([
+        { tag: 'h2', children: ['Plan'] },
+        {
+            tag: 'p',
+            children: [
+                'Long line ',
+                { tag: 'strong', children: ['one'] },
+                ' ',
+                { tag: 'em', children: ['two'] },
+            ],
+        },
+        { tag: 'p', children: ['\u00A0'] },
+        { tag: 'pre', children: ['a\n  b'] },
+    ]);
+});
+
+it('opens only a description that the form can save', () => {
+    expect(editableAgenda(undefined)).toBeUndefined();
+    expect(editableAgenda([{ tag: 'p', children: ['Plan'] }])).toHaveLength(1);
+    expect(editableAgenda([{ tag: 'strong', children: ['x'.repeat(20_001)] }])).toBeUndefined();
+    expect(
+        editableAgenda(
+            Array.from({ length: 1500 }, () => ({ tag: 'p', children: ['Fourteen chars'] })),
+        ),
+    ).toBeUndefined();
+    expect(editableAgenda([{ tag: 'p', children: [] }])).toBeUndefined();
 });

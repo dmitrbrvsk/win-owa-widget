@@ -177,7 +177,8 @@ export function useCreate(snap: Snapshot) {
                 optionalAttendees: optional,
                 location: form.location.trim(),
                 body: form.body,
-                ...(form.agenda ? { agenda: form.agenda } : {}),
+                // "Plain text" on a formatted description is a change even when the words are the same.
+                ...(form.agenda || form.formatted ? { agenda: form.agenda ?? [form.body] } : {}),
                 recurrence: recurrenceOf(form),
             },
         };

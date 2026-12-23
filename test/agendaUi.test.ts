@@ -138,3 +138,42 @@ it('retains a formatted description from the browser demo editor across subseque
     await api.editMeeting({ ...draft, body: 'Plain' });
     expect((await api.getDetails(event.id)).agenda).toBeUndefined();
 });
+
+it('opens a formatted meeting for editing with its table, without taking the focus or losing it on save', async () => {
+    const { api, snap } = await demo();
+    const agenda = [
+        {
+            tag: 'table' as const,
+            children: [
+                {
+                    tag: 'tbody' as const,
+                    children: [
+                        {
+                            tag: 'tr' as const,
+                            children: [{ tag: 'td' as const, children: ['A1'] }],
+                        },
+                    ],
+                },
+            ],
+        },
+        { tag: 'ul' as const, children: [{ tag: 'li' as const, children: ['Risks'] }] },
+    ];
+    const edit = vi.spyOn(api, 'editMeeting').mockResolvedValue({ status: 'cancelled' });
+    vi.spyOn(api, 'getCreatePrefill').mockResolvedValue({
+        editId: 'meeting',
+        title: 'Weekly',
+        body: 'A1\n• Risks',
+        agenda,
+    });
+    await render(h(Create, { snap }));
+    await tick();
+    const editor = document.querySelector<HTMLElement>('[contenteditable="true"]')!;
+    expect(editor.querySelector('table td')?.textContent).toBe('A1');
+    expect(document.activeElement).not.toBe(editor);
+    expect(document.body.textContent).toContain('images, colors and fonts');
+    await click(t.editSave);
+    expect(edit.mock.calls[0][0].agenda).toEqual(agenda);
+    await click('Plain text');
+    await click(t.editSave);
+    expect(edit.mock.calls[1][0].agenda).toEqual(['A1\n• Risks']);
+});

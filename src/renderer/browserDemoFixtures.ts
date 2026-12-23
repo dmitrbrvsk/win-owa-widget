@@ -1,4 +1,5 @@
 import { demoDetails } from '../main/demo';
+import { descriptionChanged } from '../shared/agenda';
 import { DEFAULT_HOTKEYS } from '../shared/hotkeys';
 import { type Lang } from '../shared/i18n';
 import { EMPTY_MEETING, type ExtraHistory, type MeetingExtras } from '../shared/meetingExtras';
@@ -207,10 +208,8 @@ export function createDemoFixtures(events: CalendarEvent[], account: string, lan
             if (!seed || original !== seed) return value;
             return retainFixtureLabel(value, seed);
         };
-        if (
-            input.body !== detailsFor(previous).bodyText ||
-            input.agenda?.some((node) => typeof node !== 'string')
-        )
+        const { bodyText = '', agenda } = detailsFor(previous);
+        if (descriptionChanged({ body: bodyText, agenda }, input))
             bodyEdits.set(input.id, { body: input.body, agenda: input.agenda });
         return {
             ...input,

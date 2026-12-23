@@ -121,7 +121,8 @@ export class OwaClient {
         log.info('createMeeting: created');
     }
 
-    deleteCancelled(id: string, changeKey: string, check?: () => void) {
+    /** Without a change key, any version that Exchange still reports as cancelled is removed. */
+    deleteCancelled(id: string, changeKey: string | undefined, check?: () => void) {
         return removeCancelled(this.transport, id, changeKey, check);
     }
 

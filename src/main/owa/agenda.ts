@@ -1,6 +1,6 @@
 import { type DefaultTreeAdapterTypes, parseFragment } from 'parse5';
 
-import { type AgendaNode, agendaTag, agendaText } from '../../shared/agenda';
+import { type AgendaNode, agendaTag, agendaText, mergeText } from '../../shared/agenda';
 import { safeUrl } from '../../shared/meetingUrl';
 import { clean } from '../../shared/text';
 
@@ -41,6 +41,32 @@ function formatSpan(nodes: AgendaNode[], style: string) {
     if (/background(?:-color)?:\s*(?:yellow|#ffff00)/i.test(style))
         children = [{ tag: 'mark', children }];
     return children;
+}
+
+const inline = new Set(['strong', 'em', 'u', 's', 'mark', 'code']);
+const breaksLine = (node?: AgendaNode) => typeof node === 'object' && !inline.has(node.tag);
+
+/**
+ * Line breaks and indents in HTML source are not line breaks on screen. The editor keeps white space
+ * as typed, so without this they would come back to Exchange as empty lines. Non-breaking spaces stay.
+ */
+function collapseSpace(nodes: AgendaNode[], block: boolean): AgendaNode[] {
+    const out: AgendaNode[] = [];
+    for (const [i, node] of nodes.entries()) {
+        if (typeof node !== 'string') {
+            out.push(
+                node.tag === 'pre'
+                    ? node
+                    : { ...node, children: collapseSpace(node.children, breaksLine(node)) },
+            );
+            continue;
+        }
+        let text = node.replaceAll(/[\t\n\f\r ]+/g, ' ');
+        if (i ? breaksLine(nodes[i - 1]) : block) text = text.replace(/^ /, '');
+        if (i < nodes.length - 1 ? breaksLine(nodes[i + 1]) : block) text = text.replace(/ $/, '');
+        if (text) out.push(text);
+    }
+    return out;
 }
 
 /** Only inert text and known structural tags leave the main process. No HTML, CSS or attributes. */
@@ -89,7 +115,7 @@ export function readAgenda(html: string): AgendaNode[] | undefined {
     };
     try {
         const result = visit(parseFragment(html).childNodes, 0, '');
-        return rich ? result : undefined;
+        return rich ? collapseSpace(mergeText(result), true) : undefined;
     } catch {
         return undefined;
     }

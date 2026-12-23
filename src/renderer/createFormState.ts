@@ -23,6 +23,8 @@ export interface Form {
     location: string;
     body: string;
     agenda?: AgendaNode[];
+    /** The meeting had a formatted description when the editor opened. */
+    formatted?: boolean;
     bodyTruncated?: boolean;
     repeat: RecurrenceKind;
     /** How the series ends; only read when `repeat` is not "none". */
@@ -75,6 +77,8 @@ export function formFromPrefill(p: CreateMeetingPrefill, now = new Date()): Form
         optional: dedupeEmails(p.optional ?? []),
         location: p.location ?? '',
         body: p.body ?? '',
+        agenda: p.agenda,
+        formatted: !!p.agenda,
         bodyTruncated: p.bodyTruncated,
         editId: p.editId,
         editRecurring: p.editRecurring,

@@ -75,12 +75,17 @@ export function AgendaEditor({ form, t, lang, patch, locked }: EditorProps) {
     const ru = lang === 'ru';
     const ref = useRef<HTMLDivElement>(null);
     const rendered = useRef<AgendaNode[] | undefined>(undefined);
+    const opened = useRef(false);
     const { agenda, body } = form;
     useLayoutEffect(() => {
         if (agenda && ref.current && rendered.current !== agenda) {
             ref.current.replaceChildren(...agenda.map(domNode));
-            ref.current.focus();
-            placeCursor(ref.current);
+            // Take the focus only when the person opened the toolbar, not when a meeting was loaded.
+            if (opened.current) {
+                ref.current.focus();
+                placeCursor(ref.current);
+            }
+            opened.current = false;
         }
         rendered.current = agenda;
     }, [agenda]);
@@ -135,7 +140,10 @@ export function AgendaEditor({ form, t, lang, patch, locked }: EditorProps) {
                     className='btn compact agenda-toggle'
                     type='button'
                     disabled={body.length > MAX_MEETING_BODY}
-                    onClick={() => patch({ agenda: [body] })}
+                    onClick={() => {
+                        opened.current = true;
+                        patch({ agenda: [body] });
+                    }}
                 >
                     {ru ? 'Форматировать повестку' : 'Format agenda'}
                 </button>
@@ -209,6 +217,13 @@ export function AgendaEditor({ form, t, lang, patch, locked }: EditorProps) {
                     );
                 }}
             />
+            {form.editId && form.formatted && (
+                <p className='hint'>
+                    {ru
+                        ? 'Если изменить описание, картинки, цвета и шрифты из исходного письма не сохранятся.'
+                        : 'If you change the description, images, colors and fonts from the original will not be kept.'}
+                </p>
+            )}
             {body.length > MAX_MEETING_BODY && (
                 <span role='alert' className='field-error'>
                     {body.length} / {MAX_MEETING_BODY}

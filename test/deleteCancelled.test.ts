@@ -63,3 +63,15 @@ it('keeps the original calendar item request version and escapes item identifier
     expect(requests()[1].body).toContain('Version="Exchange2010_SP2"');
     expect(requests()[1].body).toContain('Id="a&amp;b"');
 });
+
+it('removes the current version of a cancelled occurrence when no version is required', async () => {
+    const removed = reply(
+        '<DeleteItemResponseMessage ResponseClass="Success"><ResponseCode>NoError</ResponseCode></DeleteItemResponseMessage>',
+    );
+    const { client, requests } = connect([reply(), info(true, 'later'), removed]);
+    await client.deleteCancelled('id', undefined);
+    expect(requests()[2].body).toContain('Id="id" ChangeKey="later"');
+    const restored = connect([reply(), info(false, 'later')]);
+    await expect(restored.client.deleteCancelled('id', undefined)).rejects.toThrow();
+    expect(restored.requests()).toHaveLength(2);
+});

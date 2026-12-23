@@ -1,5 +1,6 @@
 import { BrowserWindow } from 'electron';
 
+import { editableAgenda } from '../shared/agenda';
 import { checkedTime } from '../shared/alternatives';
 import { replyBody } from '../shared/replyText';
 import { oneLine } from '../shared/text';
@@ -53,6 +54,7 @@ export function registerEditIpc(meetingGate: MeetingGate) {
                 ...(slot === undefined ? {} : checkedTime(slot)),
                 location: before.location,
                 body: before.body,
+                agenda: editableAgenda(before.agenda),
                 attendees: before.requiredAttendees,
                 optional: before.optionalAttendees,
             },

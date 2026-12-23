@@ -102,17 +102,19 @@ function calendarItemFromXml(xml: string) {
     };
 }
 
-export function verifyCancelled(xml: string, expected: string, key: string) {
+/** Returns the change key of the version that Exchange has just confirmed as cancelled. */
+export function verifyCancelled(xml: string, expected: string, key: string | undefined) {
     const item = calendarItemFromXml(xml);
     if (
         !item.confirmed ||
         !item.cancelled ||
-        !key ||
+        !item.changeKey ||
         item.id !== expected ||
-        item.changeKey !== key ||
+        (key !== undefined && item.changeKey !== key) ||
         !['Single', 'Occurrence', 'Exception'].includes(item.kind)
     )
         throw new Error('Exchange не подтвердил отмену этой версии встречи');
+    return item.changeKey;
 }
 
 export function verifiedCalendarItem(

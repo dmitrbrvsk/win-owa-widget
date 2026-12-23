@@ -14,6 +14,7 @@ import {
 import { type MeetingField } from './owa/ewsMeeting';
 import { OwaError } from './owa/http';
 import { type CalendarRuntime } from './calendarRuntime';
+import { removeCancelledMeetings, STALE_MEETING_MESSAGE } from './cancelledMeetings';
 import { demoDetails } from './demo';
 import {
     applyDemoEdit,
@@ -21,16 +22,6 @@ import {
     demoDetailsAfterEdit,
     demoMeetingFromInput,
 } from './demoMeetings';
-
-export const STALE_MEETING_MESSAGE =
-    'Встреча изменилась. Обновите календарь и откройте встречу заново';
-
-function stopRemoval(error: unknown) {
-    return (
-        error instanceof OwaError &&
-        (error.kind !== 'server' || error.status === 429 || error.status === 503)
-    );
-}
 
 export class CalendarMeetings {
     constructor(private readonly runtime: CalendarRuntime) {}
@@ -101,34 +92,7 @@ export class CalendarMeetings {
 
     async deleteCancelled(events: CalendarEvent[], check: () => void) {
         const { generation } = this.runtime;
-        const removed = new Set<string>();
-        for (const event of events) {
-            const verify = () => {
-                check();
-                this.runtime.assertGeneration(generation);
-                const current = this.runtime.find(event.id);
-                if (
-                    !event.changeKey ||
-                    !current.isCancelled ||
-                    current.changeKey !== event.changeKey
-                )
-                    throw new Error(STALE_MEETING_MESSAGE);
-            };
-            try {
-                verify();
-                if (!this.runtime.demo) {
-                    // eslint-disable-next-line no-await-in-loop -- Verify each version and remove serially; never replay the batch.
-                    await this.runtime.request((client) =>
-                        client.deleteCancelled(event.id, event.changeKey!, verify),
-                    );
-                }
-                removed.add(event.id);
-                this.runtime.removedDuringSync.add(event.id);
-            } catch (error) {
-                this.runtime.assertGeneration(generation);
-                if (this.runtime.settings.privacyMode || stopRemoval(error)) break;
-            }
-        }
+        const removed = await removeCancelledMeetings(this.runtime, events, check);
         this.runtime.events = this.runtime.events.filter((e) => !removed.has(e.id));
         this.runtime.emit('changed');
         if (!this.runtime.demo) void this.refreshAfterChange(generation);
@@ -206,6 +170,7 @@ export class CalendarMeetings {
             end: e.end,
             location: e.location ?? '',
             body: details.bodyText ?? '',
+            ...(details.agenda ? { agenda: details.agenda } : {}),
             requiredAttendees: dedupeEmails(of('required')),
             optionalAttendees: dedupeEmails(of('optional')),
             ...(withoutEmail.length ? { withoutEmail } : {}),

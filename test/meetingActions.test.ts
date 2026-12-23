@@ -50,3 +50,47 @@ it('keeps stale and failed cancellations and stops a batch when Exchange throttl
     ]);
     expect(result).toEqual({ removed: 1, failed: 3 });
 });
+
+it('removes a whole cancelled series although each removal changes the keys of the others', async () => {
+    const first = {
+        ...event,
+        id: 'first',
+        isCancelled: true,
+        changeKey: 'a',
+        isRecurring: true,
+        seriesId: 'alpha',
+    };
+    const second = { ...first, id: 'second' };
+    const other = { ...first, id: 'other', seriesId: 'beta' };
+    const { service } = setup(first);
+    remote.fetchCalendarView.mockResolvedValue([first, second, other]);
+    await service.syncNow();
+    remote.deleteCancelled.mockClear();
+    remote.deleteCancelled.mockResolvedValue(undefined);
+    const result = await service.deleteCancelled([first, second, other], vi.fn());
+    expect(result).toEqual({ removed: 3, failed: 0 });
+    // Only the version that our own removal has changed is not required any more.
+    expect(remote.deleteCancelled.mock.calls.map(([id, key]) => [id, key] as unknown)).toEqual([
+        ['first', 'a'],
+        ['second', undefined],
+        ['other', 'a'],
+    ]);
+});
+it('still requires the approved version when the first removal of a series failed', async () => {
+    const first = {
+        ...event,
+        id: 'first',
+        isCancelled: true,
+        changeKey: 'a',
+        seriesId: 'alpha',
+    };
+    const second = { ...first, id: 'second' };
+    const { service } = setup(first);
+    remote.fetchCalendarView.mockResolvedValue([first, second]);
+    await service.syncNow();
+    remote.deleteCancelled.mockReset();
+    remote.deleteCancelled.mockRejectedValueOnce(new Error('changed'));
+    remote.deleteCancelled.mockResolvedValue(undefined);
+    await service.deleteCancelled([first, second], vi.fn());
+    expect(remote.deleteCancelled.mock.calls[1].slice(0, 2)).toEqual(['second', 'a']);
+});

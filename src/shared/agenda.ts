@@ -36,9 +36,11 @@ export function agendaTag(name: string): AgendaTag | undefined {
     return agendaTags.find((t) => t === name);
 }
 
+const MAX_AGENDA_TEXT = 20_000;
+
 export function validateAgenda(input: unknown): AgendaNode[] {
     let budget = 4000;
-    let remaining = 20_000;
+    let remaining = MAX_AGENDA_TEXT;
     const parse = (nodes: unknown, depth: number): AgendaNode[] => {
         if (!Array.isArray(nodes) || nodes.length > budget || depth > 32)
             throw new Error('Слишком сложная повестка');
@@ -101,4 +103,46 @@ export function agendaText(nodes: AgendaNode[]): string {
         if (block && !body.endsWith('\n')) output += '\n';
     }
     return output;
+}
+
+/** Editing splits and joins text nodes without changing what is shown. */
+export function mergeText(nodes: AgendaNode[]): AgendaNode[] {
+    const out: AgendaNode[] = [];
+    for (const node of nodes) {
+        const last = out.at(-1);
+        if (typeof node !== 'string') out.push({ ...node, children: mergeText(node.children) });
+        else if (typeof last === 'string') out[out.length - 1] = last + node;
+        else if (node) out.push(node);
+    }
+    return out;
+}
+
+/** The formatted description the form can open and save again, or `undefined` when it exceeds the limits of the form. */
+export function editableAgenda(agenda: AgendaNode[] | undefined): AgendaNode[] | undefined {
+    if (!agenda) return undefined;
+    try {
+        const nodes = validateAgenda(agenda);
+        const text = agendaText(nodes);
+        return text.trim() && text.length <= MAX_AGENDA_TEXT ? nodes : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+interface Description {
+    body: string;
+    agenda?: AgendaNode[];
+}
+const tidyBody = (text: string) => text.replaceAll(/\r\n?/g, '\n').trim();
+
+/** Rewriting an untouched Exchange body would discard styles that the form does not show. */
+export function descriptionChanged(before: Description, after: Description): boolean {
+    const original = editableAgenda(before.agenda);
+    if (original && after.agenda)
+        return JSON.stringify(mergeText(original)) !== JSON.stringify(mergeText(after.agenda));
+    // The form got plain text. Opening the toolbar only wraps it in a one-element array.
+    return (
+        !!after.agenda?.some((node) => typeof node !== 'string') ||
+        tidyBody(before.body) !== tidyBody(after.body)
+    );
 }
