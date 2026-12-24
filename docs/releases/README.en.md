@@ -16,6 +16,12 @@ Release text is not taken from commit titles or generated from a generic product
 
 English translations added later do not exist in older release tags. Link to the [current English security policy](https://github.com/dmitrbrvsk/win-owa-widget/blob/master/SECURITY.en.md) on `master`; do not imply that it describes the exact state of an old release. Keep source links pinned to their original release tags where those tags exist.
 
+## Update history in the widget
+
+Use a `- ` list in the “Changes” section. The summary uses up to three items from “Highlights” or the change list. The full history keeps wrapped lines, paragraphs and `###` subheadings. Keep installation instructions outside this section.
+
+Run `yarn test whatsNew` to check both languages. The catalog is embedded during the app build.
+
 ## Correcting a published description
 
 Edit both matching language files and push to `master`. The **Release notes** workflow updates the body of an existing published release from its Russian file; its English link opens the updated translation. The workflow can also be started manually in GitHub Actions.

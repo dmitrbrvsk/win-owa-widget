@@ -1,10 +1,12 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { loadAccountProfiles, writeAccountProfiles } from '../src/main/accountProfiles';
 import { CalendarAccounts } from '../src/main/calendarAccounts';
+import { DEFAULT_SETTINGS, isFirstRun, saveSettings } from '../src/main/store';
+import { createNews } from '../src/main/whatsNew';
 import { accountOwner } from '../src/shared/accountOwner';
 
 const state = vi.hoisted(() => ({
@@ -29,6 +31,32 @@ beforeEach(() => {
     state.partition.mockClear();
 });
 afterEach(() => rmSync(state.dir, { recursive: true, force: true }));
+
+it.each(['accounts', 'settings'])(
+    'remembers a fresh install via %s after a failed news write',
+    (file) => {
+        // Arrange
+        const boot = (version: string) => createNews(version, isFirstRun(), false, vi.fn()).state();
+        const blocked = nodePath.join(state.dir, 'whats-new.json.tmp');
+        mkdirSync(blocked);
+
+        // Act
+        const first = boot('1.12.0');
+        if (file === 'accounts') writeAccountProfiles(loadAccountProfiles());
+        else saveSettings(DEFAULT_SETTINGS);
+        const retry = boot('1.12.0');
+        rmSync(blocked, { recursive: true });
+        const restored = boot('1.12.0');
+        const upgraded = boot('1.13.0');
+
+        // Assert
+        expect(first.pending).toBe(false);
+        expect(isFirstRun()).toBe(false);
+        expect(retry.pending).toBe(false);
+        expect(restored.pending).toBe(false);
+        expect(upgraded.pending).toBe(true);
+    },
+);
 
 const longLabel = new URL(`https://${'я'.repeat(58)}.example.test:8443`).host;
 const longName = Array.from({ length: 4 }, () => 'a'.repeat(63)).join('.');

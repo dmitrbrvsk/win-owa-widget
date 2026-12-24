@@ -29,6 +29,7 @@ export function initialSnapshot(params: URLSearchParams): Snapshot {
         logPath: String.raw`C:\Users\you\AppData\Roaming\OWA Widget\logs\owa-widget.log`,
         noteIds: [],
         participantGroups: { account: participantGroupAccount(settings.account), groups: [] },
+        whatsNew: { enabled: true, latest: appVersion, pending: params.get('news') === '1' },
         updateNotice: {
             enabled: !!availableVersion,
             availableVersion,

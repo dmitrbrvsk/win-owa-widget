@@ -3,12 +3,53 @@ import { writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { calendarDateValue } from '../shared/calendar';
-import { type CalendarEvent, type CalendarSelection } from '../shared/types';
+import { type FullSnapshotMessage } from '../shared/snapshotTypes';
+import { type CalendarEvent, type CalendarSelection, IPC } from '../shared/types';
 
 import { describeError } from './log';
+import { popupSize } from './windows';
+
+async function checkNewsLayout(win: BrowserWindow) {
+    const page = win.webContents;
+    async function check(size: Parameters<typeof popupSize>[0]) {
+        const viewSize = popupSize(size);
+        page.enableDeviceEmulation({
+            screenPosition: 'desktop',
+            screenSize: viewSize,
+            viewPosition: { x: 0, y: 0 },
+            deviceScaleFactor: 0,
+            viewSize,
+            scale: 1,
+        });
+        await page.executeJavaScript(`(async () => {
+            for (let i = 0; i < 50; i++) {
+                if (innerWidth === ${viewSize.width} && innerHeight === ${viewSize.height}) break;
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+            if (innerWidth !== ${viewSize.width} || innerHeight !== ${viewSize.height})
+                throw Error('Unexpected viewport for ${size}');
+            for (const selector of ['.news-actions .btn', '.news-actions .primary', '.banner .primary', '.timeline', '.foot']) {
+                const el = document.querySelector(selector);
+                const rect = el.getBoundingClientRect();
+                if (rect.height < (selector === '.timeline' ? 80 : 16) ||
+                    ![rect.top + 2, rect.bottom - 2].every(y =>
+                        el.contains(document.elementFromPoint(rect.left + rect.width / 2, y))))
+                    throw Error('Clipped ' + selector + ' at ${size}');
+            }
+        })()`);
+    }
+    try {
+        await check('compact');
+        await check('regular');
+        await check('large');
+    } finally {
+        page.disableDeviceEmulation();
+    }
+}
 
 type ReadWindow = () => BrowserWindow | undefined;
 interface Hooks {
+    snapshot: () => FullSnapshotMessage;
     showPopup: () => void;
     openSettings: () => void;
     openCreateMeeting: () => void;
@@ -27,6 +68,7 @@ interface Hooks {
 export async function smoke(
     out: string,
     {
+        snapshot,
         showPopup,
         openSettings,
         openCreateMeeting,
@@ -62,6 +104,52 @@ export async function smoke(
         };
         showPopup();
         const popupOk = await capture('popup', () => popup());
+        const win = popup();
+        if (!win) throw new Error('Missing popup');
+        const page = win.webContents;
+        const snap = snapshot();
+        const meeting = snap.events.find((event) => !event.isAllDay && event.joinUrl);
+        if (!meeting) throw new Error('Missing demo meeting');
+        page.send(IPC.snapshot, {
+            ...snap,
+            events: snap.events.map((event) =>
+                event === meeting
+                    ? {
+                          ...event,
+                          start: new Date(Date.now() - 60_000).toISOString(),
+                          end: new Date(Date.now() + 600_000).toISOString(),
+                          favorite: true,
+                      }
+                    : event,
+            ),
+            updateNotice: { enabled: true, availableVersion: '9.0.0' },
+            whatsNew: { enabled: true, pending: true, latest: snap.version },
+        });
+        const waitFor = async (selector: string, remaining = 50): Promise<void> => {
+            if ((await page.executeJavaScript(`!!document.querySelector('${selector}')`)) === true)
+                return;
+            if (!remaining) throw new Error(`Missing ${selector}`);
+            await sleep(50);
+            return waitFor(selector, remaining - 1);
+        };
+        const openNews = async () => {
+            await waitFor('.news-card .btn');
+            await page.executeJavaScript("document.querySelector('.news-card .btn').click()");
+            await waitFor('.news-card dialog[open]');
+        };
+        await waitFor('.news-card');
+        await checkNewsLayout(win);
+        await openNews();
+        await page.executeJavaScript(`document.querySelector('.news-card dialog').dispatchEvent(
+            new KeyboardEvent('keydown', { bubbles: true, code: 'KeyF', key: 'f', ctrlKey: true })
+        )`);
+        await sleep(150);
+        await waitFor('.news-card dialog[open]');
+        page.send(IPC.popupShown);
+        await waitFor('.news-card:not(:has(dialog[open]))');
+        await openNews();
+        page.send(IPC.openEvent, meeting.id);
+        await waitFor('body:not(:has(dialog[open])) .detail');
         openSettings();
         const settingsOk = await capture('settings', () => settingsWin());
         openCreateMeeting();
@@ -105,7 +193,7 @@ export async function smoke(
             calendarMaximized;
         // eslint-disable-next-line no-console -- Development-only smoke output is consumed by CI and must remain visible in the job log.
         console.log(
-            `SMOKE ${all ? 'ok' : 'FAIL'} popup=${popupOk} settings=${settingsOk} create=${createOk} availability=${availabilityOk} stats=${statsOk} calendar=${calendarOk} maximized=${calendarMaximized} tray-tooltip="${lastTooltip().replaceAll('\n', ' | ')}" events=${service.events.length}`,
+            `SMOKE ${all ? 'ok' : 'FAIL'} popup=${popupOk} news=compact,regular,large settings=${settingsOk} create=${createOk} availability=${availabilityOk} stats=${statsOk} calendar=${calendarOk} maximized=${calendarMaximized} tray-tooltip="${lastTooltip().replaceAll('\n', ' | ')}" events=${service.events.length}`,
         );
         app.exit(all ? 0 : 1);
     } catch (e) {

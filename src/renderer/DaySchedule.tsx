@@ -1,3 +1,5 @@
+import { type ReactNode } from 'react';
+
 import { calendarDayLoaded } from '../shared/productivity';
 
 import { DayFree } from './FreeTime';
@@ -22,6 +24,7 @@ type DayScheduleProps = Pick<
 >;
 
 export function DaySchedule({
+    children,
     snap,
     t,
     lang,
@@ -34,41 +37,44 @@ export function DaySchedule({
     toast,
     join,
     setOpen,
-}: DayScheduleProps) {
+}: DayScheduleProps & { children: ReactNode }) {
     const loaded = calendarDayLoaded(day, snap);
-    if (!loaded && dayEvents.every((event) => event.isAllDay))
-        return (
-            <div className='calendar-placeholder' role='status'>
-                {t.dayNotLoaded}
-            </div>
-        );
     return (
         <>
-            {loaded && (
-                <>
-                    <DayFree
-                        {...freeTime}
-                        isToday={isToday}
-                        workdayOver={now.getHours() >= workday.endHour}
-                        t={t}
-                        lang={lang}
-                    />
-                    <FocusTime snap={snap} day={day} now={now} onError={toast} />
-                </>
+            <div className='popup-scroll popup-panels scroll'>
+                {children}
+                {loaded && (
+                    <>
+                        <DayFree
+                            {...freeTime}
+                            isToday={isToday}
+                            workdayOver={now.getHours() >= workday.endHour}
+                            t={t}
+                            lang={lang}
+                        />
+                        <FocusTime snap={snap} day={day} now={now} onError={toast} />
+                    </>
+                )}
+            </div>
+            {!loaded && dayEvents.every((event) => event.isAllDay) ? (
+                <div className='calendar-placeholder' role='status'>
+                    {t.dayNotLoaded}
+                </div>
+            ) : (
+                <Timeline
+                    events={dayEvents}
+                    day={day}
+                    now={now}
+                    workday={workday}
+                    t={t}
+                    lang={lang}
+                    onOpen={setOpen}
+                    onJoin={join}
+                    noteIds={snap.noteIds}
+                    free={loaded ? freeTime.free : undefined}
+                    emptyText={dayEvents.length ? t.calendarEmptyDay : t.noMeetings}
+                />
             )}
-            <Timeline
-                events={dayEvents}
-                day={day}
-                now={now}
-                workday={workday}
-                t={t}
-                lang={lang}
-                onOpen={setOpen}
-                onJoin={join}
-                noteIds={snap.noteIds}
-                free={loaded ? freeTime.free : undefined}
-                emptyText={dayEvents.length ? t.calendarEmptyDay : t.noMeetings}
-            />
         </>
     );
 }

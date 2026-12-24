@@ -30,10 +30,21 @@ import { registerPreferenceIpc } from './preferenceIpc';
 import { registerScheduleIpc } from './scheduleIpc';
 import { registerSettingsIpc } from './settingsIpc';
 import { registerUpdateIpc } from './updateIpc';
+import { createNews, registerNewsIpc } from './whatsNew';
 import { registerWindowIpc } from './windowIpc';
 
 /** Returns the gate of all calendar writes: MCP goes through the same one as the windows. */
-export function registerIpc(): MeetingGate {
+export function registerIpc(firstRun: boolean): MeetingGate {
+    runtime.news = createNews(
+        app.getVersion(),
+        firstRun,
+        runtime.service.demo || !app.isPackaged,
+        broadcast,
+    );
+    registerNewsIpc(handle, runtime.news, (sender) => {
+        if (sender === appWindows.settingsWin?.webContents) return 'settings';
+        return sender === appWindows.popup?.webContents ? 'popup' : undefined;
+    });
     const installer =
         runtime.updateDemo?.installer(broadcast) ??
         createWindowsInstaller(process.platform, app.isPackaged, process.execPath, broadcast);

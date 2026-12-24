@@ -10,6 +10,7 @@ import { type HotkeyController } from './hotkeys';
 import { type askNative } from './meetingDialogs';
 import { type MeetingExtrasStore } from './meetingExtrasStore';
 import { type ReminderScheduler } from './reminders';
+import { type createNews } from './whatsNew';
 
 // Only the separate Electron test entry supplies a simulated installed copy before app.ready.
 export interface UpdateDemo {
@@ -24,6 +25,8 @@ class AppRuntime {
     service!: CalendarService;
 
     appUpdates!: AppUpdates;
+
+    news!: ReturnType<typeof createNews>;
 
     updateDemo: UpdateDemo | undefined;
 

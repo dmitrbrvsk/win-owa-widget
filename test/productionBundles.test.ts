@@ -70,6 +70,20 @@ it('leaves the onboarding and meeting editor dictionaries in the renderer', () =
     expect(main.inputs['src/shared/i18nWelcome.ts']?.bytesInOutput ?? 0).toBe(0);
 });
 
+it('keeps the window smoke test separate from the packaged main process', () => {
+    // Arrange
+    const config = readFileSync('electron-builder.yml', 'utf8');
+
+    // Act
+    const main = read('main/index.js.map');
+    const smoke = read('main/smoke.js.map');
+
+    // Assert
+    expect(main).not.toContain('src/main/smoke.ts');
+    expect(smoke).toContain('src/main/smoke.ts');
+    expect(config).toContain('!dist/main/smoke.js');
+});
+
 it('keeps English Zod validation and the real SDK while excluding unused locale implementations', () => {
     const metadata = JSON.parse(read('metadata/mcp.json')) as Metafile;
     const inputs = Object.keys(metadata.inputs);

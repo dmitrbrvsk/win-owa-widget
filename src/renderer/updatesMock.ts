@@ -1,6 +1,7 @@
 // Browser demo stand-in for the update API: no network, no installer.
-import { type OwaApi } from '../shared/types';
+import { type OwaApi, type Snapshot } from '../shared/types';
 import { type UpdateInstallState, type UpdateNoticeState } from '../shared/updateNotice';
+import { type WhatsNewApi } from '../shared/whatsNew';
 
 interface MockUpdatesOptions {
     version: () => string;
@@ -79,6 +80,23 @@ export function mockUpdatesApi({
                 ...current,
                 install: { phase: 'downloaded', percent: 100, version: value },
             });
+        },
+    };
+}
+
+export function mockNews(snapshot: () => Snapshot, emit: () => void): WhatsNewApi {
+    return {
+        setWhatsNew: async (enabled) => {
+            const snap = snapshot();
+            snap.whatsNew = { enabled, latest: snap.version, pending: false };
+            emit();
+        },
+        dismissWhatsNew: async (version) => {
+            const snap = snapshot();
+            if (snap.whatsNew?.latest === version) {
+                snap.whatsNew = { ...snap.whatsNew, pending: false };
+                emit();
+            }
         },
     };
 }

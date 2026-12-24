@@ -8,6 +8,7 @@ import {
     type SyncState,
 } from './types';
 import { type UpdateNoticeState } from './updateNotice';
+import { type WhatsNewState } from './whatsNew';
 
 export interface Snapshot {
     accounts?: AccountSummary[];
@@ -34,6 +35,7 @@ export interface Snapshot {
     extraPreferences?: ExtraPreferences;
     extrasStorage?: ExtrasStorageStatus;
     updateNotice?: UpdateNoticeState;
+    whatsNew?: WhatsNewState;
 }
 
 /** Internal IPC update: unchanged calendars stay in the renderer instead of crossing IPC again. */

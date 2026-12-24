@@ -11,6 +11,7 @@ import './styles.css';
 import './scheduling.css';
 import './outbox.css';
 import './meeting-tools.css';
+import './whats-new.css';
 
 const MiniWidget = lazy(() => import('./MiniWidget').then((m) => ({ default: m.MiniWidget })));
 const Popup = lazy(() => import('./Popup').then((m) => ({ default: m.Popup })));

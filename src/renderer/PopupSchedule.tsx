@@ -19,6 +19,7 @@ import { SearchResults } from './MeetingSearch';
 import { DailyBriefing } from './Productivity';
 import { UpdateNoticeBanner } from './UpdateCheck';
 import { type usePopup } from './usePopup';
+import { currentNews, NewsCard } from './WhatsNew';
 
 function Banner({
     event,
@@ -112,6 +113,53 @@ function Banner({
     );
 }
 
+function DayWrapUp({
+    wrapUp,
+    lang,
+    setDay,
+}: Pick<ReturnType<typeof usePopup>['popupSchedule'], 'wrapUp' | 'lang' | 'setDay'>) {
+    const descriptionId = React.useId();
+    const next = wrapUp?.next;
+    const when = next ? `${shortDay(next.start, lang)} · ${hm(next.start, lang)}` : '';
+    return (
+        <section className='banner'>
+            <div className='eyebrow'>
+                <Icon name='check' size={15} color='var(--ok)' />
+                {lang === 'ru' ? 'Все встречи на сегодня завершены' : 'Meetings finished for today'}
+            </div>
+            {next ? (
+                <button
+                    type='button'
+                    className='actions'
+                    style={{ width: '100%', textAlign: 'left', marginTop: 6 }}
+                    aria-label={
+                        lang === 'ru'
+                            ? 'Перейти ко дню следующей встречи'
+                            : 'Go to next meeting day'
+                    }
+                    aria-describedby={`${descriptionId}-title ${descriptionId}-time`}
+                    title={displayTitle(next)}
+                    onClick={() => setDay(startOfDay(new Date(next.start)))}
+                >
+                    <span id={`${descriptionId}-title`} className='grow nowrap'>
+                        {displayTitle(next)}
+                    </span>
+                    <span id={`${descriptionId}-time`} className='tnum'>
+                        {when}
+                    </span>
+                    <Icon name='chevR' size={14} />
+                </button>
+            ) : (
+                <div className='hint'>
+                    {lang === 'ru'
+                        ? 'В загруженном календаре больше нет встреч'
+                        : 'No more meetings in the loaded calendar'}
+                </div>
+            )}
+        </section>
+    );
+}
+
 export function PopupSchedule({
     snap,
     t,
@@ -139,16 +187,18 @@ export function PopupSchedule({
     workday,
     dayEvents,
 }: ReturnType<typeof usePopup>['popupSchedule']) {
-    const descriptionId = React.useId();
-    const next = wrapUp?.next;
-    const when = next ? `${shortDay(next.start, lang)} · ${hm(next.start, lang)}` : '';
+    const news = currentNews(snap);
+    const banner = !wrapUp && bannerEvent && isToday && (
+        <Banner event={bannerEvent} now={now} t={t} lang={lang} onJoin={join} onOpen={setOpen} />
+    );
+    const update = snap.updateNotice?.availableVersion && (
+        <UpdateNoticeBanner notice={snap.updateNotice} t={t} onError={toast} />
+    );
     return (
         <>
-            {snap.updateNotice?.availableVersion && (
-                <UpdateNoticeBanner notice={snap.updateNotice} t={t} onError={toast} />
-            )}
             {searching ? (
                 <React.Fragment>
+                    {update}
                     <AdvancedSearch events={shownEvents} lang={lang} onOpen={showEvent} />
                     <SearchResults
                         query={query}
@@ -163,101 +213,8 @@ export function PopupSchedule({
                 </React.Fragment>
             ) : (
                 <React.Fragment>
-                    {invites.length > 0 && (
-                        <div className='invites'>
-                            <button
-                                type='button'
-                                className='invites-head'
-                                onClick={() => setInvitesOpen((v) => !v)}
-                                aria-expanded={invitesOpen}
-                            >
-                                <Icon name='mail' size={16} color='var(--accent)' />
-                                <span className='grow'>{t.invitations}</span>
-                                <span className='count tnum'>{invites.length}</span>
-                                <Icon name={invitesOpen ? 'chevU' : 'chevD'} size={14} />
-                            </button>
-                            {invitesOpen &&
-                                invites.slice(0, 6).map((e) => (
-                                    <button
-                                        type='button'
-                                        key={e.id}
-                                        className='invite-item'
-                                        onClick={() => setOpen(e)}
-                                        {...meetingMenuProps(e.id)}
-                                    >
-                                        <span className='when tnum nowrap'>
-                                            {shortDay(e.start, lang)}, {hm(e.start, lang)}
-                                        </span>
-                                        <span className='grow nowrap'>{displayTitle(e)}</span>
-                                        {conflictsOf(e, snap.events).length > 0 && (
-                                            <span className='tag-warn'>{t.conflictTag}</span>
-                                        )}
-                                    </button>
-                                ))}
-                        </div>
-                    )}
-
-                    {!snap.settings.privacyMode && snap.sync.phase !== 'notConfigured' && (
-                        <FavoriteColleagues key={snap.participantGroups.account} snap={snap} />
-                    )}
-                    <Favorites events={shownEvents} now={now} lang={lang} onOpen={showEvent} />
-                    {isToday && <DailyBriefing snap={snap} now={now} />}
-                    {wrapUp && (
-                        <section className='banner'>
-                            <div className='eyebrow'>
-                                <Icon name='check' size={15} color='var(--ok)' />
-                                {lang === 'ru'
-                                    ? 'Все встречи на сегодня завершены'
-                                    : 'Meetings finished for today'}
-                            </div>
-                            {next ? (
-                                <button
-                                    type='button'
-                                    className='actions'
-                                    style={{ width: '100%', textAlign: 'left', marginTop: 6 }}
-                                    aria-label={
-                                        lang === 'ru'
-                                            ? 'Перейти ко дню следующей встречи'
-                                            : 'Go to next meeting day'
-                                    }
-                                    aria-describedby={`${descriptionId}-title ${descriptionId}-time`}
-                                    title={displayTitle(next)}
-                                    onClick={() => setDay(startOfDay(new Date(next.start)))}
-                                >
-                                    <span id={`${descriptionId}-title`} className='grow nowrap'>
-                                        {displayTitle(next)}
-                                    </span>
-                                    <span id={`${descriptionId}-time`} className='tnum'>
-                                        {when}
-                                    </span>
-                                    <Icon name='chevR' size={14} />
-                                </button>
-                            ) : (
-                                <div className='hint'>
-                                    {lang === 'ru'
-                                        ? 'В загруженном календаре больше нет встреч'
-                                        : 'No more meetings in the loaded calendar'}
-                                </div>
-                            )}
-                        </section>
-                    )}
-                    {!wrapUp && bannerEvent && isToday && (
-                        <Banner
-                            event={bannerEvent}
-                            now={now}
-                            t={t}
-                            lang={lang}
-                            onJoin={join}
-                            onOpen={setOpen}
-                        />
-                    )}
-
-                    <AllDayMeetings
-                        key={day.toDateString()}
-                        events={allDay}
-                        t={t}
-                        onOpen={setOpen}
-                    />
+                    {news && banner}
+                    {news && <NewsCard snap={snap} latest={news} />}
                     <DaySchedule
                         snap={snap}
                         t={t}
@@ -271,7 +228,56 @@ export function PopupSchedule({
                         toast={toast}
                         join={join}
                         setOpen={setOpen}
-                    />
+                    >
+                        {update}
+                        {invites.length > 0 && (
+                            <div className='invites'>
+                                <button
+                                    type='button'
+                                    className='invites-head'
+                                    onClick={() => setInvitesOpen((v) => !v)}
+                                    aria-expanded={invitesOpen}
+                                >
+                                    <Icon name='mail' size={16} color='var(--accent)' />
+                                    <span className='grow'>{t.invitations}</span>
+                                    <span className='count tnum'>{invites.length}</span>
+                                    <Icon name={invitesOpen ? 'chevU' : 'chevD'} size={14} />
+                                </button>
+                                {invitesOpen &&
+                                    invites.slice(0, 6).map((e) => (
+                                        <button
+                                            type='button'
+                                            key={e.id}
+                                            className='invite-item'
+                                            onClick={() => setOpen(e)}
+                                            {...meetingMenuProps(e.id)}
+                                        >
+                                            <span className='when tnum nowrap'>
+                                                {shortDay(e.start, lang)}, {hm(e.start, lang)}
+                                            </span>
+                                            <span className='grow nowrap'>{displayTitle(e)}</span>
+                                            {conflictsOf(e, snap.events).length > 0 && (
+                                                <span className='tag-warn'>{t.conflictTag}</span>
+                                            )}
+                                        </button>
+                                    ))}
+                            </div>
+                        )}
+
+                        {!snap.settings.privacyMode && snap.sync.phase !== 'notConfigured' && (
+                            <FavoriteColleagues key={snap.participantGroups.account} snap={snap} />
+                        )}
+                        <Favorites events={shownEvents} now={now} lang={lang} onOpen={showEvent} />
+                        {isToday && <DailyBriefing snap={snap} now={now} />}
+                        {wrapUp && <DayWrapUp wrapUp={wrapUp} lang={lang} setDay={setDay} />}
+                        {!news && banner}
+                        <AllDayMeetings
+                            key={day.toDateString()}
+                            events={allDay}
+                            t={t}
+                            onOpen={setOpen}
+                        />
+                    </DaySchedule>
                 </React.Fragment>
             )}
         </>

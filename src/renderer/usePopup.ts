@@ -89,7 +89,7 @@ export function usePopup(snap: Snapshot) {
     // While a card is open the keys belong to the card.
     useEffect(() => {
         const onKey = (ev: KeyboardEvent) => {
-            if (palette) return;
+            if (palette || document.querySelector('dialog[open]')) return;
             if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.code === 'KeyK') {
                 ev.preventDefault();
                 setPalette(true);

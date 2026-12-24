@@ -20,7 +20,7 @@ export function auditSnapshotUpdate() {
 export function auditBoot(demo: boolean, profiles: boolean) {
     if (profiles) initializeCalendarRuntime();
     else runtime.service = new CalendarService(demo);
-    registerIpc();
+    registerIpc(true);
     return runtime.service;
 }
 export function auditAccounts() {

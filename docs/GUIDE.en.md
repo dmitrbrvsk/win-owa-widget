@@ -234,6 +234,14 @@ In your Windows profile, encrypted with DPAPI and stored with the server address
 ### Installation and updates
 
 <details>
+<summary><b>Where can I see what changed after updating?</b></summary>
+
+Open the widget and select **All changes** on the **What’s new** card. **Got it** dismisses the card until the next update. A new installation shows only the introductory tour.
+
+In **Settings → Updates**, open **Update history** and choose a version. History works offline. Turn off **Show what’s new after updates** to hide future cards. Update checks and notifications are controlled separately.
+</details>
+
+<details>
 <summary><b>Windows SmartScreen warns about the installer. Is that expected?</b></summary>
 
 Unsigned builds can trigger this warning. Download only from this repository's [Releases](https://github.com/dmitrbrvsk/win-owa-widget/releases), compare the file's checksum with `SHA256SUMS.txt` (commands in [SECURITY.en.md](../SECURITY.en.md)), and only then choose “More info” → “Run anyway”.

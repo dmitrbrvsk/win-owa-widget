@@ -2,6 +2,9 @@ import react from '@vitejs/plugin-react';
 import path from 'node:path';
 import { defineConfig } from 'vite';
 
+import { newsCatalog } from './scripts/news-catalog';
+import { version } from './package.json';
+
 const DEV_SERVER_PORT = 5199;
 
 // Matched and rewritten verbatim, leading space included, so a stray double space cannot be mistaken
@@ -13,7 +16,10 @@ const DEV_CONNECT_SRC = ` connect-src 'self' ws://localhost:${DEV_SERVER_PORT};`
 export default defineConfig(({ command, mode }) => ({
     root: path.resolve(__dirname, 'src/renderer'),
     base: './',
-    define: { BROWSER_DEMO_BUILD: JSON.stringify(command === 'serve' || mode === 'browser-demo') },
+    define: {
+        NEWS_CATALOG: JSON.stringify(newsCatalog(__dirname, version)),
+        BROWSER_DEMO_BUILD: JSON.stringify(command === 'serve' || mode === 'browser-demo'),
+    },
     plugins: [
         react(),
         {

@@ -43,8 +43,10 @@ const configs = [
         define: {
             OWA_UPDATE_PUBLISHER: JSON.stringify(publisher ?? ''),
         },
-        entryPoints: ['src/main/index.ts'],
-        outfile: path.join(outdir, 'main/index.js'),
+        // The unpackaged smoke runner is loaded only during development.
+        external: [...common.external, './smoke.js'],
+        entryPoints: ['src/main/index.ts', 'src/main/smoke.ts'],
+        outdir: path.join(outdir, 'main'),
     },
     {
         ...common,
@@ -66,7 +68,7 @@ await Promise.all(
             const result = await build(cfg);
             if (metadataDir) {
                 await mkdir(metadataDir, { recursive: true });
-                const name = path.basename(path.dirname(cfg.outfile));
+                const name = path.basename(cfg.outdir ?? path.dirname(cfg.outfile));
                 await writeFile(
                     path.join(metadataDir, `${name}.json`),
                     JSON.stringify(result.metafile),

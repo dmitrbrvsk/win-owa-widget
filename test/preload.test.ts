@@ -75,6 +75,8 @@ const groups = [
         'setPrivacyMode',
         'openUpdatePage',
         'setUpdateNotifications',
+        'setWhatsNew',
+        'dismissWhatsNew',
         'downloadUpdate',
         'installUpdate',
         'getDetails',

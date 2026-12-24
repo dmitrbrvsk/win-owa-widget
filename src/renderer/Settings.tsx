@@ -10,6 +10,7 @@ import { SupportSettings } from './SupportSettings';
 import { ToolbarSettings } from './ToolbarSettings';
 import { UpdateCheck } from './UpdateCheck';
 import { useSettings } from './useSettings';
+import { NewsSettings } from './WhatsNew';
 
 export function Settings({ snap }: { snap: Snapshot }) {
     const { t, s, setS, lang, save, saved, connectionSettings, preferences, supportSettings } =
@@ -91,6 +92,7 @@ export function Settings({ snap }: { snap: Snapshot }) {
             </h2>
             <ExtraSettings key={snap.participantGroups.account} snap={snap} />
             <UpdateCheck version={snap.version} t={t} notice={snap.updateNotice} />
+            <NewsSettings snap={snap} />
             <PrivacyLink lang={lang} />
             <SupportSettings {...supportSettings} />
 

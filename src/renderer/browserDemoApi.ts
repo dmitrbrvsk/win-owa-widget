@@ -39,7 +39,7 @@ import { connectPagesDemo, postPagesDemo } from './pagesDemoBridge';
 import { mockPlanningApi } from './planningMock';
 import { mockScheduling } from './schedulingMock';
 import { mockShortcutsApi } from './shortcutsMock';
-import { mockUpdatesApi } from './updatesMock';
+import { mockNews, mockUpdatesApi } from './updatesMock';
 import { mockWelcome } from './welcomeMock';
 
 const go = (hash: string) => {
@@ -152,6 +152,7 @@ export function mockApi(): OwaApi {
             location.hash = '#/popup';
         },
         ...mockMcpApi(),
+        ...mockNews(() => snap, emit),
         ...mockReportsApi(
             () => snap.settings.privacyMode,
             () => snap.events,

@@ -44,6 +44,7 @@ import { type StatsExportApi } from './statsCsv';
 import { type TeamStats } from './teamStats';
 import { type UpdateNoticeApi } from './updateNotice';
 import { type WelcomeApi } from './welcome';
+import { NEWS_IPC, type WhatsNewApi } from './whatsNew';
 
 export interface OwaApi
     extends
@@ -57,6 +58,7 @@ export interface OwaApi
         FrequentApi,
         TemplateApi,
         UpdateNoticeApi,
+        WhatsNewApi,
         WelcomeApi,
         StatsExportApi,
         AccountsApi {
@@ -147,6 +149,7 @@ export interface OwaApi
 
 export const IPC = {
     ...SCHEDULE_IPC,
+    ...NEWS_IPC,
     reserveFocusPlan: 'owa:reserveFocusPlan',
     rescheduleMeeting: 'owa:rescheduleMeeting',
     getPreparation: 'owa:getPreparation',

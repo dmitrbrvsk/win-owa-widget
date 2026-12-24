@@ -10,6 +10,7 @@ import { openExternal, uiLang } from './appActions';
 import { DEMO, VERSION } from './appEnvironment';
 import { showReminder } from './appReminders';
 import { runtime, type UpdateDemo } from './appRuntime';
+import { snapshot } from './appSnapshot';
 import { appWindows } from './appWindows';
 import { AttendanceChecks } from './attendanceChecks';
 import { broadcast } from './broadcast';
@@ -26,7 +27,7 @@ import { checkCalls } from './callNotifications';
 import { openMeeting } from './eventNotifications';
 import { HotkeyController, hotkeyJoinUrl } from './hotkeys';
 import { connectCalendar } from './lifecycle';
-import { log } from './log';
+import { describeError, log } from './log';
 import { askNative } from './meetingDialogs';
 import { refreshMini } from './miniWindow';
 import { hidePopup, openPalette, showPopup, togglePopup } from './popupWindow';
@@ -43,7 +44,6 @@ import { loadReminderState, saveReminderState } from './reminderStorage';
 import { installRendererProtocol } from './rendererProtocol';
 import { hardenSession, hardenWebContents } from './security';
 import { acquireSingleInstance, instanceFile } from './singleInstance';
-import { smoke } from './smoke';
 import { alreadyRunningText, trayWelcomeText } from './startupText';
 import { isFirstRun } from './store';
 import { showToast, toastsSupported } from './toasts';
@@ -142,7 +142,7 @@ void app.whenReady().then(async () => {
     const lifecycle = initializeCalendarRuntime();
     nativeTheme.themeSource = runtime.service.settings.theme;
 
-    const meetingGate = registerIpc();
+    const meetingGate = registerIpc(firstRun);
 
     runtime.tray = new Tray(placeholderIcon());
     runtime.tray.setToolTip('OWA Widget');
@@ -246,24 +246,31 @@ void app.whenReady().then(async () => {
     // Smoke test for CI / local checks: render the popup through the real preload bridge, save a PNG, exit.
     if (!app.isPackaged && process.env.OWA_SMOKE_SHOT) {
         const out = process.env.OWA_SMOKE_SHOT;
-        setTimeout(() => {
-            void smoke(out, {
-                showPopup,
-                openSettings,
-                openCreateMeeting,
-                openAvailability,
-                openStats,
-                openCalendar,
-                service: runtime.service,
-                popup: () => appWindows.popup,
-                settingsWin: () => appWindows.settingsWin,
-                createWin: () => appWindows.createWin,
-                availabilityWin: () => appWindows.availabilityWin,
-                statsWin: () => appWindows.statsWin,
-                calendarWin: () => appWindows.calendarWin,
-                lastTooltip: currentTooltip,
-            });
-        }, 1500);
+        try {
+            const { smoke } = await import('./smoke.js');
+            setTimeout(() => {
+                void smoke(out, {
+                    snapshot,
+                    showPopup,
+                    openSettings,
+                    openCreateMeeting,
+                    openAvailability,
+                    openStats,
+                    openCalendar,
+                    service: runtime.service,
+                    popup: () => appWindows.popup,
+                    settingsWin: () => appWindows.settingsWin,
+                    createWin: () => appWindows.createWin,
+                    availabilityWin: () => appWindows.availabilityWin,
+                    statsWin: () => appWindows.statsWin,
+                    calendarWin: () => appWindows.calendarWin,
+                    lastTooltip: currentTooltip,
+                });
+            }, 1500);
+        } catch (error) {
+            log.error(`SMOKE FAIL ${describeError(error)}`);
+            app.exit(1);
+        }
         return;
     }
 

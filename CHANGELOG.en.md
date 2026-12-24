@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **What’s new.** The widget shows up to three highlights for the installed update. Settings lets you browse release history offline and turn off the card.
+
 ## [1.16.1] — 2026-12-24
 
 ### Fixed

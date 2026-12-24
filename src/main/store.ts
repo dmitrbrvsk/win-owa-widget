@@ -9,6 +9,7 @@ import { readStoredPin, sanitizeEvents, sanitizeSettings } from '../shared/valid
 
 import { log } from './log';
 import { decrypt, encrypt, profileDir as dir, readBounded, writeAtomic } from './profileStorage';
+import { profileJson } from './profileVersion';
 import { DEFAULT_SETTINGS } from './store.defaults';
 
 export { DEFAULT_SETTINGS };
@@ -53,7 +54,7 @@ export function loadSettings(): AppSettings {
 }
 
 export function saveSettings(s: AppSettings) {
-    writeAtomic(nodePath.join(dir(), 'settings.json'), JSON.stringify(s, null, 2));
+    writeAtomic(nodePath.join(dir(), 'settings.json'), profileJson(s));
 }
 
 /**

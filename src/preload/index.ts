@@ -43,6 +43,8 @@ const api: OwaApi = {
         ipcRenderer.invoke(IPC.deleteParticipantGroup, account, id),
     onConnectionProgress: (cb) => subscribe(IPC.connectionProgress, cb),
     getSupportReport: () => ipcRenderer.invoke(IPC.getSupportReport),
+    setWhatsNew: (enabled) => ipcRenderer.invoke(IPC.setWhatsNew, enabled),
+    dismissWhatsNew: (version) => ipcRenderer.invoke(IPC.dismissWhatsNew, version),
     checkForUpdates: () => ipcRenderer.invoke(IPC.checkForUpdates),
     openUpdatePage: (version) => ipcRenderer.invoke(IPC.openUpdatePage, version),
     setUpdateNotifications: (enabled) => ipcRenderer.invoke(IPC.setUpdateNotifications, enabled),

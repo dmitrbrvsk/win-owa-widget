@@ -1,0 +1,103 @@
+/* Without news, preserve the normal single scrolling area. */
+.popup-scroll > .popup-panels {
+    display: contents;
+}
+
+.popup-scroll:has(> .news-card) {
+    > .popup-panels {
+        display: flex;
+        flex: 0 1 auto;
+        min-height: 42px;
+        overscroll-behavior: contain;
+    }
+
+    > .timeline {
+        min-height: 20vh;
+    }
+}
+
+@media (max-height: 600px) {
+    .popup:has(.news-card) > .account-filters {
+        max-height: 26px;
+    }
+
+    .account-filters + .popup-body .popup-scroll:has(> .news-card) > .timeline {
+        min-height: 16vh;
+    }
+}
+
+.news-card {
+    flex-shrink: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    border-color: var(--accent);
+}
+
+.news-heading,
+.news-actions {
+    display: flex;
+    gap: 6px;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.news-highlights {
+    max-height: 11vh;
+    overflow-wrap: anywhere;
+}
+
+.news-card > .msg {
+    max-height: 42px;
+    overflow: auto;
+    overflow-wrap: anywhere;
+}
+
+.news-heading strong {
+    flex-shrink: 0;
+    font-size: 14px;
+}
+
+.news-heading span {
+    margin-left: auto;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 12px;
+}
+
+.news-card ul,
+.news-history ul {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.news-card li::marker,
+.news-history li::marker {
+    color: var(--accent);
+}
+
+.news-history {
+    max-height: 65vh;
+    overflow: auto;
+    margin-top: 12px;
+    overflow-wrap: anywhere;
+}
+
+.news-history details {
+    border-top: 1px solid var(--line);
+}
+
+.news-history summary {
+    padding: 10px 0;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.news-history p,
+.news-history li {
+    margin-bottom: 10px;
+    line-height: 1.5;
+    user-select: text;
+}

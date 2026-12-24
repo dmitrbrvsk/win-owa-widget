@@ -1,8 +1,12 @@
 import { defineConfig } from 'vitest/config';
 
+import { newsCatalog } from './scripts/news-catalog';
+import { version } from './package.json';
+
 const minimumCoverage = { statements: 90, branches: 90, functions: 90, lines: 90 };
 
 export default defineConfig({
+    define: { NEWS_CATALOG: JSON.stringify(newsCatalog(__dirname, version)) },
     test: {
         include: ['test/**/*.test.ts'],
         environment: 'node',

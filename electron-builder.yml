@@ -18,6 +18,7 @@ files:
   - "!dist/mcp/**/*"
   - "!dist/mcp-standalone/**/*"
   - "!dist/browser-demo/**/*"
+  - "!dist/main/smoke.js"
   - "!**/*.map"
 # Keep notices readable without extracting app.asar.
 extraResources:

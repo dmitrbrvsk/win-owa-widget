@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import { demoEvents } from '../src/main/demo';
 import { smoke } from '../src/main/smoke';
+import { type FullSnapshotMessage } from '../src/shared/snapshotTypes';
 
 const { exit, save } = vi.hoisted(() => ({ exit: vi.fn(), save: vi.fn() }));
 vi.mock('electron', () => ({
@@ -29,11 +30,16 @@ function setup() {
         ({
             webContents: {
                 capturePage: async () => ({ toPNG: () => Buffer.from('fixture') }),
-                executeJavaScript: query,
+                executeJavaScript: (code: string) =>
+                    code.includes('document.querySelector("') ? query() : Promise.resolve(true),
+                enableDeviceEmulation: vi.fn(),
+                disableDeviceEmulation: vi.fn(),
+                send: vi.fn(),
             },
             isMaximized: maximized,
         }) as unknown as BrowserWindow;
     const hooks = {
+        snapshot: () => ({ events: demoEvents(), version: '1.16.1' }) as FullSnapshotMessage,
         popup: read,
         settingsWin: read,
         createWin: read,

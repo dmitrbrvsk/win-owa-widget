@@ -23,6 +23,7 @@ import {
     writeAccountPassword,
 } from './accountFiles';
 import { decrypt, profileDir, readBounded, writeAtomic } from './profileStorage';
+import { profileJson } from './profileVersion';
 import { saveSettings } from './store';
 import { DEFAULT_SETTINGS } from './store.defaults';
 
@@ -88,7 +89,7 @@ function profilesPath() {
 }
 
 export function writeAccountProfiles(profiles: AccountProfiles) {
-    const raw = JSON.stringify(profiles, null, 2);
+    const raw = profileJson(profiles);
     if (Buffer.byteLength(raw) > MAX_PROFILE_BYTES)
         throw new Error('Список аккаунтов слишком большой');
     writeAtomic(profilesPath(), raw);

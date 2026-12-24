@@ -97,6 +97,7 @@ function snapshotState(): SnapshotState {
             ? undefined
             : runtime.extras?.storageStatus(extrasOwner()),
         updateNotice: runtime.appUpdates?.state(),
+        whatsNew: runtime.news?.state(),
     };
 }
 
