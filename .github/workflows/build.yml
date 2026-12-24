@@ -19,12 +19,48 @@ concurrency:
   queue: max
 
 jobs:
-  checks:
+  signing-mode:
     if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      enabled: ${{ steps.mode.outputs.enabled }}
+    steps:
+      - name: Select signing mode
+        id: mode
+        shell: bash
+        env:
+          ENABLED: ${{ vars.SIGNPATH_ENABLED }}
+          HAS_PFX: ${{ secrets.WIN_CSC_LINK != '' || secrets.WIN_CSC_KEY_PASSWORD != '' }}
+          ORGANIZATION: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          PROJECT: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          POLICY: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          APPS: ${{ vars.SIGNPATH_APPS_SLUG }}
+          INSTALLERS: ${{ vars.SIGNPATH_INSTALLERS_SLUG }}
+          PUBLISHER: ${{ vars.SIGNPATH_PUBLISHER }}
+        run: |
+          set -euo pipefail
+          case "$ENABLED" in
+            ''|false) echo enabled=false >> "$GITHUB_OUTPUT" ;;
+            true)
+              [[ "$GITHUB_REPOSITORY" == dmitrbrvsk/win-owa-widget && "$GITHUB_REF" == refs/heads/master ]]
+              [[ "$GITHUB_EVENT_NAME" == push || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
+              [[ "$HAS_PFX" == false && "$APPS" != "$INSTALLERS" ]]
+              for key in ORGANIZATION PROJECT POLICY APPS INSTALLERS PUBLISHER; do
+                [[ "${!key}" =~ [^[:space:]] ]] || { echo "Missing SignPath setting: $key"; exit 1; }
+              done
+              echo enabled=true >> "$GITHUB_OUTPUT" ;;
+            *) echo "Invalid SIGNPATH_ENABLED"; exit 1 ;;
+          esac
+
+  checks:
+    needs: signing-mode
     permissions:
       contents: read
       actions: read
     uses: ./.github/workflows/checks.yml
+    with:
+      signpath: ${{ needs.signing-mode.outputs.enabled == 'true' }}
     secrets:
       WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
       WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
@@ -59,10 +95,158 @@ jobs:
             ' >> "$GITHUB_OUTPUT"
           if [[ "$VERSION" == *-* ]]; then echo "prerelease=true"; else echo "prerelease=false"; fi >> "$GITHUB_OUTPUT"
 
+  # Only these two jobs can access the signpath environment. No project code or dependencies.
+  sign-apps:
+    needs: [signing-mode, checks, release-plan]
+    if: needs.signing-mode.outputs.enabled == 'true' && needs.release-plan.outputs.operation != 'skip'
+    runs-on: ubuntu-latest
+    timeout-minutes: 145
+    permissions: &sign-permissions
+      contents: read
+      actions: read
+    environment: signpath
+    env:
+      INPUT_ID: ${{ needs.checks.outputs.apps }}
+      CONFIGURATION: ${{ vars.SIGNPATH_APPS_SLUG }}
+      STAGE: apps
+      VERSION: ${{ needs.checks.outputs.version }}
+    outputs: &signed-outputs
+      signed: ${{ steps.result.outputs.artifact-id }}
+    steps: &sign
+      - name: Validate request
+        shell: bash
+        env:
+          HAS_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+        run: |
+          set -euo pipefail
+          [[ "$HAS_TOKEN" == true && "$INPUT_ID" =~ ^[1-9][0-9]*$ && -n "$CONFIGURATION" ]]
+      - name: Wait for manual approval in SignPath
+        uses: SignPath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ env.CONFIGURATION }}
+          github-artifact-id: ${{ env.INPUT_ID }}
+          parameters: |
+            version: ${{ toJSON(env.VERSION) }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: signed
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: result
+        with:
+          name: signed-${{ env.STAGE }}-${{ github.run_attempt }}
+          path: signed/
+          include-hidden-files: true
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
+
+  package-signed:
+    needs: sign-apps
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions: *sign-permissions
+    env:
+      OWA_UPDATE_PUBLISHER: ${{ vars.SIGNPATH_PUBLISHER }}
+    outputs:
+      installers: ${{ steps.installers.outputs.artifact-id }}
+      portable: ${{ steps.portable.outputs.artifact-id }}
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-project
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: unpacked-*
+          path: apps
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.sign-apps.outputs.signed }}
+          merge-multiple: true
+          path: signed
+      - name: Verify signed applications and package them without rebuilding
+        run: python scripts/ci/signpath.py package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: portable
+        with:
+          name: portable-${{ github.run_attempt }}
+          path: release/OWA-Widget-*-portable-x64.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: installers
+        with:
+          name: request-installers-${{ github.run_attempt }}
+          path: request/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  sign-installers:
+    needs: [checks, package-signed]
+    runs-on: ubuntu-latest
+    timeout-minutes: 145
+    permissions: *sign-permissions
+    environment: signpath
+    env:
+      INPUT_ID: ${{ needs.package-signed.outputs.installers }}
+      CONFIGURATION: ${{ vars.SIGNPATH_INSTALLERS_SLUG }}
+      STAGE: installers
+      VERSION: ${{ needs.checks.outputs.version }}
+    outputs: *signed-outputs
+    steps: *sign
+
+  finish-signed:
+    needs: [package-signed, sign-installers]
+    runs-on: windows-latest
+    timeout-minutes: 35
+    permissions: *sign-permissions
+    outputs:
+      windows: ${{ steps.finish.outputs.artifact-id }}
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup-project
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.package-signed.outputs.installers }}
+          merge-multiple: true
+          path: request
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.sign-installers.outputs.signed }}
+          merge-multiple: true
+          path: signed
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.package-signed.outputs.portable }}
+          merge-multiple: true
+          path: portable
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-mcp
+          path: mcp
+      - name: Verify NSIS signatures and regenerate both update channels
+        env:
+          OWA_UPDATE_PUBLISHER: ${{ vars.SIGNPATH_PUBLISHER }}
+        run: python scripts/ci/signpath.py finish
+      - uses: ./.github/actions/finish-windows
+        id: finish
+
   # No checkout, dependencies or project scripts in the write-enabled job.
   release:
-    needs: [checks, release-plan]
-    if: github.ref == 'refs/heads/master' && needs.release-plan.outputs.operation != 'skip'
+    needs: [signing-mode, checks, release-plan, finish-signed]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/master' &&
+      needs.checks.result == 'success' && needs.release-plan.result == 'success' &&
+      needs.release-plan.outputs.operation != 'skip' &&
+      ((needs.signing-mode.outputs.enabled == 'true' && needs.finish-signed.result == 'success' && needs.finish-signed.outputs.windows != '') ||
+       (needs.signing-mode.outputs.enabled == 'false' && needs.finish-signed.result == 'skipped' && needs.checks.outputs.windows != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Add required reviewers in Settings > Environments to approve each release by hand.
@@ -77,7 +261,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: OWA-Widget-windows
+          artifact-ids: ${{ needs.signing-mode.outputs.enabled == 'true' && needs.finish-signed.outputs.windows || needs.checks.outputs.windows }}
+          merge-multiple: true
           path: release
       - name: Verify the checksums
         working-directory: release
@@ -333,7 +518,7 @@ jobs:
 
   pages:
     needs: [checks, release-plan, release]
-    if: github.ref == 'refs/heads/master' && needs.release-plan.outputs.prerelease == 'false'
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && needs.release.result == 'success' && needs.release-plan.outputs.prerelease == 'false' }}
     permissions:
       contents: read
       pages: write

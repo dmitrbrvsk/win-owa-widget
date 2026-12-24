@@ -1,0 +1,60 @@
+name: Finish Windows downloads
+description: Validate final binaries and channels before generating WinGet and SHA256SUMS
+outputs:
+  artifact-id:
+    description: Immutable release artifact
+    value: ${{ steps.upload.outputs.artifact-id }}
+runs:
+  using: composite
+  steps:
+    - name: Verify the complete set of Windows downloads
+      shell: bash
+      run: |
+        version=$(node -p "require('./package.json').version")
+        cd release
+        expected=(
+          "OWA-Widget-Setup-$version.exe"
+          "OWA-Widget-Setup-$version-arm64.exe"
+          "OWA-Widget-Setup-$version.exe.blockmap"
+          "OWA-Widget-Setup-$version-arm64.exe.blockmap"
+          "latest.yml"
+          "arm64.yml"
+          "OWA-Widget-$version-portable-x64.zip"
+          "OWA-Widget-MCP-$version-x64.zip"
+          "OWA-Widget-MCP-$version-arm64.zip"
+        )
+        for file in "${expected[@]}"; do
+          if [[ ! -s "$file" ]]; then echo "Missing or empty download: $file"; exit 1; fi
+        done
+        files=(*)
+        if [[ ${#files[@]} -ne ${#expected[@]} ]]; then echo "Unexpected downloads: ${files[*]}"; exit 1; fi
+    - name: Prepare WinGet manifests for this release
+      shell: pwsh
+      run: ./scripts/ci/prepare-winget.ps1
+    - name: Prepare release notes
+      shell: bash
+      run: |
+        node scripts/release-notes.mjs > release/RELEASE-NOTES.md
+    - name: Checksums
+      shell: bash
+      working-directory: release
+      run: |
+        export LC_ALL=C
+        sha256sum --binary *.exe *.zip *.exe.blockmap latest.yml arm64.yml > SHA256SUMS.txt
+        sha256sum --strict --check SHA256SUMS.txt
+        cat SHA256SUMS.txt
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      id: upload
+      with:
+        name: OWA-Widget-windows
+        retention-days: ${{ github.event_name == 'pull_request' && 7 || 30 }}
+        compression-level: 0
+        if-no-files-found: error
+        path: |
+          release/*.exe
+          release/*.zip
+          release/*.exe.blockmap
+          release/latest.yml
+          release/arm64.yml
+          release/SHA256SUMS.txt
+          release/RELEASE-NOTES.md
