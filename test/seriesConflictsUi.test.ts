@@ -1,0 +1,62 @@
+// @vitest-environment jsdom
+import { createElement as h } from 'react';
+import { expect, it, vi } from 'vitest';
+
+import { SeriesConflicts } from '../src/renderer/SeriesConflicts';
+import { seriesConflicts } from '../src/shared/conflicts';
+
+import { meeting, render } from './uiWidget';
+
+vi.mock('../src/renderer/api', () => ({ api: {}, isBrowserDemo: true, preloadError: null }));
+
+const now = new Date('2027-01-11T06:00:00Z');
+const first = {
+    ...meeting,
+    isRecurring: true,
+    seriesId: 'abc',
+    responseType: 'notResponded' as const,
+};
+const later = { ...first, id: 'later', start: '2027-01-18T07:00:00Z', end: '2027-01-18T08:00:00Z' };
+const busy = {
+    ...later,
+    id: 'busy',
+    accountId: 'personal',
+    responseType: 'accepted' as const,
+    title: 'Doctor',
+};
+const events = [
+    first,
+    later,
+    busy,
+    { ...busy, id: 'also', title: 'Interview' },
+    { ...busy, id: 'cancelled', isCancelled: true },
+    { ...busy, id: 'free', showAs: 'free' as const },
+    { ...later, id: 'skip', responseType: 'declined' as const },
+    { ...later, id: 'skip2', isCancelled: true },
+    { ...first, id: 'old', end: now.toISOString() },
+    { ...meeting, id: 'touch', start: first.end, end: later.start },
+];
+
+it('counts two overlaps on one occurrence once across accounts and skips inactive dates', () => {
+    const result = seriesConflicts(first, events, now)!;
+    expect(result.total).toBe(2);
+    expect(result.collisions.map((c) => c.event.id)).toEqual(['later']);
+    expect(result.collisions[0].conflicts.map((c) => c.id)).toEqual(['busy', 'also']);
+    expect(seriesConflicts(meeting, events, now)).toBeUndefined();
+    expect(seriesConflicts(first, events, new Date('2028-01-01'))).toBeUndefined();
+    expect(
+        seriesConflicts(first, [first, { ...first, id: 'other', responseType: 'accepted' }], now)
+            ?.collisions,
+    ).toEqual([]);
+});
+it('shows loaded coverage and names in the expanded series, even with no clash today', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    await render(h(SeriesConflicts, { event: first, events, lang: 'en' }));
+    expect(document.body.textContent).toContain('1 of 2 loaded');
+    expect(document.body.textContent).toContain('Doctor, Interview');
+    await render(h(SeriesConflicts, { event: first, events: [first], lang: 'ru', compact: true }));
+    expect(document.body.textContent).toContain('0 из 1');
+    await render(h(SeriesConflicts, { event: meeting, events, lang: 'ru' }));
+    expect(document.body.textContent).toBe('');
+});

@@ -184,6 +184,7 @@ export function PopupSchedule({
                                     <InvitationGroup
                                         key={group[0].id}
                                         first={group[0]}
+                                        events={snap.events}
                                         count={group.length}
                                         lang={lang}
                                     >

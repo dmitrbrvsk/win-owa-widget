@@ -17,6 +17,7 @@ import { MeetingFiles } from './MeetingFiles';
 import { meetingMenuProps } from './meetingMenu';
 import { MeetingNote } from './MeetingNote';
 import { MeetingPreparation } from './MeetingPreparation';
+import { SeriesConflicts } from './SeriesConflicts';
 import { type Props, useEventDetail } from './useEventDetail';
 
 export function Detail(props: Props) {
@@ -173,6 +174,7 @@ function EventDetail(props: Props) {
                     details={details}
                     toast={toast}
                 />
+                {event.isRecurring && <SeriesConflicts event={event} events={events} lang={lang} />}
                 <ConflictNote event={event} events={events} t={t} lang={lang} toast={toast} />
                 {meetingActions.notify && !meetingActions.series && (
                     <AlternativeTimes event={event} events={events} lang={lang} toast={toast} />

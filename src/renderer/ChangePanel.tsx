@@ -8,6 +8,7 @@ import { type Snapshot } from '../shared/types';
 import { api } from './api';
 import { ipcMessage, useI18n, useNow } from './hooks';
 import { InvitationGroup } from './InvitationGroup';
+import { SeriesConflicts } from './SeriesConflicts';
 
 export function ChangePanel({ snap }: { snap: Snapshot }) {
     const { lang } = useI18n(snap);
@@ -45,6 +46,7 @@ export function ChangePanel({ snap }: { snap: Snapshot }) {
                 <InvitationGroup
                     key={group[0].entry.token}
                     first={group[0].event}
+                    events={snap.events}
                     count={group.length}
                     lang={lang}
                 >
@@ -65,6 +67,16 @@ export function ChangePanel({ snap }: { snap: Snapshot }) {
                                     <div className='hint'>{event.accountLabel}</div>
                                 )}
                                 <p style={{ whiteSpace: 'pre-line' }}>{note.body}</p>
+                                {group.length === 1 &&
+                                    event.isRecurring &&
+                                    (entry.kind === 'moved' || entry.kind === 'invited') && (
+                                        <SeriesConflicts
+                                            event={event}
+                                            events={snap.events}
+                                            lang={lang}
+                                            compact
+                                        />
+                                    )}
                                 <div className='schedule-line'>
                                     <button
                                         className='btn primary compact'

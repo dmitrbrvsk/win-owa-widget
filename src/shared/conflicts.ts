@@ -50,3 +50,27 @@ export function canDecline(other: CalendarEvent): boolean {
         !isEffectivelyCancelled(other)
     );
 }
+
+/** One vote per live occurrence, even if several meetings clash with it. */
+export function seriesConflicts(source: CalendarEvent, events: CalendarEvent[], now: Date) {
+    if (!source.isRecurring || !source.seriesId?.trim() || isEffectivelyCancelled(source)) return;
+    const same = (e: CalendarEvent) =>
+        e.isRecurring && e.accountId === source.accountId && e.seriesId === source.seriesId;
+    const occurrences = events
+        .filter(
+            (e) =>
+                same(e) &&
+                !e.isAllDay &&
+                !isEffectivelyCancelled(e) &&
+                e.responseType !== 'declined' &&
+                Date.parse(e.end) > now.getTime(),
+        )
+        .toSorted((a, b) => Date.parse(a.start) - Date.parse(b.start));
+    if (!occurrences.length) return;
+    const others = events.filter((e) => !same(e));
+    const collisions = occurrences.flatMap((event) => {
+        const conflicts = conflictsOf(event, others);
+        return conflicts.length ? [{ event, conflicts }] : [];
+    });
+    return { total: occurrences.length, collisions };
+}
