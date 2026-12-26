@@ -56,6 +56,7 @@ export function registerWindowIpc() {
     listen(IPC.resizePopup, (e, height) => {
         const h = parseHeight(height);
         const win = BrowserWindow.fromWebContents(e.sender);
-        if (h !== null && win && win === appWindows.reminderWindow.window) fitReminder(win, h);
+        if (h !== null && win && win === appWindows.reminderWindow.window)
+            fitReminder(win, h, runtime.service.settings.reminderPosition);
     });
 }

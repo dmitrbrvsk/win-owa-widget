@@ -76,3 +76,11 @@ it('plays only once per displayed batch, even when settings refresh', async () =
     expect(osc.start).toHaveBeenCalledOnce();
     osc.addEventListener.mock.calls.at(-1)![1]();
 });
+
+it('sets the reminder window position in Russian', async () => {
+    const save = vi.fn();
+    const { settings } = snapshot();
+    await render(h(ReminderOptions, { settings, save, lang: 'ru' }));
+    await choose('[aria-label="Положение окна напоминания"]', 'top-center');
+    expect(save).toHaveBeenCalledWith({ ...settings, reminderPosition: 'top-center' });
+});

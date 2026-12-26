@@ -1,6 +1,11 @@
 import { useState } from 'react';
 
-import { type ReminderSound, SOUND_OPTIONS } from '../shared/reminderOptions';
+import {
+    POSITIONS,
+    type ReminderPosition,
+    type ReminderSound,
+    SOUND_OPTIONS,
+} from '../shared/reminderOptions';
 import { type AppSettings } from '../shared/types';
 
 import { playReminderSound } from './reminderSound';
@@ -17,6 +22,18 @@ const names = {
         'Искра',
     ],
     en: ['Default', 'Silent', 'Bell', 'Drop', 'Glass', 'Pulse', 'Soft', 'Spark'],
+};
+
+const positions = {
+    ru: [
+        'Сверху слева',
+        'Сверху по центру',
+        'Сверху справа',
+        'Снизу слева',
+        'Снизу по центру',
+        'Снизу справа',
+    ],
+    en: ['Top left', 'Top center', 'Top right', 'Bottom left', 'Bottom center', 'Bottom right'],
 };
 
 export function ReminderOptions({
@@ -81,6 +98,30 @@ export function ReminderOptions({
                     )}
                 </div>
             </div>
+            <label className='setting-row'>
+                <span className='label'>
+                    {ru ? 'Положение окна напоминания' : 'Reminder window position'}
+                    <span className='hint' style={{ display: 'block' }}>
+                        {ru
+                            ? 'Для окна приложения на экране с курсором'
+                            : 'For the app window on the screen with the pointer'}
+                    </span>
+                </span>
+                <select
+                    className='field'
+                    aria-label={ru ? 'Положение окна напоминания' : 'Reminder window position'}
+                    value={settings.reminderPosition ?? 'bottom-right'}
+                    onChange={(e) =>
+                        save({ ...settings, reminderPosition: e.target.value as ReminderPosition })
+                    }
+                >
+                    {POSITIONS.map((key, i) => (
+                        <option key={key} value={key}>
+                            {positions[lang][i]}
+                        </option>
+                    ))}
+                </select>
+            </label>
         </>
     );
 }

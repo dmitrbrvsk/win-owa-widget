@@ -43,7 +43,7 @@ export function Reminder({ snap }: { snap: Snapshot }) {
             unsubscribe();
         };
     }, [demoLocale]);
-    // The window grows with its content, bottom edge pinned above the taskbar.
+    // The window grows with its content, keeping its configured screen anchor.
     useLayoutEffect(() => {
         if (root.current) api.resizePopup(root.current.scrollHeight);
     }, [payload]);

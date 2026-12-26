@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     changePanel: false,
     reminderStyle: 'auto',
     reminderSound: 'default',
+    reminderPosition: 'bottom-right',
     launchAtLogin: false,
     theme: 'system',
     language: 'system',

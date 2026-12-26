@@ -2,8 +2,10 @@
 import { app, BrowserWindow, nativeTheme, type Rectangle, screen } from 'electron';
 import nodePath from 'node:path';
 
+import { type ReminderPosition } from '../shared/reminderOptions';
 import { type PopupSize, type ThemePref } from '../shared/types';
 
+import { reminderBounds } from './reminderBounds';
 import { rendererPageUrl } from './rendererProtocol';
 
 const POPUP_SIZES: Record<PopupSize, { width: number; height: number }> = {
@@ -234,16 +236,10 @@ export function createChanges(theme: ThemePref) {
     return win;
 }
 
-export function createReminder(theme: ThemePref): BrowserWindow {
-    const width = 380;
-    const height = 200;
+export function createReminder(theme: ThemePref, position?: ReminderPosition): BrowserWindow {
     const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-    const wa = display.workArea;
     const win = new BrowserWindow({
-        width,
-        height,
-        x: wa.x + wa.width - width - 16,
-        y: wa.y + wa.height - height - 16,
+        ...reminderBounds(display.workArea, 200, position),
         show: false,
         frame: false,
         resizable: false,
@@ -261,14 +257,11 @@ export function createReminder(theme: ThemePref): BrowserWindow {
     return win;
 }
 
-/** Reminder content decides its height; keep the bottom edge anchored above the taskbar. */
-export function fitReminder(win: BrowserWindow, height: number) {
-    const [x] = win.getPosition();
-    const [w] = win.getSize();
-    const display = screen.getDisplayNearestPoint({ x, y: win.getPosition()[1] });
-    const wa = display.workArea;
-    const h = Math.min(Math.max(120, Math.ceil(height)), 480);
-    win.setBounds({ x, y: wa.y + wa.height - h - 16, width: w, height: h });
+/** Stay on the original screen even if the pointer has since moved to another one. */
+export function fitReminder(win: BrowserWindow, height: number, position?: ReminderPosition) {
+    const [x, y] = win.getPosition();
+    const display = screen.getDisplayNearestPoint({ x, y });
+    win.setBounds(reminderBounds(display.workArea, height, position));
 }
 
 export function createMini(theme: ThemePref): BrowserWindow {

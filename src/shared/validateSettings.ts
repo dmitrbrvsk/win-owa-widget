@@ -1,5 +1,5 @@
 import { sanitizeHotkeys } from './hotkeys';
-import { SOUND_OPTIONS } from './reminderOptions';
+import { POSITIONS, SOUND_OPTIONS } from './reminderOptions';
 import { MAX_SERVER_URL_LENGTH, serverKey } from './serverUrl';
 import { type AppSettings, type SettingsUpdate } from './types';
 import { bool, intIn, isObj, oneOf, text } from './validationFields';
@@ -43,6 +43,11 @@ export function sanitizeSettings(raw: unknown, base: AppSettings): AppSettings {
         ...workday(r, base),
         notifyChanges: bool(r.notifyChanges, base.notifyChanges),
         changePanel: bool(r.changePanel, base.changePanel ?? false),
+        reminderPosition: oneOf(
+            r.reminderPosition,
+            POSITIONS,
+            base.reminderPosition ?? 'bottom-right',
+        ),
         reminderSound: oneOf(r.reminderSound, SOUND_OPTIONS, base.reminderSound ?? 'default'),
         reminderStyle: oneOf(r.reminderStyle, REMINDER_STYLES, base.reminderStyle),
         privacyMode: bool(r.privacyMode, base.privacyMode),
