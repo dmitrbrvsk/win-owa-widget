@@ -128,7 +128,11 @@ function presentReminder(events: CalendarEvent[], displayed: (shown: CalendarEve
                     if (runtime.activeReminderToast?.events === events) displayed(events);
                 },
             },
-            { sticky: true, group: 'reminder' },
+            {
+                sticky: true,
+                group: 'reminder',
+                ...(runtime.service.settings.reminderSound === 'silent' && { silent: true }),
+            },
         );
         if (shown) return;
         runtime.activeReminderToast = undefined;

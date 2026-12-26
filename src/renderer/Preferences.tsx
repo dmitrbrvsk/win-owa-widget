@@ -2,10 +2,12 @@ import { type AppSettings } from '../shared/types';
 
 import { api } from './api';
 import { ipcMessage } from './hooks';
+import { ReminderOptions } from './ReminderOptions';
 import { Switch } from './ToolbarSettings';
 import { type useSettings } from './useSettings';
 
 export function Preferences({
+    lang,
     t,
     setSaveError,
     s,
@@ -69,6 +71,7 @@ export function Preferences({
                         <option value='window'>{t.reminderStyleWindow}</option>
                     </select>
                 </div>
+                <ReminderOptions settings={s} save={setS} lang={lang} />
                 <div className='setting-row'>
                     <div className='label'>{t.syncEvery}</div>
                     <select

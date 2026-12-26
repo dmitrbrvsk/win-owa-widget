@@ -1,0 +1,78 @@
+// @vitest-environment jsdom
+import { createElement as h } from 'react';
+import { expect, it, vi } from 'vitest';
+
+import { Reminder } from '../src/renderer/Reminder';
+import { ReminderOptions } from '../src/renderer/ReminderOptions';
+import { playReminderSound } from '../src/renderer/reminderSound';
+import { SOUND_OPTIONS } from '../src/shared/reminderOptions';
+import { sanitizeSettings } from '../src/shared/validateSettings';
+
+import { choose, demo, tick } from './demoScreen';
+import { click, render, snapshot } from './uiWidget';
+
+vi.mock('../src/renderer/api', () => ({ api: {}, isBrowserDemo: true, preloadError: null }));
+
+function audio() {
+    const close = vi.fn().mockResolvedValue(undefined);
+    const param = {
+        setValueAtTime: vi.fn(),
+        linearRampToValueAtTime: vi.fn(),
+        exponentialRampToValueAtTime: vi.fn(),
+    };
+    const osc = {
+        frequency: param,
+        connect: vi.fn(),
+        start: vi.fn(),
+        stop: vi.fn(),
+        addEventListener: vi.fn<(name: string, ended: () => void) => void>(),
+    };
+    vi.stubGlobal(
+        'AudioContext',
+        class {
+            currentTime = 0;
+            resume = vi.fn().mockResolvedValue(undefined);
+            close = close;
+            createOscillator = vi.fn(() => osc);
+            createGain = vi.fn(() => ({ gain: param, connect: vi.fn() }));
+        },
+    );
+    return { osc, close };
+}
+
+it.each(SOUND_OPTIONS)('previews %s and releases its audio context', async (sound) => {
+    const { osc, close } = audio();
+    const { settings } = snapshot();
+    expect(sanitizeSettings({ reminderSound: sound }, settings).reminderSound).toBe(sound);
+    await playReminderSound(sound);
+    if (sound === 'silent' || sound === 'default') expect(osc.start).not.toHaveBeenCalled();
+    else {
+        expect(osc.start).toHaveBeenCalledOnce();
+        osc.addEventListener.mock.calls[0][1]();
+        expect(close).toHaveBeenCalledOnce();
+    }
+    expect(sanitizeSettings({ reminderSound: 'bad' }, settings).reminderSound).toBe('default');
+});
+it('previews without saving and reports a missing audio device', async () => {
+    const save = vi.fn();
+    const settings = { ...snapshot().settings, reminderSound: 'drop' as const };
+    await render(h(ReminderOptions, { settings, save, lang: 'en' }));
+    await click('Preview');
+    expect(document.body.textContent).toContain('Cannot play sound');
+    expect(save).not.toHaveBeenCalled();
+    await choose('[aria-label="Reminder sound"]', 'silent');
+    expect(save).toHaveBeenCalledWith({ ...settings, reminderSound: 'silent' });
+});
+it('plays only once per displayed batch, even when settings refresh', async () => {
+    const { osc } = audio();
+    const { snap } = await demo('many=1&lang=en');
+    snap.settings.reminderSound = 'bell';
+    await render(h(Reminder, { snap }));
+    await tick();
+    await render(
+        h(Reminder, { snap: { ...snap, settings: { ...snap.settings, reminderSound: 'spark' } } }),
+    );
+    await tick();
+    expect(osc.start).toHaveBeenCalledOnce();
+    osc.addEventListener.mock.calls.at(-1)![1]();
+});

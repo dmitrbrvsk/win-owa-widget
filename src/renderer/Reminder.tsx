@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 
 import { displayTitle, joinUrlForActions, minutesBetween } from '../shared/events';
 import { range } from '../shared/format';
@@ -10,6 +10,7 @@ import { contrast } from './categoryColors';
 import { eventColor, joinHost, useI18n, useNow } from './hooks';
 import { Icon } from './icons';
 import { LateNotice } from './LateNotice';
+import { playReminderSound } from './reminderSound';
 
 export function Reminder({ snap }: { snap: Snapshot }) {
     const { t, lang } = useI18n(snap);
@@ -17,14 +18,28 @@ export function Reminder({ snap }: { snap: Snapshot }) {
     const [payload, setPayload] = useState<ReminderPayload | null>(null);
     const root = useRef<HTMLDivElement>(null);
     const demoLocale = isBrowserDemo ? lang : undefined;
+    const heard = useRef(new Set<string>());
+    const receive = useEffectEvent((next: ReminderPayload | null) => {
+        setPayload(next);
+        if (!next) return;
+        const incoming = next.events
+            .filter((e) => !next.callAlerts?.some((a) => a.id === e.id))
+            .map((e) => JSON.stringify([e.id, e.start]));
+        if (incoming.every((key) => heard.current.has(key))) return;
+        for (const key of incoming) heard.current.add(key);
+        void playReminderSound(snap.settings.reminderSound ?? 'default').catch(() => {});
+    });
     useEffect(() => {
-        let alive = true;
-        void api.getReminder().then((next) => {
-            if (alive) setPayload(next);
+        let initial = true;
+        const unsubscribe = api.onReminder((next) => {
+            initial = false;
+            receive(next);
         });
-        const unsubscribe = api.onReminder(setPayload);
+        void api.getReminder().then((next) => {
+            if (initial) receive(next);
+        });
         return () => {
-            alive = false;
+            initial = false;
             unsubscribe();
         };
     }, [demoLocale]);

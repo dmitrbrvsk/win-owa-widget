@@ -1,3 +1,4 @@
+import { type ReminderSound } from './reminderOptions';
 import { type Hotkeys } from './hotkeys';
 import { type PopupToolbarSettings } from './popupToolbar';
 
@@ -67,6 +68,7 @@ export interface AppSettings extends PopupToolbarSettings {
     changePanel?: boolean;
     /** Where the "meeting starts soon" reminder appears: a Windows notification with buttons, or the widget's own window. */
     reminderStyle: ReminderStyle;
+    reminderSound?: ReminderSound;
     launchAtLogin: boolean;
     theme: ThemePref;
     language: LanguagePref;
