@@ -203,6 +203,22 @@ it('deduplicates notification history and redacts private metadata from snapshot
     expect(privateEvent(decorateMeeting(event('1'), data))).not.toHaveProperty('favorite');
     expect(privateEvent(decorateMeeting(event('1'), data))).not.toHaveProperty('localCategory');
 });
+it.each([
+    [new Date(2026, 11, 25, 20, 10), new Date(2026, 11, 28, 10)],
+    [new Date(2026, 11, 25, 16, 5), new Date(2026, 11, 28, 10)],
+    [new Date(2026, 11, 26, 12), new Date(2026, 11, 28, 10)],
+    [new Date(2026, 11, 28, 9, 10), new Date(2026, 11, 28, 10)],
+    [new Date(2026, 11, 28, 15, 59), new Date(2026, 11, 28, 16)],
+])('fits a one-hour duplicate to configured hours at %s', (at, expected) => {
+    const end = new Date(now.getTime() + 3_600_000).toISOString();
+    const original = event('origin', 0, { end });
+    const draft = duplicateDraft(original, { attendees: [] }, at, {
+        workdayStartHour: 10,
+        workdayEndHour: 17,
+    });
+    expect(draft.start).toBe(expected.toISOString());
+    expect(Date.parse(draft.end!) - Date.parse(draft.start!)).toBe(3_600_000);
+});
 it('duplicate creates a new draft, preserves duration, copies attendees and never copies edit identity', () => {
     const result = duplicateDraft(
         event('origin', -120),

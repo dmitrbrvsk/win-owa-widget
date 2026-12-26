@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { isEffectivelyCancelled, joinUrlForActions } from '../shared/events';
 import { type Dict, type Lang } from '../shared/i18n';
+import { type WorkHours } from '../shared/meetingForm';
 import { meetingCopy } from '../shared/meetingMenu';
 import {
     type CalendarEvent,
@@ -26,6 +27,7 @@ function keyedAttendees(attendees: EventAttendee[]) {
 }
 
 export interface Props {
+    hours?: WorkHours;
     account: string;
     event: CalendarEvent;
     /** The whole calendar: the card says when this meeting overlaps another. */

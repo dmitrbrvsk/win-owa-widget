@@ -85,12 +85,17 @@ export function shiftTime(time: string, minutes: number): string {
 export type WorkHours = Pick<AppSettings, 'workdayStartHour' | 'workdayEndHour'>;
 
 /** Propose the next 30-minute start that fits inside a local Monday–Friday workday. */
-export function defaultSlot(now: Date, hours?: WorkHours): Slot {
+export function defaultSlot(now: Date, hours?: WorkHours, duration = DEFAULT_DURATION): Slot {
     const opening = (hours?.workdayStartHour ?? 9) * 60;
     const closing = (hours?.workdayEndHour ?? 18) * 60;
     const day = new Date(now);
     let next = Math.max(opening, Math.ceil((now.getHours() * 60 + now.getMinutes() + 1) / 30) * 30);
-    if (next + DEFAULT_DURATION > closing || day.getDay() === 0 || day.getDay() === 6) {
+    // A copy longer than a workday starts at opening time and retains its full length.
+    if (
+        next + Math.min(duration, closing - opening) > closing ||
+        day.getDay() === 0 ||
+        day.getDay() === 6
+    ) {
         do {
             day.setDate(day.getDate() + 1);
         } while (day.getDay() === 0 || day.getDay() === 6);
@@ -100,8 +105,8 @@ export function defaultSlot(now: Date, hours?: WorkHours): Slot {
     return {
         date: dateText(day),
         start,
-        end: shiftTime(start, DEFAULT_DURATION),
-        duration: DEFAULT_DURATION,
+        end: shiftTime(start, duration),
+        duration,
     };
 }
 

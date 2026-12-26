@@ -167,6 +167,7 @@ function EventDetail(props: Props) {
                     lang={lang}
                 />
                 <MeetingExtrasPanel
+                    hours={props.hours}
                     key={JSON.stringify([account, event.id])}
                     account={account}
                     event={event}
