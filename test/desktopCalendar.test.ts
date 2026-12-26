@@ -134,3 +134,29 @@ it.each(['en', 'ru'])('preserves local notes when deletion is declined in %s', a
     expect(await h.call('popup', 'clearNotes')).toBe(1);
     expect((await h.snap()).noteIds).toEqual([]);
 });
+
+it('rejects a stale vacation selection before opening the native confirmation', async () => {
+    const h = await bootWidget();
+    const event = (await h.snap()).events.find(
+        (e) =>
+            !e.isOrganizer &&
+            !e.isCancelled &&
+            e.changeKey &&
+            e.responseType !== 'declined' &&
+            Date.parse(e.end) > Date.now(),
+    )!;
+    const reply = {
+        eventId: event.id,
+        action: 'decline',
+        comment: 'On leave',
+        expectedChangeKey: event.changeKey,
+    };
+
+    await expect(
+        h.call('popup', 'replyToMeeting', { ...reply, expectedChangeKey: 'stale' }),
+    ).rejects.toThrow();
+    expect(h.prompt).not.toHaveBeenCalled();
+    expect(await h.call('popup', 'replyToMeeting', reply)).toEqual({ status: 'cancelled' });
+    expect(h.prompt).toHaveBeenCalledOnce();
+    expect(h.net.request).not.toHaveBeenCalled();
+});

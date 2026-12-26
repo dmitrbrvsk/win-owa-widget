@@ -77,6 +77,7 @@ export interface MeetingBefore extends MeetingOptions {
 
 /** What another window may ask the "Create meeting" form to start with. Everything is optional. */
 export interface CreateMeetingPrefill extends MeetingOptions {
+    repeat?: 'weekdays';
     /** ISO 8601 instants. */
     start?: string;
     end?: string;

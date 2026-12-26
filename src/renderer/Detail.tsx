@@ -10,6 +10,7 @@ import { ConflictNote } from './ConflictNote';
 import { EventOptionsHint, EventTimeFacts } from './EventTimeFacts';
 import { eventColor, joinHost } from './hooks';
 import { Icon } from './icons';
+import { InvitationImpact } from './InvitationImpact';
 import { MeetingActions } from './MeetingActions';
 import { linkify, MeetingDescription } from './MeetingDescription';
 import { MeetingExtrasPanel } from './MeetingExtras';
@@ -173,6 +174,15 @@ function EventDetail(props: Props) {
                     details={details}
                     toast={toast}
                 />
+                {props.snap && props.now && !meetingActions.series && (
+                    <InvitationImpact
+                        event={event}
+                        snap={props.snap}
+                        ru={lang === 'ru'}
+                        details={details}
+                        now={props.now}
+                    />
+                )}
                 <ConflictNote event={event} events={events} t={t} lang={lang} toast={toast} />
                 {meetingActions.notify && !meetingActions.series && (
                     <AlternativeTimes event={event} events={events} lang={lang} toast={toast} />

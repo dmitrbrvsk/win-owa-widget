@@ -112,9 +112,15 @@ export function nextFreeWindow(
 
 /**
  * The longest run of meetings on `day` with no break of `BREAK_MINUTES` or more, when it lasts at
- * least `LONG_STRETCH_MINUTES`. On today a run that is already over is not reported.
+ * least `LONG_STRETCH_MINUTES`. Ignore completed runs. When assessing an invitation
+ * only the run containing that occurrence can contribute to the warning.
  */
-export function longStretch(events: CalendarEvent[], day: Date, now: Date): Span | undefined {
+export function longStretch(
+    events: CalendarEvent[],
+    day: Date,
+    now: Date,
+    containing?: Span,
+): Span | undefined {
     let best: Span | undefined;
     for (const s of busySpans(
         events.filter((event) => !event.isAllDay),
@@ -122,6 +128,7 @@ export function longStretch(events: CalendarEvent[], day: Date, now: Date): Span
         BREAK_MINUTES,
     )) {
         if (s.end <= now.getTime()) continue;
+        if (containing && (s.start > containing.start || s.end < containing.end)) continue;
         if (s.end - s.start < LONG_STRETCH_MINUTES * MIN) continue;
         if (!best || s.end - s.start > best.end - best.start) best = s;
     }

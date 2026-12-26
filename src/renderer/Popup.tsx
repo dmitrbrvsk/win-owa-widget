@@ -52,6 +52,8 @@ export function Popup({ snap }: { snap: Snapshot }) {
             )}
             {open && (
                 <Detail
+                    now={now}
+                    snap={snap}
                     account={snap.participantGroups.account}
                     onExpand={() => {
                         void api

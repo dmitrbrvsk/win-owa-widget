@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { RENDERER_READY_MESSAGE } from '../shared/types';
 
 import { preloadError } from './api';
-import { useSnapshot, useTheme } from './hooks';
+import { useSnapshot, useTheme } from './startupHooks';
 import { DraftContext, draftOwner, WindowDrafts } from './windowDrafts';
 
 import './styles.css';

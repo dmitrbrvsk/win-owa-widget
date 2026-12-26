@@ -70,7 +70,7 @@ vi.mock('../src/renderer/api', () => ({
 // globals to the Node TypeScript project that checks this test.
 const { useSnapshot } = await vi.importActual<{
     useSnapshot: () => { snap: Snapshot | null; error: string | null };
-}>('../src/renderer/hooks');
+}>('../src/renderer/startupHooks');
 
 const deferred = () => Promise.withResolvers<Snapshot>();
 const full = (sequence = 1, eventsRevision = 1): FullSnapshotMessage => ({

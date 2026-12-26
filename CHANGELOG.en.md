@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- A daily and weekly workload estimate before replying to an invitation.
+- A vacation planner for rescheduling meetings, notifying colleagues and setting internal Exchange replies.
+- Meeting drafts from English or Russian phrases in the Ctrl+K command palette.
+- Favorite colleague cards with shared time, meetings, tasks and a private note.
+
+[Using these features](docs/PLANNING.en.md)
+
 ## [1.16.1] — 2026-12-24
 
 ### Fixed
