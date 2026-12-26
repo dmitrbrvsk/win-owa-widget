@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { online } from './onlineWidget';
 
@@ -159,3 +159,50 @@ it('keeps the original unread reschedule after an independent room change', asyn
         { kind: 'venue', venue: 'room' },
     ]);
 });
+
+async function rescheduled() {
+    const h = await online();
+    await h.save({ changePanel: true });
+    const moved = { ...h.events[2], end: h.events[3].end };
+    await h.sync([moved]);
+    const win = h.win('changes');
+    win.emit('ready-to-show');
+    const cancel = () => h.sync([{ ...moved, isCancelled: true }]);
+    return { h, win, cancel };
+}
+
+it.each(['refused', 'failed'])('falls back if the minimized panel toast is %s', async (mode) => {
+    const { h, win, cancel } = await rescheduled();
+    win.minimized = true;
+    win.hide();
+    if (mode === 'refused') h.notifications.showToast.mockReturnValueOnce(false);
+
+    await cancel();
+    expect(h.notifications.showToast).toHaveBeenCalledOnce();
+    if (mode === 'failed') h.notifications.showToast.mock.calls[0][1].onFailed?.();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect((await h.snap('changes')).calendarChanges?.[0].kind).toBe('cancelled');
+    expect(win.isVisible() && !win.isMinimized()).toBe(true);
+});
+
+it.each(['dismiss', 'close', 'privacy'] as const)(
+    'ignores a delayed failure after %s',
+    async (action) => {
+        const { h, win, cancel } = await rescheduled();
+        win.minimized = true;
+        win.hide();
+        await cancel();
+        const onFailed = h.notifications.showToast.mock.calls[0][1].onFailed!;
+        if (action === 'dismiss') {
+            const [entry] = (await h.snap('changes')).calendarChanges!;
+            await h.call('changes', 'dismissChanges', [entry.token]);
+        } else if (action === 'close') await h.call('changes', 'closeWindow');
+        else await h.call('settings', 'setPrivacyMode', true);
+        onFailed();
+        expect(win.visible).toBe(false);
+        expect(win.minimized).toBe(true);
+        const { appWindows } = await import('../src/main/appWindows');
+        expect(appWindows.changesWin).toBe(action === 'dismiss' ? win : undefined);
+    },
+);

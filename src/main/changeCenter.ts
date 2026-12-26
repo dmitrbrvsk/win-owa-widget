@@ -9,6 +9,7 @@ class ChangeCenter {
     private entries: ChangeEntry[] = [];
 
     add(changes: EventChange[]) {
+        const first = this.serial + 1;
         const latest = new Map(this.entries.map((e) => [e.id, e]));
         for (const { kind, event, was, venue } of changes) {
             const { id } = event;
@@ -45,6 +46,15 @@ class ChangeCenter {
             latest.set(id, entry);
         }
         this.entries = [...latest.values()];
+        // A late toast failure must never restore a dismissed or superseded change.
+        const last = this.serial;
+        return (id?: string) =>
+            this.entries.some(
+                (entry) =>
+                    entry.token >= first &&
+                    entry.token <= last &&
+                    (id === undefined || entry.id === id),
+            );
     }
 
     list(events: CalendarEvent[], now: Date) {

@@ -96,16 +96,28 @@ export function notifyChanges(detected: EventChange[]) {
     );
     const changes = detected.filter((_c, i) => allowed(i));
     if (!changes.length) return;
+    let fallback: ((id?: string) => void) | undefined;
     if (!runtime.service.settings.privacyMode) {
-        changeCenter.add(changes);
+        const stillPending = changeCenter.add(changes);
         broadcast();
         // Respect a deliberately minimized panel. Use a toast for this change if available.
-        if (
-            runtime.service.settings.changePanel &&
-            (!appWindows.changesWin?.isMinimized() || !toastsSupported())
-        ) {
-            openChanges(true);
-            return;
+        if (runtime.service.settings.changePanel) {
+            const panel = appWindows.changesWin;
+            if (!panel || panel.isDestroyed() || !panel.isMinimized() || !toastsSupported()) {
+                openChanges(true);
+                return;
+            }
+            fallback = (id) => {
+                if (
+                    panel === appWindows.changesWin &&
+                    !panel.isDestroyed() &&
+                    panel.isMinimized() &&
+                    runtime.service.settings.changePanel &&
+                    stillPending(id)
+                ) {
+                    openChanges(true);
+                }
+            };
         }
     }
     if (!toastsSupported()) return;
@@ -135,9 +147,10 @@ export function notifyChanges(detected: EventChange[]) {
         if (noteTimes.length >= NOTES_PER_HOUR) break;
         noteTimes.push(now);
         const { eventId } = note;
-        showToast(
+        const shown = showToast(
             noteToast(note, uiLang()),
             {
+                onFailed: () => fallback?.(eventId),
                 onClick: () => openMeeting(eventId),
                 onAction: (id) => {
                     if (id === 'accept' && eventId) void acceptFromToast(eventId);
@@ -145,5 +158,9 @@ export function notifyChanges(detected: EventChange[]) {
             },
             { accountId: fresh.find((change) => change.event.id === eventId)?.event.accountId },
         );
+        if (!shown && fallback) {
+            fallback(eventId);
+            break;
+        }
     }
 }
