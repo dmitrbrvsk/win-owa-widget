@@ -79,3 +79,25 @@ it('checks the exact recurring time and prevents sending on a conflicting occurr
         end: { kind: 'count', count: 3 },
     });
 });
+it('suggests a shorter meeting, excluding free and adjacent events without changing anything', async () => {
+    const env = setup();
+    const base = env.view.events[0];
+    env.view.events = [
+        { ...base, isOrganizer: true },
+        { ...base, id: 'clash', start: '2026-10-16T09:45:00Z' },
+        { ...base, id: 'free', showAs: 'free' },
+        { ...base, id: 'next', start: base.end, end: '2026-10-16T11:00:00Z' },
+    ];
+    const result = await call(
+        'resolve_calendar_conflicts',
+        { from: '2026-10-16', to: '2026-10-16' },
+        env,
+    );
+    expect(result?.conflicts).toContainEqual(
+        expect.objectContaining({
+            total: 1,
+            shorten: expect.objectContaining({ end: '2026-10-16T09:45:00.000Z' }),
+        }),
+    );
+    expect(env.deps.cancelMeeting).not.toHaveBeenCalled();
+});

@@ -97,6 +97,7 @@ export const MCP_TOOL_NAMES = [
     'update_meeting',
     'find_best_slots',
     'create_recurring_meeting',
+    'resolve_calendar_conflicts',
 ] as const;
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
 

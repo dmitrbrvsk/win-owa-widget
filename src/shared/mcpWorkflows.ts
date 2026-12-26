@@ -23,6 +23,12 @@ const meetingFields = {
 const eventId = z.string().min(1).max(200);
 const times = { start: instant, end: instant };
 export const workflowSchemas = {
+    resolve_calendar_conflicts: z.strictObject({
+        event_id: eventId.optional(),
+        from: z.string().max(40).optional(),
+        to: z.string().max(40).optional(),
+        account_id,
+    }),
     create_recurring_meeting: z.strictObject({
         ...meetingFields,
         ...times,
@@ -56,6 +62,8 @@ export const workflowSchemas = {
     reschedule_meeting: z.strictObject({ event_id: eventId, ...times }),
 };
 export const workflowDescriptions = {
+    resolve_calendar_conflicts:
+        'Read-only conflict plan for the loaded week or selected event. Pass event_id to check up to three alternate times with required participants. Never changes the calendar.',
     create_recurring_meeting:
         'Check up to the first 12 occurrences and create the series after native confirmation. Requires creation and availability permissions. Conflicts or missing required availability block creation. Set preview to true for checks only.',
     find_best_slots:

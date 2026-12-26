@@ -1,3 +1,4 @@
+import { resolveConflicts } from './resolveConflicts';
 import { createSeries } from './createSeries';
 import { bestSlots } from './bestSlots';
 import { watchFreeSlots } from './workflowWatch';
@@ -30,6 +31,7 @@ type ToolHandler = (
 function handlers(deps: NewToolDeps): Record<string, ToolHandler> {
     return {
         create_recurring_meeting: createSeries,
+        resolve_calendar_conflicts: resolveConflicts,
         find_best_slots: bestSlots,
         watch_free_slots: watchFreeSlots,
         update_meeting: updateMeeting,
