@@ -101,3 +101,20 @@ it('suggests a shorter meeting, excluding free and adjacent events without chang
     );
     expect(env.deps.cancelMeeting).not.toHaveBeenCalled();
 });
+it('uses inclusive local dates and the exclusive next midnight in Exchange', async () => {
+    const env = setup();
+    await call(
+        'create_all_day_event',
+        { title: 'Away', first_date: '2026-10-25', last_date: '2026-10-27', show_as: 'oof' },
+        env,
+    );
+    expect(vi.mocked(env.deps.createMeeting).mock.calls[0][0]).toMatchObject({
+        isAllDay: true,
+        start: new Date(2026, 9, 25).toISOString(),
+        end: new Date(2026, 9, 28).toISOString(),
+        showAs: 'oof',
+    });
+    await expect(
+        call('create_all_day_event', { title: 'Away', first_date: '2026-02-31' }, env),
+    ).rejects.toMatchObject({ code: 'invalid_argument' });
+});

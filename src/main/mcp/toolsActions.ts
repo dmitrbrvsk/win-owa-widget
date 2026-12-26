@@ -1,3 +1,6 @@
+import { allDayRange } from '../../shared/meetingOptions';
+import { workflowInput } from '../../shared/mcpWorkflows';
+import { parseMeetingRange } from '../../shared/validate';
 // Write tools: create, cancel and answer meetings. The native dialog is in the factory; the
 // capability and session are checked again right before the Exchange call, after the dialog.
 import { isEmail, normalizeEmail } from '../../shared/email';
@@ -64,9 +67,8 @@ export async function createMeeting(
     checkKeys(args, CREATE_KEYS);
     const title = optionalString(args, 'title', 500)?.trim();
     if (!title) throw new McpToolError('invalid_argument', 'title is required');
-    if (optionalBoolean(args, 'is_all_day') === true)
-        throw new McpToolError('invalid_argument', 'All-day creation is not supported here');
-    const window = meetingWindow(args, deps.now());
+    const allDay = optionalBoolean(args, 'is_all_day') === true;
+    const window = allDay ? allDayWindow(args, deps.now()) : meetingWindow(args, deps.now());
     const required = normalizeEmails(stringList(args, 'required', 100), 'required');
     const optional = normalizeEmails(stringList(args, 'optional', 100), 'optional').filter(
         (email) => !required.includes(email),
@@ -81,7 +83,7 @@ export async function createMeeting(
         location: optionalString(args, 'location', 500)?.trim() ?? '',
         body: optionalString(args, 'agenda', 20_000) ?? '',
         recurrence: { kind: 'none' },
-        isAllDay: false,
+        isAllDay: allDay,
         ...(showAs && SHOW_AS.has(showAs)
             ? { showAs: showAs as CreateMeetingInput['showAs'] }
             : {}),
@@ -218,4 +220,35 @@ export async function respondToMeeting(
         end: event.end,
         metadata: toolMetadata(ctx),
     };
+}
+
+function allDayWindow(args: Record<string, unknown>, now: Date) {
+    let range;
+    try {
+        range = parseMeetingRange(args.start, args.end, true, now);
+    } catch {
+        throw new McpToolError(
+            'invalid_argument',
+            'Use local midnight boundaries up to 366 days apart.',
+        );
+    }
+    if (range.start < new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime())
+        throw new McpToolError('past_event', 'Choose today or a later date.');
+    return range;
+}
+
+export function createAllDay(args: Record<string, unknown>, ctx: ToolContext, deps: NewToolDeps) {
+    const { first_date, last_date, ...fields } = workflowInput('create_all_day_event', args);
+    const range = allDayRange(first_date, last_date ?? first_date);
+    if (!range) throw new McpToolError('invalid_argument', 'Check the dates.');
+    return createMeeting(
+        {
+            ...fields,
+            is_all_day: true,
+            start: range.start.toISOString(),
+            end: range.end.toISOString(),
+        },
+        ctx,
+        deps,
+    );
 }

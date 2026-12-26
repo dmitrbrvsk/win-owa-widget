@@ -8,7 +8,7 @@ import { argumentRecord } from '../../shared/mcpArgs';
 
 import { explicitAccount } from './mailAccounts';
 import { type Toolbox, type ToolContext } from './toolbox';
-import { cancelMeeting, createMeeting, respondToMeeting } from './toolsActions';
+import { createAllDay, cancelMeeting, createMeeting, respondToMeeting } from './toolsActions';
 import { currentAndNext, getChanges, listEvents, matchEvent } from './toolsAgenda';
 import { morningBriefing, searchMeetingContext } from './toolsBriefing';
 import {
@@ -49,6 +49,7 @@ function handlers(deps: NewToolDeps): Record<string, ToolHandler> {
         find_events_with_person: (args, ctx) => findEventsWithPerson(args, ctx, deps),
         get_my_org: (args, ctx) => orgChart(args, ctx, deps),
         get_person_profile: (args, ctx) => profileOf(args, ctx, deps),
+        create_all_day_event: createAllDay,
         create_meeting: (args, ctx) => createMeeting(args, ctx, deps),
         cancel_meeting: (args, ctx) => cancelMeeting(args, ctx, deps),
         respond_to_meeting: (args, ctx) => respondToMeeting(args, ctx, deps),

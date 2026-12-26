@@ -23,6 +23,14 @@ const meetingFields = {
 const eventId = z.string().min(1).max(200);
 const times = { start: instant, end: instant };
 export const workflowSchemas = {
+    create_all_day_event: z.strictObject({
+        account_id,
+        ...meetingFields,
+        title: z.string().min(1).max(500),
+        first_date: z.iso.date(),
+        last_date: z.iso.date().optional(),
+        show_as: z.enum(['busy', 'free', 'tentative', 'oof']).optional(),
+    }),
     resolve_calendar_conflicts: z.strictObject({
         event_id: eventId.optional(),
         from: z.string().max(40).optional(),
@@ -62,6 +70,8 @@ export const workflowSchemas = {
     reschedule_meeting: z.strictObject({ event_id: eventId, ...times }),
 };
 export const workflowDescriptions = {
+    create_all_day_event:
+        'Create an all-day event. Dates are local YYYY-MM-DD. Last date is inclusive and defaults to first date. Requires creation permission and native confirmation.',
     resolve_calendar_conflicts:
         'Read-only conflict plan for the loaded week or selected event. Pass event_id to check up to three alternate times with required participants. Never changes the calendar.',
     create_recurring_meeting:
