@@ -5,7 +5,12 @@ import { addDays } from '../shared/events';
 import { range, shortDay } from '../shared/format';
 import { canSuggestFocus } from '../shared/productivity';
 import { type Snapshot } from '../shared/types';
-import { returnSlot, vacationMeetings, vacationRange } from '../shared/vacation';
+import {
+    returnSlot,
+    vacationMeetings,
+    vacationRange,
+    type VacationReply,
+} from '../shared/vacation';
 
 import { api } from './api';
 import { ipcMessage } from './hooks';
@@ -30,7 +35,7 @@ export function Vacation({ snap, ru, now }: Props) {
             {open && (
                 <ScheduleDialog title={title} close={() => setOpen(false)}>
                     <div className='workday-form'>
-                        <Dates snap={snap} ru={ru} now={now} />
+                        <Dates key={snap.primaryAccountId} snap={snap} ru={ru} now={now} />
                     </div>
                 </ScheduleDialog>
             )}
@@ -43,7 +48,8 @@ function useVacationDraft() {
     const [message, setMessage] = useState<string>();
     const [cover, setCover] = useState('');
     const [to, setTo] = useState('');
-    return { message, setMessage, cover, setCover, to, setTo };
+    const [scheduled, setScheduled] = useState<VacationReply>();
+    return { message, setMessage, cover, setCover, to, setTo, scheduled, setScheduled };
 }
 
 function Dates({ snap, ru, now }: Props) {
@@ -210,7 +216,11 @@ function Plan({ snap, ru, now, first, last, start, end, draft }: PlanProps) {
                 {...{ meetings, ru, run, live, busy, text }}
                 owner={snap.participantGroups.account}
             />
-            <Notify {...{ source, first, last, text, ru, run, busy, to, setTo }} />
+            <Notify
+                {...{ source, first, last, text, ru, run, busy, to, setTo }}
+                scheduled={draft.scheduled}
+                onScheduled={draft.setScheduled}
+            />
             <div className='schedule-block'>
                 <strong>{ru ? 'После отпуска' : 'Back at work'}</strong>
                 {slot ? (

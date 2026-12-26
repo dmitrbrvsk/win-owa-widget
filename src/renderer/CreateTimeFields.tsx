@@ -9,6 +9,7 @@ import {
     type Slot,
     slotMinutes,
     slotRange,
+    withDate,
     withDuration,
     withEnd,
     withStart,
@@ -55,7 +56,7 @@ export function CreateTimeFields({
                             onChange={(e) =>
                                 e.target.value &&
                                 onChange({
-                                    slot: { ...form.slot, date: e.target.value },
+                                    slot: withDate(form.slot, e.target.value),
                                     lastDate:
                                         form.lastDate.localeCompare(e.target.value) < 0
                                             ? e.target.value

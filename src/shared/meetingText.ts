@@ -11,25 +11,29 @@ const days = [
     ['пятницу', 'friday'],
     ['субботу', 'saturday'],
 ];
-const dayPattern = new RegExp(
-    String.raw`(?:^|\s)(?:(?:в|во|on)\s+)?(${days
+// Consume punctuation only at the end of a complete schedule token. The subject,
+// guest addresses and decimal numbers must keep their original punctuation.
+function scheduleToken(pattern: string) {
+    return new RegExp(String.raw`(?:^|\s)${pattern}[.,;:!?…]*(?=\s|$)`, 'iu');
+}
+const dayPattern = scheduleToken(
+    String.raw`(?:(?:в|во|on)\s+)?(${days
         .flat()
-        .join('|')}|сегодня|завтра|послезавтра|today|tomorrow)(?=\s|$)`,
-    'iu',
+        .join('|')}|сегодня|завтра|послезавтра|today|tomorrow)`,
 );
-// Consume trailing punctuation with the clock so "3:00 PM." cannot fall back to 03:00.
 // The suffix is optional with minutes, but required for a bare hour.
 const meridiem = String.raw`\s*([ap])(?:\.\s*)?m`;
-const clockPattern = new RegExp(
-    String.raw`(?:^|\s)(?:(?:в|at)\s+)?(\d{1,2})(?::(\d{2})(?:${meridiem})?|${meridiem})[.,;:!?…]*(?=\s|$)`,
-    'iu',
+const clockPattern = scheduleToken(
+    String.raw`(?:(?:в|at)\s+)?(\d{1,2})(?::(\d{2})(?:${meridiem})?|${meridiem})`,
 );
-const afterPattern =
-    /(?:^|\s)(?:через|in)\s+(\d{1,4})\s*(мин(?:ут[уы]?)?|minutes?|mins?|час(?:а|ов)?|hours?|hrs?)(?=\s|$)/iu;
-const durationPattern =
-    /(?:^|\s)(?:(?:на|for)\s+)?(?:(\d{1,4})\s*(мин(?:ут[уы]?)?|minutes?|mins?|час(?:а|ов)?|hours?|hrs?)|час|an hour)(?=\s|$)/iu;
-const repeated = /(?:^|\s)(?:каждый будний день|по будням|every weekday)(?=\s|$)/iu;
-const morning = /(?:^|\s)(?:утром|morning|in the morning)(?=\s|$)/iu;
+const afterPattern = scheduleToken(
+    String.raw`(?:через|in)\s+(\d{1,4})\s*(мин(?:ут[уы]?)?|minutes?|mins?|час(?:а|ов)?|hours?|hrs?)`,
+);
+const durationPattern = scheduleToken(
+    String.raw`(?:(?:на|for)\s+)?(?:(\d{1,4})\s*(мин(?:ут[уы]?)?|minutes?|mins?|час(?:а|ов)?|hours?|hrs?)|час|an hour)`,
+);
+const repeated = scheduleToken('(?:каждый будний день|по будням|every weekday)');
+const morning = scheduleToken('(?:утром|morning|in the morning)');
 
 function minutes(match: RegExpMatchArray) {
     if (!match[1]) return 60;

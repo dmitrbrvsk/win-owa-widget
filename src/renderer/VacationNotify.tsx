@@ -1,6 +1,7 @@
-import { type Dispatch, type SetStateAction, useState } from 'react';
+import { type Dispatch, type SetStateAction } from 'react';
 
 import { readRecipients } from '../shared/outbox';
+import { type VacationReply } from '../shared/vacation';
 
 import { api } from './api';
 
@@ -16,6 +17,8 @@ export function Notify({
     ru,
     run,
     busy,
+    scheduled,
+    onScheduled,
 }: {
     to: string;
     setTo: Dispatch<SetStateAction<string>>;
@@ -26,8 +29,12 @@ export function Notify({
     ru: boolean;
     run: Run;
     busy: boolean;
+    scheduled?: VacationReply;
+    onScheduled: (reply: VacationReply) => void;
 }) {
-    const [scheduled, setScheduled] = useState(false);
+    const changed =
+        scheduled &&
+        (scheduled.message !== text || scheduled.first !== first || scheduled.last !== last);
     const send = async () => {
         const recipients = readRecipients(to);
         if (recipients.invalid.length || !recipients.addresses.length)
@@ -45,8 +52,8 @@ export function Notify({
         }
     };
     const auto = async () => {
-        if (await api.scheduleVacationReply(source, { first, last, message: text }))
-            setScheduled(true);
+        const reply = { first, last, message: text };
+        if (await api.scheduleVacationReply(source, reply)) onScheduled(reply);
     };
     return (
         <div className='schedule-block'>
@@ -68,10 +75,10 @@ export function Notify({
                 <button
                     type='button'
                     className='btn'
-                    disabled={busy || scheduled || !text}
+                    disabled={busy || !!scheduled || !text}
                     onClick={() => run(auto)}
                 >
-                    {scheduled
+                    {scheduled && !changed
                         ? ru
                             ? 'Автоответ настроен'
                             : 'Reply scheduled'
@@ -80,6 +87,13 @@ export function Notify({
                           : 'Internal automatic reply…'}
                 </button>
             </div>
+            {changed && (
+                <p className='hint' role='status'>
+                    {ru
+                        ? 'Эти изменения не применены к автоответу. Измените автоответ в OWA.'
+                        : 'These changes do not affect the automatic reply. Edit the reply in OWA.'}
+                </p>
+            )}
         </div>
     );
 }

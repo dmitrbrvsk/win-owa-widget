@@ -9,15 +9,18 @@ export interface Slot {
     date: string;
     /** `HH:MM`, local. */
     start: string;
-    /** `HH:MM`, local. Earlier than `start` means the meeting ends on the next day. */
+    /** `HH:MM`, local. An earlier time normally means the next day, except during a repeated hour. */
     end: string;
     /** Minutes the person last chose or got by editing the end: the end follows the start by this much. */
     duration: number;
     /**
-     * Whole days added to the end above. Only a meeting that was longer than a day has them; zero still
+     * Whole calendar days added to the end above. Zero still
      * means that its end stays on its own date when the clock time is edited.
      */
     extraDays?: number;
+    /** Disambiguate the second occurrence of a local time when clocks move back. */
+    startOffset?: number;
+    endOffset?: number;
 }
 
 export const DEFAULT_DURATION = 30;
@@ -49,18 +52,27 @@ export function localDate(date: string, time: string, addDays = 0): Date | null 
     return new Date(y, mo - 1, day + addDays, h, mi);
 }
 
-type SlotTimes = Pick<Slot, 'date' | 'start' | 'end' | 'extraDays'>;
+type SlotTimes = Omit<Slot, 'duration'>;
 
-/** Start and end as instants. An end before the start is on the next day; an end equal to the start is not a meeting. */
+function clockOn(date: string, time: string, days: number, offset?: number) {
+    const first = localDate(date, time, days);
+    // A skipped time in spring must not silently turn into a different clock reading.
+    if (!first || timeText(first) !== time) return null;
+    if (offset === undefined || offset === first.getTimezoneOffset()) return first;
+    const second = new Date(+first + (offset - first.getTimezoneOffset()) * 60_000);
+    return dateText(second) === dateText(first) && timeText(second) === time ? second : first;
+}
+
+/** Compare instants before treating an earlier clock reading as an overnight meeting. */
 export function slotRange(slot: SlotTimes): { start: Date; end: Date } | null {
     const days = slot.extraDays ?? 0;
-    const start = localDate(slot.date, slot.start);
-    const sameDay = localDate(slot.date, slot.end);
-    if (!start || !sameDay) return null;
-    if (sameDay > start || (days > 0 && slot.start === slot.end))
-        return { start, end: localDate(slot.date, slot.end, days)! };
-    const nextDay = localDate(slot.date, slot.end, days + 1);
-    return nextDay && sameDay < start && nextDay > start ? { start, end: nextDay } : null;
+    const start = clockOn(slot.date, slot.start, 0, slot.startOffset);
+    if (!start) return null;
+    const offset = slot.endOffset ?? slot.startOffset;
+    let end = clockOn(slot.date, slot.end, days, offset);
+    if (slot.end < slot.start && (days > 0 || !end || end <= start))
+        end = clockOn(slot.date, slot.end, days + 1, offset);
+    return end && end > start ? { start, end } : null;
 }
 
 export function slotMinutes(slot: SlotTimes): number | null {
@@ -101,13 +113,34 @@ export function defaultSlot(now: Date, hours?: WorkHours, duration = DEFAULT_DUR
         } while (day.getDay() === 0 || day.getDay() === 6);
         next = opening;
     }
-    const start = `${pad(Math.floor(next / 60))}:${pad(next % 60)}`;
-    return {
-        date: dateText(day),
-        start,
-        end: shiftTime(start, duration),
+    day.setHours(Math.floor(next / 60), next % 60, 0, 0);
+    return timedSlot(day, duration);
+}
+
+function calendarDay(date: Date) {
+    return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
+}
+
+function timedSlot(start: Date, duration: number, keepEndDay = false): Slot {
+    // Add elapsed minutes, not clock minutes. Keep only offsets that the local
+    // Date constructor would lose when reading the form back.
+    const end = new Date(+start + duration * 60_000);
+    const slot: Slot = {
+        date: dateText(start),
+        start: timeText(start),
+        end: timeText(end),
         duration,
     };
+    if (start.getTimezoneOffset() !== localDate(slot.date, slot.start)?.getTimezoneOffset())
+        slot.startOffset = start.getTimezoneOffset();
+    if (end.getTimezoneOffset() !== localDate(dateText(end), slot.end)?.getTimezoneOffset())
+        slot.endOffset = end.getTimezoneOffset();
+
+    const days = calendarDay(end) - calendarDay(start);
+    const extra = days - (slot.end < slot.start ? 1 : 0);
+    if (extra > 0 || keepEndDay || (days > 0 && duration >= DAY))
+        slot.extraDays = Math.max(0, extra);
+    return slot;
 }
 
 /** Explicit starts, including weekends and edits, always win over the suggested time. */
@@ -124,39 +157,16 @@ export function slotFromPrefill(
             ? Math.round((end.getTime() - start.getTime()) / 60_000)
             : DEFAULT_DURATION;
     const duration = minutes > 0 ? minutes : DEFAULT_DURATION; // a reversed one gets the default
-    const startText = timeText(start);
-    if (end && duration >= DAY) {
-        // Calendar days, not 24-hour ones: a clock change must not move the end.
-        const endText = timeText(end);
-        const days = Math.round(
-            (Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) -
-                Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) /
-                86_400_000,
-        );
-        return {
-            date: dateText(start),
-            start: startText,
-            end: endText,
-            duration,
-            extraDays: endText < startText ? days - 1 : days,
-        };
-    }
-    return {
-        date: dateText(start),
-        start: startText,
-        end: shiftTime(startText, duration),
-        duration,
-    };
+    return timedSlot(start, duration);
 }
 
-/** The end this many minutes after the start, whole days counted apart. */
-function withLength({ extraDays: before, ...slot }: Slot, minutes: number): Slot {
-    const extraDays = Math.floor(minutes / DAY);
-    return {
-        ...slot,
-        end: shiftTime(slot.start, minutes),
-        ...(extraDays > 0 || before !== undefined ? { extraDays } : {}),
-    };
+function withLength(slot: Slot, duration: number): Slot {
+    const start = clockOn(slot.date, slot.start, 0, slot.startOffset);
+    return start ? timedSlot(start, duration, slot.extraDays !== undefined) : { ...slot, duration };
+}
+
+export function withDate(slot: Slot, date: string): Slot {
+    return withLength({ ...slot, date }, slotMinutes(slot) ?? slot.duration);
 }
 
 /** The start moves and the end follows, keeping the length the person had. */
@@ -178,7 +188,7 @@ export function withEnd({ extraDays, ...slot }: Slot, end: string): Slot {
 }
 
 export function withDuration({ extraDays: _dropped, ...slot }: Slot, minutes: number): Slot {
-    return { ...withLength(slot, minutes), duration: minutes };
+    return withLength(slot, minutes);
 }
 
 // ---------- Recipients ----------
