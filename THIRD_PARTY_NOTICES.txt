@@ -657,7 +657,7 @@ Apache License
    limitations under the License.
 
 ========================================================================
-Widget / builder-util-runtime 9.7.0 — MIT
+Widget / builder-util-runtime 9.7.1 — MIT
 
 --- LICENSE ---
 
@@ -709,7 +709,7 @@ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN 
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ========================================================================
-Widget / electron-updater 6.8.11 — MIT
+Widget / electron-updater 6.8.12 — MIT
 
 --- LICENSE ---
 
