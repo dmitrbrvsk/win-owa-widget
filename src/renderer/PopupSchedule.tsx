@@ -14,6 +14,7 @@ import { DaySchedule } from './DaySchedule';
 import { FavoriteColleagues } from './FavoriteColleagues';
 import { eventColor, joinHost, type useI18n } from './hooks';
 import { Icon } from './icons';
+import { InvitationGroup } from './InvitationGroup';
 import { Favorites } from './MeetingExtras';
 import { meetingMenuProps } from './meetingMenu';
 import { SearchResults } from './MeetingSearch';
@@ -179,22 +180,35 @@ export function PopupSchedule({
                                 <Icon name={invitesOpen ? 'chevU' : 'chevD'} size={14} />
                             </button>
                             {invitesOpen &&
-                                invites.slice(0, 6).map((e) => (
-                                    <button
-                                        type='button'
-                                        key={e.id}
-                                        className='invite-item'
-                                        onClick={() => setOpen(e)}
-                                        {...meetingMenuProps(e.id)}
+                                invites.map((group) => (
+                                    <InvitationGroup
+                                        key={group[0].id}
+                                        first={group[0]}
+                                        count={group.length}
+                                        lang={lang}
                                     >
-                                        <span className='when tnum nowrap'>
-                                            {shortDay(e.start, lang)}, {hm(e.start, lang)}
-                                        </span>
-                                        <span className='grow nowrap'>{displayTitle(e)}</span>
-                                        {conflictsOf(e, snap.events).length > 0 && (
-                                            <span className='tag-warn'>{t.conflictTag}</span>
-                                        )}
-                                    </button>
+                                        {group.map((e) => (
+                                            <button
+                                                type='button'
+                                                key={e.id}
+                                                className='invite-item'
+                                                onClick={() => setOpen(e)}
+                                                {...meetingMenuProps(e.id)}
+                                            >
+                                                <span className='when tnum nowrap'>
+                                                    {shortDay(e.start, lang)}, {hm(e.start, lang)}
+                                                </span>
+                                                <span className='grow nowrap'>
+                                                    {displayTitle(e)}
+                                                </span>
+                                                {conflictsOf(e, snap.events).length > 0 && (
+                                                    <span className='tag-warn'>
+                                                        {t.conflictTag}
+                                                    </span>
+                                                )}
+                                            </button>
+                                        ))}
+                                    </InvitationGroup>
                                 ))}
                         </div>
                     )}

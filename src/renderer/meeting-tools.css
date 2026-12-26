@@ -178,3 +178,14 @@
     border-inline-start: 4px solid;
     border-radius: 3px;
 }
+
+.invitation-series > summary {
+    padding: 8px 10px;
+    overflow-wrap: anywhere;
+    border-top: 1px solid var(--line);
+    cursor: pointer;
+}
+
+.invitation-series > summary:hover {
+    background: var(--hover);
+}

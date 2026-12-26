@@ -10,6 +10,7 @@ import {
     sameDay,
     startOfDay,
 } from '../shared/events';
+import { invitationGroups } from '../shared/invitationGroups';
 import { searchEvents } from '../shared/search';
 import { type CalendarEvent, type Snapshot } from '../shared/types';
 
@@ -136,7 +137,10 @@ export function usePopup(snap: Snapshot) {
     const activeIndex = Math.min(activeHit, Math.max(0, results.length - 1));
     const dayEvents = useMemo(() => eventsOnDay(shownEvents, day), [shownEvents, day]);
     const allDay = dayEvents.filter((e) => e.isAllDay);
-    const invites = useMemo(() => pendingInvitations(shownEvents, now), [shownEvents, now]);
+    const invites = useMemo(
+        () => invitationGroups(pendingInvitations(shownEvents, now), (e) => e),
+        [shownEvents, now],
+    );
     const isToday = sameDay(day, today);
     const workday = {
         startHour: snap.settings.workdayStartHour,

@@ -10,6 +10,7 @@ import {
     startOf,
     startOfDay,
 } from './events';
+import { invitationGroups } from './invitationGroups';
 import { type CalendarEvent } from './types';
 
 export const IMMINENT_MINUTES = 2;
@@ -42,7 +43,10 @@ export function compactMinutes(min: number, hourSuffix = 'ч'): string {
 }
 
 export function trayPresentation(events: CalendarEvent[], now: Date): TrayPresentation {
-    return { ...meetingStatus(events, now), invites: pendingInvitations(events, now).length };
+    return {
+        ...meetingStatus(events, now),
+        invites: invitationGroups(pendingInvitations(events, now), (e) => e).length,
+    };
 }
 
 function meetingStatus(events: CalendarEvent[], now: Date): Omit<TrayPresentation, 'invites'> {
