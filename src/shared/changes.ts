@@ -173,9 +173,10 @@ export function describeChange(c: EventChange, now: Date, lang: Lang): Note {
             };
         case 'moved': {
             const was = c.was!;
-            const before = sameDay(new Date(was.start), new Date(c.event.start))
-                ? clock(new Date(was.start), lang)
-                : whenText(was, now, lang);
+            const before =
+                !was.isAllDay && sameDay(new Date(was.start), new Date(c.event.start))
+                    ? `${clock(new Date(was.start), lang)}–${clock(new Date(was.end), lang)}`
+                    : whenText(was, now, lang);
             return {
                 title: c.venue ? `${w.moved} · ${w[c.venue]}` : w.moved,
                 body: `${name}\n${w.now} ${whenText(c.event, now, lang)} (${w.was} ${before})`,

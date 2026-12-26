@@ -113,9 +113,15 @@ describe('notification text', () => {
         );
         const n = describeChange(c, NOW, 'ru');
         expect(n.title).toBe('Встречу перенесли');
-        expect(n.body).toBe('Синк\nТеперь сегодня 16:00–16:45 (было 15:00)');
+        expect(n.body).toBe('Синк\nТеперь сегодня 16:00–16:45 (было 15:00–16:00)');
         expect(n.eventId).toBe('a');
         expect(describeChange(c, NOW, 'en').title).toBe('Meeting rescheduled');
+    });
+
+    it('shows both complete ranges when only the end changed', () => {
+        const [change] = diffEvents([ev('a')], [ev('a', { end: at(7, 16, 30) })], NOW);
+        expect(describeChange(change, NOW, 'ru').body).toContain('15:00–16:30 (было 15:00–16:00)');
+        expect(describeChange(change, NOW, 'en').body).toContain('15:00–16:30 (was 15:00–16:00)');
     });
 
     it('moved to another day names the day for both times', () => {
