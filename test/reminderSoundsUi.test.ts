@@ -108,3 +108,19 @@ it('plays once when the regular reminder follows a warning for the same meeting'
     expect(osc.start).toHaveBeenCalledOnce();
     osc.addEventListener.mock.calls.at(-1)![1]();
 });
+
+it('measures all stacked meetings and keeps snooze outside the scroll area', async () => {
+    const { api, snap } = await demo('many=1&lang=en');
+    const resize = vi.spyOn(api, 'resizePopup');
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function measure(
+        this: HTMLElement,
+    ) {
+        return this.classList.contains('reminder-list') ? 540 : 200;
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(120);
+    await render(h(Reminder, { snap }));
+    expect(resize).toHaveBeenCalledWith(620);
+    expect(document.querySelectorAll('.reminder-list.scroll .item')).toHaveLength(2);
+    expect(document.querySelector('.reminder > .btns button')).toBeTruthy();
+    expect(document.querySelector('.reminder > .reminder-head')).toBeTruthy();
+});

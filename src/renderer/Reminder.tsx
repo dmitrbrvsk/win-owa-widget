@@ -17,6 +17,7 @@ export function Reminder({ snap }: { snap: Snapshot }) {
     const now = useNow(5000);
     const [payload, setPayload] = useState<ReminderPayload | null>(null);
     const root = useRef<HTMLDivElement>(null);
+    const list = useRef<HTMLDivElement>(null);
     const demoLocale = isBrowserDemo ? lang : undefined;
     const heard = useRef(new Set<string>());
     const receive = useEffectEvent((next: ReminderPayload | null) => {
@@ -48,8 +49,13 @@ export function Reminder({ snap }: { snap: Snapshot }) {
     }, [demoLocale]);
     // The window grows with its content, keeping its configured screen anchor.
     useLayoutEffect(() => {
-        if (root.current) api.resizePopup(root.current.scrollHeight);
-    }, [payload]);
+        const panel = root.current;
+        const body = list.current;
+        if (!panel || !body) return;
+        // The initial window is short. Include the clipped rows in the natural height.
+        const height = panel.scrollHeight + Math.max(0, body.scrollHeight - body.clientHeight);
+        api.resizePopup(height);
+    }, [payload, lang, snap.events, snap.settings.reminderPosition]);
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             if (e.key === 'Escape') void api.closeWindow();
@@ -91,59 +97,72 @@ export function Reminder({ snap }: { snap: Snapshot }) {
                     <Icon name='x' size={14} />
                 </button>
             </div>
-            {events.map((e) => (
-                <div
-                    className={`item${events.length > 1 ? ' stack' : ''}`}
-                    key={e.id}
-                    style={{ ['--c' as string]: eventColor(e) }}
-                >
-                    <div>
-                        {payload.callAlerts?.some((a) => a.id === e.id && a.kind === 'missing') &&
-                            !e.joinUrl && (
+            <div className='reminder-list scroll' ref={list}>
+                {events.map((e) => (
+                    <div
+                        className={`item${events.length > 1 ? ' stack' : ''}`}
+                        key={e.id}
+                        style={{ ['--c' as string]: eventColor(e) }}
+                    >
+                        <div>
+                            {payload.callAlerts?.some(
+                                (a) => a.id === e.id && a.kind === 'missing',
+                            ) &&
+                                !e.joinUrl && (
+                                    <strong>
+                                        {lang === 'ru'
+                                            ? 'Нет ссылки на звонок'
+                                            : 'No call link found'}
+                                    </strong>
+                                )}
+                            {payload.callAlerts?.some(
+                                (a) => a.id === e.id && a.kind === 'switch',
+                            ) && (
                                 <strong>
-                                    {lang === 'ru' ? 'Нет ссылки на звонок' : 'No call link found'}
+                                    {lang === 'ru'
+                                        ? 'Пора перейти к следующей встрече'
+                                        : 'Your next meeting is starting'}
                                 </strong>
                             )}
-                        {payload.callAlerts?.some((a) => a.id === e.id && a.kind === 'switch') && (
-                            <strong>
-                                {lang === 'ru'
-                                    ? 'Пора перейти к следующей встрече'
-                                    : 'Your next meeting is starting'}
-                            </strong>
-                        )}
-                        <div className='name'>{displayTitle(e)}</div>
-                        {e.accountLabel && <div className='hint'>{e.accountLabel}</div>}
-                        <div className='sec tnum nowrap'>
-                            {range(e.start, e.end, lang)}
-                            {e.organizer ? ` · ${e.organizer}` : ''}
+                            <div className='name'>{displayTitle(e)}</div>
+                            {e.accountLabel && <div className='hint'>{e.accountLabel}</div>}
+                            <div className='sec tnum nowrap'>
+                                {range(e.start, e.end, lang)}
+                                {e.organizer ? ` · ${e.organizer}` : ''}
+                            </div>
                         </div>
-                    </div>
-                    <button
-                        className='btn compact'
-                        type='button'
-                        onClick={() => {
-                            void api.openCalendar({ eventId: e.id }).then(() => api.closeWindow());
-                        }}
-                    >
-                        {lang === 'ru' ? 'Подготовиться' : 'Prepare'}
-                    </button>
-                    <LateNotice event={e} ru={lang === 'ru'} />
-                    {joinUrlForActions(e) && (
                         <button
+                            className='btn compact'
                             type='button'
-                            className='btn primary join-btn'
-                            title={urlHost(joinUrlForActions(e))}
-                            style={{ background: eventColor(e), color: contrast(eventColor(e)) }}
-                            onClick={() => join(e)}
+                            onClick={() => {
+                                void api
+                                    .openCalendar({ eventId: e.id })
+                                    .then(() => api.closeWindow());
+                            }}
                         >
-                            <Icon name='video' size={15} />
-                            {t.join}
-                            {joinHost(e.platform, joinUrlForActions(e)) &&
-                                ` ${joinHost(e.platform, joinUrlForActions(e))}`}
+                            {lang === 'ru' ? 'Подготовиться' : 'Prepare'}
                         </button>
-                    )}
-                </div>
-            ))}
+                        <LateNotice event={e} ru={lang === 'ru'} />
+                        {joinUrlForActions(e) && (
+                            <button
+                                type='button'
+                                className='btn primary join-btn'
+                                title={urlHost(joinUrlForActions(e))}
+                                style={{
+                                    background: eventColor(e),
+                                    color: contrast(eventColor(e)),
+                                }}
+                                onClick={() => join(e)}
+                            >
+                                <Icon name='video' size={15} />
+                                {t.join}
+                                {joinHost(e.platform, joinUrlForActions(e)) &&
+                                    ` ${joinHost(e.platform, joinUrlForActions(e))}`}
+                            </button>
+                        )}
+                    </div>
+                ))}
+            </div>
             <div className='btns'>
                 <button
                     type='button'

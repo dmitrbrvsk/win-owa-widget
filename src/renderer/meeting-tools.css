@@ -189,3 +189,20 @@
 .invitation-series > summary:hover {
     background: var(--hover);
 }
+
+.reminder {
+    max-height: 100vh;
+}
+
+.reminder > :is(.reminder-head, .btns) {
+    flex-shrink: 0;
+}
+
+.reminder-list {
+    min-height: 0;
+    overflow-wrap: anywhere;
+}
+
+.reminder-list > .item + .item {
+    margin-top: 8px;
+}
