@@ -41,3 +41,32 @@ it('refuses elapsed times and a change of queue during review', async () => {
     });
     expect(box.list()).toEqual([]);
 });
+it('lists the local queue with session handles and cancels exactly one waiting message', async () => {
+    const { box, tools, letter, ctx, api } = setup();
+    await tools.handle('schedule_mail', letter, ctx);
+    const data = await tools.handle('get_outbox', {}, ctx);
+    const [item] = data?.items as Array<{ outbox_id: string }>;
+    expect(item.outbox_id).not.toEqual(box.list()[0].id);
+    await expect(
+        tools.handle('cancel_scheduled_mail', { outbox_id: box.list()[0].id }, ctx),
+    ).rejects.toMatchObject({ code: 'not_found' });
+    expect(
+        await tools.handle('cancel_scheduled_mail', { outbox_id: item.outbox_id }, ctx),
+    ).toMatchObject({ cancelled: true });
+    expect(box.list()).toEqual([]);
+    expect(api.approve).toHaveBeenLastCalledWith(
+        expect.objectContaining({ action: 'unschedule' }),
+        undefined,
+        expect.any(Function),
+    );
+});
+it('does not claim cancellation if the scheduled item left the queue during consent', async () => {
+    const { box, tools, letter, ctx, api } = setup();
+    const result = await tools.handle('schedule_mail', letter, ctx);
+    vi.mocked(api.approve).mockImplementation(async () => {
+        box.cancel(box.list()[0].id);
+    });
+    await expect(
+        tools.handle('cancel_scheduled_mail', { outbox_id: result?.outbox_id }, ctx),
+    ).rejects.toMatchObject({ code: 'unavailable' });
+});

@@ -30,6 +30,8 @@ const letterFields = {
 const eventId = z.string().min(1).max(200);
 const times = { start: instant, end: instant };
 export const workflowSchemas = {
+    cancel_scheduled_mail: z.strictObject({ account_id, outbox_id: eventId }),
+    get_outbox: z.strictObject({ account_id }),
     create_meeting_from_mail: z.strictObject({
         ...times,
         account_id,
@@ -97,6 +99,10 @@ export const workflowSchemas = {
     reschedule_meeting: z.strictObject({ event_id: eventId, ...times }),
 };
 export const workflowDescriptions = {
+    cancel_scheduled_mail:
+        'Cancel a waiting widget outbox item after native confirmation. Cannot recall sent mail. Use outbox_id from get_outbox.',
+    get_outbox:
+        'List scheduled messages in the local widget outbox, due times, states and temporary outbox_id values. Requires outbox access.',
     create_meeting_from_mail:
         'Invite the sender and To of one selected message, Cc optional. Excludes yourself. Supply a short agenda derived from the thread. No automatic copying of email bodies or files. Preview before booking. Requires mail read and calendar creation.',
     schedule_mail:

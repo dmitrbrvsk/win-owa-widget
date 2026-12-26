@@ -82,6 +82,10 @@ export class MailTools implements Toolbox {
                 return this.actions.moveMail(args, ctx);
             case 'create_meeting_from_mail':
                 return this.workday.invite(args, ctx);
+            case 'get_outbox':
+                return this.outbox.list(args, ctx);
+            case 'cancel_scheduled_mail':
+                return this.outbox.cancel(args, ctx);
             case 'schedule_mail':
                 return this.outbox.schedule(args, ctx);
             case 'save_mail_draft': {

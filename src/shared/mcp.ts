@@ -1,16 +1,16 @@
 export const MCP_CAPABILITIES = [
-    'allowMailOutbox',
-    'allowMailDraft',
-    'allowEdit',
     'allowTitles',
     'allowDetails',
     'allowPeople',
     'allowAvailability',
     'allowCreate',
+    'allowEdit',
     'allowCancel',
     'allowRespond',
     'allowMailRead',
+    'allowMailDraft',
     'allowMailSend',
+    'allowMailOutbox',
     'allowMailMark',
     'allowMailArrange',
     'allowMailAttachments',
@@ -106,6 +106,8 @@ export const MCP_TOOL_NAMES = [
     'save_mail_draft',
     'schedule_mail',
     'create_meeting_from_mail',
+    'get_outbox',
+    'cancel_scheduled_mail',
 ] as const;
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
 
@@ -126,6 +128,7 @@ export const MCP_WRITE_TOOLS = [
     'save_mail_draft',
     'schedule_mail',
     'create_meeting_from_mail',
+    'cancel_scheduled_mail',
 ] as const;
 
 export function isMcpWriteTool(tool: string): boolean {

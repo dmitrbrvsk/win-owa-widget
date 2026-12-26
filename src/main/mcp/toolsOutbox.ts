@@ -24,6 +24,51 @@ export class OutboxTools {
         };
         return { id, box, check };
     }
+    list(args: Record<string, unknown>, ctx: ToolContext) {
+        const { id, box, check } = this.open(ctx, workflowInput('get_outbox', args).account_id);
+        check();
+        return {
+            items: box.list().map((item) => ({
+                outbox_id: this.handles.put(id, 'scheduled', item.id),
+                subject: item.subject,
+                to: item.to.slice(0, 5),
+                recipient_count: item.to.length,
+                due: new Date(item.due).toISOString(),
+                status: item.status,
+            })),
+        };
+    }
+
+    async cancel(args: Record<string, unknown>, ctx: ToolContext) {
+        const data = workflowInput('cancel_scheduled_mail', args);
+        const { id, box, check } = this.open(ctx, data.account_id);
+        const key = this.handles.get(id, 'scheduled', data.outbox_id);
+        const waiting = () => {
+            check();
+            const item = box.list().find((row) => row.id === key);
+            if (!item || item.status !== 'waiting')
+                throw new McpToolError(
+                    'unavailable',
+                    'Only waiting messages can be cancelled. Refresh the outbox.',
+                );
+            return item;
+        };
+        const item = waiting();
+        await this.deps.approve(
+            {
+                action: 'unschedule',
+                topics: [item.subject, new Date(item.due).toISOString(), ...item.to],
+                count: 1,
+            },
+            id,
+            check,
+        );
+        waiting();
+        ctx.onApproved?.();
+        box.cancel(key);
+        return { cancelled: true };
+    }
+
     async schedule(args: Record<string, unknown>, ctx: ToolContext) {
         const data = workflowInput('schedule_mail', args);
         const { id, box, check } = this.open(ctx, data.account_id);

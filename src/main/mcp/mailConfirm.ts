@@ -11,13 +11,17 @@ export interface MailDraft extends OutgoingMail {
 }
 
 export interface MailChange {
-    action: 'read' | 'unread' | 'flag' | 'unflag' | 'move';
+    action: 'read' | 'unread' | 'flag' | 'unflag' | 'move' | 'unschedule';
     topics: string[];
     count: number;
     destination?: string;
 }
 
 const prompts = {
+    unschedule: [
+        'Отменить отложенную отправку? Письмо будет удалено из очереди.',
+        'Cancel scheduled delivery and remove the message from the outbox?',
+    ],
     read: ['Отметить прочитанными?', 'Mark as read?'],
     unread: ['Отметить непрочитанными?', 'Mark as unread?'],
     flag: ['Установить флажки?', 'Flag messages?'],

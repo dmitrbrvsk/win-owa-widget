@@ -20,6 +20,8 @@ export function readAccount(args: Record<string, unknown>, ctx: ToolContext) {
 }
 
 const permissions = {
+    cancel_scheduled_mail: 'allowMailOutbox',
+    get_outbox: 'allowMailOutbox',
     create_meeting_from_mail: 'allowMailRead',
     schedule_mail: 'allowMailSend',
     save_mail_draft: 'allowMailDraft',
@@ -83,6 +85,7 @@ export function explicitAccount(ctx: ToolContext, value: string) {
 function reference(args: Record<string, unknown>) {
     const first: unknown = Array.isArray(args.thread_ids) ? args.thread_ids[0] : undefined;
     return (
+        args.outbox_id ??
         args.attachment_id ??
         args.message_id ??
         args.thread_id ??
