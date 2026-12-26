@@ -1,4 +1,5 @@
 export const MCP_CAPABILITIES = [
+    'allowMailOutbox',
     'allowMailDraft',
     'allowEdit',
     'allowTitles',
@@ -18,6 +19,7 @@ export type McpCapability = (typeof MCP_CAPABILITIES)[number];
 
 export interface McpAccess {
     enabled: boolean;
+    allowMailOutbox?: boolean;
     allowMailDraft?: boolean;
     allowEdit?: boolean;
     allowTitles: boolean;
@@ -102,6 +104,7 @@ export const MCP_TOOL_NAMES = [
     'resolve_calendar_conflicts',
     'create_all_day_event',
     'save_mail_draft',
+    'schedule_mail',
 ] as const;
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
 
@@ -120,6 +123,7 @@ export const MCP_WRITE_TOOLS = [
     'create_recurring_meeting',
     'create_all_day_event',
     'save_mail_draft',
+    'schedule_mail',
 ] as const;
 
 export function isMcpWriteTool(tool: string): boolean {
@@ -132,6 +136,7 @@ export const NO_MCP_CAPABILITIES: Record<McpOptionalCapability, boolean> = {
     allowDetails: false,
     allowEdit: false,
     allowMailDraft: false,
+    allowMailOutbox: false,
     allowPeople: false,
     allowAvailability: false,
     allowCreate: false,

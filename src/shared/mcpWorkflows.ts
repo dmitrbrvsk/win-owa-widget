@@ -30,6 +30,12 @@ const letterFields = {
 const eventId = z.string().min(1).max(200);
 const times = { start: instant, end: instant };
 export const workflowSchemas = {
+    schedule_mail: z.strictObject({
+        ...letterFields,
+        to: guests.min(1),
+        subject: z.string().min(1).max(255),
+        send_at: instant,
+    }),
     save_mail_draft: z.strictObject({
         ...letterFields,
         kind: z.enum(['new', 'reply', 'reply_all', 'forward']).optional(),
@@ -82,6 +88,8 @@ export const workflowSchemas = {
     reschedule_meeting: z.strictObject({ event_id: eventId, ...times }),
 };
 export const workflowDescriptions = {
+    schedule_mail:
+        'Queue a new email in the local widget outbox after confirmation. Requires mail send and outbox permissions. Use a future timestamp with zone. Delivery requires a running, connected widget.',
     save_mail_draft:
         'Save an unsent message in Exchange Drafts after native confirmation. Defaults to new. Reply and forward require a message_id and mail read permission. Never sends.',
     create_all_day_event:

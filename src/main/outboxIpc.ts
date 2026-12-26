@@ -39,7 +39,7 @@ function available() {
         throw new NotSent('Mail unavailable');
 }
 
-function boxFor(id: string) {
+export function boxFor(id: string) {
     const calendar = account(id);
     if (runtime.accounts?.profile(id).conferenceCleanupPending)
         throw new NotSent('Account cleanup pending');

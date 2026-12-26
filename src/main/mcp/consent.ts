@@ -7,6 +7,10 @@ const CAPABILITY_LABELS: Record<McpCapability, { ru: string; en: string }> = {
         en: 'Edit and reschedule own meetings (with confirmation)',
     },
     allowMailDraft: { ru: 'Сохранение черновиков в Exchange', en: 'Save drafts in Exchange' },
+    allowMailOutbox: {
+        ru: 'Просмотр и управление исходящими виджета',
+        en: 'View and manage the widget outbox',
+    },
     allowTitles: { ru: 'названия встреч', en: 'meeting titles' },
     allowDetails: { ru: 'участники и описания встреч', en: 'attendees and meeting descriptions' },
     allowPeople: { ru: 'поиск людей в адресной книге', en: 'address book people search' },
@@ -64,6 +68,7 @@ const TEXT: Record<ConfirmLang, ConsentText> = {
 function isWritingMail(access: McpAccess): boolean {
     return !!(
         access.allowMailDraft ||
+        access.allowMailOutbox ||
         access.allowMailSend ||
         access.allowMailMark ||
         access.allowMailArrange

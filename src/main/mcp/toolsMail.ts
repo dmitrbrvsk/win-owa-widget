@@ -1,3 +1,4 @@
+import { OutboxTools } from './toolsOutbox';
 import { workflowInput } from '../../shared/mcpWorkflows';
 // Dispatcher for the mail MCP tools: read tools plus actions.
 import { argumentRecord } from '../../shared/mcpArgs';
@@ -17,6 +18,7 @@ export class MailTools implements Toolbox {
     private readonly handles: MailHandles;
     private readonly downloads: MailDownloads;
     private readonly read: MailReadTools;
+    private readonly outbox: OutboxTools;
     private readonly actions: MailActionTools;
 
     constructor(deps: MailToolDeps) {
@@ -24,6 +26,7 @@ export class MailTools implements Toolbox {
         this.downloads = new MailDownloads(deps, this.handles);
         this.workday = new WorkdayMail(deps, this.handles);
         this.read = new MailReadTools(deps, this.handles);
+        this.outbox = new OutboxTools(deps, this.handles);
         this.actions = new MailActionTools(deps, this.handles);
     }
 
@@ -77,6 +80,8 @@ export class MailTools implements Toolbox {
                 return this.actions.setFlag(args, ctx);
             case 'move_mail':
                 return this.actions.moveMail(args, ctx);
+            case 'schedule_mail':
+                return this.outbox.schedule(args, ctx);
             case 'save_mail_draft': {
                 const draft = workflowInput('save_mail_draft', args);
                 return this.actions.prepareMail({ ...draft, kind: draft.kind ?? 'new' }, ctx, true);

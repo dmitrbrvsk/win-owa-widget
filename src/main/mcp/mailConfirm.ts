@@ -7,6 +7,7 @@ import { type MessageHandle } from './mailHandles';
 export interface MailDraft extends OutgoingMail {
     original?: MessageHandle;
     saveOnly?: boolean;
+    scheduledFor?: number;
 }
 
 export interface MailChange {
@@ -82,6 +83,20 @@ function description(change: MailChange | MailDraft, en: boolean) {
 
 export function mailDialogs(change: MailChange | MailDraft, en: boolean, account: string) {
     const { prompt, approve, detail } = description(change, en);
+    if ('scheduledFor' in change && change.scheduledFor) {
+        const due = new Date(change.scheduledFor);
+        const when = due.toLocaleString(en ? 'en-GB' : 'ru-RU', { timeZoneName: 'short' });
+        return pagedDialogs({
+            type: 'question',
+            account,
+            en,
+            message: en
+                ? 'Schedule delivery when the widget is online?'
+                : 'Запланировать отправку из виджета при наличии связи?',
+            detail: [when, due.toISOString(), detail].join('\n'),
+            buttons: en ? ['Cancel', 'Schedule'] : ['Отмена', 'Запланировать'],
+        });
+    }
     return pagedDialogs({
         type: 'question',
         message: prompt,

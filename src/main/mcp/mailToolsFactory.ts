@@ -11,6 +11,7 @@ import { type Toolbox } from './toolbox';
 import { MailTools } from './toolsMail';
 
 interface MailFactoryOptions {
+    outbox?: MailToolDeps['outbox'];
     service: CalendarService;
     accounts?: CalendarAccounts;
     confirm: (options: Electron.MessageBoxOptions) => Promise<boolean>;
@@ -36,6 +37,7 @@ export function createMailToolbox(options: MailFactoryOptions): Toolbox {
         return calendar.withMail(call, check);
     };
     const deps: MailToolDeps = {
+        outbox: options.outbox,
         ownEmail: async (accountId) => calendarFor(accountId)?.ownAddress(),
         folders: (accountId) => run(accountId, (mail) => mail.folders()),
         conversations: (folder, cursor, unreadOnly, count, accountId) =>

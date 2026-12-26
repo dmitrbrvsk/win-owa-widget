@@ -36,6 +36,7 @@ export const INBOX: FolderRef = { id: 'inbox', system: 'inbox' };
 export const ALL_FOLDERS: FolderRef = { id: WHOLE_MAILBOX, name: 'all' };
 
 interface Values {
+    scheduled: string;
     unanswered: { key: string; from: number; to: number; position: number };
     commitments:
         | { page: Record<string, unknown> }

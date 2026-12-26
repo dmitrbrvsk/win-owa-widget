@@ -1,3 +1,4 @@
+import { type Outbox } from '../outbox';
 // Dependencies of the MCP mail tools: all Exchange work is injected, tools stay testable.
 import { type MoveOutcome } from '../owa/mailParsers';
 import { type MailField } from '../owa/mailPayloads';
@@ -62,6 +63,7 @@ export interface MailToolDeps {
         accountId: string | undefined,
         check: () => void,
     ) => Promise<void>;
+    outbox?: (id?: string) => Pick<Outbox, 'enqueue' | 'list' | 'cancel'>;
     saveDraft?: (outgoing: OutgoingMail, accountId?: string, check?: () => void) => Promise<void>;
     send: (outgoing: OutgoingMail, accountId?: string, check?: () => void) => Promise<void>;
 }

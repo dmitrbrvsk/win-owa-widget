@@ -1,3 +1,4 @@
+import { boxFor } from '../outboxIpc';
 import { runtime } from '../appRuntime';
 import { extrasOwner, calendarRevision } from '../calendarContext';
 import { watchCommand } from '../scheduling';
@@ -102,7 +103,17 @@ export async function createAppMcp(
                         );
                     },
                 }),
-                createMailToolbox({ service, accounts, confirm, english }),
+                createMailToolbox({
+                    service,
+                    accounts,
+                    confirm,
+                    english,
+                    outbox: (id) => {
+                        if (!id && !service.demo)
+                            throw new McpToolError('not_found', 'Select a calendar account.');
+                        return boxFor(id ?? 'demo');
+                    },
+                }),
             ),
     });
     if (accounts) {
