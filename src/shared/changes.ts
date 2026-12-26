@@ -143,19 +143,33 @@ function sameDay(a: Date, b: Date) {
     );
 }
 
-/** "today 16:00–16:45", "tomorrow 11:00–12:00", "Fri, 9 Oct, 16:00–16:45"; all-day meetings give just the day. */
+function relativeDay(date: Date, now: Date, lang: Lang): string {
+    if (sameDay(date, now)) return WORDS[lang].today;
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    return sameDay(date, tomorrow) ? WORDS[lang].tomorrow : dayLabel(date, lang);
+}
+
+/** Show both local days across midnight. An all-day event ends at the next day's boundary. */
 export function whenText(
     e: Pick<CalendarEvent, 'start' | 'end' | 'isAllDay'>,
     now: Date,
     lang: Lang,
+    omitRepeatedDay = false,
 ): string {
-    const s = new Date(e.start);
-    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-    const w = WORDS[lang];
-    let day = dayLabel(s, lang);
-    if (sameDay(s, now)) day = w.today;
-    else if (sameDay(s, tomorrow)) day = w.tomorrow;
-    return e.isAllDay ? day : `${day} ${clock(s, lang)}–${clock(new Date(e.end), lang)}`;
+    const start = new Date(e.start);
+    const end = new Date(e.end);
+    const day = relativeDay(start, now, lang);
+    if (e.isAllDay) {
+        if (end > start) end.setTime(end.getTime() - 1);
+        return sameDay(start, end) ? day : `${day} – ${relativeDay(end, now, lang)}`;
+    }
+    const from = clock(start, lang);
+    const to = clock(end, lang);
+    if (!sameDay(start, end)) {
+        return `${day} ${from} – ${relativeDay(end, now, lang)} ${to}`;
+    }
+    const time = `${from}–${to}`;
+    return omitRepeatedDay ? time : `${day} ${time}`;
 }
 
 /** Foreign text (a stranger's subject line) goes into a notification as one short clean line. */
@@ -173,10 +187,12 @@ export function describeChange(c: EventChange, now: Date, lang: Lang): Note {
             };
         case 'moved': {
             const was = c.was!;
-            const before =
-                !was.isAllDay && sameDay(new Date(was.start), new Date(c.event.start))
-                    ? `${clock(new Date(was.start), lang)}–${clock(new Date(was.end), lang)}`
-                    : whenText(was, now, lang);
+            const before = whenText(
+                was,
+                now,
+                lang,
+                sameDay(new Date(was.start), new Date(c.event.start)),
+            );
             return {
                 title: c.venue ? `${w.moved} · ${w[c.venue]}` : w.moved,
                 body: `${name}\n${w.now} ${whenText(c.event, now, lang)} (${w.was} ${before})`,

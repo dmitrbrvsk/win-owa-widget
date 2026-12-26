@@ -233,3 +233,30 @@ describe('the tour on the first run', () => {
         );
     });
 });
+
+it.each([
+    ['ru', 'сегодня 15:00 – завтра 16:00'],
+    ['en', 'today 15:00 – tomorrow 16:00'],
+] as const)(
+    'shows both days when a meeting is extended or shortened by a day (%s)',
+    (lang, span) => {
+        const short = ev('a');
+        const long = ev('a', { end: at(8, 16) });
+
+        const extended = describeChange({ kind: 'moved', event: long, was: short }, NOW, lang);
+        const shortened = describeChange({ kind: 'moved', event: short, was: long }, NOW, lang);
+
+        expect(extended.body).toContain(span);
+        expect(shortened.body).toContain(`${span})`);
+        expect(extended.body).not.toEqual(shortened.body);
+    },
+);
+
+it('excludes the trailing midnight from the last day of an all-day meeting', () => {
+    const allDay = ev('a', { isAllDay: true, start: at(7, 0), end: at(9, 0) });
+    expect(whenText(allDay, NOW, 'en')).toBe('today – tomorrow');
+    expect(whenText({ ...allDay, end: at(8, 0) }, NOW, 'en')).toBe('today');
+    expect(whenText({ ...allDay, isAllDay: false, end: at(8, 0) }, NOW, 'en')).toBe(
+        'today 00:00 – tomorrow 00:00',
+    );
+});
