@@ -45,7 +45,8 @@ export class OutboxTools {
                 outbox_id: this.handles.put(id, 'scheduled', item.id),
                 subject: item.subject,
                 to: item.to.slice(0, 5),
-                recipient_count: item.to.length,
+                cc: item.cc?.slice(0, 5),
+                recipient_count: item.to.length + (item.cc?.length ?? 0),
                 due: new Date(item.due).toISOString(),
                 status: item.status,
             })),
@@ -70,7 +71,12 @@ export class OutboxTools {
         await this.deps.approve(
             {
                 action: 'unschedule',
-                topics: [item.subject, new Date(item.due).toISOString(), ...item.to],
+                topics: [
+                    item.subject,
+                    new Date(item.due).toISOString(),
+                    ...item.to,
+                    ...(item.cc ?? []).map((email) => `Cc: ${email}`),
+                ],
                 count: 1,
             },
             id,

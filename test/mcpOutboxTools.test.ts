@@ -13,6 +13,7 @@ function setup() {
     const tools = new MailTools(api);
     const letter = {
         to: ['alice@example.test'],
+        cc: ['copy@example.test'],
         subject: 'Next',
         body: 'Hello',
         send_at: new Date(Date.now() + 3_600_000).toISOString(),
@@ -48,6 +49,7 @@ it('lists the local queue with session handles and cancels exactly one waiting m
     await tools.handle('schedule_mail', letter, ctx);
     const data = await tools.handle('get_outbox', {}, ctx);
     const [item] = data?.items as Array<{ outbox_id: string }>;
+    expect(item).toMatchObject({ cc: letter.cc, recipient_count: 2 });
     expect(item.outbox_id).not.toEqual(box.list()[0].id);
     await expect(
         tools.handle('cancel_scheduled_mail', { outbox_id: box.list()[0].id }, ctx),
@@ -57,7 +59,10 @@ it('lists the local queue with session handles and cancels exactly one waiting m
     ).toMatchObject({ cancelled: true });
     expect(box.list()).toEqual([]);
     expect(api.approve).toHaveBeenLastCalledWith(
-        expect.objectContaining({ action: 'unschedule' }),
+        expect.objectContaining({
+            action: 'unschedule',
+            topics: [letter.subject, letter.send_at, ...letter.to, 'Cc: copy@example.test'],
+        }),
         undefined,
         expect.any(Function),
     );

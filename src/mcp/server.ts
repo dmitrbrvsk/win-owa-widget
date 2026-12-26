@@ -215,12 +215,11 @@ export function createMcpServer(
                 WRITE_TOOLS.has(tool) &&
                 (Object.hasOwn(mailSchemas, tool) || Object.hasOwn(workflowSchemas, tool))
             ) {
-                const message =
-                    tool === 'prepare_mail'
-                        ? 'Send unconfirmed. Check Sent Items before retrying.'
-                        : Object.hasOwn(workflowSchemas, tool)
-                          ? 'Change unconfirmed. Check OWA Widget or Outlook before retrying.'
-                          : 'Change unconfirmed. Check the messages before retrying.';
+                let message = 'Change unconfirmed. Check the messages before retrying.';
+                if (tool === 'prepare_mail')
+                    message = 'Send unconfirmed. Check Sent Items before retrying.';
+                if (Object.hasOwn(workflowSchemas, tool))
+                    message = 'Change unconfirmed. Check OWA Widget or Outlook before retrying.';
                 return {
                     isError: true,
                     content: [{ type: 'text', text: message }],

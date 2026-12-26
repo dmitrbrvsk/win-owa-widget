@@ -43,6 +43,7 @@ const summary = ({ letter, id, due, status }: Entry): OutboxItem => ({
     due,
     status,
     to: letter.to,
+    ...(letter.cc.length ? { cc: letter.cc } : {}),
     subject: letter.subject,
 });
 

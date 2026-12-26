@@ -15,6 +15,7 @@ export interface OutboxItem {
     id: string;
     subject: string;
     to: string[];
+    cc?: string[];
     due: number;
     status: 'waiting' | 'sending' | 'unknown' | 'failed';
 }

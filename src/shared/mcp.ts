@@ -20,12 +20,10 @@ export type McpCapability = (typeof MCP_CAPABILITIES)[number];
 
 export interface McpAccess {
     enabled: boolean;
-    allowMailOutbox?: boolean;
-    allowMailDraft?: boolean;
-    allowEdit?: boolean;
     allowTitles: boolean;
     /** Attendees, descriptions, locations and join links of meetings. */
     allowDetails?: boolean;
+    /** Exchange calendar history for reports beyond the loaded event list. */
     allowHistory?: boolean;
     /** Address book lookups and profiles of people. */
     allowPeople?: boolean;
@@ -33,6 +31,8 @@ export interface McpAccess {
     allowAvailability?: boolean;
     /** Creating meetings and sending invitations. */
     allowCreate?: boolean;
+    /** Editing an individual appointment or occurrence organized by this user. */
+    allowEdit?: boolean;
     /** Cancelling meetings the user organizes. */
     allowCancel?: boolean;
     /** Answering invitations. */
@@ -41,6 +41,10 @@ export interface McpAccess {
     allowMailRead?: boolean;
     /** Preparing emails; nothing is sent without a native confirmation. */
     allowMailSend?: boolean;
+    /** Saving messages in Exchange Drafts. */
+    allowMailDraft?: boolean;
+    /** Inspecting and cancelling queued mail. Scheduling also requires sending. */
+    allowMailOutbox?: boolean;
     /** Marking conversations read or unread. */
     allowMailMark?: boolean;
     /** Moving conversations between folders and flagging them. */

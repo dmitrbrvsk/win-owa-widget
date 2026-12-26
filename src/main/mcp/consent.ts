@@ -49,7 +49,7 @@ const TEXT: Record<ConfirmLang, ConsentText> = {
         mailWriteWarning:
             'Mail actions change the mailbox in your name; each action requires a separate native confirmation.',
         calendarWarning:
-            'Widening access lets a client create, cancel or answer meetings in your name: every such action is still confirmed in a native dialog first.',
+            'A client can create, edit or cancel meetings and respond to invitations within the permissions above. Each action requires native confirmation.',
         privacy: 'Privacy mode hides titles even when allowed.',
         tail: 'A connected AI client may send its data to its provider. Check your company policy and connect only trusted clients. Turn MCP off in Settings to revoke access.',
         buttons: ['Cancel', 'Allow'],
@@ -62,7 +62,7 @@ const TEXT: Record<ConfirmLang, ConsentText> = {
         mailWriteWarning:
             'Почтовые действия меняют ящик от вашего имени; каждое действие нужно подтвердить в системном окне.',
         calendarWarning:
-            'Расширение доступа позволяет клиенту создавать, отменять встречи и отвечать на приглашения от вашего имени: каждое такое действие всё равно сначала подтверждается в системном окне.',
+            'В пределах выбранных разрешений клиент может создавать, изменять и отменять встречи и отвечать на приглашения. Каждое действие нужно подтвердить в системном окне.',
         privacy: 'Режим приватности скрывает названия, даже если доступ к ним разрешен.',
         tail: 'Подключенный ИИ-клиент может передать ваши данные своему провайдеру. Проверьте правила компании и подключайте только доверенные клиенты. Чтобы отозвать доступ, выключите MCP в настройках.',
         buttons: ['Отмена', 'Разрешить'],

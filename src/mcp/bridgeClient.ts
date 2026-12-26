@@ -3,6 +3,7 @@ import { request } from 'node:http';
 
 import { isMcpWriteTool } from '../shared/mcp';
 import { McpToolError, toolErrorPayload } from '../shared/mcpErrors';
+import { workflowFields } from '../shared/mcpWorkflows';
 
 import { mailSchemas } from './mailToolSchemas';
 import { readConnection } from './privateFiles';
@@ -23,7 +24,7 @@ export async function callBridge(
     args: unknown,
     signal?: AbortSignal,
 ): Promise<Record<string, unknown>> {
-    const mail = Object.hasOwn(mailSchemas, tool);
+    const codedErrors = Object.hasOwn(mailSchemas, tool) || Object.hasOwn(workflowFields, tool);
     const writing = isMcpWriteTool(tool);
     let submitted = false;
     try {
@@ -49,7 +50,7 @@ export async function callBridge(
                 (res) => {
                     if (res.statusCode !== 200) {
                         res.resume();
-                        if (res.statusCode === 429 && mail) resolve(null);
+                        if (res.statusCode === 429 && codedErrors) resolve(null);
                         else reject(new Error('Bridge unavailable'));
                         return;
                     }
@@ -100,7 +101,7 @@ export async function callBridge(
             throw new Error('Invalid bridge response');
         return decoded.result;
     } catch {
-        if (mail && writing && !submitted)
+        if (codedErrors && writing && !submitted)
             return toolErrorPayload(
                 new McpToolError(
                     'unavailable',
