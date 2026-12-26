@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { isInstalledWindowsCopy } from '../src/main/electronUpdaterDriver';
+import { isInstalledWindowsCopy } from '../src/main/electron-updater-driver';
 import {
     canSelfUpdate,
     MAX_DOWNLOADS_PER_10_MIN,
     SoftwareUpdater,
     type UpdateInstaller,
-} from '../src/main/softwareUpdate';
+} from '../src/main/software-update';
 
 function fixture(opts: { supported?: boolean; now?: () => number } = {}) {
     const supported = opts.supported ?? true;

@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { MailTools } from '../src/main/mcp/toolsMail';
+import { MailTools } from '../src/main/mcp/tools-mail';
 
 import { UUID } from './mcpCatalogFixtures';
 import { context, deps } from './mcpMailEnv';

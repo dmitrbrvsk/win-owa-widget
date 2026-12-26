@@ -6,7 +6,7 @@ import {
     parseParticipantGroup,
     participantGroupAccount,
     ParticipantGroupBook,
-} from '../src/shared/participantGroups';
+} from '../src/shared/participant-groups';
 
 const account = participantGroupAccount({
     serverUrl: 'HTTPS://MAIL.EXAMPLE.COM/owa',

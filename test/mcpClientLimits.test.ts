@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { callBridge } from '../src/mcp/bridgeClient';
-import { readPrivateJson, writePrivateJson } from '../src/mcp/privateFiles';
+import { callBridge } from '../src/mcp/bridge-client';
+import { readPrivateJson, writePrivateJson } from '../src/mcp/private-files';
 import { MAX_REQUEST_BYTES } from '../src/mcp/wire';
 
 const send = vi.hoisted(() => vi.fn());

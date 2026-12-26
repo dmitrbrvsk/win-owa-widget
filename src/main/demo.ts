@@ -1,11 +1,11 @@
 // Fictional meetings for `yarn dev:demo` and screenshots. No Exchange needed.
 import { type CalendarEvent, type EventDetails, type PersonSuggestion } from '../shared/types';
 
-import { DEMO_PEOPLE } from './demoDirectory';
-import { ktalk, teams, zoom } from './demoLinks';
+import { DEMO_PEOPLE } from './demo-directory';
+import { ktalk, teams, zoom } from './demo-links';
 
-export { demoAvailability } from './demoAvailability';
-export { demoStatsEvents } from './demoStatistics';
+export { demoAvailability } from './demo-availability';
+export { demoStatsEvents } from './demo-statistics';
 
 function at(dayOffset: number, hhmm: string): string {
     const [h, m] = hhmm.split(':').map(Number);
@@ -222,7 +222,7 @@ export function demoDetails(
 }
 
 /** Fictional directory, organization chart and contact profile live in their own module. */
-export { demoOrg, demoProfile } from './demoDirectory';
+export { demoOrg, demoProfile } from './demo-directory';
 
 /** The demo people whose name or address contains the query, at most 8. */
 export function demoPeople(

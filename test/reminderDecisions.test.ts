@@ -7,7 +7,7 @@ import {
     recordReminders,
     reminderMinutesForEvents,
     reminderStorageOwner,
-} from '../src/main/reminderDecisions';
+} from '../src/main/reminder-decisions';
 import { decisionKey, reminderKey } from '../src/main/reminders';
 
 const context = vi.hoisted(() => ({
@@ -21,7 +21,7 @@ const context = vi.hoisted(() => ({
     events: vi.fn(),
     load: vi.fn(),
 }));
-vi.mock('../src/main/appRuntime', () => ({
+vi.mock('../src/main/app-runtime', () => ({
     runtime: {
         service: { settings: { reminderMinutes: 15, privacyMode: true } },
         accounts: {
@@ -37,14 +37,14 @@ vi.mock('../src/main/appRuntime', () => ({
         },
     },
 }));
-vi.mock('../src/main/accountProfiles', () => ({ MIGRATED_ACCOUNT_ID: 'work' }));
-vi.mock('../src/main/calendarContext', () => ({
+vi.mock('../src/main/account-profiles', () => ({ MIGRATED_ACCOUNT_ID: 'work' }));
+vi.mock('../src/main/calendar-context', () => ({
     calendarEvents: context.events,
     eventOwner: context.owner,
     extrasOwner: (account: { id: string }) => account.id,
     groupEvents: (items: unknown[]) => new Map([['work', items]]),
 }));
-vi.mock('../src/main/reminderStorage', () => ({ loadReminderState: context.load }));
+vi.mock('../src/main/reminder-storage', () => ({ loadReminderState: context.load }));
 
 const event = { ...demoEvents()[0], id: 'scoped', accountId: 'work' };
 beforeEach(() => {

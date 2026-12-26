@@ -10,9 +10,9 @@ import {
     startOf,
     startOfDay,
 } from './events';
-import { blocksAvailability } from './freeTime';
-import { invitationGroups } from './invitationGroups';
-import { type TrayMode } from './settingsTypes';
+import { blocksAvailability } from './free-time';
+import { invitationGroups } from './invitation-groups';
+import { type TrayMode } from './settings-types';
 import { type CalendarEvent } from './types';
 
 export const IMMINENT_MINUTES = 2;

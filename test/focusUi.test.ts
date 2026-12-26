@@ -2,8 +2,8 @@
 import { act, createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { WeeklyFocus } from '../src/renderer/WeeklyFocus';
-import { DEFAULT_PREFERENCES } from '../src/shared/meetingExtras';
+import { WeeklyFocus } from '../src/renderer/weekly-focus';
+import { DEFAULT_PREFERENCES } from '../src/shared/meeting-extras';
 
 import { demo, element, press } from './demoScreen';
 import { click, meeting, render } from './uiWidget';

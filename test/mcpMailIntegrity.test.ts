@@ -1,9 +1,9 @@
 import { expect, it, vi } from 'vitest';
 
-import { type CalendarAccounts } from '../src/main/calendarAccounts';
-import { type CalendarService } from '../src/main/calendarService';
-import { createMailToolbox } from '../src/main/mcp/mailToolsFactory';
-import { htmlToText } from '../src/shared/htmlText';
+import { type CalendarAccounts } from '../src/main/calendar-accounts';
+import { type CalendarService } from '../src/main/calendar-service';
+import { createMailToolbox } from '../src/main/mcp/mail-tools-factory';
+import { htmlToText } from '../src/shared/html-text';
 
 import { context } from './mcpMailEnv';
 import { batch, response } from './mcpMailExchange';

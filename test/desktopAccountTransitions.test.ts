@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
 import { initialDiagnostics } from '../src/shared/diagnostics';
-import { participantGroupAccount } from '../src/shared/participantGroups';
+import { participantGroupAccount } from '../src/shared/participant-groups';
 import { IPC } from '../src/shared/types';
 
 import { online } from './onlineWidget';
@@ -46,7 +46,7 @@ it('locks edits to their account', async () => {
     // Arrange
     const h = await online();
     await h.call('settings', 'openCreateMeeting');
-    const { appWindows } = await import('../src/main/appWindows');
+    const { appWindows } = await import('../src/main/app-windows');
     appWindows.pendingPrefill = { editId: 'event' };
 
     // Act
@@ -60,7 +60,7 @@ it('locks edits to their account', async () => {
 it('ignores a demo profile change and does not contact a rejected server', async () => {
     // Arrange
     const h = await bootWidget();
-    const { runtime } = await import('../src/main/appRuntime');
+    const { runtime } = await import('../src/main/app-runtime');
     const test = vi.spyOn(runtime.service, 'testConnection');
     vi.spyOn(runtime.service, 'serverChangeOf').mockReturnValue('secondary.example.org');
 
@@ -84,7 +84,7 @@ it.each([true, false])(
     async (approved) => {
         // Arrange
         const h = await online();
-        const { runtime } = await import('../src/main/appRuntime');
+        const { runtime } = await import('../src/main/app-runtime');
         const service = runtime.accounts!.primary;
         vi.spyOn(service, 'serverChangeOf').mockReturnValue(null);
         const decisions: boolean[] = [];
@@ -121,7 +121,7 @@ it.each([true, false])(
 it('drops connection progress after changing account and rejects the stale result', async () => {
     // Arrange
     const h = await online();
-    const { runtime } = await import('../src/main/appRuntime');
+    const { runtime } = await import('../src/main/app-runtime');
     const service = runtime.accounts!.primary;
     const second = await h.call('settings', 'addAccount', other);
     await h.call('settings', 'selectAccount', h.account);
@@ -144,7 +144,7 @@ it('drops connection progress after changing account and rejects the stale resul
 it('stops publishing progress when the settings window closes', async () => {
     // Arrange
     const h = await online();
-    const { runtime } = await import('../src/main/appRuntime');
+    const { runtime } = await import('../src/main/app-runtime');
     const win = h.win('settings');
     vi.spyOn(runtime.accounts!.primary, 'testConnection').mockImplementation(
         async (_input, progress) => {
@@ -169,7 +169,7 @@ it.each(['accept', 'cancel', 'switch'])(
     async (action) => {
         // Arrange
         const h = await online();
-        const { runtime } = await import('../src/main/appRuntime');
+        const { runtime } = await import('../src/main/app-runtime');
         const service = runtime.accounts!.primary;
         const owner = participantGroupAccount(service.settings.account);
         vi.spyOn(service, 'accountRecovery', 'get').mockReturnValue('available');
@@ -194,7 +194,7 @@ it.each(['accept', 'cancel', 'switch'])(
 it('serves redacted diagnostics and blocks certificate actions outside their owning window', async () => {
     // Arrange
     const h = await online();
-    const { runtime } = await import('../src/main/appRuntime');
+    const { runtime } = await import('../src/main/app-runtime');
     const service = runtime.accounts!.primary;
     service.lastDiagnostics = initialDiagnostics();
     await h.call('settings', 'openCalendar');
@@ -219,9 +219,9 @@ it('serves redacted diagnostics and blocks certificate actions outside their own
 it('retains the migrated identity until legacy data has been assigned', async () => {
     // Arrange
     const h = await online();
-    const { runtime } = await import('../src/main/appRuntime');
-    const { MIGRATED_ACCOUNT_ID } = await import('../src/main/accountProfiles');
-    const { validateConnection } = await import('../src/main/accountRegistry');
+    const { runtime } = await import('../src/main/app-runtime');
+    const { MIGRATED_ACCOUNT_ID } = await import('../src/main/account-profiles');
+    const { validateConnection } = await import('../src/main/account-registry');
     const profile = { ...runtime.accounts!.profile(h.account), id: MIGRATED_ACCOUNT_ID };
     const profiles = {
         version: 1 as const,
@@ -246,11 +246,11 @@ it('retains the migrated identity until legacy data has been assigned', async ()
 it('blocks profile operations in a detached window and limits group writes', async () => {
     // Arrange
     const h = await online();
-    const { runtime } = await import('../src/main/appRuntime');
+    const { runtime } = await import('../src/main/app-runtime');
     const remove = vi
         .spyOn(runtime.accounts!.primary, 'deleteParticipantGroup')
         .mockImplementation(() => {});
-    const { appWindows } = await import('../src/main/appWindows');
+    const { appWindows } = await import('../src/main/app-windows');
     await h.call('settings', 'openCalendar');
     appWindows.calendarWin = undefined;
 
@@ -273,7 +273,7 @@ it('blocks profile operations in a detached window and limits group writes', asy
 it('routes demo MCP requests without a selected account', async () => {
     // Arrange
     const h = await bootWidget();
-    const { runtime } = await import('../src/main/appRuntime');
+    const { runtime } = await import('../src/main/app-runtime');
     const change = vi.spyOn(runtime.mcp, 'setAccess').mockRejectedValue(new Error('No account'));
 
     // Act

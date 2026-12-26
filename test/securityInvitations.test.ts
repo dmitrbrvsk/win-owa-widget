@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { htmlToText } from '../src/main/owa/parse';
-import { detectMeetingUrl, safeUrl } from '../src/shared/meetingUrl';
+import { detectMeetingUrl, safeUrl } from '../src/shared/meeting-url';
 
 describe('a hostile invitation cannot stall the app', () => {
     const time = (fn: () => unknown) => {
@@ -154,7 +154,7 @@ describe('server-supplied fields are clipped and cleaned', () => {
         expect(e.bodyPreview!.length).toBeLessThanOrEqual(600);
     });
     it('caps the number of meetings and attendees', async () => {
-        const { parseCalendarView } = await import('../src/main/owa/calendarRange');
+        const { parseCalendarView } = await import('../src/main/owa/calendar-range');
         const { parseEventDetails } = await import('../src/main/owa/parse');
         const items = Array.from({ length: 5000 }, (_, i) => ({
             ...base,

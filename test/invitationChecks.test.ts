@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { CHECKS, invitationChecks, parseRules } from '../src/shared/invitationChecks';
-import { meetingChangeText } from '../src/shared/meetingConfirm';
-import { DEFAULT_PREFERENCES } from '../src/shared/meetingExtras';
+import { CHECKS, invitationChecks, parseRules } from '../src/shared/invitation-checks';
+import { meetingChangeText } from '../src/shared/meeting-confirm';
+import { DEFAULT_PREFERENCES } from '../src/shared/meeting-extras';
 import {
     type AvailabilityRequest,
     type CreateMeetingInput,

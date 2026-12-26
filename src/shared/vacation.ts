@@ -1,5 +1,5 @@
 import { addDays, isEffectivelyCancelled, organizedByMe, startOfDay } from './events';
-import { allDayLength, allDayRange } from './meetingOptions';
+import { allDayLength, allDayRange } from './meeting-options';
 import { focusSlot } from './productivity';
 import { clean } from './text';
 import { type Workday } from './timeline';

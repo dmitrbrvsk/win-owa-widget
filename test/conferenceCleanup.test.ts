@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { accountFolder } from '../src/main/accountProfiles';
-import { CalendarAccounts } from '../src/main/calendarAccounts';
+import { accountFolder } from '../src/main/account-profiles';
+import { CalendarAccounts } from '../src/main/calendar-accounts';
 
 const state = vi.hoisted(() => ({ dir: '' }));
 vi.mock('electron', () => ({

@@ -2,7 +2,7 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { Availability } from '../src/renderer/Availability';
+import { Availability } from '../src/renderer/availability';
 
 import { choose, demo, element, press, tick } from './demoScreen';
 import { click, key, render, t, typeText } from './uiWidget';

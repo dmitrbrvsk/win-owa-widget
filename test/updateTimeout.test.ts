@@ -1,8 +1,8 @@
 import { type EventEmitter } from 'node:events';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { createElectronUpdaterInstaller } from '../src/main/electronUpdaterDriver';
-import { SoftwareUpdater } from '../src/main/softwareUpdate';
+import { createElectronUpdaterInstaller } from '../src/main/electron-updater-driver';
+import { SoftwareUpdater } from '../src/main/software-update';
 
 const fx = vi.hoisted(() => {
     vi.stubGlobal('OWA_UPDATE_PUBLISHER', 'Test publisher');

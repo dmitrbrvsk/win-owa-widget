@@ -24,11 +24,11 @@ it('ignores untrusted resize messages and rejects untrusted IPC calls', async ()
 it('ignores missing reminders, invalid heights, bad links and meeting menus outside calendar windows', async () => {
     // Arrange
     const h = await bootWidget();
-    const { openExternal } = await import('../src/main/appActions');
+    const { openExternal } = await import('../src/main/app-actions');
     const { id } = (await h.snap()).events[0];
     await h.call('popup', 'openSettings');
-    const { runtime } = await import('../src/main/appRuntime');
-    const { appWindows } = await import('../src/main/appWindows');
+    const { runtime } = await import('../src/main/app-runtime');
+    const { appWindows } = await import('../src/main/app-windows');
     appWindows.reminderWindow.close();
     const snooze = vi.spyOn(runtime.reminders, 'snooze');
     const popup = h.win('popup');
@@ -54,7 +54,7 @@ it('ignores missing reminders, invalid heights, bad links and meeting menus outs
 it('closes meetings and resets reminders after a single-calendar identity change', async () => {
     // Arrange
     const h = await bootWidget();
-    const { runtime } = await import('../src/main/appRuntime');
+    const { runtime } = await import('../src/main/app-runtime');
     const reset = vi.spyOn(runtime.reminders, 'reset');
     await h.call('popup', 'openCreateMeeting', { title: 'Original' });
     const win = h.win('create');
@@ -70,8 +70,8 @@ it('closes meetings and resets reminders after a single-calendar identity change
 it('drops the calendar selection when its event disappears on an account change', async () => {
     // Arrange
     const h = await online();
-    const { runtime } = await import('../src/main/appRuntime');
-    const { appWindows } = await import('../src/main/appWindows');
+    const { runtime } = await import('../src/main/app-runtime');
+    const { appWindows } = await import('../src/main/app-windows');
     appWindows.pendingCalendarSelection = { eventId: 'gone' };
 
     // Act
@@ -85,7 +85,7 @@ it('drops the calendar selection when its event disappears on an account change'
 it('does not use a conference provider if previous account cleanup is incomplete', async () => {
     // Arrange
     const h = await online();
-    const { runtime } = await import('../src/main/appRuntime');
+    const { runtime } = await import('../src/main/app-runtime');
     const clean = vi.spyOn(runtime.accounts!, 'finishConferenceCleanup').mockReturnValue(false);
     await h.call('settings', 'openCreateMeeting');
 
@@ -102,7 +102,7 @@ it.each(['getAvailability', 'getStatsEvents'] as const)(
     async (method) => {
         // Arrange
         const h = await online();
-        const { runtime } = await import('../src/main/appRuntime');
+        const { runtime } = await import('../src/main/app-runtime');
         const registry = runtime.accounts!;
         const makePrivate = () => runtime.service.setPrivacyMode(true);
         vi.spyOn(registry, 'availability').mockImplementation(async (_calendar, req) => {
@@ -132,8 +132,8 @@ it.each(['getAvailability', 'getStatsEvents'] as const)(
 it('acknowledges suppressed reminders without publishing their content', async () => {
     // Arrange
     const h = await online();
-    const { showReminder } = await import('../src/main/appReminders');
-    const { runtime } = await import('../src/main/appRuntime');
+    const { showReminder } = await import('../src/main/app-reminders');
+    const { runtime } = await import('../src/main/app-runtime');
     const event = (await h.snap('settings')).events[0];
     const preferences = runtime.extras.preferences('work');
     vi.spyOn(runtime.extras, 'preferences').mockReturnValue({
@@ -154,8 +154,8 @@ it('acknowledges only still-present events when a toast appears after an account
     // Arrange
     const h = await online();
     await h.save({ reminderStyle: 'system' });
-    const { showReminder } = await import('../src/main/appReminders');
-    const { runtime } = await import('../src/main/appRuntime');
+    const { showReminder } = await import('../src/main/app-reminders');
+    const { runtime } = await import('../src/main/app-runtime');
     const event = (await h.snap('settings')).events[0];
     const acknowledge = vi.fn();
 
@@ -171,7 +171,7 @@ it('acknowledges only still-present events when a toast appears after an account
 it('reports connection settings after changing the calendar facade', async () => {
     // Arrange
     const h = await bootWidget();
-    const { runtime } = await import('../src/main/appRuntime');
+    const { runtime } = await import('../src/main/app-runtime');
     const previous = runtime.service.settings;
 
     // Act
@@ -186,7 +186,7 @@ it('reports connection settings after changing the calendar facade', async () =>
 it('parents the installation prompt to the requesting window and honors cancellation', async () => {
     // Arrange
     const h = await bootWidget();
-    const { runtime } = await import('../src/main/appRuntime');
+    const { runtime } = await import('../src/main/app-runtime');
     vi.spyOn(runtime.appUpdates, 'ready').mockReturnValue(true);
     const install = vi.spyOn(runtime.appUpdates, 'install');
 
@@ -216,7 +216,7 @@ it('shows the installation prompt without a parent when the sender closes during
     // Arrange
     const h = await bootWidget();
     await h.call('popup', 'openSettings');
-    const { runtime } = await import('../src/main/appRuntime');
+    const { runtime } = await import('../src/main/app-runtime');
     const settings = h.win('settings');
     vi.spyOn(runtime.appUpdates, 'ready').mockImplementation(() => {
         settings.close();

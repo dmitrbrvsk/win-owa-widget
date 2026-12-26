@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { MeetingExtrasStore } from '../src/main/meetingExtrasStore';
-import { DEFAULT_PREFERENCES, EMPTY_MEETING } from '../src/shared/meetingExtras';
+import { MeetingExtrasStore } from '../src/main/meeting-extras-store';
+import { DEFAULT_PREFERENCES, EMPTY_MEETING } from '../src/shared/meeting-extras';
 
 const OWNER = 'calendar-owner';
 const FAVORITE = { ...EMPTY_MEETING, favorite: true };

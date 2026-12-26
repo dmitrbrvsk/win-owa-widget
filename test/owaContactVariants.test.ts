@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { parsePersonProfile, parseResolveNamesContactJson } from '../src/main/owa/personProfile';
+import { parsePersonProfile, parseResolveNamesContactJson } from '../src/main/owa/person-profile';
 
 const email = 'guest@example.org';
 const manager = 'manager@example.org';

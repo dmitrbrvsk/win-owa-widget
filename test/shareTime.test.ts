@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { shareRequest, shareTime } from '../src/shared/shareTime';
+import { shareRequest, shareTime } from '../src/shared/share-time';
 
 it('shares only consecutive future free slots, without metadata', () => {
     const now = new Date(2026, 11, 15, 9, 10);

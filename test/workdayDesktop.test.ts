@@ -14,10 +14,10 @@ const draft: Delivery = {
 
 it('persists only confirmed mail in its mailbox and refuses cross-account access and unencrypted writes', async () => {
     const h = await online();
-    const { openOutbox } = await import('../src/main/outboxStorage');
+    const { openOutbox } = await import('../src/main/outbox-storage');
     const { safeStorage } = await import('electron');
-    const { runtime } = await import('../src/main/appRuntime');
-    const { accountOwner } = await import('../src/shared/accountOwner');
+    const { runtime } = await import('../src/main/app-runtime');
+    const { accountOwner } = await import('../src/shared/account-owner');
     const owner = accountOwner(runtime.accounts!.calendar(h.account).settings.account);
     await h.call('settings', 'openCalendar');
     const queue = () => h.call('calendar', 'queueLetter', h.account, draft);
@@ -53,8 +53,8 @@ it('checks the full description once and shows missing links in an app window, r
     };
     await h.sync([event]);
     h.client.fetchDetails.mockResolvedValue({ attendees: [] });
-    const { checkCalls } = await import('../src/main/callNotifications');
-    const { appWindows } = await import('../src/main/appWindows');
+    const { checkCalls } = await import('../src/main/call-notifications');
+    const { appWindows } = await import('../src/main/app-windows');
     await checkCalls();
     await checkCalls();
     expect(h.client.fetchDetails).toHaveBeenCalledOnce();
@@ -83,14 +83,14 @@ it('gives a separate transition alert, falls back from native notifications and 
         joinUrl: 'https://example.com/room',
     };
     await h.sync([current, next]);
-    const { checkCalls } = await import('../src/main/callNotifications');
+    const { checkCalls } = await import('../src/main/call-notifications');
     h.notifications.showToast.mockClear();
     h.notifications.showToast.mockReturnValueOnce(false);
     await checkCalls();
     await checkCalls();
     expect(h.notifications.showToast).toHaveBeenCalledOnce();
     expect(h.notifications.showToast.mock.calls[0][0].title).toContain('Пора перейти');
-    const { appWindows } = await import('../src/main/appWindows');
+    const { appWindows } = await import('../src/main/app-windows');
     expect(appWindows.reminderWindow.payload()?.callAlerts?.[0].kind).toBe('switch');
 });
 
@@ -132,7 +132,7 @@ it.each(['rescheduled', 'deleted', 'cancelled'])(
             joinUrl: 'https://example.org/old',
         };
         await h.sync([active, next]);
-        const { checkCalls } = await import('../src/main/callNotifications');
+        const { checkCalls } = await import('../src/main/call-notifications');
         await checkCalls();
         expect(await h.call('settings', 'getReminder')).toMatchObject({
             events: [{ joinUrl: next.joinUrl }],
@@ -177,7 +177,7 @@ it('does not repeat a missing-link toast on an unrelated invitation update', asy
     };
     await h.sync([event]);
     h.client.fetchDetails.mockResolvedValue({ attendees: [] });
-    const { checkCalls } = await import('../src/main/callNotifications');
+    const { checkCalls } = await import('../src/main/call-notifications');
     h.notifications.showToast.mockClear();
     await checkCalls();
     await h.sync([{ ...event, changeKey: 'b', title: 'Corrected title' }]);
@@ -209,7 +209,7 @@ it('still warns of a call transition when another link lookup is taking a long t
         joinUrl: undefined,
     };
     await h.sync([active, unlinked]);
-    const { checkCalls } = await import('../src/main/callNotifications');
+    const { checkCalls } = await import('../src/main/call-notifications');
     const pending = Promise.withResolvers<{ attendees: [] }>();
     h.client.fetchDetails.mockReturnValueOnce(pending.promise);
     const lookup = checkCalls();
@@ -246,7 +246,7 @@ it('drops an obsolete link check when the invitation was declined during the loo
         changeKey: undefined,
     };
     await h.sync([event]);
-    const { checkCalls } = await import('../src/main/callNotifications');
+    const { checkCalls } = await import('../src/main/call-notifications');
     const pending = Promise.withResolvers<{ attendees: [] }>();
     h.client.fetchDetails.mockReturnValueOnce(pending.promise);
     const lookup = checkCalls();

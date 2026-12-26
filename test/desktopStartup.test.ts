@@ -1,19 +1,19 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import type * as Instance from '../src/main/singleInstance';
+import type * as Instance from '../src/main/single-instance';
 import { type smoke as runSmoke } from '../src/main/smoke';
 
 import { online } from './onlineWidget';
 import { bootWidget } from './widgetRuntime';
 
 afterEach(() => {
-    vi.doUnmock('../src/main/singleInstance');
+    vi.doUnmock('../src/main/single-instance');
     vi.doUnmock('../src/main/smoke');
 });
 
 it.each(['same', 'busy'])('exits without initializing the tray if the lock is %s', async (lock) => {
     // Arrange
-    vi.doMock('../src/main/singleInstance', async (importOriginal) => ({
+    vi.doMock('../src/main/single-instance', async (importOriginal) => ({
         ...(await importOriginal<typeof Instance>()),
         acquireSingleInstance: async () => lock,
     }));
@@ -76,7 +76,7 @@ it('logs unhandled errors and keeps running with all windows closed', async () =
 it('notifies organizers about missing replies and opens the meeting from the toast', async () => {
     // Arrange
     const h = await online();
-    const { runtime } = await import('../src/main/appRuntime');
+    const { runtime } = await import('../src/main/app-runtime');
     const meeting = {
         ...h.events[2],
         id: 'hosted',
@@ -109,8 +109,8 @@ it('stops animating a destroyed tray and respects reduced motion', async () => {
     // Arrange
     const h = await bootWidget();
     const { systemPreferences } = await import('electron');
-    const { trayPulse, refreshTray } = await import('../src/main/trayIcon');
-    const { runtime } = await import('../src/main/appRuntime');
+    const { trayPulse, refreshTray } = await import('../src/main/tray-icon');
+    const { runtime } = await import('../src/main/app-runtime');
     const settings = vi.spyOn(systemPreferences, 'getAnimationSettings');
     const disabled = trayPulse.start(Date.now() + 3000);
     settings.mockReturnValue({

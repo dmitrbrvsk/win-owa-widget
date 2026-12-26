@@ -15,7 +15,7 @@ import {
     withDuration,
     withEnd,
     withStart,
-} from '../src/shared/meetingForm';
+} from '../src/shared/meeting-form';
 import { sanitizeEvents } from '../src/shared/validate';
 
 describe('form dates and times', () => {

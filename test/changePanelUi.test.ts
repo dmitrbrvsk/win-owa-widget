@@ -2,7 +2,7 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { ChangePanel } from '../src/renderer/ChangePanel';
+import { ChangePanel } from '../src/renderer/change-panel';
 
 import { demo, press, tick } from './demoScreen';
 import { click, meeting, render } from './uiWidget';

@@ -2,13 +2,13 @@
 import { act, createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { PrivateCalendar } from '../src/renderer/PrivateCalendar';
-import { Reminder } from '../src/renderer/Reminder';
-import { ReminderOptions } from '../src/renderer/ReminderOptions';
-import { playReminderSound } from '../src/renderer/reminderSound';
+import { PrivateCalendar } from '../src/renderer/private-calendar';
+import { Reminder } from '../src/renderer/reminder';
+import { ReminderOptions } from '../src/renderer/reminder-options';
+import { playReminderSound } from '../src/renderer/reminder-sound';
 import { privateEvent } from '../src/shared/privacy';
-import { SOUND_OPTIONS } from '../src/shared/reminderOptions';
-import { sanitizeSettings } from '../src/shared/validateSettings';
+import { SOUND_OPTIONS } from '../src/shared/reminder-options';
+import { sanitizeSettings } from '../src/shared/validate-settings';
 
 import { choose, demo, tick } from './demoScreen';
 import { click, meeting, render, snapshot } from './uiWidget';

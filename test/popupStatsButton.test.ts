@@ -21,8 +21,8 @@ vi.mock('../src/main/log', () => ({ log: { warn: vi.fn() } }));
 const renderer = `
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Popup } from './src/renderer/Popup';
-import { Settings } from './src/renderer/Settings';
+import { Popup } from './src/renderer/popup';
+import { Settings } from './src/renderer/settings';
 
 const snap = {
     settings,

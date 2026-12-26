@@ -2,7 +2,7 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { ExtraSettings } from '../src/renderer/ExtraSettings';
+import { ExtraSettings } from '../src/renderer/extra-settings';
 
 import { demo, element, press } from './demoScreen';
 import { click, render, typeText } from './uiWidget';

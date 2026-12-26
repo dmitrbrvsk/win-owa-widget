@@ -2,13 +2,13 @@
 import { act, createElement as h, type DragEvent } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { Calendar } from '../src/renderer/Calendar';
+import { Calendar } from '../src/renderer/calendar';
 import {
     calendarDragProps,
     calendarDropProps,
     ReschedulePreview,
     ResizeHandle,
-} from '../src/renderer/CalendarDrag';
+} from '../src/renderer/calendar-drag';
 import styles from '../src/renderer/styles.css?raw';
 
 import { demo, element, press } from './demoScreen';

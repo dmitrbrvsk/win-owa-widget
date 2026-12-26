@@ -2,7 +2,7 @@ import { type IpcMainInvokeEvent, type WebContents } from 'electron';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as logModule from '../src/main/log';
-import { afterRendererReady } from '../src/main/rendererReady';
+import { afterRendererReady } from '../src/main/renderer-ready';
 import {
     hardenSession,
     hardenWebContents,

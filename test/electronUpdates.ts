@@ -5,7 +5,7 @@ import nodePath from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { configureUpdateDemo } from '../src/main';
-import { SoftwareUpdater } from '../src/main/softwareUpdate';
+import { SoftwareUpdater } from '../src/main/software-update';
 import { dict } from '../src/shared/i18n';
 
 const interactive = process.argv.includes('--interactive');

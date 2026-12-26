@@ -8,11 +8,11 @@ import {
     accountFolder,
     emptyAccountSettings,
     readAccountPassword,
-} from '../src/main/accountProfiles';
+} from '../src/main/account-profiles';
 import { OwaError } from '../src/main/owa/errors';
 import { saveSettings } from '../src/main/store';
 import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
-import { accountOwner } from '../src/shared/accountOwner';
+import { accountOwner } from '../src/shared/account-owner';
 import { type CertInfo } from '../src/shared/types';
 
 import { baseEvent, draft, harness, openRegistry, real } from './multipleAccountsFixtures';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { McpToolError, toolErrorOf, toolErrorPayload } from '../src/shared/mcpErrors';
+import { McpToolError, toolErrorOf, toolErrorPayload } from '../src/shared/mcp-errors';
 
 import { allAccess, call, PERIOD, setup } from './mcpCalendarEnv';
 import { event } from './mcpCatalogFixtures';

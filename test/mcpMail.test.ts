@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { MailTools } from '../src/main/mcp/toolsMail';
-import { McpToolError } from '../src/shared/mcpErrors';
+import { MailTools } from '../src/main/mcp/tools-mail';
+import { McpToolError } from '../src/shared/mcp-errors';
 
 import { context, deps, mailAccess } from './mcpMailEnv';
 

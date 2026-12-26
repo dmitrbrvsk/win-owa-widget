@@ -6,7 +6,7 @@ import {
     deliveryUncertain,
     isTimeZoneCode,
     parseCreateItemResponse,
-} from '../src/main/owa/ewsMeeting';
+} from '../src/main/owa/ews-meeting';
 
 describe('CreateItem answer', () => {
     const wrap = (body: string) =>

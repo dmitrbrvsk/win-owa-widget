@@ -8,9 +8,9 @@ const fixture = `
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_SETTINGS } from './src/main/store.defaults';
-import { Calendar } from './src/renderer/Calendar';
-import { ExtraSettings } from './src/renderer/ExtraSettings';
-import { Popup } from './src/renderer/Popup';
+import { Calendar } from './src/renderer/calendar';
+import { ExtraSettings } from './src/renderer/extra-settings';
+import { Popup } from './src/renderer/popup';
 
 const snapshot = {
     events: [],

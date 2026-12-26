@@ -3,12 +3,12 @@
 import { act, createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { CommandPalette } from '../src/renderer/CommandPalette';
-import { Popup } from '../src/renderer/Popup';
-import { Vacation } from '../src/renderer/Vacation';
-import { DEFAULT_PREFERENCES } from '../src/shared/meetingExtras';
-import { meetingSuggestions, meetingWindow } from '../src/shared/meetingSuggestions';
-import { parseMeetingText } from '../src/shared/meetingText';
+import { CommandPalette } from '../src/renderer/command-palette';
+import { Popup } from '../src/renderer/popup';
+import { Vacation } from '../src/renderer/vacation';
+import { DEFAULT_PREFERENCES } from '../src/shared/meeting-extras';
+import { meetingSuggestions, meetingWindow } from '../src/shared/meeting-suggestions';
+import { parseMeetingText } from '../src/shared/meeting-text';
 import { focusSlot } from '../src/shared/productivity';
 import {
     type AvailabilityResult,

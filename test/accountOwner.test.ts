@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { participantGroupAccount } from '../src/shared/participantGroups';
+import { participantGroupAccount } from '../src/shared/participant-groups';
 
 it('separates SSO from every manual principal, including windows in any case', () => {
     const account = { serverUrl: 'mail.example', username: '', useWindowsAuth: true };

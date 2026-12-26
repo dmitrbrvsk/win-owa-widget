@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { recurrenceXml } from '../src/main/owa/ewsMeeting';
+import { recurrenceXml } from '../src/main/owa/ews-meeting';
 import { MAX_OCCURRENCES, parseEditMeeting, parseRecurrence } from '../src/shared/validate';
 
 import { NOW } from './editMeetingFixtures';

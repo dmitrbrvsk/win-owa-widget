@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { changedFields, createMeetingSoap, updateMeetingSoap } from '../src/main/owa/ewsMeeting';
+import { changedFields, createMeetingSoap, updateMeetingSoap } from '../src/main/owa/ews-meeting';
 import { mapCalendarItem } from '../src/main/owa/parse';
 import { availabilityFromEvents } from '../src/shared/availability';
-import { droppedTime, previousOccurrence, weeklyFocusSlots } from '../src/shared/calendarPlanning';
-import { freeWindows } from '../src/shared/freeTime';
-import { allDayRange } from '../src/shared/meetingOptions';
+import { droppedTime, previousOccurrence, weeklyFocusSlots } from '../src/shared/calendar-planning';
+import { freeWindows } from '../src/shared/free-time';
+import { allDayRange } from '../src/shared/meeting-options';
 import { type CalendarEvent, type Snapshot } from '../src/shared/types';
 import { parseCreateMeeting, sanitizeEvents } from '../src/shared/validate';
 

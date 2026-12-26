@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { UpdateNotifications } from '../src/main/updateNotifications';
+import { UpdateNotifications } from '../src/main/update-notifications';
 import { type UpdateCheckResult } from '../src/shared/types';
 import {
     UPDATE_CHECK_INTERVAL,
     type UpdatePreferences,
     updatePreferences,
-} from '../src/shared/updateNotice';
+} from '../src/shared/update-notice';
 
 import { ipcHarness } from './ipcSecurityHarness';
 

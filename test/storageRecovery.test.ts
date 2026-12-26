@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
+import { loadReminderState, saveReminderState } from '../src/main/reminder-storage';
 import { ReminderScheduler } from '../src/main/reminders';
-import { loadReminderState, saveReminderState } from '../src/main/reminderStorage';
 import {
     loadEventCache,
     loadNotes,
@@ -14,7 +14,7 @@ import {
     saveEventCache,
     saveNotes,
 } from '../src/main/store';
-import { loadUpdatePreferences, saveUpdatePreferences } from '../src/main/updatePreferenceStore';
+import { loadUpdatePreferences, saveUpdatePreferences } from '../src/main/update-preference-store';
 import { NoteBook } from '../src/shared/notes';
 import { type CalendarEvent } from '../src/shared/types';
 

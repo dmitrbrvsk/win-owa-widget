@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { htmlToText } from '../src/main/owa/parse';
 import { redirectRefusal } from '../src/main/owa/redirect';
 import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
-import { detectMeetingUrl, detectPlatform } from '../src/shared/meetingUrl';
+import { detectMeetingUrl, detectPlatform } from '../src/shared/meeting-url';
 import { IPC } from '../src/shared/types';
 import {
     isFingerprint,

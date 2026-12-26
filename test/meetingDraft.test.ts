@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 
-import { emptyForm, formFromPrefill, recurrenceOf } from '../src/renderer/createFormState';
-import { refreshEditor } from '../src/renderer/meetingExtrasEditor';
-import { EMPTY_MEETING } from '../src/shared/meetingExtras';
-import { allDayRange } from '../src/shared/meetingOptions';
+import { emptyForm, formFromPrefill, recurrenceOf } from '../src/renderer/create-form-state';
+import { refreshEditor } from '../src/renderer/meeting-extras-editor';
+import { EMPTY_MEETING } from '../src/shared/meeting-extras';
+import { allDayRange } from '../src/shared/meeting-options';
 
 const now = new Date(2027, 11, 31, 23, 55);
 

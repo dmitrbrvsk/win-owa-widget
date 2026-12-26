@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { demoEvents } from '../src/main/demo';
-import { mockReportsApi } from '../src/renderer/browserDemoReports';
+import { mockReportsApi } from '../src/renderer/browser-demo-reports';
 import { SLOT_MINUTES } from '../src/shared/availability';
 import { focusSlot } from '../src/shared/productivity';
 

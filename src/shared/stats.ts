@@ -11,7 +11,7 @@ import {
     type StatsDay,
     type StatsPeriod,
     type StatsWorkday,
-} from './statsPeriod';
+} from './stats-period';
 import { oneLine } from './text';
 import { type CalendarEvent, type MeetingPlatform } from './types';
 
@@ -23,7 +23,7 @@ export {
     statsPeriod,
     type StatsDay,
     type StatsWorkday,
-} from './statsPeriod';
+} from './stats-period';
 
 /** A stranger's display name ends up in the ranking: one line, and no longer than a name is. */
 export const MAX_PERSON_NAME = 120;

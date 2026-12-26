@@ -2,8 +2,8 @@
 import { act, createElement as h } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
-import { Popup } from '../src/renderer/Popup';
-import { DEFAULT_PREFERENCES } from '../src/shared/meetingExtras';
+import { Popup } from '../src/renderer/popup';
+import { DEFAULT_PREFERENCES } from '../src/shared/meeting-extras';
 
 import { button, click, meeting, render, snapshot, t, typeText } from './uiWidget';
 

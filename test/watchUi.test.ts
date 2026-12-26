@@ -2,7 +2,7 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { WatchPanel } from '../src/renderer/WatchPanel';
+import { WatchPanel } from '../src/renderer/watch-panel';
 
 import { demo, element, press } from './demoScreen';
 import { click, render, typeText } from './uiWidget';

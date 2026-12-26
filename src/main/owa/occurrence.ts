@@ -1,5 +1,5 @@
 // Verify the server-side item type before any UpdateItem. The calendar-view flag can be absent.
-import { xmlText } from './ewsMeeting';
+import { xmlText } from './ews-meeting';
 import { soapEnvelope } from './payloads';
 import { xmlAttr, xmlTokens } from './xml';
 

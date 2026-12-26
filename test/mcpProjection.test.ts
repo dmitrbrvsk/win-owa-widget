@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest';
 
-import { createCalendarToolbox } from '../src/main/mcp/calendarToolsFactory';
-import { catalogMetadata, projectEvent } from '../src/main/mcp/catalogProjection';
-import { MeetingGate } from '../src/main/meetingGate';
+import { createCalendarToolbox } from '../src/main/mcp/calendar-tools-factory';
+import { catalogMetadata, projectEvent } from '../src/main/mcp/catalog-projection';
+import { MeetingGate } from '../src/main/meeting-gate';
 
 import { call, PERIOD, setup } from './mcpCalendarEnv';
 import { event, view } from './mcpCatalogFixtures';

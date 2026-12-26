@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
-import { DEFAULT_PREFERENCES, mergeExtraPreferences } from '../src/shared/meetingExtras';
+import { DEFAULT_PREFERENCES, mergeExtraPreferences } from '../src/shared/meeting-extras';
 
 import { online } from './onlineWidget';
 import { bootWidget } from './widgetRuntime';
@@ -138,7 +138,7 @@ it('does not poll another account for favorites in the tray', async () => {
 it.each(['privacy', 'hide'])('rejects late and new directory lookups after %s', async (mode) => {
     const h = await online();
     h.win('popup').show();
-    const { runtime } = await import('../src/main/appRuntime');
+    const { runtime } = await import('../src/main/app-runtime');
     const pending = Promise.withResolvers<Array<{ name: string; email: string }>>();
     const resolve = vi
         .spyOn(runtime.accounts!.primary, 'resolvePeople')

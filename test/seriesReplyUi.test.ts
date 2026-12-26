@@ -2,7 +2,7 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { Calendar } from '../src/renderer/Calendar';
+import { Calendar } from '../src/renderer/calendar';
 
 import { choose, demo, element, press, tick } from './demoScreen';
 import { click, render, t, typeText } from './uiWidget';

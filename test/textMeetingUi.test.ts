@@ -2,9 +2,9 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { CommandPalette } from '../src/renderer/CommandPalette';
-import { meetingSuggestions, meetingWindow } from '../src/shared/meetingSuggestions';
-import { parseMeetingText } from '../src/shared/meetingText';
+import { CommandPalette } from '../src/renderer/command-palette';
+import { meetingSuggestions, meetingWindow } from '../src/shared/meeting-suggestions';
+import { parseMeetingText } from '../src/shared/meeting-text';
 
 import { choose, demo, element, press } from './demoScreen';
 import { click, key, render, typeText } from './uiWidget';

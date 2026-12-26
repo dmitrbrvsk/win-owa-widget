@@ -2,10 +2,10 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { MiniWidget } from '../src/renderer/MiniWidget';
-import { PrivateCalendar } from '../src/renderer/PrivateCalendar';
-import { Reminder } from '../src/renderer/Reminder';
-import { DEFAULT_PREFERENCES } from '../src/shared/meetingExtras';
+import { MiniWidget } from '../src/renderer/mini-widget';
+import { PrivateCalendar } from '../src/renderer/private-calendar';
+import { Reminder } from '../src/renderer/reminder';
+import { DEFAULT_PREFERENCES } from '../src/shared/meeting-extras';
 
 import { demo, element, press, tick } from './demoScreen';
 import { click, key, meeting, render, t } from './uiWidget';

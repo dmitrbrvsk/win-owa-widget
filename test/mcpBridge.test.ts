@@ -6,8 +6,8 @@ import nodePath from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { startReadBridge } from '../src/main/mcp/bridge';
-import { callBridge } from '../src/mcp/bridgeClient';
-import { readConnection, writePrivateJson } from '../src/mcp/privateFiles';
+import { callBridge } from '../src/mcp/bridge-client';
+import { readConnection, writePrivateJson } from '../src/mcp/private-files';
 import {
     BRIDGE_PATH,
     MAX_REQUEST_BYTES,

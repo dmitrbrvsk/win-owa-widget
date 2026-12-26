@@ -2,8 +2,8 @@
 import { act, createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { McpPanel } from '../src/renderer/McpPanel';
-import { MCP_PANEL_TEXT as text } from '../src/renderer/mcpPanelText';
+import { McpPanel } from '../src/renderer/mcp-panel';
+import { MCP_PANEL_TEXT as text } from '../src/renderer/mcp-panel-text';
 import { MCP_CAPABILITIES, type McpUiState } from '../src/shared/mcp';
 
 import { demo, element, press } from './demoScreen';

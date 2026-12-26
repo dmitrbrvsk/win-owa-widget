@@ -2,9 +2,9 @@
 import { act, createElement } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { Detail } from '../src/renderer/Detail';
-import { NumberField } from '../src/renderer/NumberField';
-import { EMPTY_MEETING } from '../src/shared/meetingExtras';
+import { Detail } from '../src/renderer/detail';
+import { NumberField } from '../src/renderer/number-field';
+import { EMPTY_MEETING } from '../src/shared/meeting-extras';
 
 import { meeting, render, t, typeText } from './uiWidget';
 

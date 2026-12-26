@@ -7,7 +7,7 @@ import {
     nextMeetingGroup,
     pendingInvitations,
 } from '../src/shared/events';
-import { detectMeetingUrl, safeUrl } from '../src/shared/meetingUrl';
+import { detectMeetingUrl, safeUrl } from '../src/shared/meeting-url';
 import { trayPresentation } from '../src/shared/status';
 import { layoutDay } from '../src/shared/timeline';
 import { type CalendarEvent } from '../src/shared/types';

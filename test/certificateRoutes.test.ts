@@ -1,11 +1,11 @@
 import { expect, it, vi } from 'vitest';
 
-import { registerCertificateIpc } from '../src/main/certificateIpc';
+import { registerCertificateIpc } from '../src/main/certificate-ipc';
 import { IPC } from '../src/shared/types';
 
 const { sender, inspect } = vi.hoisted(() => ({ sender: vi.fn(), inspect: vi.fn() }));
 vi.mock('electron', () => ({ BrowserWindow: { fromWebContents: sender } }));
-vi.mock('../src/main/owa/certificateProbe', () => ({ inspectCertificate: inspect }));
+vi.mock('../src/main/owa/certificate-probe', () => ({ inspectCertificate: inspect }));
 const fingerprint = `sha256/${'A'.repeat(43)}=`;
 const cert = {
     fingerprint,

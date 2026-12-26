@@ -6,7 +6,7 @@ import {
     afterRendererReady,
     markRendererReady,
     trackRendererReady,
-} from '../src/main/rendererReady';
+} from '../src/main/renderer-ready';
 
 function renderer() {
     let destroyed = false;

@@ -24,7 +24,6 @@ export default defineConfig(eslintConfig, [
         files: ['src/**'],
         rules: {
             'max-classes-per-file': 'off',
-            'check-file/filename-naming-convention': 'off',
             'no-nested-ternary': 'off',
         },
     },

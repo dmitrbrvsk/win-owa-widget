@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
 import { IPC } from '../src/shared/types';
-import { UpdateFailure } from '../src/shared/updateNotice';
+import { UpdateFailure } from '../src/shared/update-notice';
 import { RELEASES_PAGE } from '../src/shared/updates';
 
 import { feed, fixture } from './updateFlowFixture';

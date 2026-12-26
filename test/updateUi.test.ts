@@ -3,9 +3,9 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { UpdateCheck, UpdateNoticeBanner } from '../src/renderer/UpdateCheck';
+import { UpdateCheck, UpdateNoticeBanner } from '../src/renderer/update-check';
 import { dict } from '../src/shared/i18n';
-import { type UpdateNoticeState } from '../src/shared/updateNotice';
+import { type UpdateNoticeState } from '../src/shared/update-notice';
 
 const api = vi.hoisted(() => ({
     downloadUpdate: vi.fn(),

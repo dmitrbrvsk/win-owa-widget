@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
-import { createElectronUpdaterInstaller } from '../src/main/electronUpdaterDriver';
+import { createElectronUpdaterInstaller } from '../src/main/electron-updater-driver';
 import { log } from '../src/main/log';
 
 vi.mock('../src/main/log', () => ({

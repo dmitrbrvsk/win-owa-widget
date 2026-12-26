@@ -4,7 +4,7 @@ import { type UpdateCheckResult } from '../shared/types';
 import { installerDigest, releaseInfo, RELEASES_API } from '../shared/updates';
 
 import { RequestGate } from './limits';
-import { ReleaseUnavailable } from './releaseUnavailable';
+import { ReleaseUnavailable } from './release-unavailable';
 
 /** Manual and scheduled release checks and the final pre-install check use this transport. No Exchange cookies or credentials. */
 export class UpdateChecker {

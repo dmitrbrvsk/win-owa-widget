@@ -2,8 +2,8 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { MeetingPreparation } from '../src/renderer/MeetingPreparation';
-import { EMPTY_MEETING } from '../src/shared/meetingExtras';
+import { MeetingPreparation } from '../src/renderer/meeting-preparation';
+import { EMPTY_MEETING } from '../src/shared/meeting-extras';
 
 import { demo, element, press } from './demoScreen';
 import { meeting, render } from './uiWidget';

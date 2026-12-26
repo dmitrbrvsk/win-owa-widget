@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { confirmedSlots, parseWatch, SlotWatches } from '../src/shared/slotWatch';
+import { confirmedSlots, parseWatch, SlotWatches } from '../src/shared/slot-watch';
 
 const now = new Date(2026, 11, 15, 8);
 const input = {

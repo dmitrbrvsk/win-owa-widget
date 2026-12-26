@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
-import { type CalendarService } from '../src/main/calendarService';
-import { mailSchemas } from '../src/mcp/mailToolSchemas';
+import { type CalendarService } from '../src/main/calendar-service';
+import { mailSchemas } from '../src/mcp/mail-tool-schemas';
 import { NO_MCP_CAPABILITIES } from '../src/shared/mcp';
 
 import { event } from './mcpCatalogFixtures';

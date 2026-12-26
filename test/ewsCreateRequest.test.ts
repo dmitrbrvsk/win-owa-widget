@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { CREATE_ITEM_ACTION, createMeetingSoap, xmlText } from '../src/main/owa/ewsMeeting';
+import { CREATE_ITEM_ACTION, createMeetingSoap, xmlText } from '../src/main/owa/ews-meeting';
 import { xmlTokens } from '../src/main/owa/xml';
 
 import { meeting } from './createFixtures';

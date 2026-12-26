@@ -2,7 +2,7 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { Vacation } from '../src/renderer/Vacation';
+import { Vacation } from '../src/renderer/vacation';
 import { type CalendarEvent } from '../src/shared/types';
 
 import { demo, element, press } from './demoScreen';

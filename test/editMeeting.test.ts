@@ -5,7 +5,7 @@ import {
     changedFields,
     type MeetingField,
     updateMeetingSoap,
-} from '../src/main/owa/ewsMeeting';
+} from '../src/main/owa/ews-meeting';
 import { type AgendaNode } from '../src/shared/agenda';
 import { type EditMeetingInput } from '../src/shared/types';
 

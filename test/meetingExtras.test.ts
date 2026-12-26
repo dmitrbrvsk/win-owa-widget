@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { MeetingExtrasStore } from '../src/main/meetingExtrasStore';
+import { MeetingExtrasStore } from '../src/main/meeting-extras-store';
 import { dueReminders, reminderKey, ReminderScheduler } from '../src/main/reminders';
 import {
     decorateMeeting,
@@ -15,7 +15,7 @@ import {
     parsePreferences,
     profileAllows,
     reminderLead,
-} from '../src/shared/meetingExtras';
+} from '../src/shared/meeting-extras';
 import { privateEvent } from '../src/shared/privacy';
 import { type CalendarEvent } from '../src/shared/types';
 

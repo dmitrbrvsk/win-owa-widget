@@ -4,8 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { RENDERER_READY_MESSAGE } from '../shared/types';
 
 import { preloadError } from './api';
-import { useSnapshot, useTheme } from './startupHooks';
-import { DraftContext, draftOwner, WindowDrafts } from './windowDrafts';
+import { useSnapshot, useTheme } from './startup-hooks';
+import { DraftContext, draftOwner, WindowDrafts } from './window-drafts';
 
 import './styles.css';
 import './scheduling.css';
@@ -13,20 +13,20 @@ import './outbox.css';
 import './meeting-tools.css';
 import './settings-search.css';
 
-const Changes = lazy(() => import('./ChangePanel').then((m) => ({ default: m.ChangePanel })));
-const MiniWidget = lazy(() => import('./MiniWidget').then((m) => ({ default: m.MiniWidget })));
-const Popup = lazy(() => import('./Popup').then((m) => ({ default: m.Popup })));
-const Calendar = lazy(() => import('./Calendar').then((m) => ({ default: m.Calendar })));
-const Settings = lazy(() => import('./Settings').then((m) => ({ default: m.Settings })));
-const Welcome = lazy(() => import('./Welcome').then((m) => ({ default: m.Welcome })));
-const Reminder = lazy(() => import('./Reminder').then((m) => ({ default: m.Reminder })));
-const Create = lazy(() => import('./Create').then((m) => ({ default: m.Create })));
+const Changes = lazy(() => import('./change-panel').then((m) => ({ default: m.ChangePanel })));
+const MiniWidget = lazy(() => import('./mini-widget').then((m) => ({ default: m.MiniWidget })));
+const Popup = lazy(() => import('./popup').then((m) => ({ default: m.Popup })));
+const Calendar = lazy(() => import('./calendar').then((m) => ({ default: m.Calendar })));
+const Settings = lazy(() => import('./settings').then((m) => ({ default: m.Settings })));
+const Welcome = lazy(() => import('./welcome').then((m) => ({ default: m.Welcome })));
+const Reminder = lazy(() => import('./reminder').then((m) => ({ default: m.Reminder })));
+const Create = lazy(() => import('./create').then((m) => ({ default: m.Create })));
 const Availability = lazy(() =>
-    import('./Availability').then((m) => ({ default: m.Availability })),
+    import('./availability').then((m) => ({ default: m.Availability })),
 );
-const Stats = lazy(() => import('./Stats').then((m) => ({ default: m.Stats })));
+const Stats = lazy(() => import('./stats').then((m) => ({ default: m.Stats })));
 const PrivateCalendar = lazy(() =>
-    import('./PrivateCalendar').then((m) => ({ default: m.PrivateCalendar })),
+    import('./private-calendar').then((m) => ({ default: m.PrivateCalendar })),
 );
 
 function Loading() {

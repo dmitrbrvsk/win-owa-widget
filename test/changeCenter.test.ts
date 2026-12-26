@@ -204,7 +204,7 @@ it.each(['dismiss', 'close', 'privacy'] as const)(
         onFailed();
         expect(win.visible).toBe(false);
         expect(win.minimized).toBe(true);
-        const { appWindows } = await import('../src/main/appWindows');
+        const { appWindows } = await import('../src/main/app-windows');
         expect(appWindows.changesWin).toBe(action === 'dismiss' ? win : undefined);
     },
 );

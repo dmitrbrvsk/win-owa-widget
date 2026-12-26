@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
 import { dayWrapUp, eventsOnDay } from '../src/shared/events';
-import { shareRequest } from '../src/shared/shareTime';
+import { shareRequest } from '../src/shared/share-time';
 import { type CalendarEvent } from '../src/shared/types';
 
 const now = new Date(2027, 0, 11, 11);

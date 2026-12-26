@@ -10,7 +10,7 @@ import {
     parseBound,
     periodRange,
     stringList,
-} from '../src/shared/mcpArgs';
+} from '../src/shared/mcp-args';
 import {
     decorateMeeting,
     DEFAULT_PREFERENCES,
@@ -22,8 +22,8 @@ import {
     parseHistory,
     parseMeetingExtras,
     reminderLead,
-} from '../src/shared/meetingExtras';
-import { allDayRange } from '../src/shared/meetingOptions';
+} from '../src/shared/meeting-extras';
+import { allDayRange } from '../src/shared/meeting-options';
 
 it('reads plain data only and refuses unexpected properties without invoking getters', () => {
     // Arrange

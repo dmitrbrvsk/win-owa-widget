@@ -1,4 +1,4 @@
-import { checkServerUrl, serverUrlError } from './serverUrl';
+import { checkServerUrl, serverUrlError } from './server-url';
 import { type SyncPhase, type SyncState } from './types';
 
 export const ACCOUNT_COLORS = [

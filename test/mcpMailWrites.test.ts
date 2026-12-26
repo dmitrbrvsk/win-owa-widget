@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { type CalendarService } from '../src/main/calendarService';
-import { createMailToolbox } from '../src/main/mcp/mailToolsFactory';
-import { createMailClient, type MailClient } from '../src/main/owa/mailClient';
-import { createMailTransport, type MailTransportHost } from '../src/main/owa/mailTransport';
+import { type CalendarService } from '../src/main/calendar-service';
+import { createMailToolbox } from '../src/main/mcp/mail-tools-factory';
+import { createMailClient, type MailClient } from '../src/main/owa/mail-client';
+import { createMailTransport, type MailTransportHost } from '../src/main/owa/mail-transport';
 
 import { context, deps } from './mcpMailEnv';
 

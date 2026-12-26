@@ -15,7 +15,7 @@ const draft = {
 };
 async function withMeeting() {
     const h = await bootWidget();
-    const { runtime } = await import('../src/main/appRuntime');
+    const { runtime } = await import('../src/main/app-runtime');
     h.prompt.mockResolvedValue({ response: 1 });
     await h.call('popup', 'createMeeting', draft);
     const { events } = await h.snap();
@@ -115,7 +115,7 @@ it.each(['cancelMeeting', 'replyToMeeting'] as const)(
         const revision = h.service.accountRevision;
         const send = vi.spyOn(h.service, 'respond');
         const cancel = vi.spyOn(h.service, 'cancelMeeting');
-        const dialogs = await import('../src/main/meetingDialogs');
+        const dialogs = await import('../src/main/meeting-dialogs');
         vi.spyOn(
             dialogs,
             action === 'cancelMeeting' ? 'confirmCancellation' : 'confirmReply',
@@ -157,8 +157,8 @@ it('limits automatic approval to development and keeps native confirmation in in
 it('allows a single confirmation and ignores answers after a profile change', async () => {
     // Arrange
     const h = await online();
-    const { askNative } = await import('../src/main/meetingDialogs');
-    const { runtime } = await import('../src/main/appRuntime');
+    const { askNative } = await import('../src/main/meeting-dialogs');
+    const { runtime } = await import('../src/main/app-runtime');
     const answer = Promise.withResolvers<{ response: number }>();
     h.prompt.mockReturnValueOnce(answer.promise);
 

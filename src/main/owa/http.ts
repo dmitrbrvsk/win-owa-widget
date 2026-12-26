@@ -6,16 +6,16 @@ import { oneLine } from '../../shared/text';
 import { type CertInfo } from '../../shared/types';
 import { log, safeUrlForLog } from '../log';
 
-import { inspectCertificate } from './certificateProbe';
+import { inspectCertificate } from './certificate-probe';
 import { OwaError } from './errors';
-import { certificateError, networkMessage } from './httpErrors';
+import { certificateError, networkMessage } from './http-errors';
 import { redirectRefusal, requestRefusal } from './redirect';
-import { OwaResponseLimitError } from './responseLimit';
+import { OwaResponseLimitError } from './response-limit';
 
-export { configureSession } from './sessionPolicy';
+export { configureSession } from './session-policy';
 
 export { OwaError } from './errors';
-export { OwaResponseLimitError } from './responseLimit';
+export { OwaResponseLimitError } from './response-limit';
 
 /** A calendar answer is a few hundred KB; anything bigger is a broken or hostile server. */
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;

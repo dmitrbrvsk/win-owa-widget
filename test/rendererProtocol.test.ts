@@ -9,7 +9,7 @@ import {
     registerRendererScheme,
     rendererPageUrl,
     serveRendererRequest,
-} from '../src/main/rendererProtocol';
+} from '../src/main/renderer-protocol';
 
 const wire = vi.hoisted(() => ({ privileged: vi.fn(), handle: vi.fn() }));
 vi.mock('electron', () => ({

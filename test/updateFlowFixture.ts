@@ -3,10 +3,10 @@ import { type IpcMainInvokeEvent } from 'electron';
 import { EventEmitter } from 'node:events';
 import { beforeEach, vi } from 'vitest';
 
-import { createAppUpdates } from '../src/main/appUpdates';
-import { SoftwareUpdater } from '../src/main/softwareUpdate';
-import { registerUpdateIpc } from '../src/main/updateIpc';
-import { UpdateFailure } from '../src/shared/updateNotice';
+import { createAppUpdates } from '../src/main/app-updates';
+import { SoftwareUpdater } from '../src/main/software-update';
+import { registerUpdateIpc } from '../src/main/update-ipc';
+import { UpdateFailure } from '../src/shared/update-notice';
 import { RELEASES_PAGE } from '../src/shared/updates';
 
 const feed = vi.hoisted(() => ({
@@ -52,7 +52,7 @@ vi.mock('electron', () => ({
         },
     },
 }));
-vi.mock('../src/main/updatePreferenceStore', () => ({
+vi.mock('../src/main/update-preference-store', () => ({
     saveUpdatePreferences: vi.fn(),
     loadUpdatePreferences: () => ({ enabled: true, lastAttempt: 0, snoozeUntil: 0 }),
 }));

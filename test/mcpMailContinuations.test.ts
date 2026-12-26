@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
-import { MailHandles } from '../src/main/mcp/mailHandles';
+import { MailHandles } from '../src/main/mcp/mail-handles';
 
 import { batch, response } from './mcpMailExchange';
 import { setup } from './mcpMailSession';
