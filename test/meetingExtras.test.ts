@@ -282,3 +282,18 @@ it('verifies individual items and refuses a master, unknown type or mismatched r
     expect(() => verifiedCalendarItem(answer('Occurrence', 'other'), 'instance')).toThrow();
     expect(() => verifiedCalendarItem(answer('Occurrence').slice(0, -20), 'instance')).toThrow();
 });
+
+it('keeps favorite notes encrypted, owner-bound and separate from settings snapshots', () => {
+    const store = new MeetingExtrasStore(false);
+    const email = 'lead@example.org';
+    store.setPreferences('me', { colleagues: [{ email }] });
+    store.saveColleagueNote('me', email, '', 'private text');
+    expect(new MeetingExtrasStore(false).colleagueNote('me', email)).toBe('private text');
+    expect(JSON.stringify(store.preferences('me'))).not.toContain('private text');
+    expect(store.colleagueNote('other', email)).toBe('');
+    expect(() => store.saveColleagueNote('me', email, '', 'stale')).toThrow();
+    expect(() => store.saveColleagueNote('me', email, 'private text', 'x'.repeat(2001))).toThrow();
+    store.setPreferences('me', { colleagues: [] });
+    expect(store.colleagueNote('me', email)).toBe('');
+    expect(() => store.saveColleagueNote('me', email, '', 'removed')).toThrow();
+});

@@ -14,6 +14,7 @@ import {
     eventTarget,
 } from './calendarContext';
 import { registerCalendarIpc } from './calendarIpc';
+import { registerColleagueIpc } from './colleagueIpc';
 import { registerCreateIpc } from './createIpc';
 import { registerDataIpc } from './dataIpc';
 import { registerEditIpc } from './editIpc';
@@ -48,6 +49,7 @@ export function registerIpc(): MeetingGate {
         installer,
     });
     registerVacationIpc();
+    registerColleagueIpc();
     registerAccountIpc();
     registerDataIpc();
     registerUpdateIpc({

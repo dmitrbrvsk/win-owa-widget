@@ -31,6 +31,7 @@ import {
     demoDelete,
     demoFiles,
     demoResponses,
+    navigateDemo as go,
     initialSnapshot,
 } from './browserDemoState';
 import { demoOutbox } from './demoOutbox';
@@ -41,10 +42,7 @@ import { mockScheduling } from './schedulingMock';
 import { mockShortcutsApi } from './shortcutsMock';
 import { mockUpdatesApi } from './updatesMock';
 import { mockWelcome } from './welcomeMock';
-
-const go = (hash: string) => {
-    void (location.hash = hash);
-};
+import { workdayMock } from './workdayMock';
 
 export function mockApi(): OwaApi {
     const params = new URLSearchParams(location.search);
@@ -110,7 +108,7 @@ export function mockApi(): OwaApi {
     };
     window.addEventListener('hashchange', emit);
     const api: OwaApi = {
-        scheduleVacationReply: async () => true,
+        ...workdayMock(templateAccount),
         ...mockPlanningApi({
             snapshot: () => ({ ...snap, extraPreferences: preferences.get(owner()) }),
             accountCheck: templateAccount,

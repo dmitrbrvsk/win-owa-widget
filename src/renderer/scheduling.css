@@ -147,3 +147,10 @@
     height: auto;
     white-space: normal;
 }
+
+.colleague-name {
+    max-width: 100%;
+    padding: 0;
+    text-align: start;
+    color: var(--accent);
+}

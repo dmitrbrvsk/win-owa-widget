@@ -8,6 +8,7 @@ import { teamStatus } from '../shared/teamAvailability';
 import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
+import { ColleagueCard } from './ColleagueCard';
 import { ColleagueEditor } from './ColleagueEditor';
 import { ipcMessage, useI18n, useNow } from './hooks';
 import { Icon } from './icons';
@@ -43,6 +44,8 @@ function AvailabilityList({
     const now = useNow(30_000);
     const emails = list.map((p) => p.email);
     const { result, error, refresh, loading } = useTeam(snap.selectedAccountId, emails);
+    const [selected, setSelected] = useState('');
+    const person = list.find((p) => p.email === selected);
     const [roomError, setRoomError] = useState('');
     const { workdayStartHour, workdayEndHour } = snap.settings;
     const rows = result
@@ -95,9 +98,14 @@ function AvailabilityList({
                 return (
                     <div key={p.email} className='colleague-row'>
                         <div className='grow' style={{ minWidth: 0 }}>
-                            <div className='nowrap' title={p.email}>
+                            <button
+                                type='button'
+                                className='nowrap colleague-name'
+                                title={p.email}
+                                onClick={() => setSelected(p.email)}
+                            >
                                 {name}
-                            </div>
+                            </button>
                             <div className='hint'>
                                 {row ? (
                                     <span className={`team-${row.status}`}>
@@ -143,6 +151,17 @@ function AvailabilityList({
                     </div>
                 );
             })}
+            {person && (
+                <ColleagueCard
+                    key={person.email}
+                    p={person}
+                    snap={snap}
+                    now={now}
+                    availability={result}
+                    status={t.availStatus[rows[list.indexOf(person)]?.status ?? 'nodata']}
+                    close={() => setSelected('')}
+                />
+            )}
             {list.length < MAX_PEOPLE && (
                 <button type='button' className='btn compact' onClick={() => edit('')}>
                     {ru ? 'Добавить коллегу' : 'Add colleague'}
