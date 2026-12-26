@@ -64,6 +64,7 @@ export function emptyForm(now = new Date()): Form {
 export function formFromPrefill(p: CreateMeetingPrefill, now = new Date()): Form {
     return {
         ...emptyForm(now),
+        repeat: p.repeat ?? 'none',
         isAllDay: p.isAllDay === true,
         showAs: p.showAs ?? 'busy',
         isPrivate: p.isPrivate === true,

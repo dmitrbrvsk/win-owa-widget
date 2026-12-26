@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { calendarDateValue } from '../shared/calendar';
 import { addDays, displayTitle, startOfDay } from '../shared/events';
 import { joinChoice } from '../shared/hotkeys';
+import { hasSchedule, type ParsedMeeting, parseMeetingText } from '../shared/meetingText';
 import { canSuggestFocus, focusPrefill, focusSlot } from '../shared/productivity';
 import { searchEvents } from '../shared/search';
 import { type CalendarEvent, type Snapshot } from '../shared/types';
@@ -11,6 +12,7 @@ import { useCalendarEvents } from './AccountControls';
 import { api } from './api';
 import { ipcMessage, useI18n } from './hooks';
 import { Icon } from './icons';
+import { TextMeeting } from './TextMeeting';
 
 const workdayOf = (snap: Snapshot) => ({
     startHour: snap.settings.workdayStartHour,
@@ -40,6 +42,8 @@ export function CommandPalette({
     const shownEvents = useCalendarEvents(snap);
     const ru = lang === 'ru';
     const [query, setQuery] = useState('');
+    const [parsed, setParsed] = useState<ParsedMeeting>();
+    const [problem, setProblem] = useState('');
     const [active, setActive] = useState(0);
     const dialog = useRef<HTMLDialogElement>(null);
     const input = useRef<HTMLInputElement>(null);
@@ -100,8 +104,30 @@ export function CommandPalette({
                   }))
             : []),
     ];
+    if (
+        hasSchedule(q) &&
+        !snap.settings.privacyMode &&
+        commands.every((c) => c.label.toLowerCase() !== q)
+    ) {
+        options.unshift({
+            id: 'text',
+            label: ru ? 'Создать из текста…' : 'Create from text…',
+            run: () => {},
+        });
+    }
     const index = Math.min(active, Math.max(0, options.length - 1));
     const execute = (command: Command) => {
+        if (command.id === 'text') {
+            try {
+                const result = parseMeetingText(query, new Date(), ru);
+                if (!result)
+                    throw new Error(ru ? 'Укажите дату и время' : 'Specify a date and time');
+                setParsed(result);
+            } catch (e) {
+                setProblem(ipcMessage(e));
+            }
+            return;
+        }
         onClose();
         void Promise.resolve()
             .then(command.run)
@@ -118,6 +144,7 @@ export function CommandPalette({
                 <input
                     ref={input}
                     onKeyDown={(e) => {
+                        if (parsed) return;
                         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                             e.preventDefault();
                             if (options.length)
@@ -136,6 +163,8 @@ export function CommandPalette({
                     }}
                     value={query}
                     onChange={(e) => {
+                        setParsed(undefined);
+                        setProblem('');
                         setQuery(e.target.value);
                         setActive(0);
                     }}
@@ -147,23 +176,42 @@ export function CommandPalette({
                     <Icon name='x' />
                 </button>
             </div>
-            <div className='palette-results'>
-                {options.map((command, i) => (
-                    <button
-                        type='button'
-                        className={`palette-option${i === index ? ' active' : ''}`}
-                        key={command.id}
-                        onMouseEnter={() => setActive(i)}
-                        onClick={() => execute(command)}
-                    >
-                        {command.label}
-                    </button>
-                ))}
-                {!options.length && (
-                    <span className='hint'>{ru ? 'Ничего не найдено' : 'No results'}</span>
-                )}
-            </div>
-            <span className='hint'>↑ ↓ · Enter · Esc</span>
+            {problem && <div role='alert'>{problem}</div>}
+            {parsed && !snap.settings.privacyMode ? (
+                <TextMeeting
+                    key={snap.participantGroups.account}
+                    parsed={parsed}
+                    snap={snap}
+                    ru={ru}
+                    close={onClose}
+                />
+            ) : (
+                <div className='palette-results'>
+                    {options.map((command, i) => (
+                        <button
+                            type='button'
+                            className={`palette-option${i === index ? ' active' : ''}`}
+                            key={command.id}
+                            onMouseEnter={() => setActive(i)}
+                            onClick={() => execute(command)}
+                        >
+                            {command.label}
+                        </button>
+                    ))}
+                    {!options.length && (
+                        <span className='hint'>{ru ? 'Ничего не найдено' : 'No results'}</span>
+                    )}
+                </div>
+            )}
+            <span className='hint'>{paletteHint(ru, !!parsed, query)}</span>
         </dialog>
     );
+}
+
+function paletteHint(ru: boolean, parsed: boolean, query: string) {
+    if (parsed) return ru ? 'Исправьте текст для нового поиска' : 'Edit text to try again';
+    if (query) return '↑ ↓ · Enter · Esc';
+    return ru
+        ? 'Например, завтра в 15:00 встреча с Ивановым на 45 минут'
+        : 'Try tomorrow at 15:00 review with Alex for 45 min';
 }
