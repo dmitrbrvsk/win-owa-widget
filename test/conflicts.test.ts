@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { canDecline, conflictsInRange, conflictsOf } from '../src/shared/conflicts';
+import { mapCalendarItem } from '../src/main/owa/parse';
+import {
+    canDecline,
+    conflictsInRange,
+    conflictsOf,
+    seriesConflicts,
+} from '../src/shared/conflicts';
+import { invitationIndex } from '../src/shared/invitationIndex';
 import { type CalendarEvent } from '../src/shared/types';
 
 const day = (h: number, m = 0) => new Date(2026, 9, 12, h, m).toISOString();
@@ -84,4 +91,38 @@ describe('conflicts', () => {
         expect(canDecline(ev([10], [11], { changeKey: undefined }))).toBe(false);
         expect(canDecline(ev([10], [11], { isCancelled: true }))).toBe(false);
     });
+});
+
+const at = (hours: number, date = 11) => new Date(2027, 0, date, hours).toISOString();
+
+function occurrence(id: string, start: number, end: number, date = 11) {
+    const event = mapCalendarItem({
+        ItemId: { Id: id, ChangeKey: 'key' },
+        Subject: id,
+        Start: at(start, date),
+        End: at(end, date),
+        ResponseType: 'Accept',
+        IsRecurring: true,
+        SeriesId: 'daily',
+    });
+    if (!event) throw new Error('Invalid event fixture');
+    return event;
+}
+
+it('uses the same zero-length overlap rule in the group and the full meeting card', () => {
+    const first = occurrence('A', 10, 12);
+    const second = occurrence('B', 10, 12, 12);
+    const point = { ...occurrence('C', 11, 11), isRecurring: false, seriesId: undefined };
+    const events = [first, second, point];
+    const now = new Date(at(9));
+
+    const summary = invitationIndex(events).summary(first, now);
+    const card = seriesConflicts(first, events, now);
+
+    expect(summary).toEqual({ total: 2, conflicts: 0 });
+    expect(card?.collisions).toHaveLength(0);
+});
+
+it('ignores a reversed interval inside the requested range', () => {
+    expect(conflictsInRange(new Date(day(9)), new Date(day(14)), [ev([12], [11])])).toEqual([]);
 });

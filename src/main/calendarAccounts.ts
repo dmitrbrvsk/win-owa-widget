@@ -281,7 +281,7 @@ export class CalendarAccounts extends EventEmitter {
             }
             this.emit('accountChanged', profile.id);
         });
-        service.on('cacheCleared', () => this.emit('cacheCleared'));
+        service.on('cacheCleared', () => this.emit('cacheCleared', profile.id));
         service.on('changes', (changes: EventChange[]) => {
             this.eventIndex.update(this.runtimes, this.profiles.accounts);
             this.emit('changes', this.eventIndex.projectChanges(profile.id, changes));

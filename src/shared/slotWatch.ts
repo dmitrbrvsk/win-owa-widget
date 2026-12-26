@@ -33,12 +33,6 @@ export interface ScheduleApi {
     alternativeTimes(id: string): Promise<Awaited<ReturnType<typeof alternatives>>>;
     watchSlots(action: WatchAction, source?: string): Promise<WatchRow[]>;
 }
-export const SCHEDULE_IPC = {
-    conference: 'owa:conference',
-    alternativeTimes: 'owa:alternativeTimes',
-    watchSlots: 'owa:watchSlots',
-} as const;
-
 export function parseWatch(input: WatchInput, now = new Date()): WatchInput {
     const req = parseAvailabilityRequest(input, now);
     const { minutes, from, until, weekends, skipLunch, buffer } = input;

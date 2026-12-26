@@ -129,7 +129,7 @@ it.each([true, false])(
             ],
         });
         vi.spyOn(api, 'warnOrganizer').mockRejectedValueOnce(new Error('No network'));
-        await render(h(Reminder, { snap }));
+        await render(h(Reminder, { snap: { ...snap, events: [next, other] } }));
         const missing = ru ? 'Нет ссылки на звонок' : 'No call link found';
         expect(document.body.textContent).toContain(missing);
         expect(document.body.textContent).toContain(

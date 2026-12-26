@@ -2,6 +2,22 @@
 
 [Русский](PLANNING.md) · [Guide](GUIDE.en.md)
 
+## Review changes and invitations
+
+Enable **Notify about meeting changes** in Settings. When changes arrive, open **Calendar changes** in the widget. To open the panel automatically, enable **Show changes in a separate window instead of Windows notifications**.
+
+Expand a series to choose a date. Invitations from different accounts stay separate. The conflict count covers loaded occurrences only. Several conflicts on the same occurrence count once. **Dismiss displayed** clears only the cards on the currently open pages. It sends no reply to the organizer.
+
+When you create a meeting without a start time, the widget suggests the next half-hour slot within working hours, Monday through Friday. Duplicating a meeting preserves its duration. An explicit start time takes precedence, even on weekends.
+
+## Customize reminders and the tray icon
+
+In Settings, press **Ctrl+F**, type the name of a setting and press **Enter** to jump to it. **Esc** clears the search. Search excludes values entered in fields.
+
+- **Reminder sound** lets you preview six tones for the app window. Windows notifications use the system sound. **Silent** mutes both.
+- **Reminder window position** offers six positions on the screen with the mouse pointer.
+- Under **Tray icon**, choose **Smart** to see minutes during the last 15 minutes before a meeting, **Countdown** to keep the timer visible, or **Status** to see your availability.
+
 ## Meeting preparation
 
 Open a meeting card and expand **Meeting preparation**. Important meetings expand it by default. **Prepare** in the reminder window opens the card in the full calendar. Click the meeting in a native Windows notification to open its card.

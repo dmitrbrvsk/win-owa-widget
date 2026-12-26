@@ -52,6 +52,7 @@ export function Popup({ snap }: { snap: Snapshot }) {
             )}
             {open && (
                 <Detail
+                    hours={snap.settings}
                     now={now}
                     snap={snap}
                     account={snap.participantGroups.account}

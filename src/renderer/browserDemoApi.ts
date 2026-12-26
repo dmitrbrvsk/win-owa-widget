@@ -277,7 +277,7 @@ export function mockApi(): OwaApi {
         },
         cancelMeeting: async () => ({ status: 'cancelledMeeting', invited: 2 }),
         ...mockWelcome(() => snap, lang, go),
-        ...demoCalendar(go),
+        ...demoCalendar(go, () => snap, emit),
         closeWindow: async () => postPagesDemo('close'),
         quit: async () => {},
         onReminder: () => () => {},

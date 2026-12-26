@@ -31,7 +31,11 @@ export function registerDataIpc() {
     };
     runtime.extras = new MeetingExtrasStore(runtime.service.demo);
     appWindows.reminderWindow = new ReminderWindow(
-        () => createReminder(runtime.service.settings.theme),
+        () =>
+            createReminder(
+                runtime.service.settings.theme,
+                runtime.service.settings.reminderPosition,
+            ),
         visibleEvents,
     );
     registerMeetingData({

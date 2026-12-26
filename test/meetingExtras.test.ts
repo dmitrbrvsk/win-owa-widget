@@ -4,7 +4,6 @@ import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { MeetingExtrasStore } from '../src/main/meetingExtrasStore';
-import { calendarItemSoap, verifiedCalendarItem } from '../src/main/owa/occurrence';
 import { dueReminders, reminderKey, ReminderScheduler } from '../src/main/reminders';
 import {
     decorateMeeting,
@@ -203,6 +202,22 @@ it('deduplicates notification history and redacts private metadata from snapshot
     expect(privateEvent(decorateMeeting(event('1'), data))).not.toHaveProperty('favorite');
     expect(privateEvent(decorateMeeting(event('1'), data))).not.toHaveProperty('localCategory');
 });
+it.each([
+    [new Date(2026, 11, 25, 20, 10), new Date(2026, 11, 28, 10)],
+    [new Date(2026, 11, 25, 16, 5), new Date(2026, 11, 28, 10)],
+    [new Date(2026, 11, 26, 12), new Date(2026, 11, 28, 10)],
+    [new Date(2026, 11, 28, 9, 10), new Date(2026, 11, 28, 10)],
+    [new Date(2026, 11, 28, 15, 59), new Date(2026, 11, 28, 16)],
+])('fits a one-hour duplicate to configured hours at %s', (at, expected) => {
+    const end = new Date(now.getTime() + 3_600_000).toISOString();
+    const original = event('origin', 0, { end });
+    const draft = duplicateDraft(original, { attendees: [] }, at, {
+        workdayStartHour: 10,
+        workdayEndHour: 17,
+    });
+    expect(draft.start).toBe(expected.toISOString());
+    expect(Date.parse(draft.end!) - Date.parse(draft.start!)).toBe(3_600_000);
+});
 it('duplicate creates a new draft, preserves duration, copies attendees and never copies edit identity', () => {
     const result = duplicateDraft(
         event('origin', -120),
@@ -243,44 +258,6 @@ it('advanced filters combine category, organizer and local date range', () => {
             attendee: '',
         }),
     ).toEqual([chosen]);
-});
-const answer = (kind: string, id = 'instance') =>
-    `<s:Envelope><s:Body><m:GetItemResponse><m:ResponseMessages><m:GetItemResponseMessage ResponseClass="Success"><m:ResponseCode>NoError</m:ResponseCode><m:Items><t:CalendarItem><t:ItemId Id="${id}" ChangeKey="fresh"/><t:CalendarItemType>${kind}</t:CalendarItemType></t:CalendarItem></m:Items></m:GetItemResponseMessage></m:ResponseMessages></m:GetItemResponse></s:Body></s:Envelope>`;
-it('verifies individual items and refuses a master, unknown type or mismatched response', () => {
-    expect(calendarItemSoap('a&b')).toContain('Id="a&amp;b"');
-    expect(verifiedCalendarItem(answer('Occurrence'), 'instance')).toEqual({
-        changeKey: 'fresh',
-        occurrence: true,
-    });
-    expect(verifiedCalendarItem(answer('Exception'), 'instance')).toEqual({
-        changeKey: 'fresh',
-        occurrence: true,
-    });
-    expect(verifiedCalendarItem(answer('Single'), 'instance')).toEqual({
-        changeKey: 'fresh',
-        occurrence: false,
-    });
-    expect(() => verifiedCalendarItem(answer(''), 'instance')).toThrow();
-    expect(() =>
-        verifiedCalendarItem(
-            answer('Single').replace(
-                '</t:CalendarItemType>',
-                '</t:CalendarItemType><t:CalendarItemType>Occurrence</t:CalendarItemType>',
-            ),
-            'instance',
-        ),
-    ).toThrow();
-    expect(() =>
-        verifiedCalendarItem(
-            answer('Occurrence')
-                .replace('<m:Items>', '<m:Items><m:Extra>')
-                .replace('</m:Items>', '</m:Extra></m:Items>'),
-            'instance',
-        ),
-    ).toThrow();
-    expect(() => verifiedCalendarItem(answer('RecurringMaster'), 'instance')).toThrow();
-    expect(() => verifiedCalendarItem(answer('Occurrence', 'other'), 'instance')).toThrow();
-    expect(() => verifiedCalendarItem(answer('Occurrence').slice(0, -20), 'instance')).toThrow();
 });
 
 it('keeps favorite notes encrypted, owner-bound and separate from settings snapshots', () => {

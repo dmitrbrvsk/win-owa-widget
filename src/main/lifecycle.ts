@@ -1,6 +1,6 @@
 import { nativeTheme } from 'electron';
 
-import { isEffectivelyCancelled } from '../shared/events';
+import { currentReminder } from '../shared/events';
 import { type AppSettings } from '../shared/types';
 
 import { dropAccountNotifications } from './appReminders';
@@ -11,6 +11,7 @@ import { broadcast } from './broadcast';
 import { type CalendarAccounts } from './calendarAccounts';
 import { calendarEvents } from './calendarContext';
 import { type CalendarService } from './calendarService';
+import { changeCenter } from './changeCenter';
 import { notifyChanges, toldChanges } from './eventNotifications';
 import { refreshMini } from './miniWindow';
 import { cancelPopupRelease } from './popupWindow';
@@ -24,15 +25,7 @@ import { popupSize } from './windows';
 export function connectCalendar(lifecycle: CalendarAccounts | CalendarService) {
     lifecycle.on('changed', () => {
         // A reminder refers to one occurrence. A moved occurrence gets a new reminder.
-        appWindows.reminderWindow?.filter((shown) =>
-            calendarEvents().some(
-                (event) =>
-                    event.id === shown.id &&
-                    event.start === shown.start &&
-                    !isEffectivelyCancelled(event) &&
-                    event.responseType !== 'declined',
-            ),
-        );
+        appWindows.reminderWindow?.filter((shown) => !!currentReminder(shown, calendarEvents()));
         broadcast();
     });
     // The icon follows the clock: once the calendar is known, whenever it changes, and every few seconds.
@@ -43,8 +36,15 @@ export function connectCalendar(lifecycle: CalendarAccounts | CalendarService) {
     }, 30_000);
     refreshTray();
     lifecycle.on('changes', notifyChanges);
-    lifecycle.on('cacheCleared', () => toldChanges.clear());
+    const resetChanges = (accountId?: string) => {
+        if (!changeCenter.clear(accountId)) appWindows.changesWin?.close();
+    };
+    lifecycle.on('cacheCleared', (accountId?: string) => {
+        if (!accountId) toldChanges.clear();
+        resetChanges(accountId);
+    });
     const forgetOpenMeetings = (id?: string) => {
+        resetChanges(id);
         watches.clear();
         // No selected card, search result, reminder or draft from the previous identity stays on screen.
         cancelPopupRelease();
@@ -92,6 +92,7 @@ export function connectCalendar(lifecycle: CalendarAccounts | CalendarService) {
     readTaskbarTheme();
     nativeTheme.on('updated', readTaskbarTheme);
     lifecycle.on('settings', (prev: AppSettings, next: AppSettings) => {
+        if (next.privacyMode || !next.notifyChanges) resetChanges();
         if (!prev.privacyMode && next.privacyMode) {
             watches.clear();
             runtime.activeReminderToast = undefined;

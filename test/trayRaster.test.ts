@@ -115,3 +115,16 @@ describe('tray icon raster', () => {
         }
     });
 });
+
+it('distinguishes all status symbols and renders long countdowns on both taskbar themes', () => {
+    for (const light of [true, false]) {
+        const marks = ['free', 'next', 'busy'] as const;
+        const icons = marks.map((mark) =>
+            drawTrayBitmap(pres({ kind: 'idle', mark }), light).toString('hex'),
+        );
+        expect(new Set(icons).size).toBe(3);
+        const bitmap = (badge: string) =>
+            drawTrayBitmap(pres({ kind: 'later', badge }), light).toString('hex');
+        expect(new Set(['2', '2д', '2d', '2h'].map(bitmap)).size).toBe(4);
+    }
+});

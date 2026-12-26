@@ -111,3 +111,26 @@ it.each([true, false])(
         expect(window.payload()?.callAlerts).toEqual([{ id: call.id, kind: 'switch' }]);
     },
 );
+
+it.each([true, false])(
+    'retains the regular sound for the same occurrence (warning first %s)',
+    (warningFirst) => {
+        const win = windowStub();
+        const displayed = vi.fn();
+        const reminder = new ReminderWindow(
+            () => win as unknown as BrowserWindow,
+            (events) => events,
+        );
+        const [event] = demoEvents();
+        if (warningFirst) {
+            reminder.alert(event, 'missing');
+            expect(reminder.payload()?.regularIds).toEqual([]);
+        }
+        reminder.show([event], displayed);
+        if (!warningFirst) reminder.alert(event, 'switch');
+        win.emit('ready-to-show');
+        expect(reminder.payload()?.regularIds).toEqual([event.id]);
+        expect(reminder.payload()?.callAlerts).toHaveLength(1);
+        expect(displayed).toHaveBeenCalledExactlyOnceWith([event]);
+    },
+);

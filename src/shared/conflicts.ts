@@ -1,14 +1,24 @@
 // Which meetings of mine a given time collides with. Pure arithmetic over the list the widget already
 // holds: nothing is asked of the server and nothing is sent.
 import { isEffectivelyCancelled, isEngaged } from './events';
+import { seriesKey } from './invitationGroups';
 import { type CalendarEvent } from './types';
 
 /** At most this many collisions are listed; the rest is a count. */
 export const MAX_CONFLICTS_SHOWN = 4;
 
+export function blocksMeeting(e: CalendarEvent) {
+    return (
+        e.showAs !== 'free' &&
+        (!e.isAllDay || e.showAs !== undefined) &&
+        !isEffectivelyCancelled(e) &&
+        isEngaged(e)
+    );
+}
+
 /**
  * Meetings the person is going to (accepted, maybe, or their own) that overlap the span [start, end).
- * An all-day entry, a cancelled one, a declined one and an unanswered invitation do not block the time.
+ * All-day entries block time only with an explicit non-free status.
  * Meetings that merely touch (one ends when the other starts) do not collide.
  */
 export function conflictsInRange(
@@ -22,15 +32,11 @@ export function conflictsInRange(
     if (!(to > from)) return [];
     return events
         .filter((e) => {
-            if (
-                e.id === exceptId ||
-                e.showAs === 'free' ||
-                (e.isAllDay && e.showAs === undefined) ||
-                isEffectivelyCancelled(e) ||
-                !isEngaged(e)
-            )
-                return false;
-            return Date.parse(e.start) < to && Date.parse(e.end) > from;
+            if (e.id === exceptId || !blocksMeeting(e)) return false;
+            const eventStart = Date.parse(e.start);
+            if (eventStart >= to) return false;
+            const eventEnd = Date.parse(e.end);
+            return eventEnd > eventStart && eventEnd > from;
         })
         .toSorted((a, b) => a.start.localeCompare(b.start));
 }
@@ -38,7 +44,14 @@ export function conflictsInRange(
 /** The collisions of one meeting with the rest of the calendar. */
 export function conflictsOf(target: CalendarEvent, events: CalendarEvent[]): CalendarEvent[] {
     if (target.isAllDay || isEffectivelyCancelled(target)) return [];
-    return conflictsInRange(new Date(target.start), new Date(target.end), events, target.id);
+    const key = seriesKey(target);
+    const matches = conflictsInRange(
+        new Date(target.start),
+        new Date(target.end),
+        events,
+        target.id,
+    );
+    return key ? matches.filter((e) => seriesKey(e) !== key) : matches;
 }
 
 /** Whether `other` can be declined from here: someone else's meeting that still takes an answer. */
@@ -49,4 +62,26 @@ export function canDecline(other: CalendarEvent): boolean {
         other.responseType !== 'declined' &&
         !isEffectivelyCancelled(other)
     );
+}
+
+/** One vote per live occurrence, even if several meetings clash with it. */
+export function seriesConflicts(source: CalendarEvent, events: CalendarEvent[], now: Date) {
+    const key = seriesKey(source);
+    if (!key || isEffectivelyCancelled(source)) return;
+    const occurrences = events
+        .filter(
+            (e) =>
+                seriesKey(e) === key &&
+                !e.isAllDay &&
+                !isEffectivelyCancelled(e) &&
+                e.responseType !== 'declined' &&
+                Date.parse(e.end) > now.getTime(),
+        )
+        .toSorted((a, b) => Date.parse(a.start) - Date.parse(b.start));
+    if (!occurrences.length) return;
+    const collisions = occurrences.flatMap((event) => {
+        const conflicts = conflictsOf(event, events);
+        return conflicts.length ? [{ event, conflicts }] : [];
+    });
+    return { total: occurrences.length, collisions };
 }

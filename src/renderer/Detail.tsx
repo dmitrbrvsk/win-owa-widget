@@ -18,6 +18,7 @@ import { MeetingFiles } from './MeetingFiles';
 import { meetingMenuProps } from './meetingMenu';
 import { MeetingNote } from './MeetingNote';
 import { MeetingPreparation } from './MeetingPreparation';
+import { SeriesConflicts } from './SeriesConflicts';
 import { type Props, useEventDetail } from './useEventDetail';
 
 export function Detail(props: Props) {
@@ -167,6 +168,7 @@ function EventDetail(props: Props) {
                     lang={lang}
                 />
                 <MeetingExtrasPanel
+                    hours={props.hours}
                     key={JSON.stringify([account, event.id])}
                     account={account}
                     event={event}
@@ -174,6 +176,7 @@ function EventDetail(props: Props) {
                     details={details}
                     toast={toast}
                 />
+                {event.isRecurring && <SeriesConflicts event={event} events={events} lang={lang} />}
                 {props.snap && props.now && !meetingActions.series && (
                     <InvitationImpact
                         event={event}

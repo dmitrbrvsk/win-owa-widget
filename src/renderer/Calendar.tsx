@@ -162,6 +162,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                     >
                         {selected ? (
                             <Detail
+                                hours={snap.settings}
                                 now={now}
                                 snap={snap}
                                 account={snap.participantGroups.account}

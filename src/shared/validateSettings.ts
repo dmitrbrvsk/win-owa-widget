@@ -1,5 +1,7 @@
 import { sanitizeHotkeys } from './hotkeys';
+import { POSITIONS, SOUND_OPTIONS } from './reminderOptions';
 import { MAX_SERVER_URL_LENGTH, serverKey } from './serverUrl';
+import { TRAY_MODES } from './settingsTypes';
 import { type AppSettings, type SettingsUpdate } from './types';
 import { bool, intIn, isObj, oneOf, text } from './validationFields';
 
@@ -41,6 +43,13 @@ export function sanitizeSettings(raw: unknown, base: AppSettings): AppSettings {
         reminderMinutes: intIn(r.reminderMinutes, -1, 60, base.reminderMinutes),
         ...workday(r, base),
         notifyChanges: bool(r.notifyChanges, base.notifyChanges),
+        changePanel: bool(r.changePanel, base.changePanel ?? false),
+        reminderPosition: oneOf(
+            r.reminderPosition,
+            POSITIONS,
+            base.reminderPosition ?? 'bottom-right',
+        ),
+        reminderSound: oneOf(r.reminderSound, SOUND_OPTIONS, base.reminderSound ?? 'default'),
         reminderStyle: oneOf(r.reminderStyle, REMINDER_STYLES, base.reminderStyle),
         privacyMode: bool(r.privacyMode, base.privacyMode),
         hotkeys: sanitizeHotkeys(r.hotkeys, base.hotkeys),
@@ -49,6 +58,7 @@ export function sanitizeSettings(raw: unknown, base: AppSettings): AppSettings {
         launchAtLogin: bool(r.launchAtLogin, base.launchAtLogin),
         theme: oneOf(r.theme, THEMES, base.theme),
         language: oneOf(r.language, LANGS, base.language),
+        trayMode: oneOf(r.trayMode, TRAY_MODES, base.trayMode ?? 'smart'),
         popupSize: oneOf(r.popupSize, SIZES, base.popupSize),
         showSearchButton: bool(r.showSearchButton, base.showSearchButton),
         showCreateMeetingButton: bool(r.showCreateMeetingButton, base.showCreateMeetingButton),

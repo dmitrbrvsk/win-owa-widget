@@ -56,7 +56,7 @@ export function SettingsConnectionTest({
 
     return (
         <Fragment>
-            <div className='setting-row'>
+            <div className='setting-row' data-setting={t.testConnection}>
                 <div className='label'>
                     {test && (
                         <div className={`msg ${test.ok ? 'ok' : 'bad'}`} role='status'>
@@ -78,7 +78,7 @@ export function SettingsConnectionTest({
             </div>
             {progress && <ConnectionDiagnostics progress={progress} t={t} />}
             {test?.untrustedCert && (
-                <div className='setting-row'>
+                <div className='setting-row' data-setting={t.trustCert}>
                     <div className='label'>
                         <div className='hint'>
                             {t.certIssuer}: {test.untrustedCert.issuer}
@@ -138,7 +138,7 @@ export function SettingsSupportReport({ t }: { t: Dict }) {
 
     return (
         <Fragment>
-            <div className='setting-row'>
+            <div className='setting-row' data-setting={t.supportCopy}>
                 <div className='label'>
                     <div className='hint'>{t.supportHint}</div>
                     {reportMessage && (
@@ -159,7 +159,7 @@ export function SettingsSupportReport({ t }: { t: Dict }) {
             </div>
             {report && (
                 <details className='support-preview'>
-                    <summary>{t.supportPreview}</summary>
+                    <summary data-setting={t.supportPreview}>{t.supportPreview}</summary>
                     <pre>{report}</pre>
                 </details>
             )}

@@ -11,7 +11,9 @@ import './styles.css';
 import './scheduling.css';
 import './outbox.css';
 import './meeting-tools.css';
+import './settings-search.css';
 
+const Changes = lazy(() => import('./ChangePanel').then((m) => ({ default: m.ChangePanel })));
 const MiniWidget = lazy(() => import('./MiniWidget').then((m) => ({ default: m.MiniWidget })));
 const Popup = lazy(() => import('./Popup').then((m) => ({ default: m.Popup })));
 const Calendar = lazy(() => import('./Calendar').then((m) => ({ default: m.Calendar })));
@@ -90,6 +92,7 @@ function ConnectedApp() {
     const requested = location.hash.replace(/^#\/?/, '').split('?', 1)[0];
     const route = snap.settings.privacyMode && requested !== 'mini' ? 'private' : requested;
     const routes = {
+        changes: Changes,
         mini: MiniWidget,
         calendar: Calendar,
         settings: Settings,

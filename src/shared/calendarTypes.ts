@@ -101,6 +101,8 @@ export interface EventDetails {
 }
 
 export interface ReminderPayload {
+    /** Regular reminders in a batch that also contains call warnings. */
+    regularIds?: string[];
     callAlerts?: Array<{ id: string; kind: 'switch' | 'missing' }>;
     events: CalendarEvent[];
 }

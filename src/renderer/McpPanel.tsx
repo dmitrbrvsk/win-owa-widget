@@ -158,9 +158,11 @@ export function McpPanel({ snap }: { snap: Snapshot }) {
 
     return (
         <section aria-label='Local MCP'>
-            <h2>Local MCP</h2>
+            <h2 data-keywords='почта доступ разрешения ии ассистент ai tools mail permissions access agent'>
+                Local MCP
+            </h2>
             <div className='card' aria-busy={loading || busy}>
-                <div className='setting-row'>
+                <div className='setting-row' data-setting={text.enable}>
                     <div className='label'>
                         <div>{text.enable}</div>
                         <div className='hint'>{text.scope}</div>
@@ -177,7 +179,7 @@ export function McpPanel({ snap }: { snap: Snapshot }) {
                         }}
                     />
                 </div>
-                <div className='setting-row'>
+                <div className='setting-row' data-setting={text.titles}>
                     <label>
                         <input
                             type='checkbox'
@@ -195,7 +197,7 @@ export function McpPanel({ snap }: { snap: Snapshot }) {
                     </label>
                 </div>
                 {MCP_CAPABILITIES.filter((name) => name !== 'allowTitles').map((name) => (
-                    <div className='setting-row' key={name}>
+                    <div className='setting-row' key={name} data-setting={text.capabilities[name]}>
                         <label>
                             <input
                                 type='checkbox'

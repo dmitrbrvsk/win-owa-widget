@@ -1,6 +1,12 @@
 import { type AgendaNode } from '../shared/agenda';
 import { dedupeEmails } from '../shared/email';
-import { dateText, defaultSlot, type Slot, slotFromPrefill } from '../shared/meetingForm';
+import {
+    dateText,
+    defaultSlot,
+    type Slot,
+    slotFromPrefill,
+    type WorkHours,
+} from '../shared/meetingForm';
 import { type ShowAs } from '../shared/meetingOptions';
 import {
     type CalendarEvent,
@@ -39,8 +45,8 @@ export interface Form {
     editGuests?: string[];
 }
 
-export function emptyForm(now = new Date()): Form {
-    const slot = defaultSlot(now);
+export function emptyForm(now = new Date(), hours?: WorkHours): Form {
+    const slot = defaultSlot(now, hours);
     return {
         title: '',
         isAllDay: false,
@@ -61,19 +67,21 @@ export function emptyForm(now = new Date()): Form {
     };
 }
 
-export function formFromPrefill(p: CreateMeetingPrefill, now = new Date()): Form {
+export function formFromPrefill(
+    p: CreateMeetingPrefill,
+    now = new Date(),
+    hours?: WorkHours,
+): Form {
+    const slot = slotFromPrefill(p, now, hours);
     return {
-        ...emptyForm(now),
+        ...emptyForm(now, hours),
         repeat: p.repeat ?? 'none',
         isAllDay: p.isAllDay === true,
         showAs: p.showAs ?? 'busy',
         isPrivate: p.isPrivate === true,
-        lastDate:
-            p.isAllDay && p.end
-                ? dateText(new Date(Date.parse(p.end) - 1))
-                : dateText(p.start ? new Date(p.start) : now),
+        lastDate: p.isAllDay && p.end ? dateText(new Date(Date.parse(p.end) - 1)) : slot.date,
         title: p.title ?? '',
-        slot: slotFromPrefill(p, now),
+        slot,
         required: dedupeEmails(p.attendees ?? []),
         optional: dedupeEmails(p.optional ?? []),
         location: p.location ?? '',

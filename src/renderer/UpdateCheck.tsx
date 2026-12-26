@@ -50,9 +50,11 @@ export function UpdateCheck({
     }
     return (
         <React.Fragment>
-            <h2>{t.updatesTitle}</h2>
+            <h2 data-keywords='версия проверить обновления update version download'>
+                {t.updatesTitle}
+            </h2>
             <div className='card'>
-                <div className='setting-row'>
+                <div className='setting-row' data-setting={t.updatesAuto}>
                     <div className='label'>
                         <div>{t.updatesAuto}</div>
                         <div className='hint'>{t.updatesAutoHint}</div>
@@ -74,7 +76,7 @@ export function UpdateCheck({
                         }}
                     />
                 </div>
-                <div className='setting-row'>
+                <div className='setting-row' data-setting={t.updatesCheck}>
                     <div className='label'>
                         <div>{t.updatesVersion(version)}</div>
                         <div className='hint'>{t.updatesHint}</div>

@@ -2,7 +2,7 @@
 // The form holds local wall-clock text ("2026-10-07", "10:00"); the instants sent to the main
 // process are made here, in the zone of this machine, the same zone the calendar is shown in.
 import { emailKey } from './email';
-import { type CalendarEvent, type PersonSuggestion } from './types';
+import { type AppSettings, type CalendarEvent, type PersonSuggestion } from './types';
 
 export interface Slot {
     /** `YYYY-MM-DD`, local. The meeting starts on this date. */
@@ -82,31 +82,42 @@ export function shiftTime(time: string, minutes: number): string {
     return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
 }
 
-/** The first half hour after `now`; late in the evening, tomorrow at 09:00. */
-export function defaultSlot(now: Date): Slot {
-    const next = Math.ceil((now.getHours() * 60 + now.getMinutes() + 1) / 30) * 30;
-    if (next >= DAY) {
-        const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-        return {
-            date: dateText(tomorrow),
-            start: '09:00',
-            end: shiftTime('09:00', DEFAULT_DURATION),
-            duration: DEFAULT_DURATION,
-        };
+export type WorkHours = Pick<AppSettings, 'workdayStartHour' | 'workdayEndHour'>;
+
+/** Propose the next 30-minute start that fits inside a local Monday–Friday workday. */
+export function defaultSlot(now: Date, hours?: WorkHours, duration = DEFAULT_DURATION): Slot {
+    const opening = (hours?.workdayStartHour ?? 9) * 60;
+    const closing = (hours?.workdayEndHour ?? 18) * 60;
+    const day = new Date(now);
+    let next = Math.max(opening, Math.ceil((now.getHours() * 60 + now.getMinutes() + 1) / 30) * 30);
+    // A copy longer than a workday starts at opening time and retains its full length.
+    if (
+        next + Math.min(duration, closing - opening) > closing ||
+        day.getDay() === 0 ||
+        day.getDay() === 6
+    ) {
+        do {
+            day.setDate(day.getDate() + 1);
+        } while (day.getDay() === 0 || day.getDay() === 6);
+        next = opening;
     }
     const start = `${pad(Math.floor(next / 60))}:${pad(next % 60)}`;
     return {
-        date: dateText(now),
+        date: dateText(day),
         start,
-        end: shiftTime(start, DEFAULT_DURATION),
-        duration: DEFAULT_DURATION,
+        end: shiftTime(start, duration),
+        duration,
     };
 }
 
-/** The slot a prefill describes (ISO instants); what it leaves out comes from the next free half hour. */
-export function slotFromPrefill(prefill: { start?: string; end?: string }, now: Date): Slot {
+/** Explicit starts, including weekends and edits, always win over the suggested time. */
+export function slotFromPrefill(
+    prefill: { start?: string; end?: string },
+    now: Date,
+    hours?: WorkHours,
+): Slot {
     const start = prefill.start ? new Date(prefill.start) : null;
-    if (!start || Number.isNaN(start.getTime())) return defaultSlot(now);
+    if (!start || Number.isNaN(start.getTime())) return defaultSlot(now, hours);
     const end = prefill.end ? new Date(prefill.end) : null;
     const minutes =
         end && !Number.isNaN(end.getTime())

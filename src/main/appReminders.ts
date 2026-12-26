@@ -1,4 +1,4 @@
-import { joinUrlForActions } from '../shared/events';
+import { currentReminder, joinUrlForActions } from '../shared/events';
 import { profileAllows } from '../shared/meetingExtras';
 import { reminderToast } from '../shared/toasts';
 import { type CalendarEvent } from '../shared/types';
@@ -26,12 +26,8 @@ export function showReminder(due: CalendarEvent[], acknowledge: (events: Calenda
         acknowledge(suppressed);
     }
     if (!events.length) return;
-    const revision = calendarRevision();
     presentReminder(events, (shown) => {
-        const current =
-            revision === calendarRevision()
-                ? shown
-                : shown.filter((event) => calendarEvents().some(({ id }) => id === event.id));
+        const current = shown.filter((event) => currentReminder(event, calendarEvents()));
         if (!current.length) return;
         recordReminders(current, 'shown', true);
         acknowledge(current);
@@ -56,7 +52,14 @@ function lateNoticeFailed(error: unknown, eventId: string) {
 }
 
 function presentReminder(events: CalendarEvent[], displayed: (shown: CalendarEvent[]) => void) {
-    const fallback = () => appWindows.reminderWindow.show(events, displayed);
+    // Windows can report a failed notification after another calendar sync.
+    const fallback = () => {
+        const live = events.flatMap((event) => {
+            const current = currentReminder(event, calendarEvents());
+            return current && Date.parse(current.end) > Date.now() ? [current] : [];
+        });
+        if (live.length) appWindows.reminderWindow.show(live, displayed);
+    };
     if (reminderAsToast(runtime.service.settings.reminderStyle)) {
         // The link the button is labelled with, kept as it was when the toast was written. A sticky
         // notification can wait a long time, and the organizer can change the meeting meanwhile: the
@@ -128,7 +131,11 @@ function presentReminder(events: CalendarEvent[], displayed: (shown: CalendarEve
                     if (runtime.activeReminderToast?.events === events) displayed(events);
                 },
             },
-            { sticky: true, group: 'reminder' },
+            {
+                sticky: true,
+                group: 'reminder',
+                ...(runtime.service.settings.reminderSound === 'silent' && { silent: true }),
+            },
         );
         if (shown) return;
         runtime.activeReminderToast = undefined;

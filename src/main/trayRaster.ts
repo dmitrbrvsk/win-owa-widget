@@ -44,6 +44,55 @@ function trayAccent(kind: TrayPresentation['kind']): Rgb | undefined {
     }
 }
 
+function iconColor(p: TrayPresentation) {
+    if (p.mark === 'free') return COLORS.inMeeting;
+    if (p.mark === 'busy') return COLORS.imminent;
+    if (p.mark === 'next' || (p.badge && !trayAccent(p.kind))) return COLORS.soon;
+    return trayAccent(p.kind);
+}
+
+function drawMark(c: Canvas, mark: NonNullable<TrayPresentation['mark']>) {
+    const bounds: Box = [6, 10, 26, 28];
+    if (mark === 'free')
+        c.paint(
+            strokePath(
+                [
+                    [9, 18],
+                    [14, 23],
+                    [23, 13],
+                ],
+                3.4,
+            ),
+            WHITE,
+            bounds,
+        );
+    else if (mark === 'busy')
+        c.paint(
+            strokePath(
+                [
+                    [10, 18],
+                    [22, 18],
+                ],
+                3.6,
+            ),
+            WHITE,
+            bounds,
+        );
+    else
+        c.paint(
+            strokePath(
+                [
+                    [13, 12],
+                    [20, 18],
+                    [13, 24],
+                ],
+                3.4,
+            ),
+            WHITE,
+            bounds,
+        );
+}
+
 const pageRect = { x: 3, y: 5, w: 26, h: 24, r: 4 };
 
 function drawPage(c: Canvas, ink: Rgb, accent: Rgb | undefined, filled: boolean) {
@@ -104,8 +153,7 @@ export function drawTrayBitmap(
 ): Buffer {
     const c = new Canvas();
     const ink: Rgb = taskbarLight ? [0x1b, 0x1b, 0x1b] : WHITE;
-    const { kind } = p;
-    const accent = trayAccent(kind);
+    const accent = iconColor(p);
     const filled = !!accent && frame === 'base';
 
     drawPage(c, ink, accent, filled);
@@ -125,7 +173,8 @@ export function drawTrayBitmap(
             [rx - 2.5, 0, rx + 2.5, 10],
         );
 
-    drawBadge(c, p, { ink, accent, filled });
+    if (p.mark) drawMark(c, p.mark);
+    else drawBadge(c, p, { ink, accent, filled });
 
     if (p.invites > 0) {
         // The ring around the dot is erased first (not painted), so it stands apart from the page edge on a

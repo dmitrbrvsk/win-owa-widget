@@ -32,7 +32,9 @@ export function ConnectionSettings(props: ConnectionProps) {
             {snap.accounts ? <AccountManagement snap={snap} /> : <ServerSettings {...props} />}
             {(!snap.accounts || snap.selectedAccountId) && (
                 <Fragment>
-                    <h2>{t.account}</h2>
+                    <h2 data-keywords='подключение логин пароль вход сертификат учетная запись account credentials user password connection certificate test'>
+                        {t.account}
+                    </h2>
                     <div className='card'>
                         {snap.accounts && saveError && (
                             <div className='setting-row msg bad' role='alert'>
@@ -46,7 +48,7 @@ export function ConnectionSettings(props: ConnectionProps) {
                                     : 'Введите пароль для изменённого аккаунта.'}
                             </div>
                         )}
-                        <div className='setting-row'>
+                        <div className='setting-row' data-setting={t.username}>
                             <div className='label'>
                                 <div>{t.username}</div>
                                 <div className='hint'>{t.usernameHint}</div>
@@ -64,7 +66,7 @@ export function ConnectionSettings(props: ConnectionProps) {
                             />
                         </div>
                         {snap.accounts && (
-                            <div className='setting-row'>
+                            <div className='setting-row' data-setting={t.serverUrl}>
                                 <div className='label'>{t.serverUrl}</div>
                                 <input
                                     className={`field${server.ok ? '' : ' bad'}`}
@@ -76,7 +78,7 @@ export function ConnectionSettings(props: ConnectionProps) {
                             </div>
                         )}
                         {(!snap.accounts || !!acc.username.trim()) && (
-                            <div className='setting-row'>
+                            <div className='setting-row' data-setting={t.password}>
                                 <div className='label'>
                                     <div>{t.password}</div>
                                     {storedPassword && (
@@ -97,6 +99,7 @@ export function ConnectionSettings(props: ConnectionProps) {
                                     />
                                     {storedPassword && (
                                         <button
+                                            data-setting={t.passwordClear}
                                             type='button'
                                             className='btn compact'
                                             onClick={() => {
@@ -111,7 +114,7 @@ export function ConnectionSettings(props: ConnectionProps) {
                             </div>
                         )}
                         {pinned.trustedCertFingerprint && (
-                            <div className='setting-row'>
+                            <div className='setting-row' data-setting={t.certificate}>
                                 <div className='label'>
                                     <div>{t.certificate}</div>
                                     <div
@@ -124,6 +127,7 @@ export function ConnectionSettings(props: ConnectionProps) {
                                     </div>
                                 </div>
                                 <button
+                                    data-setting={t.forgetCert}
                                     type='button'
                                     className='btn compact'
                                     onClick={() => {
@@ -173,9 +177,9 @@ function ServerSettings({
 }: ConnectionProps) {
     return (
         <Fragment>
-            <h2>{t.server}</h2>
+            <h2 data-keywords='адрес сервера owa exchange server url'>{t.server}</h2>
             <div className='card'>
-                <div className='setting-row'>
+                <div className='setting-row' data-setting={t.serverUrl}>
                     <div className='label'>
                         <div>{t.serverUrl}</div>
                         <div className='hint'>{t.serverHint}</div>

@@ -5,6 +5,7 @@ import { ConnectionSettings } from './ConnectionSettings';
 import { ExtraSettings } from './ExtraSettings';
 import { Preferences } from './Preferences';
 import { PrivacyLink } from './PrivacyChoices';
+import { SettingsSearch } from './SettingsSearch';
 import { FreeTimeRow, HotkeySettings } from './ShortcutSettings';
 import { SupportSettings } from './SupportSettings';
 import { ToolbarSettings } from './ToolbarSettings';
@@ -15,15 +16,37 @@ export function Settings({ snap }: { snap: Snapshot }) {
     const { t, s, setS, lang, save, saved, connectionSettings, preferences, supportSettings } =
         useSettings(snap);
     return (
-        <div className='settings'>
+        <div
+            className='settings'
+            onKeyDownCapture={(e) => {
+                // Search can move focus to an action while Enter is still held.
+                if (
+                    e.repeat &&
+                    e.key === 'Enter' &&
+                    e.target instanceof HTMLButtonElement &&
+                    Object.hasOwn(e.target.dataset, 'setting')
+                )
+                    e.preventDefault();
+            }}
+        >
             <h1>{t.settingsTitle}</h1>
+            <SettingsSearch lang={lang} />
 
             <ConnectionSettings {...connectionSettings} />
             <Preferences {...preferences} />
 
-            <h2 id='appearance-title'>{t.appearance}</h2>
+            <h2
+                id='appearance-title'
+                data-keywords='внешний вид панель кнопки тулбар оформление свободные окна free time toolbar buttons layout'
+            >
+                {t.appearance}
+            </h2>
             <div className='card' role='group' aria-labelledby='appearance-title'>
-                <div className='setting-row'>
+                <div
+                    data-setting={t.theme}
+                    data-keywords='тема темная светлая theme dark light'
+                    className='setting-row'
+                >
                     <div className='label'>{t.theme}</div>
                     <select
                         className='field'
@@ -37,7 +60,11 @@ export function Settings({ snap }: { snap: Snapshot }) {
                         <option value='dark'>{t.themeDark}</option>
                     </select>
                 </div>
-                <div className='setting-row'>
+                <div
+                    data-setting={t.language}
+                    data-keywords='язык русский английский language english russian'
+                    className='setting-row'
+                >
                     <div className='label'>{t.language}</div>
                     <select
                         className='field'
@@ -51,7 +78,11 @@ export function Settings({ snap }: { snap: Snapshot }) {
                         <option value='en'>English</option>
                     </select>
                 </div>
-                <div className='setting-row'>
+                <div
+                    data-setting={t.popupSize}
+                    data-keywords='размер виджета компактный popup size'
+                    className='setting-row'
+                >
                     <div className='label'>{t.popupSize}</div>
                     <select
                         className='field'
@@ -65,6 +96,34 @@ export function Settings({ snap }: { snap: Snapshot }) {
                         <option value='large'>{t.sizeLarge}</option>
                     </select>
                 </div>
+                <label
+                    data-setting={lang === 'ru' ? 'Значок в трее' : 'Tray icon'}
+                    data-keywords='трей значок обратный отсчет статус умный иконка tray icon smart countdown status'
+                    className='setting-row'
+                >
+                    <span className='label'>
+                        {lang === 'ru' ? 'Значок в трее' : 'Tray icon'}
+                        <span className='hint' style={{ display: 'block' }}>
+                            {lang === 'ru'
+                                ? 'Умный режим показывает минуты за 15 минут до встречи. Статус показывает, свободны вы, заняты или скоро встреча.'
+                                : 'Smart shows minutes 15 minutes before a meeting. Status shows free, busy or starting soon.'}
+                        </span>
+                    </span>
+                    <select
+                        className='field'
+                        aria-label={lang === 'ru' ? 'Значок в трее' : 'Tray icon'}
+                        value={s.trayMode ?? 'smart'}
+                        onChange={(e) =>
+                            setS({ ...s, trayMode: e.target.value as AppSettings['trayMode'] })
+                        }
+                    >
+                        <option value='smart'>{lang === 'ru' ? 'Умный' : 'Smart'}</option>
+                        <option value='countdown'>
+                            {lang === 'ru' ? 'Обратный отсчёт' : 'Countdown'}
+                        </option>
+                        <option value='status'>{lang === 'ru' ? 'Статус' : 'Status'}</option>
+                    </select>
+                </label>
                 <FreeTimeRow
                     value={s.showFreeTime}
                     onChange={(v) => setS({ ...s, showFreeTime: v })}
@@ -86,7 +145,10 @@ export function Settings({ snap }: { snap: Snapshot }) {
                 t={t}
             />
 
-            <h2 id='reminders-title'>
+            <h2
+                id='reminders-title'
+                data-keywords='важные повторяющиеся история уведомлений профиль презентация отпуск тихий таймер поверх reminders notifications profile timer history recurring important vacation quiet presentation mini'
+            >
                 {lang === 'ru' ? 'Напоминания и мини-виджет' : 'Reminders and mini widget'}
             </h2>
             <ExtraSettings key={snap.participantGroups.account} snap={snap} />
