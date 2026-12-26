@@ -118,7 +118,7 @@ function Plan({ snap, ru, now, first, last, start, end }: PlanProps) {
     const { settings, events } = snap;
     const source = snap.primaryAccountId ?? 'demo';
     const own = events.filter((e) => !e.accountId || e.accountId === source);
-    const meetings = vacationMeetings(own, start, end);
+    const meetings = vacationMeetings(own, start < now ? now : start, end);
     const { busy, notice, run, live } = usePlanActions();
     const [message, setMessage] = useState(
         ru

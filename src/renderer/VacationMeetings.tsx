@@ -44,7 +44,13 @@ export function Meetings({
     text: string;
 }) {
     const [info, setInfo] = useState(new Map<string, RowInfo>());
-    const [selected, setSelected] = useState(new Set<string>());
+    const [versions, setSelected] = useState(new Map<string, string>());
+    // A rescheduled invitation must be reviewed again, even if its ID stays the same.
+    const selected = new Set(
+        meetings
+            .filter((e) => e.changeKey && !organizedByMe(e) && versions.get(e.id) === e.changeKey)
+            .map((e) => e.id),
+    );
     const [done, setDone] = useState(new Set<string>());
     const checked = (e: CalendarEvent) =>
         info.get(e.id)?.version === e.changeKey ? info.get(e.id) : undefined;
@@ -72,7 +78,7 @@ export function Meetings({
             done: (id) => {
                 setDone((old) => new Set(old).add(id));
                 setSelected((old) => {
-                    const next = new Set(old);
+                    const next = new Map(old);
                     next.delete(id);
                     return next;
                 });
@@ -113,8 +119,9 @@ export function Meetings({
                     {...{ event, ru, run }}
                     toggle={() =>
                         setSelected((old) => {
-                            const next = new Set(old);
-                            if (!next.delete(event.id)) next.add(event.id);
+                            const next = new Map(old);
+                            if (selected.has(event.id)) next.delete(event.id);
+                            else if (event.changeKey) next.set(event.id, event.changeKey);
                             return next;
                         })
                     }

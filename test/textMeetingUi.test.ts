@@ -10,10 +10,13 @@ import { choose, demo, element, press } from './demoScreen';
 import { click, key, render, typeText } from './uiWidget';
 
 vi.mock('../src/renderer/api', () => ({ api: {}, isBrowserDemo: true, preloadError: null }));
-async function setup() {
-    const { api, snap } = await demo();
+async function setup(
+    query = 'lang=en',
+    groups: Array<{ id: string; name: string; emails: string[] }> = [],
+) {
+    const { api, snap } = await demo(query);
     const props = {
-        snap: { ...snap, events: [] },
+        snap: { ...snap, events: [], participantGroups: { ...snap.participantGroups, groups } },
         now: new Date(),
         onClose: vi.fn(),
         onError: vi.fn(),
@@ -85,3 +88,76 @@ it('checks every touched guest slot and fails closed on incomplete results', asy
         'unknown',
     );
 });
+it('resolves Russian surnames, requires a valid selection and catches an expired start', async () => {
+    const { api, draft, input } = await setup('lang=ru');
+    const names = vi
+        .spyOn(api, 'resolvePeople')
+        .mockResolvedValueOnce([])
+        .mockResolvedValue([{ name: 'Иванов', email: 'ivanov@example.org' }]);
+    vi.spyOn(api, 'getAvailability').mockImplementation(async (request) => {
+        const person = { email: request.emails[0], digits: '2'.repeat(48) };
+        return {
+            ...request,
+            slotMinutes: 30,
+            self: { ...person, email: 'me@example.org' },
+            people: [person],
+        };
+    });
+    await typeText(input, 'встреча с Ивановым через 20 минут');
+    await click('Создать из текста…');
+    expect(names.mock.calls.map(([q]) => q)).toEqual(['Ивановым', 'Иванов']);
+    expect(document.body.textContent).toContain('Есть пересечение');
+    await choose('select', '');
+    expect(document.querySelector('.workday-form button')).toBeNull();
+    await choose('select', 'ivanov@example.org');
+    vi.setSystemTime(new Date(2027, 0, 11, 9, 24));
+    await press('.workday-form button');
+    expect(document.body.textContent).toContain('Время прошло');
+    expect(draft).not.toHaveBeenCalled();
+});
+it.each([true, false])(
+    'handles missing directory entries and does not invent a free slot, ru=%s',
+    async (ru) => {
+        const { api, input, draft } = await setup(ru ? 'lang=ru' : 'lang=en');
+        const directory = vi
+            .spyOn(api, 'resolvePeople')
+            .mockResolvedValueOnce([])
+            .mockRejectedValue(new Error('directory unreachable'));
+        vi.spyOn(api, 'getAvailability').mockRejectedValue(new Error('offline'));
+        await typeText(input, 'review with Sam tomorrow');
+        await key(input, 'Enter');
+        expect(document.body.textContent).toContain(ru ? 'Не найден' : 'Not found');
+        await typeText(input, 'review with Alex tomorrow');
+        await key(input, 'Enter');
+        expect(document.body.textContent).toContain('directory unreachable');
+        await typeText(input, 'review with alex@example.org tomorrow');
+        await key(input, 'Enter');
+        expect(document.body.textContent).toContain(
+            ru ? 'Нет проверенных вариантов' : 'No verified slots',
+        );
+        expect(directory).toHaveBeenCalledTimes(2);
+        expect(draft).not.toHaveBeenCalled();
+        await typeText(input, 'обед каждый будний день в 13:00');
+        await key(input, 'Enter');
+        draft.mockRejectedValueOnce(new Error('draft unavailable'));
+        await press('.workday-form button');
+        expect(document.body.textContent).toContain('draft unavailable');
+        await press('.workday-form button');
+        expect(draft).toHaveBeenCalledTimes(2);
+    },
+);
+it.each([true, false])(
+    'combines a saved group with a guest and checks the participant limit, ru=%s',
+    async (ru) => {
+        const emails = Array.from({ length: 20 }, (_, i) => `person${i}@example.org`);
+        const { api, input, draft } = await setup(ru ? 'lang=ru' : 'lang=en', [
+            { id: 'dev', name: 'Моя команда', emails },
+        ]);
+        const availability = vi.spyOn(api, 'getAvailability');
+        await typeText(input, 'завтра в 15:00 встреча с моей командой и extra@example.org');
+        await key(input, 'Enter');
+        expect(document.body.textContent).toContain(ru ? 'Не более 20' : 'Up to 20');
+        expect(availability).not.toHaveBeenCalled();
+        expect(draft).not.toHaveBeenCalled();
+    },
+);

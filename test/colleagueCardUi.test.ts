@@ -97,3 +97,60 @@ it('does not infer an opening for stale accounts and matches a full email only',
     expect(found).toMatchObject({ matches: [rows[1]], failed: 1, checked: 3 });
     expect((await together(rows, person.email, check, () => false)).checked).toBe(0);
 });
+it.each([true, false])(
+    'keeps unsent text and unsaved notes when operations fail, ru=%s',
+    async (ru) => {
+        const { api, snap } = await demo(ru ? 'lang=ru' : 'lang=en');
+        const view = {
+            ...snap,
+            events: [{ ...meeting, accountId: undefined, organizerEmail: person.email }],
+            extraPreferences: { ...DEFAULT_PREFERENCES, colleagues: [person] },
+        };
+        vi.spyOn(api, 'getAvailability').mockRejectedValue(new Error('offline'));
+        vi.spyOn(api, 'colleagueProfile').mockRejectedValue(new Error('offline'));
+        vi.spyOn(api, 'colleagueNote')
+            .mockResolvedValueOnce('initial')
+            .mockRejectedValue(new Error('note changed'));
+        vi.spyOn(api, 'getMeetingExtras').mockRejectedValue(new Error('offline'));
+        vi.spyOn(api, 'openCreateMeeting').mockRejectedValue(new Error('draft error'));
+        vi.spyOn(api, 'openColleagueRoom').mockRejectedValue(new Error('room error'));
+        vi.spyOn(api, 'queueLetter').mockRejectedValue(new Error('send error'));
+        const discard = vi
+            .spyOn(window, 'confirm')
+            .mockReturnValueOnce(false)
+            .mockReturnValueOnce(true);
+        await render(h(FavoriteColleagues, { snap: view }));
+        await click(ru ? 'Избранные коллеги' : 'Favorite colleagues');
+        await tick(450);
+        await click('Jo');
+        expect(document.body.textContent).toContain(
+            ru ? 'Часть данных' : 'Directory details incomplete',
+        );
+        expect(document.body.textContent).toContain(
+            ru ? 'Нет подтверждённого' : 'No verified time',
+        );
+        await click(ru ? 'Назначить встречу' : 'Schedule meeting');
+        expect(document.body.textContent).toContain('draft error');
+        await press('dialog .schedule-line button', 3);
+        expect(document.body.textContent).toContain('room error');
+        await click(ru ? 'Общие встречи и задачи' : 'Shared meetings and tasks');
+        expect(document.body.textContent).toContain(ru ? 'Ошибок 1' : 'Errors 1');
+        const note = element<HTMLTextAreaElement>('dialog textarea[maxlength="2000"]');
+        await typeText(note, 'new note');
+        await click(ru ? 'Сохранить заметку' : 'Save note');
+        expect(document.body.textContent).toContain('note changed');
+        await click(ru ? 'Написать' : 'Write');
+        await typeText(element('dialog input'), 'Subject');
+        const body = element<HTMLTextAreaElement>('dialog textarea[maxlength="20000"]');
+        await typeText(body, 'Please review');
+        await click(ru ? 'Отправить…' : 'Send…');
+        expect(document.body.textContent).toContain('send error');
+        await click('Закрыть / Close');
+        expect(document.querySelector('dialog')).not.toBeNull();
+        expect(note.value).toBe('new note');
+        expect(body.value).toBe('Please review');
+        await click('Закрыть / Close');
+        expect(discard).toHaveBeenCalledTimes(2);
+        expect(document.querySelector('dialog')).toBeNull();
+    },
+);

@@ -31,8 +31,8 @@ import {
     demoDelete,
     demoFiles,
     demoResponses,
-    navigateDemo as go,
     initialSnapshot,
+    navigateDemo as go,
 } from './browserDemoState';
 import { demoOutbox } from './demoOutbox';
 import { mockMcpApi } from './mcpMock';

@@ -14,6 +14,8 @@ it.each([true, false])(
         const { api, snap } = await demo();
         const event = {
             ...meeting,
+            start: new Date(2027, 0, 11, 10).toISOString(),
+            end: new Date(2027, 0, 11, 11).toISOString(),
             accountId: undefined,
             changeKey: 'version',
             responseType: 'accepted' as const,
@@ -68,5 +70,75 @@ it.each([true, false])(
         expect(create).toHaveBeenCalledTimes(2);
         await click('Закрыть / Close');
         expect(document.querySelector('dialog')).toBeNull();
+    },
+);
+it.each([true, false])(
+    'warns about partial data and drops expired or changed invitations, ru=%s',
+    async (ru) => {
+        const { api, snap } = await demo();
+        const event = {
+            ...meeting,
+            accountId: 'work',
+            start: new Date(2027, 0, 11, 10).toISOString(),
+            end: new Date(2027, 0, 11, 11).toISOString(),
+            changeKey: 'v1',
+        };
+        const past = {
+            ...event,
+            id: 'past',
+            title: 'Finished already',
+            start: new Date(2027, 0, 11, 7).toISOString(),
+            end: new Date().toISOString(),
+        };
+        const show = (changeKey: string) =>
+            render(
+                h(Vacation, {
+                    snap: {
+                        ...snap,
+                        demo: false,
+                        primaryAccountId: 'work',
+                        sync: { phase: 'error' },
+                        events: [
+                            { ...event, changeKey },
+                            past,
+                            {
+                                ...event,
+                                id: 'other',
+                                accountId: 'other',
+                                title: 'Secondary calendar',
+                            },
+                        ],
+                    },
+                    ru,
+                    now: new Date(),
+                }),
+            );
+        const reply = vi.spyOn(api, 'replyToMeeting');
+        const mail = vi.spyOn(api, 'queueLetter');
+        vi.spyOn(api, 'getDetails').mockRejectedValue(new Error('offline'));
+        await show('v1');
+        await click(ru ? 'Подготовка к отпуску' : 'Vacation planner');
+        expect(document.body.textContent).not.toContain('Finished already');
+        expect(document.body.textContent).not.toContain('Secondary calendar');
+        expect(document.body.textContent).toContain(
+            ru ? 'Период загружен не полностью' : 'Partial or stale period',
+        );
+        await click(ru ? 'Проверить роли и задачи (1)' : 'Check roles and tasks (1)');
+        expect(document.body.textContent).toContain(
+            ru ? 'Не все данные доступны' : 'Details incomplete',
+        );
+        await press('dialog input[type=checkbox]');
+        expect(document.querySelector('dialog .danger')).not.toBeNull();
+        await show('v2');
+        expect(document.querySelector('dialog .danger')).toBeNull();
+        await typeText(element('dialog input.field:not([type=date])', 1), 'invalid');
+        await click(ru ? 'Отправить письмо…' : 'Send email…');
+        expect(document.body.textContent).toContain(ru ? 'Проверьте адреса' : 'Check addresses');
+        await typeText(element('dialog input[type=date]'), '2027-01-13');
+        expect(element<HTMLInputElement>('dialog input[type=date]', 1).value).toBe('2027-01-13');
+        await typeText(element('dialog input[type=date]', 1), '2029-01-14');
+        expect(document.body.textContent).toContain(ru ? 'Проверьте даты' : 'Check dates');
+        expect(mail).not.toHaveBeenCalled();
+        expect(reply).not.toHaveBeenCalled();
     },
 );
