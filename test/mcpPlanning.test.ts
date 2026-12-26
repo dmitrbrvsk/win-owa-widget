@@ -19,3 +19,28 @@ it('creates a bounded watch after approval, with no automatic booking', async ()
     expect(env.deps.startWatch).toHaveBeenCalledTimes(1);
     expect(env.deps.createMeeting).not.toHaveBeenCalled();
 });
+it('ranks optional attendance but refuses unknown mandatory availability', async () => {
+    const env = setup();
+    const args = {
+        ...times,
+        required: emails,
+        optional: ['b@example.test'],
+        duration_minutes: 30,
+        preferred: 'morning',
+    };
+    const data = {
+        ...times,
+        start: new Date(times.start).toISOString(),
+        end: new Date(times.end).toISOString(),
+        slotMinutes: 30,
+        self: { email: 'me@example.test', digits: '0'.repeat(48) },
+        people: [{ email: emails[0], digits: '0'.repeat(48) }],
+    };
+    vi.mocked(env.deps.availability).mockResolvedValue(data);
+    const result = await call('find_best_slots', args, env);
+    expect(result?.slots).toContainEqual(
+        expect.objectContaining({ preferred: true, optional_unknown: 1 }),
+    );
+    data.people.length = 0;
+    expect(await call('find_best_slots', args, env)).toEqual({ slots: [], partial: true });
+});

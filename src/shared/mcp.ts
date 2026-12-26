@@ -95,6 +95,7 @@ export const MCP_TOOL_NAMES = [
     'find_unanswered_requests',
     'watch_free_slots',
     'update_meeting',
+    'find_best_slots',
 ] as const;
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
 

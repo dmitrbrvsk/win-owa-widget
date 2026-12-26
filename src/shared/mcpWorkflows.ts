@@ -23,6 +23,13 @@ const meetingFields = {
 const eventId = z.string().min(1).max(200);
 const times = { start: instant, end: instant };
 export const workflowSchemas = {
+    find_best_slots: z.strictObject({
+        ...preferences,
+        ...times,
+        required: people,
+        optional: people.optional(),
+        preferred: z.enum(['morning', 'afternoon', 'any']).optional(),
+    }),
     update_meeting: z.strictObject({
         event_id: eventId,
         ...meetingFields,
@@ -40,6 +47,8 @@ export const workflowSchemas = {
     reschedule_meeting: z.strictObject({ event_id: eventId, ...times }),
 };
 export const workflowDescriptions = {
+    find_best_slots:
+        'Rank up to five common time slots over at most 14 days. Unknown or busy required attendees block a slot. Optional guests affect ranking. Working hours are local.',
     update_meeting:
         'Patch a timed meeting you organize. Omitted fields stay unchanged. Provide both dates to move. Attendee arrays replace the given role. Requires edit permission and native confirmation.',
     watch_free_slots:
