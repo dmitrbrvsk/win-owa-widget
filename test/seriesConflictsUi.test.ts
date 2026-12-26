@@ -3,7 +3,7 @@ import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
 import { SeriesConflicts } from '../src/renderer/SeriesConflicts';
-import { seriesConflicts } from '../src/shared/conflicts';
+import { conflictsOf, seriesConflicts } from '../src/shared/conflicts';
 
 import { meeting, render } from './uiWidget';
 
@@ -59,4 +59,15 @@ it('shows loaded coverage and names in the expanded series, even with no clash t
     expect(document.body.textContent).toContain('0 из 1');
     await render(h(SeriesConflicts, { event: meeting, events, lang: 'ru' }));
     expect(document.body.textContent).toBe('');
+});
+
+it('uses the same series exclusion in the individual date and the summary', () => {
+    const moved = { ...first, id: 'moved', responseType: 'accepted' as const };
+    const other = { ...moved, id: 'other', accountId: 'another' };
+    expect(conflictsOf(first, [first, moved])).toEqual([]);
+    expect(conflictsOf(first, [first, moved, other])).toEqual([other]);
+    expect(seriesConflicts(first, [first, moved, other], now)?.collisions[0].conflicts).toEqual([
+        other,
+    ]);
+    expect(conflictsOf({ ...first, seriesId: '' }, [moved])).toEqual([moved]);
 });

@@ -1,5 +1,11 @@
 import { type CalendarEvent } from './types';
 
+export function seriesKey(event?: CalendarEvent) {
+    return event?.isRecurring && event.seriesId?.trim()
+        ? JSON.stringify([event.accountId, event.seriesId])
+        : undefined;
+}
+
 /** Preserve first-seen order. Unrelated mailboxes and unknown series are always independent. */
 export function invitationGroups<T>(
     items: T[],
@@ -8,12 +14,11 @@ export function invitationGroups<T>(
     const groups: T[][] = [];
     const series = new Map<string, T[]>();
     for (const item of items) {
-        const event = invitation(item);
-        if (!event?.isRecurring || !event.seriesId?.trim()) {
+        const key = seriesKey(invitation(item));
+        if (!key) {
             groups.push([item]);
             continue;
         }
-        const key = JSON.stringify([event.accountId, event.seriesId]);
         const group = series.get(key);
         if (group) group.push(item);
         else {
