@@ -1,3 +1,8 @@
+import { runtime } from '../appRuntime';
+import { extrasOwner, calendarRevision } from '../calendarContext';
+import { watchCommand } from '../scheduling';
+import { openAvailability, openCreateMeeting } from '../widgetWindows';
+import { McpToolError } from '../../shared/mcpErrors';
 import { app } from 'electron';
 import nodePath from 'node:path';
 
@@ -66,7 +71,37 @@ export async function createAppMcp(
         confirm: (access, label) => confirm(mcpConsent(access, english(), label)),
         tools: () =>
             compositeToolbox(
-                createCalendarToolbox({ service, accounts, confirm, english, gate }),
+                createCalendarToolbox({
+                    service,
+                    accounts,
+                    confirm,
+                    english,
+                    gate,
+                    watch: async (input, id, calendar, valid) => {
+                        const revision = calendarRevision();
+                        const allowed = () =>
+                            service.settings.notifyChanges &&
+                            runtime.extras.preferences(extrasOwner(calendar)).profile === 'work';
+                        if (!allowed())
+                            throw new McpToolError(
+                                'setting_disabled',
+                                'Enable change notifications and the work profile.',
+                            );
+                        await watchCommand(
+                            {
+                                id,
+                                valid: () =>
+                                    valid() && !runtime.quitting && revision === calendarRevision(),
+                                ru: !english(),
+                                allowed,
+                                load: (req) => calendar.availability(req),
+                                draft: (data) => openCreateMeeting(data, id),
+                                show: openAvailability,
+                            },
+                            { kind: 'start', input },
+                        );
+                    },
+                }),
                 createMailToolbox({ service, accounts, confirm, english }),
             ),
     });

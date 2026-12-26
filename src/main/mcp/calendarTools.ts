@@ -1,3 +1,4 @@
+import { watchFreeSlots } from './workflowWatch';
 import { reschedule } from './meetingUpdates';
 // Dispatcher for the tools beyond the original four read-only ones.
 import { argumentRecord } from '../../shared/mcpArgs';
@@ -26,6 +27,7 @@ type ToolHandler = (
 
 function handlers(deps: NewToolDeps): Record<string, ToolHandler> {
     return {
+        watch_free_slots: watchFreeSlots,
         reschedule_meeting: reschedule,
         get_morning_briefing: morningBriefing,
         search_meeting_context: searchMeetingContext,
@@ -51,6 +53,10 @@ export class NewCalendarTools implements Toolbox {
 
     constructor(private readonly deps: NewToolDeps) {
         this.table = handlers(deps);
+    }
+
+    close() {
+        this.deps.close?.();
     }
 
     async handle(

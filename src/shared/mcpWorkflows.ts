@@ -2,10 +2,21 @@ import { z } from 'zod';
 import { McpToolError } from './mcpErrors';
 
 const account_id = z.string().min(1).max(100).optional();
+const people = z.array(z.string().min(1).max(256)).max(20);
+const preferences = {
+    account_id,
+    duration_minutes: z.number().int().min(15).max(240),
+    work_start: z.number().int().min(0).max(23).optional(),
+    work_end: z.number().int().min(1).max(24).optional(),
+    weekends: z.boolean().optional(),
+    skip_lunch: z.boolean().optional(),
+    buffer_minutes: z.literal([0, 5, 10, 15, 30]).optional(),
+};
 const instant = z.iso.datetime({ offset: true }).max(40);
 const eventId = z.string().min(1).max(200);
 const times = { start: instant, end: instant };
 export const workflowSchemas = {
+    watch_free_slots: z.strictObject({ ...preferences, ...times, emails: people.min(1) }),
     find_unanswered_requests: z.strictObject({
         account_id,
         days: z.number().int().min(1).max(90).optional(),
@@ -15,6 +26,8 @@ export const workflowSchemas = {
     reschedule_meeting: z.strictObject({ event_id: eventId, ...times }),
 };
 export const workflowDescriptions = {
+    watch_free_slots:
+        'Start a background Windows notification for a common slot, up to 14 days. Working hours are local. Manage or stop in the availability window. Requires availability and native consent. Does not book.',
     find_unanswered_requests:
         'Find possible outgoing requests with no subsequent reply in the same conversation. Defaults to 14 days and minimum age 24h. Use next_cursor alone to continue. Confirm intent from the excerpt.',
     reschedule_meeting:
