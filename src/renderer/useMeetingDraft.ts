@@ -36,7 +36,9 @@ export function useMeetingDraft(
             ? saved.form
             : undefined;
     });
-    const [form, updateForm] = useState<Form>(() => restored ?? emptyForm());
+    const [form, updateForm] = useState<Form>(
+        () => restored ?? emptyForm(new Date(), snap.settings),
+    );
     const pristine = useRef(!restored);
     function setForm(update: SetStateAction<Form>) {
         pristine.current = false;
@@ -59,7 +61,7 @@ export function useMeetingDraft(
             return;
         epoch.current += 1;
         pristine.current = true;
-        updateForm(formFromPrefill(p));
+        updateForm(formFromPrefill(p, new Date(), snap.settings));
         onReplace();
     });
     useEffect(() => {

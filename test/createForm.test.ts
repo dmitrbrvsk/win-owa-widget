@@ -69,8 +69,8 @@ describe('form dates and times', () => {
             end: '11:30',
             duration: 30,
         });
-        expect(defaultSlot(at(0, 0)).start).toBe('00:30');
-        expect(defaultSlot(at(23, 29))).toEqual({
+        expect(defaultSlot(at(0, 0)).start).toBe('09:00');
+        expect(defaultSlot(at(23, 29), { workdayStartHour: 0, workdayEndHour: 24 })).toEqual({
             date: '2026-10-07',
             start: '23:30',
             end: '00:00',
@@ -82,6 +82,31 @@ describe('form dates and times', () => {
             end: '09:30',
             duration: 30,
         });
+    });
+
+    it('uses the configured workday and skips the weekend only for implicit starts', () => {
+        const hours = { workdayStartHour: 7, workdayEndHour: 16 };
+        expect(defaultSlot(at(15, 29, 9), hours)).toMatchObject({
+            date: '2026-10-09',
+            start: '15:30',
+            end: '16:00',
+        });
+        for (const date of [
+            at(15, 30, 9),
+            at(22, 0, 9),
+            at(8, 0, 10),
+            at(11, 30, 11),
+            at(5, 55, 12),
+        ]) {
+            expect(defaultSlot(date, hours)).toMatchObject({
+                date: '2026-10-12',
+                start: '07:00',
+                end: '07:30',
+            });
+        }
+        expect(
+            slotFromPrefill({ start: at(21, 15, 10).toISOString() }, at(15, 50, 9), hours),
+        ).toMatchObject({ date: '2026-10-10', start: '21:15' });
     });
 
     it('makes the end follow the start, and the quick buttons set the length', () => {

@@ -7,14 +7,20 @@ import { allDayRange } from '../src/shared/meetingOptions';
 
 const now = new Date(2027, 11, 31, 23, 55);
 
-it('starts a late draft on the next morning with a matching all-day date', () => {
+it('starts a late draft on the next workday with a matching all-day date', () => {
     // Arrange
     const lateNight = new Date(now);
     // Act
     const form = emptyForm(lateNight);
     // Assert
-    expect(form.slot).toMatchObject({ date: '2028-01-01', start: '09:00', end: '09:30' });
+    expect(form.slot).toMatchObject({ date: '2028-01-03', start: '09:00', end: '09:30' });
     expect(form.lastDate).toBe(form.slot.date);
+    const draft = formFromPrefill({ title: 'Quick meeting' }, now, {
+        workdayStartHour: 10,
+        workdayEndHour: 19,
+    });
+    expect(draft.lastDate).toBe('2028-01-03');
+    expect(draft.slot.start).toBe('10:00');
     expect(recurrenceOf(form)).toEqual({ kind: 'none' });
 });
 
