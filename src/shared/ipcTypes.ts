@@ -39,7 +39,7 @@ import {
     type SupportReport,
     type UpdateCheckResult,
 } from './settingsTypes';
-import { SCHEDULE_IPC, type ScheduleApi } from './slotWatch';
+import { type ScheduleApi } from './slotWatch';
 import { type Snapshot, type SnapshotMessage } from './snapshotTypes';
 import { type StatsExportApi } from './statsCsv';
 import { type TeamStats } from './teamStats';
@@ -157,7 +157,9 @@ export interface OwaApi
 }
 
 export const IPC = {
-    ...SCHEDULE_IPC,
+    conference: 'owa:conference',
+    alternativeTimes: 'owa:alternativeTimes',
+    watchSlots: 'owa:watchSlots',
     reserveFocusPlan: 'owa:reserveFocusPlan',
     rescheduleMeeting: 'owa:rescheduleMeeting',
     getPreparation: 'owa:getPreparation',
