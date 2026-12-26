@@ -62,7 +62,7 @@ jobs:
       - name: Verify bundled dependency licenses and third-party notices
         run: yarn check:licenses
       # Include devDependencies because Electron ships with the app.
-      - name: Audit dependencies and block critical vulnerabilities
+      - name: Audit dependencies and block high and critical vulnerabilities
         run: |
           node -p "'Electron ' + require('electron/package.json').version"
           python3 scripts/ci/test_audit_dependencies.py

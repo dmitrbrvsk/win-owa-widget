@@ -39,31 +39,40 @@ class AuditTests(unittest.TestCase):
         self.assertIn("No advisories", summary)
 
     def test_warnings_do_not_block_and_duplicate_ranges_share_a_row(self):
-        lines = [advisory("low"), advisory("moderate"), advisory("high"),
-                 advisory("high", version="2.0.0")]
+        lines = [advisory("low"), advisory("moderate"),
+                 advisory("moderate", version="2.0.0")]
 
         code, log, summary = self.run_report(1, *lines)
 
         self.assertEqual(code, 0)
-        self.assertEqual(log.count("::warning"), 2)
+        self.assertEqual(log.count("::warning"), 1)
         self.assertEqual(log.count("::notice"), 1)
         self.assertIn("1.0.0, 2.0.0", summary)
         self.assertIn("https://www.cve.org/CVERecord?id=CVE-2026-12345", summary)
 
-    def test_critical_blocks_and_keeps_the_report_without_a_cve(self):
-        code, log, summary = self.run_report(1, advisory("high"), advisory("critical"), cve=None)
-        self.assertEqual(code, 1)
-        self.assertIn("::error", log)
-        self.assertIn("| Critical |", summary)
-        self.assertIn("https://github.com/advisories/GHSA-abcd-1234-defg", summary)
+    def test_high_and_critical_each_block_without_a_cve(self):
+        for severity in ("high", "critical"):
+            with self.subTest(severity=severity):
+                code, log, summary = self.run_report(1, advisory(severity), cve=None)
+                self.assertEqual(code, 1)
+                self.assertIn("::error", log)
+                self.assertIn(f"| {severity.title()} |", summary)
+                self.assertIn("https://github.com/advisories/GHSA-abcd-1234-defg", summary)
 
-    def test_cve_lookup_failure_keeps_the_ghsa_and_warning(self):
+    def test_mixed_report_preserves_warnings_and_blocks(self):
+        code, log, summary = self.run_report(1, advisory("moderate"), advisory("high"))
+        self.assertEqual(code, 1)
+        self.assertEqual(log.count("::warning"), 1)
+        self.assertEqual(log.count("::error"), 1)
+        self.assertLess(summary.index("| High |"), summary.index("| Moderate |"))
+
+    def test_cve_lookup_failure_keeps_the_ghsa_and_error(self):
         findings = audit.parse_report(1, advisory("high"))
 
         with patch.object(audit, "urlopen", side_effect=TimeoutError()), redirect_stdout(io.StringIO()) as log:
             summary = audit.report(findings)
 
-        self.assertIn("::warning", log.getvalue())
+        self.assertIn("::error", log.getvalue())
         self.assertIn("https://github.com/advisories/GHSA-abcd-1234-defg", summary)
 
     def test_errors_cannot_be_mistaken_for_findings(self):

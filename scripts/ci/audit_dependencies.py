@@ -10,7 +10,7 @@ from pathlib import Path
 from time import monotonic
 from urllib.request import urlopen
 
-LEVELS = {"critical": "error", "high": "warning", "moderate": "warning", "low": "notice"}
+LEVELS = {"critical": "error", "high": "error", "moderate": "warning", "low": "notice"}
 GHSA = r"GHSA-[a-z0-9]{4}(?:-[a-z0-9]{4}){2}"
 COMMAND = ["yarn", "npm", "audit", "--all", "--recursive", "--severity", "low", "--json"]
 
@@ -100,7 +100,7 @@ def main():
         status = 2
     else:
         summary = report(findings)
-        status = int(any(level == "critical" for level, _, _ in findings))
+        status = int(any(LEVELS[level] == "error" for level, _, _ in findings))
     if path := os.environ.get("GITHUB_STEP_SUMMARY"):
         with Path(path).open("a", encoding="utf-8") as output:
             output.write("## Dependency audit\n\n" + summary)

@@ -2,7 +2,9 @@
 
 [Русский](README.md) | English
 
-Yarn pins local patches and their checksums in the lockfile; `yarn install --immutable` applies them automatically. These dependencies are used by development and build tools and are not bundled into the app. The standard audit excludes only the two advisories fixed by local patches: npm IDs `1240992` and `1241202`. The registry identifies issues by package version and does not account for patch contents. The audit blocks Critical findings and warns for High and Moderate findings. See the [security policy](../../SECURITY.en.md).
+Yarn pins local patches and their checksums in the lockfile; `yarn install --immutable` applies them automatically. These dependencies are used by development and build tools and are not bundled into the app. The standard audit excludes only the two advisories fixed by local patches: npm IDs `1240992` and `1241202`. The registry identifies issues by package version and does not account for patch contents. The audit blocks High and Critical findings and warns for Moderate findings. See the [security policy](../../SECURITY.en.md).
+
+Review both exceptions whenever dependencies change and at least quarterly. The next review is due by March 31, 2027. If a fix is still unavailable, document the reason for extending the exception and the next review date.
 
 ## braces 3.0.3
 
