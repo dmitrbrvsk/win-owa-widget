@@ -23,6 +23,15 @@ const meetingFields = {
 const eventId = z.string().min(1).max(200);
 const times = { start: instant, end: instant };
 export const workflowSchemas = {
+    create_recurring_meeting: z.strictObject({
+        ...meetingFields,
+        ...times,
+        account_id,
+        title: z.string().min(1).max(500),
+        frequency: z.enum(['daily', 'weekdays', 'weekly', 'biweekly']),
+        count: z.number().int().min(2).max(100),
+        preview: z.boolean().optional(),
+    }),
     find_best_slots: z.strictObject({
         ...preferences,
         ...times,
@@ -47,6 +56,8 @@ export const workflowSchemas = {
     reschedule_meeting: z.strictObject({ event_id: eventId, ...times }),
 };
 export const workflowDescriptions = {
+    create_recurring_meeting:
+        'Check up to the first 12 occurrences and create the series after native confirmation. Requires creation and availability permissions. Conflicts or missing required availability block creation. Set preview to true for checks only.',
     find_best_slots:
         'Rank up to five common time slots over at most 14 days. Unknown or busy required attendees block a slot. Optional guests affect ranking. Working hours are local.',
     update_meeting:

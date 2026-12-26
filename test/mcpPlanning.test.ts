@@ -44,3 +44,38 @@ it('ranks optional attendance but refuses unknown mandatory availability', async
     data.people.length = 0;
     expect(await call('find_best_slots', args, env)).toEqual({ slots: [], partial: true });
 });
+it('checks the exact recurring time and prevents sending on a conflicting occurrence', async () => {
+    const env = setup();
+    const start = new Date(2026, 9, 19, 10);
+    const args = {
+        start: start.toISOString(),
+        end: new Date(start.getTime() + 1800000).toISOString(),
+        title: 'Sync',
+        required: emails,
+        frequency: 'weekly',
+        count: 3,
+    };
+    let busy = true;
+    vi.mocked(env.deps.availability).mockImplementation(async (req) => ({
+        ...req,
+        slotMinutes: 30,
+        self: { email: 'user@example.test', digits: '0'.repeat(672) },
+        people: [{ email: emails[0], digits: (busy ? '2' : '0').repeat(672) }],
+    }));
+    expect(await call('create_recurring_meeting', args, env)).toMatchObject({
+        created: false,
+        checked: 3,
+        free: 0,
+    });
+    expect(env.deps.createMeeting).not.toHaveBeenCalled();
+    busy = false;
+    expect(await call('create_recurring_meeting', args, env)).toMatchObject({
+        created: true,
+        checked: 3,
+        free: 3,
+    });
+    expect(vi.mocked(env.deps.createMeeting).mock.calls[0][0].recurrence).toEqual({
+        kind: 'weekly',
+        end: { kind: 'count', count: 3 },
+    });
+});

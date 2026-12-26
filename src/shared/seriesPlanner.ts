@@ -136,6 +136,36 @@ export async function planSeries(
 ) {
     const variants = candidates(input, now);
     if (!variants.length) return [];
+    await checkVariants(variants, input, load);
+    return rankVariants(variants, input);
+}
+
+type Variant = { dates: Date[]; options: SeriesOption[] };
+
+/** Check the exact requested wall time, including options that have zero free dates. */
+export async function checkSeries(
+    input: SeriesInput,
+    slot: Slot,
+    load: (request: AvailabilityRequest) => Promise<AvailabilityResult>,
+) {
+    const dates = seriesDays(input);
+    const option: SeriesOption = {
+        slot,
+        total: dates.length,
+        free: 0,
+        optionalFree: 0,
+        unknown: [],
+        conflicts: [],
+    };
+    await checkVariants([{ dates, options: [option] }], input, load);
+    return option;
+}
+
+async function checkVariants(
+    variants: Variant[],
+    input: SeriesInput,
+    load: (request: AvailabilityRequest) => Promise<AvailabilityResult>,
+) {
     const emails = [...new Set([...input.required, ...input.optional])];
     const dates = variants.flatMap((v) => v.dates).toSorted((a, b) => a.getTime() - b.getTime());
     let lastEnd = 0;
@@ -157,6 +187,8 @@ export async function planSeries(
                 for (const option of v.options) evaluate(option, day, input, result);
             }
     }
+}
+function rankVariants(variants: Variant[], input: SeriesInput) {
     const distance = (o: SeriesOption) =>
         input.preferred
             ? Math.abs(
