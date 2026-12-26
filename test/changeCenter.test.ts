@@ -36,3 +36,29 @@ it('removes answered invitations, permits only explicit dismissal from the panel
     await h.call('changes', 'dismissChanges', tokens);
     expect((await h.snap('changes')).calendarChanges).toEqual([]);
 });
+
+it.each(['removeAccount', 'clearCache'] as const)(
+    'preserves changes from other mailboxes on %s',
+    async (action) => {
+        const h = await online();
+        await h.save({ changePanel: true });
+        const moved = { ...h.events[2], end: h.events[3].end };
+        await h.sync([moved]);
+        const expected = (await h.snap('changes')).calendarChanges;
+        const second = await h.call('settings', 'addAccount', {
+            serverUrl: 'other.example.org',
+            label: 'Home',
+            username: '',
+        });
+        await h.call('settings', 'syncNow');
+        await h.sync([{ ...moved, isCancelled: true }]);
+        const entries = (await h.snap('changes')).calendarChanges!;
+        expect(expected).toHaveLength(1);
+        expect(entries).toHaveLength(2);
+        if (action === 'removeAccount') await h.call('settings', action, second);
+        else await h.call('settings', action);
+        expect((await h.snap('changes')).calendarChanges).toEqual(
+            entries.filter((entry) => entry.accountId === h.account),
+        );
+    },
+);

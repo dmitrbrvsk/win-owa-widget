@@ -13,7 +13,14 @@ class ChangeCenter {
             const before = was && { start: was.start, end: was.end, isAllDay: was.isAllDay };
             latest.delete(id);
             this.serial += 1;
-            latest.set(id, { id, token: this.serial, kind, before, venue });
+            latest.set(id, {
+                id,
+                accountId: event.accountId,
+                token: this.serial,
+                kind,
+                before,
+                venue,
+            });
         }
         this.entries = [...latest.values()].slice(-200);
     }
@@ -31,8 +38,11 @@ class ChangeCenter {
         this.entries = this.entries.filter((e) => !seen.has(e.token));
     }
 
-    clear() {
-        this.entries = [];
+    clear(accountId?: string) {
+        this.entries = accountId
+            ? this.entries.filter((entry) => entry.accountId !== accountId)
+            : [];
+        return this.entries.length;
     }
 }
 

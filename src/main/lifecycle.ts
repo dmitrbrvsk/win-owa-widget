@@ -44,16 +44,15 @@ export function connectCalendar(lifecycle: CalendarAccounts | CalendarService) {
     }, 30_000);
     refreshTray();
     lifecycle.on('changes', notifyChanges);
-    const resetChanges = () => {
-        changeCenter.clear();
-        appWindows.changesWin?.close();
+    const resetChanges = (accountId?: string) => {
+        if (!changeCenter.clear(accountId)) appWindows.changesWin?.close();
     };
-    lifecycle.on('cacheCleared', () => {
-        toldChanges.clear();
-        resetChanges();
+    lifecycle.on('cacheCleared', (accountId?: string) => {
+        if (!accountId) toldChanges.clear();
+        resetChanges(accountId);
     });
     const forgetOpenMeetings = (id?: string) => {
-        resetChanges();
+        resetChanges(id);
         watches.clear();
         // No selected card, search result, reminder or draft from the previous identity stays on screen.
         cancelPopupRelease();

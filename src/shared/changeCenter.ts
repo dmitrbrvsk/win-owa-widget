@@ -5,6 +5,7 @@ import { type CalendarEvent } from './types';
 export interface ChangeEntry {
     token: number;
     id: string;
+    accountId?: string;
     kind: EventChange['kind'];
     venue?: EventChange['venue'];
     before?: Pick<CalendarEvent, 'start' | 'end' | 'isAllDay'>;
