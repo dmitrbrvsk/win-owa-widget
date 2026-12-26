@@ -13,9 +13,23 @@ const preferences = {
     buffer_minutes: z.literal([0, 5, 10, 15, 30]).optional(),
 };
 const instant = z.iso.datetime({ offset: true }).max(40);
+const guests = z.array(z.string().min(1).max(256)).max(100);
+const meetingFields = {
+    required: guests.optional(),
+    optional: guests.optional(),
+    location: z.string().max(500).optional(),
+    agenda: z.string().max(20000).optional(),
+};
 const eventId = z.string().min(1).max(200);
 const times = { start: instant, end: instant };
 export const workflowSchemas = {
+    update_meeting: z.strictObject({
+        event_id: eventId,
+        ...meetingFields,
+        title: z.string().min(1).max(500).optional(),
+        start: instant.optional(),
+        end: instant.optional(),
+    }),
     watch_free_slots: z.strictObject({ ...preferences, ...times, emails: people.min(1) }),
     find_unanswered_requests: z.strictObject({
         account_id,
@@ -26,6 +40,8 @@ export const workflowSchemas = {
     reschedule_meeting: z.strictObject({ event_id: eventId, ...times }),
 };
 export const workflowDescriptions = {
+    update_meeting:
+        'Patch a timed meeting you organize. Omitted fields stay unchanged. Provide both dates to move. Attendee arrays replace the given role. Requires edit permission and native confirmation.',
     watch_free_slots:
         'Start a background Windows notification for a common slot, up to 14 days. Working hours are local. Manage or stop in the availability window. Requires availability and native consent. Does not book.',
     find_unanswered_requests:

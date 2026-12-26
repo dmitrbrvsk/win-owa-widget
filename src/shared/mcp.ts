@@ -94,6 +94,7 @@ export const MCP_TOOL_NAMES = [
     'reschedule_meeting',
     'find_unanswered_requests',
     'watch_free_slots',
+    'update_meeting',
 ] as const;
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
 
@@ -108,6 +109,7 @@ export const MCP_WRITE_TOOLS = [
     'move_mail',
     'reschedule_meeting',
     'watch_free_slots',
+    'update_meeting',
 ] as const;
 
 export function isMcpWriteTool(tool: string): boolean {

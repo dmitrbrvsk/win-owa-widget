@@ -1,5 +1,5 @@
 import { watchFreeSlots } from './workflowWatch';
-import { reschedule } from './meetingUpdates';
+import { reschedule, updateMeeting } from './meetingUpdates';
 // Dispatcher for the tools beyond the original four read-only ones.
 import { argumentRecord } from '../../shared/mcpArgs';
 
@@ -28,6 +28,7 @@ type ToolHandler = (
 function handlers(deps: NewToolDeps): Record<string, ToolHandler> {
     return {
         watch_free_slots: watchFreeSlots,
+        update_meeting: updateMeeting,
         reschedule_meeting: reschedule,
         get_morning_briefing: morningBriefing,
         search_meeting_context: searchMeetingContext,

@@ -33,3 +33,34 @@ it('does not treat creation permission as permission to edit', async () => {
         call('reschedule_meeting', { event_id: env.ids.idFor(owned.id), start, end }, env),
     ).rejects.toMatchObject({ code: 'setting_disabled' });
 });
+it('confirms the whole replacement body and counts removed recipients', () => {
+    const body = 'a'.repeat(1600) + 'final words';
+    const change = prepareUpdate(
+        { ...before, start, end },
+        { title: 'New', agenda: body, required: ['two@example.test'] },
+        'en',
+    );
+    expect(change.recipients).toBe(2);
+    expect(change.fields).toEqual(expect.arrayContaining(['body', 'title', 'requiredAttendees']));
+    const text = change.pages.map((p) => p.detail).join('');
+    expect(text).toContain(body);
+    expect(text).toContain('one@example.test');
+    expect(text).toContain('two@example.test');
+    expect(change.after.location).toBe(before.location);
+});
+it('refuses to silently drop attendees with missing addresses', () => {
+    expect(() =>
+        prepareUpdate(
+            { ...before, start, end, withoutEmail: ['required'] },
+            { required: [] },
+            'en',
+        ),
+    ).toThrow(/SMTP/);
+});
+it('rejects unknown fields and incomplete times', async () => {
+    const env = setup({ events: [owned] }, { ...allAccess(), allowEdit: true });
+    await expect(
+        call('update_meeting', { event_id: env.ids.idFor(owned.id), id: 'raw' }, env),
+    ).rejects.toMatchObject({ code: 'invalid_argument' });
+    expect(() => prepareUpdate(before, { start }, 'ru')).toThrow();
+});

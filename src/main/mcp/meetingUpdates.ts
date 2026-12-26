@@ -1,9 +1,9 @@
 import { isEffectivelyCancelled } from '../../shared/events';
 import { McpToolError } from '../../shared/mcpErrors';
-import { workflowInput } from '../../shared/mcpWorkflows';
+import { workflowInput, type WorkflowInput } from '../../shared/mcpWorkflows';
 import { type ConfirmLang, meetingChangeText } from '../../shared/meetingConfirm';
 import { type EditMeetingInput, type MeetingBefore } from '../../shared/types';
-import { parseMeetingRange } from '../../shared/validate';
+import { parseMeetingRange, parseCreateMeeting } from '../../shared/validate';
 import { changedFields } from '../owa/ewsChanges';
 import { recipientLines } from './calendarConfirm';
 import { pagedDialogs } from './dialogPages';
@@ -11,9 +11,11 @@ import { type ToolContext } from './toolbox';
 import { checkCalendarPrivacy, requireCapability } from './toolCommon';
 import { type NewToolDeps } from './toolTypes';
 
-export interface MeetingPatch {
-    start?: string;
-    end?: string;
+export type MeetingPatch = Omit<WorkflowInput<'update_meeting'>, 'event_id'>;
+
+export function updateMeeting(args: Record<string, unknown>, ctx: ToolContext, deps: NewToolDeps) {
+    const { event_id, ...patch } = workflowInput('update_meeting', args);
+    return edit(event_id, patch, ctx, deps);
 }
 
 export function reschedule(args: Record<string, unknown>, ctx: ToolContext, deps: NewToolDeps) {
@@ -65,6 +67,38 @@ export function prepareUpdate(
         after.start = new Date(start).toISOString();
         after.end = new Date(end).toISOString();
     }
+    if (
+        patch.required ||
+        patch.optional ||
+        patch.title !== undefined ||
+        patch.agenda !== undefined ||
+        patch.location !== undefined
+    ) {
+        const validated = parseCreateMeeting({
+            title: patch.title ?? 'unchanged',
+            start: after.start,
+            end: after.end,
+            body: patch.agenda,
+            location: patch.location,
+            requiredAttendees: patch.required ?? before.requiredAttendees,
+            optionalAttendees: patch.optional ?? before.optionalAttendees,
+        });
+        if (patch.title !== undefined) after.title = validated.title;
+        if (patch.location !== undefined) after.location = validated.location;
+        if (patch.agenda !== undefined) {
+            after.body = validated.body;
+            delete after.agenda;
+        }
+        if (patch.required || patch.optional) {
+            if (before.withoutEmail?.length)
+                throw new McpToolError(
+                    'not_supported',
+                    'Some attendees have no SMTP address. Edit in Outlook.',
+                );
+            after.requiredAttendees = validated.requiredAttendees;
+            after.optionalAttendees = validated.optionalAttendees;
+        }
+    }
     const fields = changedFields(before, after);
     if (!fields.length) throw new McpToolError('invalid_argument', 'Nothing changed.');
     const en = lang === 'en';
@@ -82,6 +116,16 @@ export function prepareUpdate(
     const detail = [
         text.detail,
         before.occurrence ? (en ? 'Only this occurrence' : 'Только выбранный повтор') : '',
+        fields.includes('title') ? after.title : '',
+        fields.includes('location') ? after.location : '',
+        fields.includes('body') ? after.body : '',
+        ...(fields.includes('requiredAttendees') || fields.includes('optionalAttendees')
+            ? [
+                  en ? 'Previous recipients' : 'Получатели до изменения',
+                  ...recipientLines(before, own, en),
+                  en ? 'New recipients' : 'Получатели после изменения',
+              ]
+            : []),
         ...recipientLines(after, own, en),
         unknown ? (en ? 'Without email: ' : 'Без адреса: ') + unknown : '',
     ]
