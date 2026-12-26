@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { dict } from '../src/shared/i18nCommon';
 import { trayPresentation } from '../src/shared/status';
+import { tooltipFor } from '../src/shared/trayTooltip';
 import { type CalendarEvent } from '../src/shared/types';
 
 import { event as fixture } from './calendarFixture';
@@ -43,3 +45,23 @@ describe('tray display modes', () => {
         });
     });
 });
+
+it.each(['oof', 'busy', 'tentative', 'free', undefined] as const)(
+    'respects explicit all-day availability (%s) only in status mode',
+    (showAs) => {
+        const event = ev(-32_400, 54_000, { isAllDay: true, showAs });
+        const status = trayPresentation([event], NOW, 'status');
+        expect(status.mark).toBe(!showAs || showAs === 'free' ? 'free' : 'busy');
+        if (showAs === 'oof')
+            expect(tooltipFor(status, dict('ru'), 'ru')).toContain('Нет на работе');
+        expect(trayPresentation([event], NOW, 'smart').kind).toBe('nothing');
+        expect(trayPresentation([event], NOW, 'countdown').badge).toBeUndefined();
+        for (const skip of [
+            { isCancelled: true },
+            { responseType: 'declined' as const },
+            { end: NOW.toISOString() },
+        ]) {
+            expect(trayPresentation([{ ...event, ...skip }], NOW, 'status').mark).toBe('free');
+        }
+    },
+);

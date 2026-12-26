@@ -3,6 +3,7 @@
 import { displayTitle } from './events';
 import { duration, hm } from './format';
 import { type Dict, type Lang } from './i18nCommon';
+import { showAsLabel } from './meetingOptions';
 import { composeTooltip, type TrayPresentation } from './status';
 import { oneLine } from './text';
 
@@ -16,6 +17,8 @@ export function tooltipFor(p: TrayPresentation, t: Dict, lang: Lang): string {
             case 'overlap':
                 return t.trayOverlap(p.count ?? 2, duration(p.minutes ?? 0, t));
             case 'inMeeting':
+                if (p.mark === 'busy' && p.event?.isAllDay)
+                    return `${showAsLabel(p.event.showAs, lang)} · ${title}`;
                 return t.trayDuring(title, duration(p.minutes ?? 0, t));
             case 'imminent':
                 return p.minutes ? t.trayIn(title, duration(p.minutes, t)) : t.trayNow(title);

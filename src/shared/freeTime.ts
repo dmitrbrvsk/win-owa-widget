@@ -39,6 +39,15 @@ export function workdaySpan(day: Date, workday: Workday): Span {
     return { start, end: Math.max(start, end) };
 }
 
+export function blocksAvailability(e: CalendarEvent) {
+    return (
+        !isEffectivelyCancelled(e) &&
+        e.responseType !== 'declined' &&
+        e.showAs !== 'free' &&
+        (!e.isAllDay || e.showAs !== undefined)
+    );
+}
+
 /**
  * The time taken on `day`, merged into non-overlapping spans. Busy is what Exchange itself counts
  * as busy: meetings accepted, tentative or not answered yet (an unanswered invitation shows as
@@ -47,13 +56,7 @@ export function workdaySpan(day: Date, workday: Workday): Span {
 export function busySpans(events: CalendarEvent[], day: Date, gapMinutes = 0): Span[] {
     const { start: d0, end: d1 } = dayBounds(day);
     const spans = events
-        .filter(
-            (e) =>
-                !isEffectivelyCancelled(e) &&
-                e.responseType !== 'declined' &&
-                e.showAs !== 'free' &&
-                (!e.isAllDay || e.showAs !== undefined),
-        )
+        .filter(blocksAvailability)
         .map((e) => ({
             start: Math.max(Date.parse(e.start), d0),
             end: Math.min(Date.parse(e.end), d1),

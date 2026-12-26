@@ -10,6 +10,7 @@ import {
     startOf,
     startOfDay,
 } from './events';
+import { blocksAvailability } from './freeTime';
 import { invitationGroups } from './invitationGroups';
 import { type TrayMode } from './settingsTypes';
 import { type CalendarEvent } from './types';
@@ -51,8 +52,9 @@ export function trayPresentation(
     lang: 'ru' | 'en' = 'ru',
 ): TrayPresentation {
     const status = meetingStatus(
-        mode === 'status' ? events.filter((e) => e.showAs !== 'free') : events,
+        mode === 'status' ? events.filter(blocksAvailability) : events,
         now,
+        mode === 'status',
     );
     const view: TrayPresentation = {
         ...status,
@@ -78,8 +80,16 @@ function statusMark(kind: TrayKind) {
     return 'free';
 }
 
-function meetingStatus(events: CalendarEvent[], now: Date): Omit<TrayPresentation, 'invites'> {
-    const active = activeMeetings(events, now);
+function meetingStatus(
+    events: CalendarEvent[],
+    now: Date,
+    availability: boolean,
+): Omit<TrayPresentation, 'invites'> {
+    const active = availability
+        ? events
+              .filter((event) => startOf(event) <= now && new Date(event.end) > now)
+              .toSorted((a, b) => Date.parse(a.end) - Date.parse(b.end))
+        : activeMeetings(events, now);
     if (active.length > 1) {
         const left = minutesBetween(now, new Date(active[0].end));
         return {
