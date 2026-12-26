@@ -65,6 +65,30 @@ export function Settings({ snap }: { snap: Snapshot }) {
                         <option value='large'>{t.sizeLarge}</option>
                     </select>
                 </div>
+                <label className='setting-row'>
+                    <span className='label'>
+                        {lang === 'ru' ? 'Значок в трее' : 'Tray icon'}
+                        <span className='hint' style={{ display: 'block' }}>
+                            {lang === 'ru'
+                                ? 'Умный режим показывает минуты за 15 минут до встречи. Статус показывает, свободны вы, заняты или скоро встреча.'
+                                : 'Smart shows minutes 15 minutes before a meeting. Status shows free, busy or starting soon.'}
+                        </span>
+                    </span>
+                    <select
+                        className='field'
+                        aria-label={lang === 'ru' ? 'Значок в трее' : 'Tray icon'}
+                        value={s.trayMode ?? 'smart'}
+                        onChange={(e) =>
+                            setS({ ...s, trayMode: e.target.value as AppSettings['trayMode'] })
+                        }
+                    >
+                        <option value='smart'>{lang === 'ru' ? 'Умный' : 'Smart'}</option>
+                        <option value='countdown'>
+                            {lang === 'ru' ? 'Обратный отсчёт' : 'Countdown'}
+                        </option>
+                        <option value='status'>{lang === 'ru' ? 'Статус' : 'Status'}</option>
+                    </select>
+                </label>
                 <FreeTimeRow
                     value={s.showFreeTime}
                     onChange={(v) => setS({ ...s, showFreeTime: v })}

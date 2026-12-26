@@ -11,6 +11,7 @@ import {
     startOfDay,
 } from './events';
 import { invitationGroups } from './invitationGroups';
+import { type TrayMode } from './settingsTypes';
 import { type CalendarEvent } from './types';
 
 export const IMMINENT_MINUTES = 2;
@@ -21,6 +22,7 @@ export type TrayKind =
 
 export interface TrayPresentation {
     kind: TrayKind;
+    mark?: 'free' | 'busy' | 'next';
     /** Short text drawn on the icon, e.g. "12" or "1ч". */
     badge?: string;
     minutes?: number;
@@ -42,11 +44,38 @@ export function compactMinutes(min: number, hourSuffix = 'ч'): string {
     return `${Math.floor(min / 60)}${hourSuffix}`;
 }
 
-export function trayPresentation(events: CalendarEvent[], now: Date): TrayPresentation {
-    return {
-        ...meetingStatus(events, now),
+export function trayPresentation(
+    events: CalendarEvent[],
+    now: Date,
+    mode: TrayMode = 'smart',
+    lang: 'ru' | 'en' = 'ru',
+): TrayPresentation {
+    const status = meetingStatus(
+        mode === 'status' ? events.filter((e) => e.showAs !== 'free') : events,
+        now,
+    );
+    const view: TrayPresentation = {
+        ...status,
         invites: invitationGroups(pendingInvitations(events, now), (e) => e).length,
     };
+    if (mode === 'status') {
+        view.mark = statusMark(view.kind);
+        view.badge = undefined;
+        view.pulseUntil = undefined;
+    } else if (mode === 'countdown' && view.event) {
+        const minutes = view.minutes ?? minutesBetween(now, startOf(view.event));
+        view.badge =
+            minutes >= 1440
+                ? `${Math.floor(minutes / 1440)}${lang === 'en' ? 'd' : 'д'}`
+                : compactMinutes(minutes, lang === 'en' ? 'h' : 'ч');
+    }
+    return view;
+}
+
+function statusMark(kind: TrayKind) {
+    if (kind === 'inMeeting' || kind === 'overlap') return 'busy';
+    if (kind === 'soon' || kind === 'imminent') return 'next';
+    return 'free';
 }
 
 function meetingStatus(events: CalendarEvent[], now: Date): Omit<TrayPresentation, 'invites'> {

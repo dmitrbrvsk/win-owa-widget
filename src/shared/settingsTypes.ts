@@ -35,6 +35,9 @@ export type ThemePref = 'system' | 'light' | 'dark';
 
 export type LanguagePref = 'system' | 'ru' | 'en';
 
+export const TRAY_MODES = ['smart', 'countdown', 'status'] as const;
+export type TrayMode = (typeof TRAY_MODES)[number];
+
 export type PopupSize = 'compact' | 'regular' | 'large';
 
 export interface AccountSettings {
@@ -74,6 +77,7 @@ export interface AppSettings extends PopupToolbarSettings {
     theme: ThemePref;
     language: LanguagePref;
     popupSize: PopupSize;
+    trayMode?: TrayMode;
     /** The short tour has been seen (or skipped): it opens by itself only once. */
     welcomeDone: boolean;
     privacyMode: boolean;

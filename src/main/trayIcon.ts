@@ -91,11 +91,17 @@ const bitmapImage = (bgra: Buffer) =>
 export function refreshTray(now = new Date()) {
     if (!runtime.tray || runtime.tray.isDestroyed() || !runtime.service) return;
     const lang = trayLang();
-    const p = trayPresentation(visibleEvents(calendarEvents()), now);
+    const p = trayPresentation(
+        visibleEvents(calendarEvents()),
+        now,
+        runtime.service.settings.trayMode,
+        lang,
+    );
     const tooltip = tooltipFor(p, dict(lang), lang).slice(0, 127);
     lastTooltip = tooltip;
     const key = [
         p.kind,
+        p.mark ?? '',
         p.badge ?? '',
         p.invites,
         p.pulseUntil ?? '',

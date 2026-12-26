@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     theme: 'system',
     language: 'system',
     popupSize: 'regular',
+    trayMode: 'smart',
     ...DEFAULT_POPUP_TOOLBAR,
     welcomeDone: false,
     privacyMode: false,
