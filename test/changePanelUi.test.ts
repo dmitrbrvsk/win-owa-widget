@@ -65,3 +65,33 @@ it('keeps a series expanded when the first row is dismissed', async () => {
     await tick(1);
     expect(document.querySelectorAll('section.card')).toHaveLength(3);
 });
+
+it('does not silently dismiss dates from three unseen pages on Dismiss displayed', async () => {
+    const { api } = await invitations(201);
+    const dismiss = vi.spyOn(api, 'dismissChanges').mockResolvedValue();
+    expect(document.querySelectorAll('section.card')).toHaveLength(50);
+    await click('Dismiss displayed');
+    expect(dismiss).toHaveBeenCalledWith(Array.from({ length: 50 }, (_, i) => i + 1));
+});
+
+it('includes the active page and singletons but skips a collapsed series', async () => {
+    const { snap, api } = await invitations(52);
+    const dismiss = vi.spyOn(api, 'dismissChanges').mockResolvedValue();
+    await press('.meeting-pages button', 1);
+    await click('Dismiss displayed');
+    expect(dismiss).toHaveBeenLastCalledWith([51, 52]);
+    await press('.invitation-series summary');
+    await tick(1);
+    await click('Dismiss displayed');
+    expect(dismiss).toHaveBeenCalledOnce();
+    await render(
+        h(ChangePanel, {
+            snap: {
+                ...snap,
+                events: snap.events.map((e, i) => (i === 0 ? { ...e, seriesId: 'other' } : e)),
+            },
+        }),
+    );
+    await click('Dismiss displayed');
+    expect(dismiss).toHaveBeenLastCalledWith([1]);
+});

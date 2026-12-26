@@ -13,17 +13,19 @@ import { MeetingPager } from './MeetingPager';
 import { SeriesCount } from './SeriesConflicts';
 import { type usePopup } from './usePopup';
 
-export function InvitationPage<T>({
-    items,
+type Page<T> = ReturnType<typeof meetingPage<T>>;
+
+function InvitationPage<T>({
+    visible,
+    setPage,
     lang,
     children,
 }: {
-    items: T[];
+    visible: Page<T>;
+    setPage: (page: number) => void;
     lang: Lang;
     children: (item: T) => ReactNode;
 }) {
-    const [page, setPage] = useState(0);
-    const visible = meetingPage(items, page);
     const t = dict(lang);
     return (
         <>
@@ -37,12 +39,14 @@ export function InvitationPage<T>({
 
 export function InvitationGroup<T>({
     first,
+    navigation,
     index,
     now,
     items,
     lang,
     children,
 }: {
+    navigation?: { visible: Page<T> | null; setPage: (page: number | null) => void };
     first: CalendarEvent;
     index: ReturnType<typeof invitationIndex>;
     now: Date;
@@ -50,11 +54,21 @@ export function InvitationGroup<T>({
     lang: Lang;
     children: (item: T) => ReactNode;
 }) {
-    const [open, setOpen] = useState(false);
+    const [localPage, setLocalPage] = useState<number | null>(null);
     if (items.length < 2) return children(items[0]);
+    const { visible, setPage } = navigation ?? {
+        visible: localPage === null ? null : meetingPage(items, localPage),
+        setPage: setLocalPage,
+    };
     const summary = index.summary(first, now);
     return (
-        <details className='invitation-series' onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <details
+            className='invitation-series'
+            open={!!visible}
+            onToggle={(e) => {
+                if (e.currentTarget.open !== !!visible) setPage(e.currentTarget.open ? 0 : null);
+            }}
+        >
             <summary>
                 <strong>
                     {lang === 'ru' ? 'Серия' : 'Series'} ×{items.length}
@@ -69,8 +83,8 @@ export function InvitationGroup<T>({
                     </>
                 )}
             </summary>
-            {open && (
-                <InvitationPage items={items} lang={lang}>
+            {visible && (
+                <InvitationPage visible={visible} setPage={setPage} lang={lang}>
                     {children}
                 </InvitationPage>
             )}
@@ -87,10 +101,11 @@ export function PopupInvitations({
 }: Pick<ReturnType<typeof usePopup>['popupSchedule'], 'invites' | 'lang' | 'now' | 'setOpen'> & {
     events: CalendarEvent[];
 }) {
+    const [page, setPage] = useState(0);
     const index = useMemo(() => invitationIndex(events), [events]);
     const t = dict(lang);
     return (
-        <InvitationPage items={invites} lang={lang}>
+        <InvitationPage visible={meetingPage(invites, page)} setPage={setPage} lang={lang}>
             {(group) => (
                 <InvitationGroup
                     key={seriesKey(group[0]) ?? group[0].id}

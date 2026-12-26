@@ -4,6 +4,7 @@ import { currentChanges } from '../shared/changeCenter';
 import { describeChange } from '../shared/changes';
 import { invitationGroups, seriesKey } from '../shared/invitationGroups';
 import { invitationIndex } from '../shared/invitationIndex';
+import { meetingPage } from '../shared/meetingPages';
 import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
@@ -16,6 +17,7 @@ export function ChangePanel({ snap }: { snap: Snapshot }) {
     const ru = lang === 'ru';
     const now = useNow();
     const [error, setError] = useState('');
+    const [pages, setPages] = useState(new Map<string, number>());
     const index = useMemo(() => invitationIndex(snap.events), [snap.events]);
     const rows = currentChanges(snap.calendarChanges ?? [], snap.events, now);
     const hidden = snap.hiddenCalendarChanges ?? 0;
@@ -27,7 +29,22 @@ export function ChangePanel({ snap }: { snap: Snapshot }) {
     };
     const groups = invitationGroups(rows, (r) =>
         r.entry.kind === 'invited' ? r.event : undefined,
-    );
+    ).map((group) => {
+        const { event, entry } = group[0];
+        const key = (entry.kind === 'invited' && seriesKey(event)) || String(entry.token);
+        const page = group.length === 1 ? 0 : pages.get(key);
+        const visible = page === undefined ? null : meetingPage(group, page);
+        const setPage = (value: number | null) =>
+            setPages((prev) => {
+                const next = new Map(prev);
+                if (value === null) next.delete(key);
+                else next.set(key, value);
+                return next;
+            });
+        return { key, group, visible, setPage };
+    });
+    // The same pages feed both rendering and dismissal. A closed series has no displayed dates.
+    const tokens = groups.flatMap(({ visible }) => visible?.items.map((r) => r.entry.token) ?? []);
     return (
         <main className='settings scroll'>
             <h1>{ru ? 'Изменения календаря' : 'Calendar changes'}</h1>
@@ -49,18 +66,16 @@ export function ChangePanel({ snap }: { snap: Snapshot }) {
                 <button
                     type='button'
                     className='btn compact'
-                    onClick={() => run(api.dismissChanges(rows.map((r) => r.entry.token)))}
+                    disabled={!tokens.length}
+                    onClick={() => run(api.dismissChanges(tokens))}
                 >
-                    {hidden ? pageLabel : dismissLabel}
+                    {hidden || tokens.length < rows.length ? pageLabel : dismissLabel}
                 </button>
             )}
-            {groups.map((group) => (
+            {groups.map(({ group, key, visible, setPage }) => (
                 <InvitationGroup
-                    key={
-                        group[0].entry.kind === 'invited'
-                            ? (seriesKey(group[0].event) ?? group[0].entry.token)
-                            : group[0].entry.token
-                    }
+                    key={key}
+                    navigation={{ visible, setPage }}
                     first={group[0].event}
                     index={index}
                     now={now}
