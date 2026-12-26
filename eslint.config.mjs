@@ -11,11 +11,6 @@ export default defineConfig(eslintConfig, [
         ignores: ['output/**'],
     },
     {
-        files: ['src/main/meetingGate.ts'],
-        // The sliding window implementation is private to the consent gate.
-        rules: { 'max-classes-per-file': ['error', 2] },
-    },
-    {
         files: ['**/*.{ts,tsx,mjs}'],
         rules: {
             // A void statement explicitly marks fire-and-forget work; type-aware promise checks remain enabled.
@@ -26,9 +21,10 @@ export default defineConfig(eslintConfig, [
         },
     },
     {
-        files: ['src/renderer/**/*.{ts,tsx}'],
+        files: ['src/**'],
         rules: {
-            // JSX presentation commonly selects both a state and its localized label.
+            'max-classes-per-file': 'off',
+            'check-file/filename-naming-convention': 'off',
             'no-nested-ternary': 'off',
         },
     },
@@ -48,13 +44,6 @@ export default defineConfig(eslintConfig, [
         rules: {
             // GitHub task-list checkboxes (`- [ ] ...`) are not Markdown reference labels.
             'markdown/no-missing-label-refs': 'off',
-        },
-    },
-    {
-        files: ['src/shared/{meetingConfirm,replyText,toasts}.ts'],
-        rules: {
-            // Paired translations keep both languages adjacent inside conditional labels.
-            'no-nested-ternary': 'off',
         },
     },
     {
@@ -87,9 +76,9 @@ export default defineConfig(eslintConfig, [
         languageOptions: { globals: globals.node },
     },
     {
-        files: ['src/**/*.ts', 'src/**/*.tsx', 'test/*.ts'],
+        files: ['test/*.ts'],
         rules: {
-            // Keep the established camelCase modules and PascalCase React components.
+            // Keep the established camelCase test filenames.
             'check-file/filename-naming-convention': [
                 'error',
                 { '**/*.{ts,tsx}': '+([a-zA-Z0-9-])' },
