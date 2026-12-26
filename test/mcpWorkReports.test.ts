@@ -31,3 +31,35 @@ it('does not request Exchange calendar history without a separate grant', async 
     expect(report).toMatchObject({ partial: true, calendar: { source: 'loaded' } });
     expect(api.history).not.toHaveBeenCalled();
 });
+it('limits the report to the chosen calendar and uses a Monday boundary', async () => {
+    const api = deps();
+    const ctx = context();
+    ctx.view.allowedAccounts = new Set(['a', 'b']);
+    ctx.view.primaryAccountId = 'a';
+    ctx.mailAccounts = new Map([
+        ['a', 'publicA'],
+        ['b', 'publicB'],
+    ]);
+    const date = new Date(Date.now() - 86400000 * 5);
+    const start = date.toISOString(),
+        end = new Date(date.getTime() + 3600000).toISOString();
+    ctx.view.events = [
+        event({ start, end, title: 'Visible', accountId: 'b' }),
+        event({ start, end, title: 'Secret', accountId: 'a' }),
+    ];
+    const localDay = [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, '0'),
+        String(date.getDate()).padStart(2, '0'),
+    ].join('-');
+    const result = await new MailTools(api).handle(
+        'get_weekly_review',
+        { week_of: localDay, account_id: 'publicB' },
+        ctx,
+    );
+    expect(result?.calendar).toMatchObject({ total: 1, planned_minutes: 60 });
+    expect(JSON.stringify(result)).not.toContain('Secret');
+    expect(new Date(String(result?.start)).getDay()).toBe(1);
+    expect(vi.mocked(api.search).mock.calls.map((call) => call[3])).toEqual(['b', 'b']);
+    expect(api.send).not.toHaveBeenCalled();
+});

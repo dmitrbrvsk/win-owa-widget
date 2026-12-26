@@ -1,3 +1,5 @@
+import { weekStart } from '../../shared/availability';
+import { type WorkdayMail } from './toolsMailWorkday';
 import { addDays, isEffectivelyCancelled, startOfDay } from '../../shared/events';
 import { parseBound } from '../../shared/mcpArgs';
 import { McpToolError } from '../../shared/mcpErrors';
@@ -137,11 +139,72 @@ export class WorkReports {
             )
             .toSorted((a, b) => Date.parse(a.start) - Date.parse(b.start));
         return {
+            planned_minutes: selected
+                .filter(
+                    (e) =>
+                        !e.isAllDay &&
+                        !isEffectivelyCancelled(e) &&
+                        e.responseType !== 'declined' &&
+                        e.showAs !== 'free',
+                )
+                .reduce(
+                    (total, e) =>
+                        total +
+                        (Math.min(range.to, Date.parse(e.end)) -
+                            Math.max(range.from, Date.parse(e.start))) /
+                            60000,
+                    0,
+                ),
             source: history ? 'exchange' : 'loaded',
             partial: !history || selected.length > 50,
             total: selected.length,
             meetings: selected.slice(0, 50).map(project),
             upcoming: upcoming.slice(0, 10).map(project),
+        };
+    }
+
+    async weekly(args: Record<string, unknown>, ctx: ToolContext, workday: WorkdayMail) {
+        const data = workflowInput('get_weekly_review', args);
+        const monday = weekStart(
+            data.week_of ? new Date(parseBound(data.week_of, 'week_of')) : new Date(),
+        );
+        const from = monday.getTime(),
+            to = addDays(monday, 7).getTime();
+        const range = { from, to };
+        checkPeriod(range);
+        checkCalendarPrivacy(ctx.view);
+        const id = readAccount(args, ctx);
+        const calendar = await this.calendar(range, id, ctx);
+        const mailPeriod = { from, to: Math.min(to, Date.now() + 1) };
+        const inbox = await this.mail(mailPeriod, id, ctx, 'inbox');
+        const sent = await this.mail(mailPeriod, id, ctx, 'sentitems');
+        const start = monday.toISOString(),
+            end = new Date(to).toISOString();
+        const commitments = await workday.commitments(
+            { account_id: id, from: start, to: new Date(mailPeriod.to).toISOString() },
+            ctx,
+        );
+        ctx.assertActive();
+        requireCapability(ctx, 'allowMailRead', 'Mail access changed.', id);
+        const evidence = [...inbox.items, ...sent.items];
+        const references = (tag: string) =>
+            evidence.filter((row) => row.signals.includes(tag)).map((row) => row.thread_id);
+        return {
+            start,
+            end,
+            calendar,
+            inbox,
+            sent,
+            commitments,
+            possible_decisions: references('decision'),
+            possible_blockers: references('blocker'),
+            next_week: calendar.upcoming.filter(
+                (e) => Date.parse(e.start) < addDays(monday, 14).getTime(),
+            ),
+            partial:
+                calendar.partial || inbox.partial || sent.partial || commitments.partial === true,
+            warning:
+                'Summarize only evidenced results. Check the original threads. Scheduled time is not proof of attendance or completion.',
         };
     }
 

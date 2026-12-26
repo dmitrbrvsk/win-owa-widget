@@ -30,6 +30,7 @@ const letterFields = {
 const eventId = z.string().min(1).max(200);
 const times = { start: instant, end: instant };
 export const workflowSchemas = {
+    get_weekly_review: z.strictObject({ account_id, week_of: z.iso.date().optional() }),
     catch_up: z.strictObject({
         account_id,
         from: z.iso.date().optional(),
@@ -104,6 +105,8 @@ export const workflowSchemas = {
     reschedule_meeting: z.strictObject({ event_id: eventId, ...times }),
 };
 export const workflowDescriptions = {
+    get_weekly_review:
+        'Build a weekly report from one mailbox and calendar for the local Monday–Sunday week containing week_of. Summarize themes, possible decisions, blockers, commitments and upcoming plans. Cite threads. Verify results before claiming completion or attendance.',
     catch_up:
         'Return after an absence. Gather prioritized mail, possible requests and decisions, calendar changes visible as cancelled events, meetings during absence and upcoming invitations. Inclusive local dates, default past 14 days. Cite sources. Never infer attendance or decisions from a title.',
     cancel_scheduled_mail:

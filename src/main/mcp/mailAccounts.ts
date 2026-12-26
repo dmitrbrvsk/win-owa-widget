@@ -20,6 +20,7 @@ export function readAccount(args: Record<string, unknown>, ctx: ToolContext) {
 }
 
 const permissions = {
+    get_weekly_review: 'allowMailRead',
     catch_up: 'allowMailRead',
     cancel_scheduled_mail: 'allowMailOutbox',
     get_outbox: 'allowMailOutbox',

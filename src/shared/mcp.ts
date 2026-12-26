@@ -111,6 +111,7 @@ export const MCP_TOOL_NAMES = [
     'get_outbox',
     'cancel_scheduled_mail',
     'catch_up',
+    'get_weekly_review',
 ] as const;
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
 

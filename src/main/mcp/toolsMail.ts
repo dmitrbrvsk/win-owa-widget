@@ -61,6 +61,8 @@ export class MailTools implements Toolbox {
         ctx: ToolContext,
     ): Promise<Record<string, unknown> | undefined> {
         switch (tool) {
+            case 'get_weekly_review':
+                return this.reports.weekly(args, ctx, this.workday);
             case 'catch_up':
                 return this.reports.catchUp(args, ctx);
             case 'find_unanswered_requests':
