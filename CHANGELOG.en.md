@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.17.0] — 2026-12-26
+
 ### Added
 
 - A daily and weekly workload estimate before replying to an invitation.
@@ -20,6 +22,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Six reminder tones, six window positions, tray icon modes and settings search.
 
 [Using these features](docs/PLANNING.en.md)
+
+### Fixed
+
+- A delayed Windows notification failure no longer brings back reminders for cancelled, removed, declined or rescheduled meetings.
+- In English, the smart tray icon now uses “h” for hours during meetings.
 
 ## [1.16.1] — 2026-12-24
 
@@ -379,7 +386,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - First-run introduction, light and dark themes, and Russian and English interfaces.
 - RSVP result confirmation and protection against automatic resending when meeting creation has an uncertain outcome.
 
-[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.16.1...master
+[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.17.0...master
+[1.17.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.17.0
 [1.16.1]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.16.1
 [1.16.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.16.0
 [1.15.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.15.0
