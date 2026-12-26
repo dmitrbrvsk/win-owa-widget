@@ -30,6 +30,15 @@ const letterFields = {
 const eventId = z.string().min(1).max(200);
 const times = { start: instant, end: instant };
 export const workflowSchemas = {
+    create_meeting_from_mail: z.strictObject({
+        ...times,
+        account_id,
+        message_id: z.string().min(1).max(300),
+        title: z.string().min(1).max(500).optional(),
+        agenda: z.string().max(20000).optional(),
+        location: z.string().max(500).optional(),
+        preview: z.boolean().optional(),
+    }),
     schedule_mail: z.strictObject({
         ...letterFields,
         to: guests.min(1),
@@ -88,6 +97,8 @@ export const workflowSchemas = {
     reschedule_meeting: z.strictObject({ event_id: eventId, ...times }),
 };
 export const workflowDescriptions = {
+    create_meeting_from_mail:
+        'Invite the sender and To of one selected message, Cc optional. Excludes yourself. Supply a short agenda derived from the thread. No automatic copying of email bodies or files. Preview before booking. Requires mail read and calendar creation.',
     schedule_mail:
         'Queue a new email in the local widget outbox after confirmation. Requires mail send and outbox permissions. Use a future timestamp with zone. Delivery requires a running, connected widget.',
     save_mail_draft:

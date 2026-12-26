@@ -105,6 +105,7 @@ export const MCP_TOOL_NAMES = [
     'create_all_day_event',
     'save_mail_draft',
     'schedule_mail',
+    'create_meeting_from_mail',
 ] as const;
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
 
@@ -124,6 +125,7 @@ export const MCP_WRITE_TOOLS = [
     'create_all_day_event',
     'save_mail_draft',
     'schedule_mail',
+    'create_meeting_from_mail',
 ] as const;
 
 export function isMcpWriteTool(tool: string): boolean {

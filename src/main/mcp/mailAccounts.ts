@@ -20,6 +20,7 @@ export function readAccount(args: Record<string, unknown>, ctx: ToolContext) {
 }
 
 const permissions = {
+    create_meeting_from_mail: 'allowMailRead',
     schedule_mail: 'allowMailSend',
     save_mail_draft: 'allowMailDraft',
     find_unanswered_requests: 'allowMailRead',

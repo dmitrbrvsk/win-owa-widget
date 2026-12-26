@@ -70,40 +70,42 @@ export async function createAppMcp(
                     };
                 })),
         confirm: (access, label) => confirm(mcpConsent(access, english(), label)),
-        tools: () =>
-            compositeToolbox(
-                createCalendarToolbox({
-                    service,
-                    accounts,
-                    confirm,
-                    english,
-                    gate,
-                    watch: async (input, id, calendar, valid) => {
-                        const revision = calendarRevision();
-                        const allowed = () =>
-                            service.settings.notifyChanges &&
-                            runtime.extras.preferences(extrasOwner(calendar)).profile === 'work';
-                        if (!allowed())
-                            throw new McpToolError(
-                                'setting_disabled',
-                                'Enable change notifications and the work profile.',
-                            );
-                        await watchCommand(
-                            {
-                                id,
-                                valid: () =>
-                                    valid() && !runtime.quitting && revision === calendarRevision(),
-                                ru: !english(),
-                                allowed,
-                                load: (req) => calendar.availability(req),
-                                draft: (data) => openCreateMeeting(data, id),
-                                show: openAvailability,
-                            },
-                            { kind: 'start', input },
+        tools: () => {
+            const calendarTools = createCalendarToolbox({
+                service,
+                accounts,
+                confirm,
+                english,
+                gate,
+                watch: async (input, id, calendar, valid) => {
+                    const revision = calendarRevision();
+                    const allowed = () =>
+                        service.settings.notifyChanges &&
+                        runtime.extras.preferences(extrasOwner(calendar)).profile === 'work';
+                    if (!allowed())
+                        throw new McpToolError(
+                            'setting_disabled',
+                            'Enable change notifications and the work profile.',
                         );
-                    },
-                }),
+                    await watchCommand(
+                        {
+                            id,
+                            valid: () =>
+                                valid() && !runtime.quitting && revision === calendarRevision(),
+                            ru: !english(),
+                            allowed,
+                            load: (req) => calendar.availability(req),
+                            draft: (data) => openCreateMeeting(data, id),
+                            show: openAvailability,
+                        },
+                        { kind: 'start', input },
+                    );
+                },
+            });
+            return compositeToolbox(
+                calendarTools,
                 createMailToolbox({
+                    invite: (args, ctx) => calendarTools.handle('create_meeting', args, ctx),
                     service,
                     accounts,
                     confirm,
@@ -114,7 +116,8 @@ export async function createAppMcp(
                         return boxFor(id ?? 'demo');
                     },
                 }),
-            ),
+            );
+        },
     });
     if (accounts) {
         const revoke = (id: string, owner: string) => {

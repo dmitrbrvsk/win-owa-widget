@@ -80,6 +80,8 @@ export class MailTools implements Toolbox {
                 return this.actions.setFlag(args, ctx);
             case 'move_mail':
                 return this.actions.moveMail(args, ctx);
+            case 'create_meeting_from_mail':
+                return this.workday.invite(args, ctx);
             case 'schedule_mail':
                 return this.outbox.schedule(args, ctx);
             case 'save_mail_draft': {

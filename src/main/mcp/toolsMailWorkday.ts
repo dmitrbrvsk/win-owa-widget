@@ -1,3 +1,4 @@
+import { inviteFromMail } from './inviteFromMail';
 import { workflowInput } from '../../shared/mcpWorkflows';
 import { isEffectivelyCancelled } from '../../shared/events';
 import { htmlToText } from '../../shared/htmlText';
@@ -181,6 +182,10 @@ export class WorkdayMail {
         if (rows.every((c) => c.itemRefs.length)) return { owner };
         const folders = await this.deps.folders(account);
         return { owner, sentFolder: folders.find((f) => f.distinguishedId === SENT.id)?.id };
+    }
+
+    invite(args: Args, ctx: ToolContext) {
+        return inviteFromMail(args, ctx, this.deps, this.handles);
     }
 
     async unanswered(args: Args, ctx: ToolContext) {
