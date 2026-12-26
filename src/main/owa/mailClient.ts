@@ -108,6 +108,7 @@ export interface MailClient {
     ): Promise<{ page: MailSearchPage; sessionId: string }>;
     endSearch(sessionId: string): Promise<void>;
     attachment(id: string): Promise<Buffer>;
+    saveDraft(outgoing: OutgoingMail): Promise<void>;
     send(outgoing: OutgoingMail): Promise<void>;
 }
 
@@ -122,7 +123,8 @@ export function createMailClient(transport: MailTransport): MailClient {
         search: searchMail,
         endSearch,
         attachment: downloadAttachment,
-        send: sendMail,
+        saveDraft: (outgoing) => sendMail(outgoing, 'draft'),
+        send: (outgoing) => sendMail(outgoing, 'send'),
     };
 
     async function folders(): Promise<MailFolder[]> {
@@ -270,8 +272,8 @@ export function createMailClient(transport: MailTransport): MailClient {
         return res.body;
     }
 
-    async function sendMail(outgoing: OutgoingMail): Promise<void> {
-        const res = await transport.sendMessage(createMessageSoap(outgoing));
+    async function sendMail(outgoing: OutgoingMail, disposition: 'draft' | 'send'): Promise<void> {
+        const res = await transport.sendMessage(createMessageSoap(outgoing, disposition));
         // SendAndSaveCopy can succeed without returning the created ItemId.
         const result = res.status === 200 ? sendResult(res.text()) : 'unknown';
         if (result === 'rejected')

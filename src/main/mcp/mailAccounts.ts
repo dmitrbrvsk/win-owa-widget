@@ -20,6 +20,7 @@ export function readAccount(args: Record<string, unknown>, ctx: ToolContext) {
 }
 
 const permissions = {
+    save_mail_draft: 'allowMailDraft',
     find_unanswered_requests: 'allowMailRead',
     find_commitments: 'allowMailRead',
     list_mail_folders: 'allowMailRead',
@@ -110,7 +111,8 @@ export function routeMail(
     const choices = [...accounts].filter((id) => ctx.accessFor(id)[permission]);
     if (choices.length < 2) return choices[0];
     const primary = ctx.view.primaryAccountId;
-    if (tool !== 'prepare_mail' && primary && choices.includes(primary)) return primary;
+    if (!['prepare_mail', 'save_mail_draft'].includes(tool) && primary && choices.includes(primary))
+        return primary;
     throw new McpToolError('invalid_argument', 'Select account_id from get_status.mail_accounts.');
 }
 

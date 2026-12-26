@@ -66,6 +66,7 @@ export function createMailToolbox(options: MailFactoryOptions): Toolbox {
                     throw new McpToolError('unavailable', 'Account changed during confirmation.');
             }
         },
+        saveDraft: (outgoing, id, check) => run(id, (mail) => mail.saveDraft(outgoing), check),
         send: (outgoing, accountId, check) => run(accountId, (mail) => mail.send(outgoing), check),
     };
     return new MailTools(deps);

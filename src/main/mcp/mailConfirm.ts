@@ -6,6 +6,7 @@ import { type MessageHandle } from './mailHandles';
 
 export interface MailDraft extends OutgoingMail {
     original?: MessageHandle;
+    saveOnly?: boolean;
 }
 
 export interface MailChange {
@@ -69,8 +70,12 @@ function description(change: MailChange | MailDraft, en: boolean) {
     const to = change.to.join(', ') || `${change.original?.replyTo.join(', ')} + ${everyone}`;
     const cc = change.cc.length ? `\n${en ? 'Cc' : 'Копия'}: ${change.cc.join(', ')}` : '';
     return {
-        prompt: sendPrompts[change.kind][en ? 1 : 0],
-        approve: en ? 'Send' : 'Отправить',
+        prompt: change.saveOnly
+            ? en
+                ? 'Save to Exchange Drafts without sending?'
+                : 'Сохранить в черновиках Exchange без отправки?'
+            : sendPrompts[change.kind][en ? 1 : 0],
+        approve: change.saveOnly ? (en ? 'Save' : 'Сохранить') : en ? 'Send' : 'Отправить',
         detail: `${originalDetails(change, en)}${en ? 'To' : 'Кому'}: ${to}${cc}\n${en ? 'Subject' : 'Тема'}: ${change.subject}\n\n${change.body}`,
     };
 }

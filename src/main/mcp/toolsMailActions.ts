@@ -180,9 +180,13 @@ export class MailActionTools {
         return this.change(args, ctx, 'move', folder);
     }
 
-    async prepareMail(args: Record<string, unknown>, ctx: ToolContext) {
+    async prepareMail(args: Record<string, unknown>, ctx: ToolContext, saveOnly = false) {
         checkKeys(args, ['kind', 'message_id', 'to', 'cc', 'subject', 'body', 'account_id']);
-        const accountId = account(args, ctx, 'allowMailSend', SEND_DENIED);
+        const permission = saveOnly ? 'allowMailDraft' : 'allowMailSend';
+        const denied = saveOnly ? 'Enable saving drafts for this account.' : SEND_DENIED;
+        const accountId = account(args, ctx, permission, denied);
+        if (saveOnly && !this.deps.saveDraft)
+            throw new McpToolError('not_supported', 'Draft storage unavailable.');
         const read: MailToolDeps['message'] = async (ref, id) => {
             ctx.assertActive();
             requireCapability(ctx, 'allowMailRead', 'Reading mail is turned off.', id);
@@ -194,15 +198,28 @@ export class MailActionTools {
         const { original, ...payload } = await outgoingOf(args, this.handles, read, accountId);
         const check = () => {
             ctx.assertActive();
-            requireCapability(ctx, 'allowMailSend', SEND_DENIED, accountId);
+            requireCapability(ctx, permission, denied, accountId);
         };
         check();
-        await this.deps.approve({ ...payload, original }, accountId, check);
+        await this.deps.approve(
+            { ...payload, original, ...(saveOnly ? { saveOnly: true } : {}) },
+            accountId,
+            check,
+        );
         check();
         ctx.onApproved?.();
         try {
+            if (saveOnly) {
+                await this.deps.saveDraft!(payload, accountId, check);
+                return { saved: true, sent: false };
+            }
             await this.deps.send(payload, accountId, check);
         } catch (error) {
+            if (saveOnly)
+                throw new McpToolError(
+                    'unavailable',
+                    'Save unconfirmed. Check Drafts before retrying.',
+                );
             if (error instanceof MailSendRejected)
                 throw new McpToolError(
                     'send_rejected',

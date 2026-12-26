@@ -1,3 +1,4 @@
+import { workflowInput } from '../../shared/mcpWorkflows';
 // Dispatcher for the mail MCP tools: read tools plus actions.
 import { argumentRecord } from '../../shared/mcpArgs';
 
@@ -76,6 +77,10 @@ export class MailTools implements Toolbox {
                 return this.actions.setFlag(args, ctx);
             case 'move_mail':
                 return this.actions.moveMail(args, ctx);
+            case 'save_mail_draft': {
+                const draft = workflowInput('save_mail_draft', args);
+                return this.actions.prepareMail({ ...draft, kind: draft.kind ?? 'new' }, ctx, true);
+            }
             case 'prepare_mail':
                 return this.actions.prepareMail(args, ctx);
             case 'get_mail_attachment':

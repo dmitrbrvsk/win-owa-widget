@@ -34,7 +34,10 @@ export interface OutgoingMail {
     body: string;
 }
 
-export function createMessageSoap(outgoing: OutgoingMail): string {
+export function createMessageSoap(
+    outgoing: OutgoingMail,
+    disposition: 'send' | 'draft' = 'send',
+): string {
     const html = plainTextToHtml(outgoing.body).replaceAll(']]>', ']] >');
     const subject = outgoing.subject.trim();
     const subjectXml = subject ? `<t:Subject>${escapeXml(subject)}</t:Subject>` : '';
@@ -49,8 +52,8 @@ export function createMessageSoap(outgoing: OutgoingMail): string {
         const changeKey = ref.changeKey ? ` ChangeKey="${escapeXml(ref.changeKey)}"` : '';
         item = `<t:${element}>${subjectXml}${people}<t:ReferenceItemId Id="${escapeXml(ref.id)}"${changeKey}/><t:NewBodyContent BodyType="HTML"><![CDATA[${html}]]></t:NewBodyContent></t:${element}>`;
     }
-    return soapEnvelope(`<m:CreateItem MessageDisposition="SendAndSaveCopy">
-      <m:SavedItemFolderId><t:DistinguishedFolderId Id="sentitems"/></m:SavedItemFolderId>
+    return soapEnvelope(`<m:CreateItem MessageDisposition="${disposition === 'draft' ? 'SaveOnly' : 'SendAndSaveCopy'}">
+      <m:SavedItemFolderId><t:DistinguishedFolderId Id="${disposition === 'draft' ? 'drafts' : 'sentitems'}"/></m:SavedItemFolderId>
       <m:Items>${item}</m:Items>
     </m:CreateItem>`);
 }

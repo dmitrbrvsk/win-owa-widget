@@ -62,5 +62,6 @@ export interface MailToolDeps {
         accountId: string | undefined,
         check: () => void,
     ) => Promise<void>;
+    saveDraft?: (outgoing: OutgoingMail, accountId?: string, check?: () => void) => Promise<void>;
     send: (outgoing: OutgoingMail, accountId?: string, check?: () => void) => Promise<void>;
 }

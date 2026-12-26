@@ -20,9 +20,21 @@ const meetingFields = {
     location: z.string().max(500).optional(),
     agenda: z.string().max(20000).optional(),
 };
+const letterFields = {
+    account_id,
+    to: guests.optional(),
+    cc: guests.optional(),
+    subject: z.string().max(255).optional(),
+    body: z.string().min(1).max(20000),
+};
 const eventId = z.string().min(1).max(200);
 const times = { start: instant, end: instant };
 export const workflowSchemas = {
+    save_mail_draft: z.strictObject({
+        ...letterFields,
+        kind: z.enum(['new', 'reply', 'reply_all', 'forward']).optional(),
+        message_id: z.string().min(1).max(300).optional(),
+    }),
     create_all_day_event: z.strictObject({
         account_id,
         ...meetingFields,
@@ -70,6 +82,8 @@ export const workflowSchemas = {
     reschedule_meeting: z.strictObject({ event_id: eventId, ...times }),
 };
 export const workflowDescriptions = {
+    save_mail_draft:
+        'Save an unsent message in Exchange Drafts after native confirmation. Defaults to new. Reply and forward require a message_id and mail read permission. Never sends.',
     create_all_day_event:
         'Create an all-day event. Dates are local YYYY-MM-DD. Last date is inclusive and defaults to first date. Requires creation permission and native confirmation.',
     resolve_calendar_conflicts:

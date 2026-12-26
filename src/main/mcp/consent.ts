@@ -6,6 +6,7 @@ const CAPABILITY_LABELS: Record<McpCapability, { ru: string; en: string }> = {
         ru: 'Изменение и перенос своих встреч (с подтверждением)',
         en: 'Edit and reschedule own meetings (with confirmation)',
     },
+    allowMailDraft: { ru: 'Сохранение черновиков в Exchange', en: 'Save drafts in Exchange' },
     allowTitles: { ru: 'названия встреч', en: 'meeting titles' },
     allowDetails: { ru: 'участники и описания встреч', en: 'attendees and meeting descriptions' },
     allowPeople: { ru: 'поиск людей в адресной книге', en: 'address book people search' },
@@ -61,7 +62,12 @@ const TEXT: Record<ConfirmLang, ConsentText> = {
 };
 
 function isWritingMail(access: McpAccess): boolean {
-    return !!(access.allowMailSend || access.allowMailMark || access.allowMailArrange);
+    return !!(
+        access.allowMailDraft ||
+        access.allowMailSend ||
+        access.allowMailMark ||
+        access.allowMailArrange
+    );
 }
 
 function isWritingCalendar(access: McpAccess): boolean {
