@@ -204,6 +204,8 @@ His Exchange calendar widget for macOS inspired this Windows counterpart. The Wi
 
 ## For developers
 
+[Application architecture](docs/ARCHITECTURE.en.md) covers process boundaries, Exchange requests and adding MCP tools.
+
 Use **Node.js 26.15.1 LTS** and **Yarn 4.18.1** through Corepack. Versions are pinned in `.nvmrc`, `.node-version` and `package.json`; CI uses the same Node.js version.
 
 The app uses Electron, React and TypeScript. The main process handles Exchange, storage, the tray and windows. The renderer communicates through preload/IPC; shared calendar logic is separate from Electron.
