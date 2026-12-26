@@ -12,6 +12,10 @@ import { Icon } from './icons';
 import { LateNotice } from './LateNotice';
 import { playReminderSound } from './reminderSound';
 
+// Privacy mode unmounts the route. Remember just the current batch in this renderer
+// until it is replaced or the reminder window closes.
+let heard = new Set<string>();
+
 export function Reminder({ snap }: { snap: Snapshot }) {
     const { t, lang } = useI18n(snap);
     const now = useNow(5000);
@@ -19,18 +23,21 @@ export function Reminder({ snap }: { snap: Snapshot }) {
     const root = useRef<HTMLDivElement>(null);
     const list = useRef<HTMLDivElement>(null);
     const demoLocale = isBrowserDemo ? lang : undefined;
-    const heard = useRef(new Set<string>());
     const receive = useEffectEvent((next: ReminderPayload | null) => {
         setPayload(next);
-        if (!next) return;
+        if (!next) {
+            heard.clear();
+            return;
+        }
         const incoming = next.events
             .filter(
                 (e) =>
                     next.regularIds?.includes(e.id) ?? !next.callAlerts?.some((a) => a.id === e.id),
             )
             .map((e) => JSON.stringify([e.id, e.start]));
-        if (incoming.every((key) => heard.current.has(key))) return;
-        for (const key of incoming) heard.current.add(key);
+        const hasNew = incoming.some((key) => !heard.has(key));
+        heard = new Set(incoming);
+        if (!hasNew) return;
         void playReminderSound(snap.settings.reminderSound ?? 'default').catch(() => {});
     });
     useEffect(() => {

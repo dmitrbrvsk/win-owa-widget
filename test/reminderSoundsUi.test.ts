@@ -2,14 +2,16 @@
 import { act, createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
+import { PrivateCalendar } from '../src/renderer/PrivateCalendar';
 import { Reminder } from '../src/renderer/Reminder';
 import { ReminderOptions } from '../src/renderer/ReminderOptions';
 import { playReminderSound } from '../src/renderer/reminderSound';
+import { privateEvent } from '../src/shared/privacy';
 import { SOUND_OPTIONS } from '../src/shared/reminderOptions';
 import { sanitizeSettings } from '../src/shared/validateSettings';
 
 import { choose, demo, tick } from './demoScreen';
-import { click, render, snapshot } from './uiWidget';
+import { click, meeting, render, snapshot } from './uiWidget';
 
 vi.mock('../src/renderer/api', () => ({ api: {}, isBrowserDemo: true, preloadError: null }));
 
@@ -123,4 +125,40 @@ it('measures all stacked meetings and keeps snooze outside the scroll area', asy
     expect(document.querySelectorAll('.reminder-list.scroll .item')).toHaveLength(2);
     expect(document.querySelector('.reminder > .btns button')).toBeTruthy();
     expect(document.querySelector('.reminder > .reminder-head')).toBeTruthy();
+});
+
+it('keeps one sound for a reminder when switching privacy on and off', async () => {
+    const { osc } = audio();
+    const { snap, api } = await demo('lang=en');
+    snap.settings.reminderSound = 'bell';
+    snap.events = [meeting];
+    vi.spyOn(api, 'getReminder').mockResolvedValue({ events: [meeting] });
+    const subscribe = vi.spyOn(api, 'onReminder');
+    await render(h(Reminder, { snap }));
+    await tick(1);
+    expect(osc.start).toHaveBeenCalledOnce();
+
+    await render(
+        h(PrivateCalendar, {
+            snap: {
+                ...snap,
+                events: [privateEvent(meeting)],
+                settings: { ...snap.settings, privacyMode: true },
+            },
+        }),
+    );
+    await render(h(Reminder, { snap }));
+    await tick(1);
+
+    expect(osc.start).toHaveBeenCalledOnce();
+    osc.addEventListener.mock.calls.at(-1)![1]();
+    const moved = { ...meeting, start: new Date(Date.parse(meeting.start) + 60_000).toISOString() };
+    await render(h(Reminder, { snap: { ...snap, events: [moved] } }));
+    const send = subscribe.mock.calls.at(-1)![0];
+    await act(async () => {
+        send({ events: [moved] });
+        send({ events: [moved] });
+    });
+    expect(osc.start).toHaveBeenCalledTimes(2);
+    osc.addEventListener.mock.calls.at(-1)![1]();
 });
