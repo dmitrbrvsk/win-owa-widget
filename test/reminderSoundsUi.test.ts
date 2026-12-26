@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createElement as h } from 'react';
+import { act, createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
 import { Reminder } from '../src/renderer/Reminder';
@@ -83,4 +83,28 @@ it('sets the reminder window position in Russian', async () => {
     await render(h(ReminderOptions, { settings, save, lang: 'ru' }));
     await choose('[aria-label="Положение окна напоминания"]', 'top-center');
     expect(save).toHaveBeenCalledWith({ ...settings, reminderPosition: 'top-center' });
+});
+
+it('plays once when the regular reminder follows a warning for the same meeting', async () => {
+    const { osc } = audio();
+    const { api, snap } = await demo('lang=en');
+    snap.settings.reminderSound = 'bell';
+    const [event] = snap.events;
+    const warning = {
+        events: [event],
+        callAlerts: [{ id: event.id, kind: 'missing' as const }],
+        regularIds: [],
+    };
+    vi.spyOn(api, 'getReminder').mockResolvedValue(warning);
+    const subscribe = vi.spyOn(api, 'onReminder');
+    await render(h(Reminder, { snap }));
+    expect(osc.start).not.toHaveBeenCalled();
+    const send = subscribe.mock.calls[0][0];
+    const due = { ...warning, regularIds: [event.id] };
+    await act(async () => {
+        send(due);
+        send(due);
+    });
+    expect(osc.start).toHaveBeenCalledOnce();
+    osc.addEventListener.mock.calls.at(-1)![1]();
 });

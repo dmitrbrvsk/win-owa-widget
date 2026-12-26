@@ -32,8 +32,11 @@ export class ReminderWindow {
 
     payload(): ReminderPayload | null {
         if (!this.pending) return null;
-        const { events, callAlerts } = this.pending;
-        return { events: this.visibleEvents(events), ...(callAlerts && { callAlerts }) };
+        const { events, callAlerts, regularIds } = this.pending;
+        return {
+            events: this.visibleEvents(events),
+            ...(callAlerts && { callAlerts, regularIds }),
+        };
     }
 
     close() {
@@ -51,6 +54,7 @@ export class ReminderWindow {
                 events,
                 pending.displayed,
                 pending.callAlerts?.filter((a) => events.some((e) => e.id === a.id)),
+                pending.regularIds?.filter((id) => events.some((e) => e.id === id)),
             );
         else this.close();
     }
@@ -59,10 +63,14 @@ export class ReminderWindow {
         const { pending } = this;
         const others = pending?.events.filter((e) => e.id !== event.id) ?? [];
         const alerts = pending?.callAlerts?.filter((a) => a.id !== event.id) ?? [];
-        this.update([event, ...others], pending?.displayed ?? (() => {}), [
-            { id: event.id, kind },
-            ...alerts,
-        ]);
+        const regular = pending?.regularIds ?? pending?.events.map((e) => e.id) ?? [];
+        const sameStart = pending?.events.some((e) => e.id === event.id && e.start === event.start);
+        this.update(
+            [event, ...others],
+            pending?.displayed ?? (() => {}),
+            [{ id: event.id, kind }, ...alerts],
+            regular.filter((id) => id !== event.id || sameStart),
+        );
     }
 
     show(events: CalendarEvent[], displayed: (events: CalendarEvent[]) => void) {
@@ -87,6 +95,7 @@ export class ReminderWindow {
                 if (due.length) displayed(due);
             },
             current?.length ? current : undefined,
+            events.map((e) => e.id),
         );
     }
 
@@ -94,8 +103,9 @@ export class ReminderWindow {
         events: CalendarEvent[],
         displayed: (events: CalendarEvent[]) => void,
         callAlerts?: ReminderPayload['callAlerts'],
+        regularIds?: string[],
     ) {
-        this.pending = { events, displayed, callAlerts };
+        this.pending = { events, displayed, callAlerts, regularIds };
         if (!this.window || this.window.isDestroyed()) {
             const win = this.create();
             this.window = win;

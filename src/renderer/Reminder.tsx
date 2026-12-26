@@ -23,7 +23,10 @@ export function Reminder({ snap }: { snap: Snapshot }) {
         setPayload(next);
         if (!next) return;
         const incoming = next.events
-            .filter((e) => !next.callAlerts?.some((a) => a.id === e.id))
+            .filter(
+                (e) =>
+                    next.regularIds?.includes(e.id) ?? !next.callAlerts?.some((a) => a.id === e.id),
+            )
             .map((e) => JSON.stringify([e.id, e.start]));
         if (incoming.every((key) => heard.current.has(key))) return;
         for (const key of incoming) heard.current.add(key);
