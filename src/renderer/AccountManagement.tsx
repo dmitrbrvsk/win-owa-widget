@@ -30,7 +30,9 @@ export function AccountManagement({ snap }: { snap: Snapshot }) {
     }
     return (
         <section>
-            <h2>{en ? 'Accounts' : 'Аккаунты'}</h2>
+            <h2 data-keywords='аккаунт добавить цвет профиль сервер accounts add remove color server mailbox exchange'>
+                {en ? 'Accounts' : 'Аккаунты'}
+            </h2>
             <div className='card account-management'>
                 <AccountPicker snap={snap} settings={true} fixed={busy} />
                 {account && (

@@ -11,6 +11,7 @@ import './styles.css';
 import './scheduling.css';
 import './outbox.css';
 import './meeting-tools.css';
+import './settings-search.css';
 
 const Changes = lazy(() => import('./ChangePanel').then((m) => ({ default: m.ChangePanel })));
 const MiniWidget = lazy(() => import('./MiniWidget').then((m) => ({ default: m.MiniWidget })));

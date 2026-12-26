@@ -5,6 +5,7 @@ import { ConnectionSettings } from './ConnectionSettings';
 import { ExtraSettings } from './ExtraSettings';
 import { Preferences } from './Preferences';
 import { PrivacyLink } from './PrivacyChoices';
+import { SettingsSearch } from './SettingsSearch';
 import { FreeTimeRow, HotkeySettings } from './ShortcutSettings';
 import { SupportSettings } from './SupportSettings';
 import { ToolbarSettings } from './ToolbarSettings';
@@ -17,13 +18,23 @@ export function Settings({ snap }: { snap: Snapshot }) {
     return (
         <div className='settings'>
             <h1>{t.settingsTitle}</h1>
+            <SettingsSearch lang={lang} />
 
             <ConnectionSettings {...connectionSettings} />
             <Preferences {...preferences} />
 
-            <h2 id='appearance-title'>{t.appearance}</h2>
+            <h2
+                id='appearance-title'
+                data-keywords='внешний вид панель кнопки тулбар оформление свободные окна free time toolbar buttons layout'
+            >
+                {t.appearance}
+            </h2>
             <div className='card' role='group' aria-labelledby='appearance-title'>
-                <div className='setting-row'>
+                <div
+                    data-setting={t.theme}
+                    data-keywords='тема темная светлая theme dark light'
+                    className='setting-row'
+                >
                     <div className='label'>{t.theme}</div>
                     <select
                         className='field'
@@ -37,7 +48,11 @@ export function Settings({ snap }: { snap: Snapshot }) {
                         <option value='dark'>{t.themeDark}</option>
                     </select>
                 </div>
-                <div className='setting-row'>
+                <div
+                    data-setting={t.language}
+                    data-keywords='язык русский английский language english russian'
+                    className='setting-row'
+                >
                     <div className='label'>{t.language}</div>
                     <select
                         className='field'
@@ -51,7 +66,11 @@ export function Settings({ snap }: { snap: Snapshot }) {
                         <option value='en'>English</option>
                     </select>
                 </div>
-                <div className='setting-row'>
+                <div
+                    data-setting={t.popupSize}
+                    data-keywords='размер виджета компактный popup size'
+                    className='setting-row'
+                >
                     <div className='label'>{t.popupSize}</div>
                     <select
                         className='field'
@@ -65,7 +84,11 @@ export function Settings({ snap }: { snap: Snapshot }) {
                         <option value='large'>{t.sizeLarge}</option>
                     </select>
                 </div>
-                <label className='setting-row'>
+                <label
+                    data-setting={lang === 'ru' ? 'Значок в трее' : 'Tray icon'}
+                    data-keywords='трей значок обратный отсчет статус умный иконка tray icon smart countdown status'
+                    className='setting-row'
+                >
                     <span className='label'>
                         {lang === 'ru' ? 'Значок в трее' : 'Tray icon'}
                         <span className='hint' style={{ display: 'block' }}>
@@ -110,7 +133,10 @@ export function Settings({ snap }: { snap: Snapshot }) {
                 t={t}
             />
 
-            <h2 id='reminders-title'>
+            <h2
+                id='reminders-title'
+                data-keywords='важные повторяющиеся история уведомлений профиль презентация отпуск тихий таймер поверх reminders notifications profile timer history recurring important vacation quiet presentation mini'
+            >
                 {lang === 'ru' ? 'Напоминания и мини-виджет' : 'Reminders and mini widget'}
             </h2>
             <ExtraSettings key={snap.participantGroups.account} snap={snap} />

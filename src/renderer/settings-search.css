@@ -1,0 +1,49 @@
+.settings-finder {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    padding-block: 6px;
+    background: var(--bg);
+}
+
+.settings-finder .field {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.settings-matches {
+    position: absolute;
+    top: 100%;
+    width: 100%;
+    max-height: 45vh;
+    overflow-y: auto;
+    background: var(--surface);
+    border-radius: 8px;
+    box-shadow:
+        inset 0 0 0 1px var(--line),
+        0 6px 20px rgb(0 0 0 / 16%);
+}
+
+.settings-matches button,
+.settings-matches [role='status'] {
+    width: 100%;
+    padding: 10px 12px;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.settings-matches button:is(:hover, :focus-visible) {
+    background: var(--hover);
+}
+
+.settings-matches .hint {
+    display: block;
+    font-size: 12px;
+    color: var(--fg2);
+}
+
+.settings :is(h2, h3, [data-setting]):focus {
+    border-radius: 6px;
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}

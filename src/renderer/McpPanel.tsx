@@ -158,7 +158,9 @@ export function McpPanel({ snap }: { snap: Snapshot }) {
 
     return (
         <section aria-label='Local MCP'>
-            <h2>Local MCP</h2>
+            <h2 data-keywords='почта доступ разрешения ии ассистент ai tools mail permissions access agent'>
+                Local MCP
+            </h2>
             <div className='card' aria-busy={loading || busy}>
                 <div className='setting-row'>
                     <div className='label'>

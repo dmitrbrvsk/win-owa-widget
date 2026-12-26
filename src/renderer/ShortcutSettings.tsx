@@ -136,7 +136,9 @@ export function HotkeySettings({
     const changed = HOTKEY_ACTIONS.some((a) => value[a] !== saved[a]);
     return (
         <React.Fragment>
-            <h2>{t.hotkeysTitle}</h2>
+            <h2 data-keywords='горячие клавиши сочетания подключиться команды hotkeys shortcut join palette keyboard'>
+                {t.hotkeysTitle}
+            </h2>
             <div className='card'>
                 <div className='setting-row'>
                     <div className='label'>

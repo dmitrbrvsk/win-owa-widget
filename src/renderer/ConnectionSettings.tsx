@@ -32,7 +32,9 @@ export function ConnectionSettings(props: ConnectionProps) {
             {snap.accounts ? <AccountManagement snap={snap} /> : <ServerSettings {...props} />}
             {(!snap.accounts || snap.selectedAccountId) && (
                 <Fragment>
-                    <h2>{t.account}</h2>
+                    <h2 data-keywords='подключение логин пароль вход сертификат учетная запись account credentials user password connection certificate test'>
+                        {t.account}
+                    </h2>
                     <div className='card'>
                         {snap.accounts && saveError && (
                             <div className='setting-row msg bad' role='alert'>
@@ -173,7 +175,7 @@ function ServerSettings({
 }: ConnectionProps) {
     return (
         <Fragment>
-            <h2>{t.server}</h2>
+            <h2 data-keywords='адрес сервера owa exchange server url'>{t.server}</h2>
             <div className='card'>
                 <div className='setting-row'>
                     <div className='label'>

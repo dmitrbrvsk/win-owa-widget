@@ -56,7 +56,11 @@ export function ReminderOptions({
     };
     return (
         <>
-            <div className='setting-row'>
+            <div
+                data-setting={label}
+                data-keywords='звук напоминания уведомления сигнал мелодия без звука прослушать reminder sound mute silent tone preview bell'
+                className='setting-row'
+            >
                 <div className='label'>
                     <div>{label}</div>
                     <div className='hint'>
@@ -98,7 +102,11 @@ export function ReminderOptions({
                     )}
                 </div>
             </div>
-            <label className='setting-row'>
+            <label
+                data-setting={ru ? 'Положение окна напоминания' : 'Reminder window position'}
+                data-keywords='уведомления позиция расположение место окно экран reminder position notification location screen'
+                className='setting-row'
+            >
                 <span className='label'>
                     {ru ? 'Положение окна напоминания' : 'Reminder window position'}
                     <span className='hint' style={{ display: 'block' }}>
