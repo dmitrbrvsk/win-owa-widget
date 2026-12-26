@@ -62,3 +62,24 @@ it.each(['removeAccount', 'clearCache'] as const)(
         );
     },
 );
+
+it('notifies about new changes when minimized and restores the panel on request', async () => {
+    const h = await online();
+    await h.save({ changePanel: true });
+    const moved = { ...h.events[2], end: h.events[3].end };
+    await h.sync([moved]);
+    const win = h.win('changes');
+    win.emit('ready-to-show');
+    win.minimized = true;
+    win.hide();
+    await h.sync([{ ...moved, isCancelled: true }]);
+    expect(h.notifications.showToast).toHaveBeenCalledOnce();
+    expect(win.focus).not.toHaveBeenCalled();
+    await h.call('settings', 'openChanges');
+    expect(win.minimized).toBe(false);
+    expect(win.visible).toBe(true);
+    win.hide();
+    await h.sync([h.events[2]]);
+    expect(win.visible).toBe(true);
+    expect(h.notifications.showToast).toHaveBeenCalledOnce();
+});

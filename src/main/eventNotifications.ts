@@ -99,7 +99,11 @@ export function notifyChanges(detected: EventChange[]) {
     if (!runtime.service.settings.privacyMode) {
         changeCenter.add(changes);
         broadcast();
-        if (runtime.service.settings.changePanel) {
+        // Respect a deliberately minimized panel. Use a toast for this change if available.
+        if (
+            runtime.service.settings.changePanel &&
+            (!appWindows.changesWin?.isMinimized() || !toastsSupported())
+        ) {
             openChanges(true);
             return;
         }

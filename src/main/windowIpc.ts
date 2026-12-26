@@ -13,10 +13,14 @@ import { createChanges, fitReminder } from './windows';
 
 export function openChanges(automatic = false) {
     if (runtime.service.settings.privacyMode || runtime.quitting) return;
-    if (appWindows.changesWin) {
-        if (!automatic) {
-            appWindows.changesWin.show();
-            appWindows.changesWin.focus();
+    const current = appWindows.changesWin;
+    if (current && !current.isDestroyed()) {
+        if (current.isMinimized()) current.restore();
+        if (automatic) {
+            if (!current.isVisible()) current.showInactive();
+        } else {
+            current.show();
+            current.focus();
         }
         return;
     }
