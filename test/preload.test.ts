@@ -113,6 +113,7 @@ const groups = [
         'setNote',
         'getAvailability',
         'getTeamStats',
+        'scheduleVacationReply',
         'queueLetter',
         'cancelLetter',
         'warnOrganizer',

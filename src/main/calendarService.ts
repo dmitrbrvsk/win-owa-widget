@@ -195,6 +195,15 @@ export class CalendarService extends EventEmitter {
     withMail<T>(call: (mail: MailClient) => Promise<T>, check?: () => void): Promise<T> {
         return this.runtime.requestMail((client) => call(client.mail(check)), check !== undefined);
     }
+    scheduleVacationReply(
+        address: string,
+        reply: { start: string; end: string; message: string },
+        check: () => void,
+    ) {
+        return this.runtime.request((client) =>
+            client.scheduleVacationReply(address, reply, check),
+        );
+    }
     ownAddress(): Promise<string | undefined> {
         return this.directory.ownAddress();
     }

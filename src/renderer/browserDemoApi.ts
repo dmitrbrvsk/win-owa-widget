@@ -110,6 +110,7 @@ export function mockApi(): OwaApi {
     };
     window.addEventListener('hashchange', emit);
     const api: OwaApi = {
+        scheduleVacationReply: async () => true,
         ...mockPlanningApi({
             snapshot: () => ({ ...snap, extraPreferences: preferences.get(owner()) }),
             accountCheck: templateAccount,

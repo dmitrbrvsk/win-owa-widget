@@ -117,3 +117,33 @@
     padding-top: 6px;
     border-top: 1px solid var(--line);
 }
+
+.workday-form,
+.workday-form .schedule-block {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.workday-form label:has(.field) {
+    display: grid;
+    flex: 1;
+    gap: 4px;
+    min-width: 0;
+}
+
+.workday-form .field {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.workday-form textarea.field {
+    height: auto;
+    resize: vertical;
+}
+
+.workday-form .btn {
+    height: auto;
+    white-space: normal;
+}
