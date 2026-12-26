@@ -160,6 +160,8 @@ export function parseCreatePrefill(raw: unknown): CreateMeetingPrefill {
     if (raw === undefined || raw === null) return {};
     if (!isObj(raw)) return fail('Недопустимые данные для новой встречи');
     const out: CreateMeetingPrefill = { ...parseMeetingOptions(raw) };
+    if (raw.repeat === 'weekdays' && raw.editId === undefined && !out.isAllDay)
+        out.repeat = 'weekdays';
     if (raw.title !== undefined) out.title = lineField(raw.title, MAX_MEETING_TITLE, 'Тема', false);
     if (raw.location !== undefined)
         out.location = lineField(raw.location, MAX_MEETING_LOCATION, 'Место', false);

@@ -75,6 +75,7 @@ export function formFromPrefill(
     const slot = slotFromPrefill(p, now, hours);
     return {
         ...emptyForm(now, hours),
+        repeat: p.repeat ?? 'none',
         isAllDay: p.isAllDay === true,
         showAs: p.showAs ?? 'busy',
         isPrivate: p.isPrivate === true,

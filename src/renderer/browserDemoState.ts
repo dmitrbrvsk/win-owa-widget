@@ -11,6 +11,10 @@ import {
 
 import { demoSettings, demoSync } from './browserDemoFixtures';
 
+export const navigateDemo = (hash: string) => {
+    void (location.hash = hash);
+};
+
 export function initialSnapshot(params: URLSearchParams): Snapshot {
     const settings = demoSettings(params);
     const fixtureEvents = demo.demoEvents();

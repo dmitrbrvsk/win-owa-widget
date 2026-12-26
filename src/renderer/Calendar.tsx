@@ -17,6 +17,7 @@ import { SearchResults } from './MeetingSearch';
 import { CalendarOverview, DailyBriefing, FocusTime } from './Productivity';
 import { Timeline } from './Timeline';
 import { useCalendar } from './useCalendar';
+import { Vacation } from './Vacation';
 
 export function Calendar({ snap }: { snap: Snapshot }) {
     const {
@@ -62,6 +63,17 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                 <button type='button' className='btn compact' onClick={planning.openWeekly}>
                     {lang === 'ru' ? 'План Focus Time на неделю' : 'Weekly Focus Time plan'}
                 </button>
+                {!snap.settings.privacyMode && (
+                    <Vacation
+                        key={JSON.stringify([
+                            snap.primaryAccountId,
+                            snap.participantGroups.account,
+                        ])}
+                        snap={snap}
+                        ru={lang === 'ru'}
+                        now={now}
+                    />
+                )}
                 <span className='hint'>
                     {lang === 'ru'
                         ? 'Свои встречи можно перетаскивать; нижний край меняет длительность.'
@@ -151,6 +163,8 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                         {selected ? (
                             <Detail
                                 hours={snap.settings}
+                                now={now}
+                                snap={snap}
                                 account={snap.participantGroups.account}
                                 key={selected.id}
                                 event={selected}

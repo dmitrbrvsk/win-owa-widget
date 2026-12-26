@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { demoEvents } from '../src/main/demo';
+import { calendarItemSoap, verifiedCalendarItem } from '../src/main/owa/occurrence';
 import { type EditMeetingInput } from '../src/shared/types';
 
 import { ipcHarness } from './ipcSecurityHarness';
@@ -147,4 +148,43 @@ describe('saving a verified occurrence through IPC', () => {
             ['title'],
         );
     });
+});
+
+const answer = (kind: string, id = 'instance') =>
+    `<s:Envelope><s:Body><m:GetItemResponse><m:ResponseMessages><m:GetItemResponseMessage ResponseClass="Success"><m:ResponseCode>NoError</m:ResponseCode><m:Items><t:CalendarItem><t:ItemId Id="${id}" ChangeKey="fresh"/><t:CalendarItemType>${kind}</t:CalendarItemType></t:CalendarItem></m:Items></m:GetItemResponseMessage></m:ResponseMessages></m:GetItemResponse></s:Body></s:Envelope>`;
+it('verifies individual items and refuses a master, unknown type or mismatched response', () => {
+    expect(calendarItemSoap('a&b')).toContain('Id="a&amp;b"');
+    expect(verifiedCalendarItem(answer('Occurrence'), 'instance')).toEqual({
+        changeKey: 'fresh',
+        occurrence: true,
+    });
+    expect(verifiedCalendarItem(answer('Exception'), 'instance')).toEqual({
+        changeKey: 'fresh',
+        occurrence: true,
+    });
+    expect(verifiedCalendarItem(answer('Single'), 'instance')).toEqual({
+        changeKey: 'fresh',
+        occurrence: false,
+    });
+    expect(() => verifiedCalendarItem(answer(''), 'instance')).toThrow();
+    expect(() =>
+        verifiedCalendarItem(
+            answer('Single').replace(
+                '</t:CalendarItemType>',
+                '</t:CalendarItemType><t:CalendarItemType>Occurrence</t:CalendarItemType>',
+            ),
+            'instance',
+        ),
+    ).toThrow();
+    expect(() =>
+        verifiedCalendarItem(
+            answer('Occurrence')
+                .replace('<m:Items>', '<m:Items><m:Extra>')
+                .replace('</m:Items>', '</m:Extra></m:Items>'),
+            'instance',
+        ),
+    ).toThrow();
+    expect(() => verifiedCalendarItem(answer('RecurringMaster'), 'instance')).toThrow();
+    expect(() => verifiedCalendarItem(answer('Occurrence', 'other'), 'instance')).toThrow();
+    expect(() => verifiedCalendarItem(answer('Occurrence').slice(0, -20), 'instance')).toThrow();
 });

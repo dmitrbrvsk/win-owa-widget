@@ -115,6 +115,8 @@ const groups = [
         'setNote',
         'getAvailability',
         'getTeamStats',
+        'colleagueProfile',
+        'scheduleVacationReply',
         'queueLetter',
         'cancelLetter',
         'warnOrganizer',
@@ -127,7 +129,14 @@ const groups = [
         'editMeeting',
         'finishWelcome',
     ],
-    ['meetingFiles', 'respond', 'openColleagueRoom', 'openPreparationLink', 'renameAccount'],
+    [
+        'colleagueNote',
+        'meetingFiles',
+        'respond',
+        'openColleagueRoom',
+        'openPreparationLink',
+        'renameAccount',
+    ],
     ['saveMeetingExtras'],
 ] satisfies Request[][];
 

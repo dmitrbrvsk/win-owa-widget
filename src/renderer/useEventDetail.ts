@@ -9,6 +9,7 @@ import {
     type EventAttendee,
     type EventDetails,
     type RsvpAction,
+    type Snapshot,
 } from '../shared/types';
 
 import { api, isBrowserDemo } from './api';
@@ -29,6 +30,8 @@ function keyedAttendees(attendees: EventAttendee[]) {
 export interface Props {
     hours?: WorkHours;
     account: string;
+    snap?: Snapshot;
+    now?: Date;
     event: CalendarEvent;
     /** The whole calendar: the card says when this meeting overlaps another. */
     events: CalendarEvent[];

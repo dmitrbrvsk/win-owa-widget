@@ -16,6 +16,7 @@ import {
     type RsvpAction,
     type StatsRequest,
 } from './calendarTypes';
+import { type DirectoryCard } from './colleagueCard';
 import { type FrequentApi } from './frequent';
 import { type HotkeyApi } from './hotkeys';
 import { type McpApi } from './mcp';
@@ -43,6 +44,7 @@ import { type Snapshot, type SnapshotMessage } from './snapshotTypes';
 import { type StatsExportApi } from './statsCsv';
 import { type TeamStats } from './teamStats';
 import { type UpdateNoticeApi } from './updateNotice';
+import { type VacationReply } from './vacation';
 import { type WelcomeApi } from './welcome';
 
 export interface OwaApi
@@ -60,6 +62,13 @@ export interface OwaApi
         WelcomeApi,
         StatsExportApi,
         AccountsApi {
+    colleagueProfile(owner: string, email: string): Promise<DirectoryCard>;
+    colleagueNote(
+        owner: string,
+        email: string,
+        change?: { base: string; note: string },
+    ): Promise<string>;
+    scheduleVacationReply(source: string, input: VacationReply): Promise<boolean>;
     setPrivacyMode(enabled: boolean): Promise<void>;
     saveParticipantGroup(account: string, input: ParticipantGroupInput): Promise<ParticipantGroup>;
     deleteParticipantGroup(account: string, id: string): Promise<void>;
@@ -161,6 +170,9 @@ export const IPC = {
     hideMini: 'owa:hideMini',
     getMcpState: 'owa:getMcpState',
     setMcpAccess: 'owa:setMcpAccess',
+    colleagueProfile: 'owa:colleagueProfile',
+    colleagueNote: 'owa:colleagueNote',
+    scheduleVacationReply: 'owa:scheduleVacationReply',
     setPrivacyMode: 'owa:setPrivacyMode',
     saveParticipantGroup: 'owa:saveParticipantGroup',
     deleteParticipantGroup: 'owa:deleteParticipantGroup',

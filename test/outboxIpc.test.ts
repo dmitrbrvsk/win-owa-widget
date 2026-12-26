@@ -29,13 +29,24 @@ const env = vi.hoisted(() => {
         },
     };
     const handlers = new Map<string, (...args: unknown[]) => unknown>();
-    return { calendar, send, ask: vi.fn(), sender: {}, events: vi.fn(), handlers, save: vi.fn() };
+    return {
+        calendar,
+        send,
+        ask: vi.fn(),
+        sender: {},
+        popup: {},
+        events: vi.fn(),
+        handlers,
+        save: vi.fn(),
+    };
 });
 vi.mock('electron', () => ({ net: { isOnline: () => true } }));
 vi.mock('../src/main/appRuntime', () => ({
     runtime: {
         service: env.calendar,
+        extras: { preferences: () => ({ colleagues: [{ email: 'dev@example.com' }] }) },
         accounts: {
+            primaryId: 'work',
             has: (id: string) => id === 'work',
             profile: () => ({}),
             calendar: () => env.calendar,
@@ -50,7 +61,7 @@ vi.mock('../src/main/calendarContext', () => ({
 }));
 vi.mock('../src/main/appActions', () => ({ uiLang: () => 'en' }));
 vi.mock('../src/main/appWindows', () => ({
-    appWindows: { calendarWin: { webContents: env.sender } },
+    appWindows: { popup: { webContents: env.popup }, calendarWin: { webContents: env.sender } },
 }));
 vi.mock('../src/main/meetingDialogs', () => ({ askNative: env.ask }));
 vi.mock('../src/main/ipcHandlers', () => ({
@@ -193,4 +204,22 @@ it('does not retry a rejected sign-in', async () => {
     expect(env.handlers.get(IPC.listLetters)!(context, 'work')).toMatchObject([
         { status: 'failed' },
     ]);
+});
+it('limits popup mail to one saved favorite and keeps outbox access calendar-only', async () => {
+    const send = env.handlers.get(IPC.queueLetter)!;
+    const context = { sender: env.popup };
+    for (const invalid of [
+        { ...payload, to: ['other@example.org'] },
+        { ...payload, cc: ['copy@example.org'] },
+        { ...payload, at: Date.now() + 60_000 },
+    ]) {
+        const result = send(context, 'work', invalid);
+        // eslint-disable-next-line no-await-in-loop -- check each independent rejection
+        await expect(result).rejects.toThrow('Favorite unavailable');
+    }
+    expect(() => env.handlers.get(IPC.listLetters)!(context, 'work')).toThrow();
+    expect(env.ask).not.toHaveBeenCalled();
+    env.ask.mockResolvedValueOnce(0);
+    await expect(send(context, 'work', payload)).resolves.toBeNull();
+    expect(env.ask).toHaveBeenCalledOnce();
 });

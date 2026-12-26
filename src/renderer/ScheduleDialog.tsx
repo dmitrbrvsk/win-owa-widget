@@ -16,7 +16,15 @@ export function ScheduleDialog({
         return () => el?.close();
     }, []);
     return (
-        <dialog aria-label={title} ref={ref} onCancel={close} className='schedule-dialog'>
+        <dialog
+            aria-label={title}
+            ref={ref}
+            onCancel={(e) => {
+                e.preventDefault();
+                close();
+            }}
+            className='schedule-dialog'
+        >
             <div className='schedule-line'>
                 <h2 className='grow'>{title}</h2>
                 <button

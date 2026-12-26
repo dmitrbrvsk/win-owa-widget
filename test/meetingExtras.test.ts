@@ -4,7 +4,6 @@ import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { MeetingExtrasStore } from '../src/main/meetingExtrasStore';
-import { calendarItemSoap, verifiedCalendarItem } from '../src/main/owa/occurrence';
 import { dueReminders, reminderKey, ReminderScheduler } from '../src/main/reminders';
 import {
     decorateMeeting,
@@ -260,41 +259,18 @@ it('advanced filters combine category, organizer and local date range', () => {
         }),
     ).toEqual([chosen]);
 });
-const answer = (kind: string, id = 'instance') =>
-    `<s:Envelope><s:Body><m:GetItemResponse><m:ResponseMessages><m:GetItemResponseMessage ResponseClass="Success"><m:ResponseCode>NoError</m:ResponseCode><m:Items><t:CalendarItem><t:ItemId Id="${id}" ChangeKey="fresh"/><t:CalendarItemType>${kind}</t:CalendarItemType></t:CalendarItem></m:Items></m:GetItemResponseMessage></m:ResponseMessages></m:GetItemResponse></s:Body></s:Envelope>`;
-it('verifies individual items and refuses a master, unknown type or mismatched response', () => {
-    expect(calendarItemSoap('a&b')).toContain('Id="a&amp;b"');
-    expect(verifiedCalendarItem(answer('Occurrence'), 'instance')).toEqual({
-        changeKey: 'fresh',
-        occurrence: true,
-    });
-    expect(verifiedCalendarItem(answer('Exception'), 'instance')).toEqual({
-        changeKey: 'fresh',
-        occurrence: true,
-    });
-    expect(verifiedCalendarItem(answer('Single'), 'instance')).toEqual({
-        changeKey: 'fresh',
-        occurrence: false,
-    });
-    expect(() => verifiedCalendarItem(answer(''), 'instance')).toThrow();
-    expect(() =>
-        verifiedCalendarItem(
-            answer('Single').replace(
-                '</t:CalendarItemType>',
-                '</t:CalendarItemType><t:CalendarItemType>Occurrence</t:CalendarItemType>',
-            ),
-            'instance',
-        ),
-    ).toThrow();
-    expect(() =>
-        verifiedCalendarItem(
-            answer('Occurrence')
-                .replace('<m:Items>', '<m:Items><m:Extra>')
-                .replace('</m:Items>', '</m:Extra></m:Items>'),
-            'instance',
-        ),
-    ).toThrow();
-    expect(() => verifiedCalendarItem(answer('RecurringMaster'), 'instance')).toThrow();
-    expect(() => verifiedCalendarItem(answer('Occurrence', 'other'), 'instance')).toThrow();
-    expect(() => verifiedCalendarItem(answer('Occurrence').slice(0, -20), 'instance')).toThrow();
+
+it('keeps favorite notes encrypted, owner-bound and separate from settings snapshots', () => {
+    const store = new MeetingExtrasStore(false);
+    const email = 'lead@example.org';
+    store.setPreferences('me', { colleagues: [{ email }] });
+    store.saveColleagueNote('me', email, '', 'private text');
+    expect(new MeetingExtrasStore(false).colleagueNote('me', email)).toBe('private text');
+    expect(JSON.stringify(store.preferences('me'))).not.toContain('private text');
+    expect(store.colleagueNote('other', email)).toBe('');
+    expect(() => store.saveColleagueNote('me', email, '', 'stale')).toThrow();
+    expect(() => store.saveColleagueNote('me', email, 'private text', 'x'.repeat(2001))).toThrow();
+    store.setPreferences('me', { colleagues: [] });
+    expect(store.colleagueNote('me', email)).toBe('');
+    expect(() => store.saveColleagueNote('me', email, '', 'removed')).toThrow();
 });

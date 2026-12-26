@@ -82,6 +82,16 @@ export function dayBriefing(events: CalendarEvent[], day: Date, workday: Workday
 }
 
 /** Conservative local suggestion: all-day entries may be OOF, so don't propose booking over them. */
+export function hasBlockingAllDay(events: CalendarEvent[], day: Date) {
+    return eventsOnDay(events, day).some(
+        (e) =>
+            e.isAllDay &&
+            e.showAs !== 'free' &&
+            !isEffectivelyCancelled(e) &&
+            e.responseType !== 'declined',
+    );
+}
+
 export function focusSlot(
     events: CalendarEvent[],
     day: Date,
@@ -90,16 +100,7 @@ export function focusSlot(
     minutes: number,
 ): Span | undefined {
     if (![30, 60, 90, 120].includes(minutes)) return undefined;
-    if (
-        eventsOnDay(events, day).some(
-            (e) =>
-                e.isAllDay &&
-                e.showAs !== 'free' &&
-                !isEffectivelyCancelled(e) &&
-                e.responseType !== 'declined',
-        )
-    )
-        return undefined;
+    if (hasBlockingAllDay(events, day)) return undefined;
     const first = freeWindows(events, day, workday, now, minutes)[0];
     return first && { start: first.start, end: first.start + minutes * 60_000 };
 }
