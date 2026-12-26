@@ -9,6 +9,7 @@ import { type CalendarEvent } from '../shared/types';
 import { AdvancedSearch } from './AdvancedSearch';
 import { AllDayMeetings } from './AllDayMeetings';
 import { contrast } from './categoryColors';
+import { ChangeButton } from './ChangeButton';
 import { DaySchedule } from './DaySchedule';
 import { FavoriteColleagues } from './FavoriteColleagues';
 import { eventColor, joinHost, type useI18n } from './hooks';
@@ -163,6 +164,7 @@ export function PopupSchedule({
                 </React.Fragment>
             ) : (
                 <React.Fragment>
+                    <ChangeButton snap={snap} now={now} lang={lang} toast={toast} />
                     {invites.length > 0 && (
                         <div className='invites'>
                             <button

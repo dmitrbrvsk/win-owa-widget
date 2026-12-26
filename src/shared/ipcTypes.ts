@@ -109,6 +109,8 @@ export interface OwaApi
     /** Free/busy of the given people for one window (at most 14 days), plus the user's own mailbox when the server tells. */
     getAvailability(request: AvailabilityRequest, source?: string): Promise<AvailabilityResult>;
     /** Opens the meeting statistics window. */
+    openChanges(): Promise<void>;
+    dismissChanges(tokens: number[]): Promise<void>;
     openStats(): Promise<void>;
     /** The person's own meetings for one period (at most 60 days), in one calendar view request. */
     getTeamStats(request: StatsRequest, source?: string): Promise<TeamStats>;
@@ -199,6 +201,8 @@ export const IPC = {
     getCalendarSelection: 'owa:getCalendarSelection',
     calendarSelection: 'owa:calendarSelection',
     getAvailability: 'owa:getAvailability',
+    openChanges: 'owa:openChanges',
+    dismissChanges: 'owa:dismissChanges',
     openStats: 'owa:openStats',
     getTeamStats: 'owa:getTeamStats',
     queueLetter: 'owa:queueLetter',

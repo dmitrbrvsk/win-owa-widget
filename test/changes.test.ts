@@ -29,6 +29,13 @@ describe('what changed between two syncs', () => {
         expect(diffEvents([], [ev('a', { responseType: 'notResponded' })], NOW)).toEqual([]);
     });
 
+    it('detects an invitation after a successful but empty sync', () => {
+        const first = ev('a', { responseType: 'notResponded' });
+        expect(diffEvents([], [first], NOW, undefined, true)).toEqual([
+            { kind: 'invited', event: first },
+        ]);
+    });
+
     it('notices a moved meeting', () => {
         const [c] = diffEvents([ev('a')], [ev('a', { start: at(7, 16), end: at(7, 17) })], NOW);
         expect(c.kind).toBe('moved');

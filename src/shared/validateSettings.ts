@@ -41,6 +41,7 @@ export function sanitizeSettings(raw: unknown, base: AppSettings): AppSettings {
         reminderMinutes: intIn(r.reminderMinutes, -1, 60, base.reminderMinutes),
         ...workday(r, base),
         notifyChanges: bool(r.notifyChanges, base.notifyChanges),
+        changePanel: bool(r.changePanel, base.changePanel ?? false),
         reminderStyle: oneOf(r.reminderStyle, REMINDER_STYLES, base.reminderStyle),
         privacyMode: bool(r.privacyMode, base.privacyMode),
         hotkeys: sanitizeHotkeys(r.hotkeys, base.hotkeys),

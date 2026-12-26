@@ -107,8 +107,12 @@ export function demoConnection(
 
 export function demoCalendar(
     go: (hash: string) => void,
+    state: () => Snapshot,
+    emit: () => void,
 ): Pick<
     OwaApi,
+    | 'openChanges'
+    | 'dismissChanges'
     | 'openCalendar'
     | 'getCalendarSelection'
     | 'onCalendarSelection'
@@ -118,6 +122,13 @@ export function demoCalendar(
     let calendarSelection: CalendarSelection | null = null;
     const calendarListeners = new Set<(value: CalendarSelection) => void>();
     return {
+        openChanges: async () => go('#/changes'),
+        dismissChanges: async (tokens) => {
+            state().calendarChanges = state().calendarChanges?.filter(
+                (e) => !tokens.includes(e.token),
+            );
+            emit();
+        },
         openAvailability: async () => go('#/availability'),
         openCalendar: async (selection) => {
             calendarSelection = selection ?? null;

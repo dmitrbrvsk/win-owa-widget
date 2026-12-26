@@ -144,6 +144,16 @@ export function Preferences({
                         label={t.notifyChanges}
                     />
                 </div>
+                {s.notifyChanges && (
+                    <div className='setting-row'>
+                        <div className='label'>{t.changePanel}</div>
+                        <Switch
+                            checked={!!s.changePanel}
+                            onChange={(v) => setS({ ...s, changePanel: v })}
+                            label={t.changePanel}
+                        />
+                    </div>
+                )}
                 <div className='setting-row'>
                     <div className='label'>{t.launchAtLogin}</div>
                     <Switch

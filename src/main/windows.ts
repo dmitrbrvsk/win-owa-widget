@@ -219,6 +219,21 @@ export function createWelcome(theme: ThemePref): BrowserWindow {
     return win;
 }
 
+export function createChanges(theme: ThemePref) {
+    const win = new BrowserWindow({
+        width: 430,
+        height: 440,
+        minWidth: 340,
+        minHeight: 230,
+        show: false,
+        autoHideMenuBar: true,
+        backgroundColor: backgroundColor(theme),
+        webPreferences: webPreferences(),
+    });
+    load(win, 'changes');
+    return win;
+}
+
 export function createReminder(theme: ThemePref): BrowserWindow {
     const width = 380;
     const height = 200;

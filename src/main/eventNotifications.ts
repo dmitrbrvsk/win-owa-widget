@@ -10,11 +10,14 @@ import { uiLang } from './appActions';
 import { runtime } from './appRuntime';
 import { visibleEvents } from './appSnapshot';
 import { appWindows } from './appWindows';
+import { broadcast } from './broadcast';
 import { calendarRevision, decorateEvents, eventOwner, eventTarget } from './calendarContext';
+import { changeCenter } from './changeCenter';
 import { describeError, log } from './log';
 import { showPopup } from './popupWindow';
 import { afterRendererReady } from './rendererReady';
 import { showToast, toastsSupported } from './toasts';
+import { openChanges } from './windowIpc';
 
 /** Brings the widget forward, on one meeting when it is known. */
 export function openMeeting(eventId?: string) {
@@ -74,9 +77,7 @@ export function notifyChanges(detected: EventChange[]) {
     const preferences = runtime.extras.preferences(owner);
     const visible = decorateEvents(detected.map((c) => c.event));
     const allowed = (i: number) =>
-        runtime.service.settings.notifyChanges &&
-        toastsSupported() &&
-        profileAllows(visible[i], preferences);
+        runtime.service.settings.notifyChanges && profileAllows(visible[i], preferences);
     runtime.extras.record(
         owner,
         detected.map((c, i) => ({
@@ -95,6 +96,15 @@ export function notifyChanges(detected: EventChange[]) {
     );
     const changes = detected.filter((_c, i) => allowed(i));
     if (!changes.length) return;
+    if (!runtime.service.settings.privacyMode) {
+        changeCenter.add(changes);
+        broadcast();
+        if (runtime.service.settings.changePanel) {
+            openChanges(true);
+            return;
+        }
+    }
+    if (!toastsSupported()) return;
     if (toldChanges.size > 1000) toldChanges.clear();
     // A change is told once per run, even if the server flips a meeting back and forth.
     const fresh = changes.filter((c) => {

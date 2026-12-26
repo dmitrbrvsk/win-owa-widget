@@ -17,6 +17,7 @@ import {
     decorateEvents,
     extrasOwner,
 } from './calendarContext';
+import { changeCenter } from './changeCenter';
 import { logPath } from './log';
 
 /**
@@ -81,6 +82,9 @@ function snapshotState(): SnapshotState {
         version: app.getVersion(),
         taskbarLight: runtime.taskbarLight,
         logPath: logPath(),
+        calendarChanges: runtime.service.settings.privacyMode
+            ? []
+            : changeCenter.list(calendarEvents(), new Date()),
         noteIds: runtime.service.settings.privacyMode
             ? []
             : (runtime.accounts?.noteIds() ?? runtime.service.noteIds()),

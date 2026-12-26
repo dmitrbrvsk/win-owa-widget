@@ -23,6 +23,8 @@ class WindowState {
 
     availabilityWin: BrowserWindow | undefined;
 
+    changesWin: BrowserWindow | undefined;
+
     statsWin: BrowserWindow | undefined;
 
     welcomeWin: BrowserWindow | undefined;

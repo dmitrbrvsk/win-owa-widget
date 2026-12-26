@@ -64,6 +64,7 @@ export interface AppSettings extends PopupToolbarSettings {
     workdayEndHour: number;
     /** A Windows notification when a meeting is moved or cancelled, or a new invitation arrives. */
     notifyChanges: boolean;
+    changePanel?: boolean;
     /** Where the "meeting starts soon" reminder appears: a Windows notification with buttons, or the widget's own window. */
     reminderStyle: ReminderStyle;
     launchAtLogin: boolean;

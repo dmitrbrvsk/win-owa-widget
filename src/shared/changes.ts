@@ -36,8 +36,9 @@ export function diffEvents(
     after: CalendarEvent[],
     now: Date,
     loadedUntil?: Date,
+    hasBaseline = before.length > 0,
 ): EventChange[] {
-    if (before.length === 0) return [];
+    if (!hasBaseline) return [];
     const known = loadedUntil?.getTime() ?? Infinity;
     const old = new Map(before.map((e) => [e.id, e]));
     const changes: EventChange[] = [];

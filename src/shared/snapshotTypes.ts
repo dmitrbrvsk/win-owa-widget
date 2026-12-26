@@ -1,4 +1,5 @@
 import { type AccountSummary } from './accounts';
+import { type ChangeEntry } from './changeCenter';
 import { type HotkeyAction } from './hotkeys';
 import { type ExtraPreferences, type ExtrasStorageStatus } from './meetingExtras';
 import {
@@ -14,6 +15,7 @@ export interface Snapshot {
     primaryAccountId?: string;
     selectedAccountId?: string;
     syncAccountId?: string;
+    calendarChanges?: ChangeEntry[];
     events: CalendarEvent[];
     sync: SyncState;
     settings: AppSettings;

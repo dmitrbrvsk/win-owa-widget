@@ -11,6 +11,7 @@ import { broadcast } from './broadcast';
 import { type CalendarAccounts } from './calendarAccounts';
 import { calendarEvents } from './calendarContext';
 import { type CalendarService } from './calendarService';
+import { changeCenter } from './changeCenter';
 import { notifyChanges, toldChanges } from './eventNotifications';
 import { refreshMini } from './miniWindow';
 import { cancelPopupRelease } from './popupWindow';
@@ -43,8 +44,16 @@ export function connectCalendar(lifecycle: CalendarAccounts | CalendarService) {
     }, 30_000);
     refreshTray();
     lifecycle.on('changes', notifyChanges);
-    lifecycle.on('cacheCleared', () => toldChanges.clear());
+    const resetChanges = () => {
+        changeCenter.clear();
+        appWindows.changesWin?.close();
+    };
+    lifecycle.on('cacheCleared', () => {
+        toldChanges.clear();
+        resetChanges();
+    });
     const forgetOpenMeetings = (id?: string) => {
+        resetChanges();
         watches.clear();
         // No selected card, search result, reminder or draft from the previous identity stays on screen.
         cancelPopupRelease();
@@ -92,6 +101,7 @@ export function connectCalendar(lifecycle: CalendarAccounts | CalendarService) {
     readTaskbarTheme();
     nativeTheme.on('updated', readTaskbarTheme);
     lifecycle.on('settings', (prev: AppSettings, next: AppSettings) => {
+        if (next.privacyMode || !next.notifyChanges) resetChanges();
         if (!prev.privacyMode && next.privacyMode) {
             watches.clear();
             runtime.activeReminderToast = undefined;

@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     workdayStartHour: 8,
     workdayEndHour: 20,
     notifyChanges: true,
+    changePanel: false,
     reminderStyle: 'auto',
     launchAtLogin: false,
     theme: 'system',
