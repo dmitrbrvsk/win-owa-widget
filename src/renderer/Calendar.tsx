@@ -150,6 +150,8 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                     >
                         {selected ? (
                             <Detail
+                                now={now}
+                                snap={snap}
                                 account={snap.participantGroups.account}
                                 key={selected.id}
                                 event={selected}
