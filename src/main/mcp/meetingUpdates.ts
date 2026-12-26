@@ -1,10 +1,11 @@
 import { isEffectivelyCancelled } from '../../shared/events';
 import { McpToolError } from '../../shared/mcpErrors';
-import { workflowInput, type WorkflowInput } from '../../shared/mcpWorkflows';
+import { type WorkflowInput, workflowInput } from '../../shared/mcpWorkflows';
 import { type ConfirmLang, meetingChangeText } from '../../shared/meetingConfirm';
 import { type EditMeetingInput, type MeetingBefore } from '../../shared/types';
-import { parseMeetingRange, parseCreateMeeting } from '../../shared/validate';
+import { parseCreateMeeting, parseMeetingRange } from '../../shared/validate';
 import { changedFields } from '../owa/ewsChanges';
+
 import { recipientLines } from './calendarConfirm';
 import { pagedDialogs } from './dialogPages';
 import { type ToolContext } from './toolbox';
@@ -14,13 +15,13 @@ import { type NewToolDeps } from './toolTypes';
 export type MeetingPatch = Omit<WorkflowInput<'update_meeting'>, 'event_id'>;
 
 export function updateMeeting(args: Record<string, unknown>, ctx: ToolContext, deps: NewToolDeps) {
-    const { event_id, ...patch } = workflowInput('update_meeting', args);
-    return edit(event_id, patch, ctx, deps);
+    const { event_id: eventId, ...patch } = workflowInput('update_meeting', args);
+    return edit(eventId, patch, ctx, deps);
 }
 
 export function reschedule(args: Record<string, unknown>, ctx: ToolContext, deps: NewToolDeps) {
-    const { event_id, ...patch } = workflowInput('reschedule_meeting', args);
-    return edit(event_id, patch, ctx, deps);
+    const { event_id: eventId, ...patch } = workflowInput('reschedule_meeting', args);
+    return edit(eventId, patch, ctx, deps);
 }
 
 async function edit(id: string, patch: MeetingPatch, ctx: ToolContext, deps: NewToolDeps) {
@@ -59,6 +60,48 @@ export function prepareUpdate(
     account?: string,
     own?: string,
 ) {
+    const after = applyPatch(before, patch);
+    const fields = changedFields(before, after);
+    if (!fields.length) throw new McpToolError('invalid_argument', 'Nothing changed.');
+    const en = lang === 'en';
+    const text = meetingChangeText(before, after, fields, lang);
+    const unknown = before.withoutEmail?.length ?? 0;
+    const recipients =
+        new Set(
+            [
+                ...before.requiredAttendees,
+                ...before.optionalAttendees,
+                ...after.requiredAttendees,
+                ...after.optionalAttendees,
+            ].map((e) => e.toLowerCase()),
+        ).size + unknown;
+    const single = en ? 'Only this occurrence' : 'Только выбранный повтор';
+    const detail = [
+        text.detail,
+        before.occurrence ? single : '',
+        fields.includes('title') ? after.title : '',
+        fields.includes('location') ? after.location : '',
+        fields.includes('body') ? after.body : '',
+        ...(fields.includes('requiredAttendees') || fields.includes('optionalAttendees')
+            ? [
+                  en ? 'Previous recipients' : 'Получатели до изменения',
+                  ...recipientLines(before, own, en),
+                  en ? 'New recipients' : 'Получатели после изменения',
+              ]
+            : []),
+        ...recipientLines(after, own, en),
+        unknown ? (en ? 'Without email: ' : 'Без адреса: ') + unknown : '',
+    ]
+        .filter(Boolean)
+        .join('\n');
+    return {
+        after,
+        fields,
+        recipients,
+        pages: pagedDialogs({ ...text, detail, account, en, type: 'question' }),
+    };
+}
+function applyPatch(before: MeetingBefore, patch: MeetingPatch) {
     const after: EditMeetingInput = { ...before, recurrence: { kind: 'none' } };
     if (patch.start || patch.end) {
         if (!patch.start || !patch.end || before.isAllDay || Date.parse(patch.start) <= Date.now())
@@ -67,6 +110,10 @@ export function prepareUpdate(
         after.start = new Date(start).toISOString();
         after.end = new Date(end).toISOString();
     }
+    applyDetails(before, after, patch);
+    return after;
+}
+function applyDetails(before: MeetingBefore, after: EditMeetingInput, patch: MeetingPatch) {
     if (
         patch.required ||
         patch.optional ||
@@ -99,42 +146,4 @@ export function prepareUpdate(
             after.optionalAttendees = validated.optionalAttendees;
         }
     }
-    const fields = changedFields(before, after);
-    if (!fields.length) throw new McpToolError('invalid_argument', 'Nothing changed.');
-    const en = lang === 'en';
-    const text = meetingChangeText(before, after, fields, lang);
-    const unknown = before.withoutEmail?.length ?? 0;
-    const recipients =
-        new Set(
-            [
-                ...before.requiredAttendees,
-                ...before.optionalAttendees,
-                ...after.requiredAttendees,
-                ...after.optionalAttendees,
-            ].map((e) => e.toLowerCase()),
-        ).size + unknown;
-    const detail = [
-        text.detail,
-        before.occurrence ? (en ? 'Only this occurrence' : 'Только выбранный повтор') : '',
-        fields.includes('title') ? after.title : '',
-        fields.includes('location') ? after.location : '',
-        fields.includes('body') ? after.body : '',
-        ...(fields.includes('requiredAttendees') || fields.includes('optionalAttendees')
-            ? [
-                  en ? 'Previous recipients' : 'Получатели до изменения',
-                  ...recipientLines(before, own, en),
-                  en ? 'New recipients' : 'Получатели после изменения',
-              ]
-            : []),
-        ...recipientLines(after, own, en),
-        unknown ? (en ? 'Without email: ' : 'Без адреса: ') + unknown : '',
-    ]
-        .filter(Boolean)
-        .join('\n');
-    return {
-        after,
-        fields,
-        recipients,
-        pages: pagedDialogs({ ...text, detail, account, en, type: 'question' }),
-    };
 }

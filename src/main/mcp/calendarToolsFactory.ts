@@ -1,6 +1,3 @@
-import { type WatchInput } from '../../shared/slotWatch';
-import { pagedDialogs } from './dialogPages';
-import { prepareUpdate } from './meetingUpdates';
 // Wires NewCalendarTools to the running calendars and native confirmations.
 import { displayTitle } from '../../shared/events';
 import { McpToolError } from '../../shared/mcpErrors';
@@ -18,16 +15,13 @@ import { accountIdentity } from './accountIdentity';
 import { answerDialogs, cancelDialogs, createDialogs, replyComment } from './calendarConfirm';
 import { NewCalendarTools, type NewToolDeps } from './calendarTools';
 import { projectEvent } from './catalogProjection';
+import { prepareUpdate } from './meetingUpdates';
 import { loadedEvent } from './toolCommon';
 import { type ActiveCheck } from './toolTypes';
+import { confirmWatch, type WatchCommand } from './workflowWatch';
 
 interface FactoryOptions {
-    watch?: (
-        input: WatchInput,
-        id: string | undefined,
-        calendar: CalendarService,
-        valid: () => boolean,
-    ) => Promise<void>;
+    watch?: WatchCommand;
     service: CalendarService;
     accounts?: CalendarAccounts;
     confirm: (options: Electron.MessageBoxOptions) => Promise<boolean>;
@@ -127,34 +121,9 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
                 throw new McpToolError('unavailable', 'Watch unavailable.');
             const { name, current } = actor(calendar, id);
             const valid = () => !closed && current() && !service.settings.privacyMode;
-            const en = options.english();
-            const pages = pagedDialogs({
-                type: 'question',
-                en,
-                account: name,
-                message: en
-                    ? 'Watch for a common free slot?'
-                    : 'Следить за общим свободным временем?',
-                detail: [
-                    input.start,
-                    input.end,
-                    input.from + '–' + input.until + ' h · ' + input.minutes + ' min',
-                    (en ? 'Buffer (minutes): ' : 'Буфер (минут): ') + input.buffer,
-                    input.weekends ? (en ? 'Include weekends' : 'Включая выходные') : '',
-                    input.skipLunch ? (en ? 'Skip lunch' : 'Исключить обед') : '',
-                    ...input.emails,
-                ]
-                    .filter(Boolean)
-                    .join('\n'),
-                buttons: en ? ['Cancel', 'Watch'] : ['Отмена', 'Следить'],
-            });
-            if (!watchPrompts.allows(Date.now(), pages.length))
-                throw new McpToolError('unavailable', 'Too many requests.');
-            for (const ask of review(pages, valid, check)) {
-                watchPrompts.take(Date.now());
-                // eslint-disable-next-line no-await-in-loop -- Consent is sequential.
-                if (!(await ask())) return false;
-            }
+            await confirmWatch(input, name, options.english(), watchPrompts, (pages) =>
+                review(pages, valid, check),
+            );
             check();
             await options.watch(input, id, calendar, valid);
             return true;

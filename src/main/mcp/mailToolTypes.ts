@@ -1,5 +1,4 @@
 import { type CalendarEvent, type StatsRequest } from '../../shared/types';
-import { type ToolContext } from './toolbox';
 import { type Outbox } from '../outbox';
 // Dependencies of the MCP mail tools: all Exchange work is injected, tools stay testable.
 import { type MoveOutcome } from '../owa/mailParsers';
@@ -16,6 +15,7 @@ import {
 } from '../owa/mailTypes';
 
 import { type MailChange, type MailDraft } from './mailConfirm';
+import { type ToolContext } from './toolbox';
 
 export interface MailSearchResult {
     page: MailSearchPage;

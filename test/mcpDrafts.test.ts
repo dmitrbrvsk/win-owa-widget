@@ -1,7 +1,9 @@
-import { it, expect, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
+
+import { mailDialogs } from '../src/main/mcp/mailConfirm';
 import { MailTools } from '../src/main/mcp/toolsMail';
 import { createMessageSoap } from '../src/main/owa/mailSendSoap';
-import { mailDialogs } from '../src/main/mcp/mailConfirm';
+
 import { context, deps, mailAccess } from './mcpMailEnv';
 
 const letter = { to: ['a@example.test'], cc: [], subject: 'Review', body: '<Draft>' };

@@ -1,13 +1,15 @@
 import { expect, it, vi } from 'vitest';
+
 import { MailTools } from '../src/main/mcp/toolsMail';
+
 import { event } from './mcpCatalogFixtures';
 import { context, deps, mailAccess } from './mcpMailEnv';
 
 it('prioritizes requests, closes search sessions and hides disallowed titles', async () => {
     const api = deps();
     const ctx = context(mailAccess({ allowTitles: false, allowHistory: true }));
-    const start = new Date(Date.now() - 86400000).toISOString();
-    const end = new Date(Date.now() - 80000000).toISOString();
+    const start = new Date(Date.now() - 86_400_000).toISOString();
+    const end = new Date(Date.now() - 80_000_000).toISOString();
     api.history = vi.fn(async () => [event({ title: 'Hidden title', start, end })]);
     const row = (await api.conversations('inbox', undefined, false, 1)).conversations[0];
     const search = await api.search({ text: '', from: [] }, 0, 10);
@@ -40,9 +42,10 @@ it('limits the report to the chosen calendar and uses a Monday boundary', async 
         ['a', 'publicA'],
         ['b', 'publicB'],
     ]);
-    const date = new Date(Date.now() - 86400000 * 5);
-    const start = date.toISOString(),
-        end = new Date(date.getTime() + 3600000).toISOString();
+    const date = new Date(Date.now() - 86_400_000 * 5);
+    date.setHours(10, 0, 0, 0);
+    const start = date.toISOString();
+    const end = new Date(date.getTime() + 3_600_000).toISOString();
     ctx.view.events = [
         event({ start, end, title: 'Visible', accountId: 'b' }),
         event({ start, end, title: 'Secret', accountId: 'a' }),

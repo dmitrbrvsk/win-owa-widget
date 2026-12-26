@@ -1,4 +1,3 @@
-import { workflowDescriptions, workflowSchemas } from '../shared/mcpWorkflows';
 import { type CallToolResult, McpServer, type ServerContext } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
@@ -7,6 +6,7 @@ import { toolErrorOf } from '../shared/mcpErrors';
 
 import { callBridge } from './bridgeClient';
 import { mailDescriptions, mailSchemas } from './mailToolSchemas';
+import { workflowDescriptions, workflowSchemas } from './workflowSchemas';
 
 export type BridgeCall = typeof callBridge;
 
@@ -211,11 +211,16 @@ export function createMcpServer(
             };
         } catch {
             // Losing the bridge after approval does not mean Exchange rejected the change.
-            if (WRITE_TOOLS.has(tool) && Object.hasOwn(mailSchemas, tool)) {
+            if (
+                WRITE_TOOLS.has(tool) &&
+                (Object.hasOwn(mailSchemas, tool) || Object.hasOwn(workflowSchemas, tool))
+            ) {
                 const message =
                     tool === 'prepare_mail'
                         ? 'Send unconfirmed. Check Sent Items before retrying.'
-                        : 'Change unconfirmed. Check the messages before retrying.';
+                        : Object.hasOwn(workflowSchemas, tool)
+                          ? 'Change unconfirmed. Check OWA Widget or Outlook before retrying.'
+                          : 'Change unconfirmed. Check the messages before retrying.';
                 return {
                     isError: true,
                     content: [{ type: 'text', text: message }],

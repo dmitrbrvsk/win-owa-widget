@@ -54,11 +54,12 @@ it('minifies shipped Node bundles and emits only local external source maps', ()
         expect(map.sources.length).toBeGreaterThan(0);
         expect(map.sourcesContent.length).toBe(map.sources.length);
     }
-    // Main includes parse5, named entities, the meeting tools, the outbox and four MCP tools.
-    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(956_000);
+    // Preserve the base budgets, allowing 2 KB of main-process code and 600 bytes
+    // of CLI schema/description per new workflow tool (33 to 48 tools).
+    const addedTools = 15;
+    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(956_000 + addedTools * 2000);
     expect(Buffer.byteLength(read('preload/index.js'))).toBeLessThan(10_500);
-    // SDK 2.6, OpenTelemetry and 33 tool schemas (~539 KB).
-    expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(540_000);
+    expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(540_000 + addedTools * 600);
 });
 
 it('leaves the onboarding and meeting editor dictionaries in the renderer', () => {
@@ -68,6 +69,11 @@ it('leaves the onboarding and meeting editor dictionaries in the renderer', () =
     )!;
     expect(main.inputs['src/shared/i18nMeetings.ts']?.bytesInOutput ?? 0).toBe(0);
     expect(main.inputs['src/shared/i18nWelcome.ts']?.bytesInOutput ?? 0).toBe(0);
+});
+
+it('keeps Zod validation out of the Electron main process', () => {
+    const metadata = JSON.parse(read('metadata/main.json')) as Metafile;
+    expect(Object.keys(metadata.inputs).filter((file) => file.includes('/zod/'))).toEqual([]);
 });
 
 it('keeps English Zod validation and the real SDK while excluding unused locale implementations', () => {

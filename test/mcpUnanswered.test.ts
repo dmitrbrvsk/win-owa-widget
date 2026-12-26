@@ -1,12 +1,14 @@
-import { it, expect, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
+
 import { MailTools } from '../src/main/mcp/toolsMail';
+
 import { context, deps, mailAccess } from './mcpMailEnv';
 
 it('reports my last outgoing message only until a newer incoming answer exists', async () => {
     const api = deps();
     const page = await api.conversations('sentitems', undefined, false, 1);
     const thread = await api.thread('conv-1', 10);
-    const sent = new Date(Date.now() - 2 * 86400000).toISOString();
+    const sent = new Date(Date.now() - 2 * 86_400_000).toISOString();
     page.conversations[0].lastDelivery = sent;
     const m = thread.messages[0];
     m.sent = sent;

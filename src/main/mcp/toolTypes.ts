@@ -1,5 +1,3 @@
-import { type StartWatch } from './workflowWatch';
-import { type MeetingPatch } from './meetingUpdates';
 import {
     type AvailabilityRequest,
     type AvailabilityResult,
@@ -11,7 +9,9 @@ import {
 } from '../../shared/types';
 import { type OrgHierarchy, type PersonProfile } from '../owa/people';
 
+import { type MeetingPatch } from './meetingUpdates';
 import { type ToolContext } from './toolbox';
+import { type StartWatch } from './workflowWatch';
 
 export interface McpEventTarget {
     event: CalendarEvent;
@@ -24,9 +24,9 @@ export interface McpEventTarget {
 export type ActiveCheck = () => void;
 
 export interface NewToolDeps {
-    /** The signed-in user's own address of the selected account when Exchange tells it. */
     startWatch?: StartWatch;
     close?: () => void;
+    /** The signed-in user's own address of the selected account when Exchange tells it. */
     ownEmail: (accountId?: string) => Promise<string | undefined>;
     now: () => Date;
     /** Resolve an opaque id to a meeting of the allowed calendars. */

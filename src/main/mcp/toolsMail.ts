@@ -1,8 +1,6 @@
-import { WorkReports } from './workReports';
-import { OutboxTools } from './toolsOutbox';
-import { workflowInput } from '../../shared/mcpWorkflows';
 // Dispatcher for the mail MCP tools: read tools plus actions.
 import { argumentRecord } from '../../shared/mcpArgs';
+import { workflowInput } from '../../shared/mcpWorkflows';
 
 import { mailMetadata, routeMail } from './mailAccounts';
 import { MailDownloads } from './mailDownloads';
@@ -13,6 +11,8 @@ import { type Toolbox, type ToolContext } from './toolbox';
 import { MailActionTools } from './toolsMailActions';
 import { MailReadTools } from './toolsMailRead';
 import { WorkdayMail } from './toolsMailWorkday';
+import { OutboxTools } from './toolsOutbox';
+import { WorkReports } from './workReports';
 
 export class MailTools implements Toolbox {
     private readonly reports: WorkReports;
@@ -89,12 +89,6 @@ export class MailTools implements Toolbox {
                 return this.actions.moveMail(args, ctx);
             case 'create_meeting_from_mail':
                 return this.workday.invite(args, ctx);
-            case 'get_outbox':
-                return this.outbox.list(args, ctx);
-            case 'cancel_scheduled_mail':
-                return this.outbox.cancel(args, ctx);
-            case 'schedule_mail':
-                return this.outbox.schedule(args, ctx);
             case 'save_mail_draft': {
                 const draft = workflowInput('save_mail_draft', args);
                 return this.actions.prepareMail({ ...draft, kind: draft.kind ?? 'new' }, ctx, true);
@@ -104,7 +98,7 @@ export class MailTools implements Toolbox {
             case 'get_mail_attachment':
                 return this.downloads.getAttachment(args, ctx);
             default:
-                return undefined;
+                return this.outbox.handle(tool, args, ctx);
         }
     }
 }

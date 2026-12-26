@@ -1,17 +1,17 @@
-import { boxFor } from '../outboxIpc';
-import { runtime } from '../appRuntime';
-import { extrasOwner, calendarRevision } from '../calendarContext';
-import { watchCommand } from '../scheduling';
-import { openAvailability, openCreateMeeting } from '../widgetWindows';
-import { McpToolError } from '../../shared/mcpErrors';
 import { app } from 'electron';
 import nodePath from 'node:path';
 
+import { McpToolError } from '../../shared/mcpErrors';
 import { participantGroupAccount } from '../../shared/participantGroups';
 import { oneLine } from '../../shared/text';
+import { runtime } from '../appRuntime';
 import { type CalendarAccounts } from '../calendarAccounts';
+import { calendarRevision, extrasOwner } from '../calendarContext';
 import { type CalendarService } from '../calendarService';
 import { type MeetingGate } from '../meetingGate';
+import { boxFor } from '../outboxIpc';
+import { watchCommand } from '../scheduling';
+import { openAvailability, openCreateMeeting } from '../widgetWindows';
 
 import { createCalendarToolbox } from './calendarToolsFactory';
 import { compositeToolbox } from './compositeToolbox';

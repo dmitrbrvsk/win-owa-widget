@@ -1,10 +1,19 @@
-import { expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
 import { prepareUpdate } from '../src/main/mcp/meetingUpdates';
+
 import { allAccess, call, setup } from './mcpCalendarEnv';
 import { event } from './mcpCatalogFixtures';
 
-const start = '2027-10-12T10:00:00Z',
-    end = '2027-10-12T11:00:00Z';
+beforeEach(() => {
+    vi.useFakeTimers().setSystemTime(new Date('2027-10-10T09:00:00Z'));
+});
+afterEach(() => {
+    vi.useRealTimers();
+});
+
+const start = '2027-10-12T10:00:00Z';
+const end = '2027-10-12T11:00:00Z';
 const owned = event({ isOrganizer: true, changeKey: 'key', isRecurring: true });
 const before = {
     ...owned,
@@ -17,8 +26,8 @@ const before = {
 it('moves one occurrence, preserving the original agenda and attendees', async () => {
     const env = setup({ events: [owned] }, { ...allAccess(), allowEdit: true });
     env.deps.editMeeting = vi.fn(async () => true);
-    const event_id = env.ids.idFor(owned.id);
-    expect(await call('reschedule_meeting', { event_id, start, end }, env)).toMatchObject({
+    const eventId = env.ids.idFor(owned.id);
+    expect(await call('reschedule_meeting', { event_id: eventId, start, end }, env)).toMatchObject({
         updated: true,
         occurrence: true,
     });
@@ -34,7 +43,7 @@ it('does not treat creation permission as permission to edit', async () => {
     ).rejects.toMatchObject({ code: 'setting_disabled' });
 });
 it('confirms the whole replacement body and counts removed recipients', () => {
-    const body = 'a'.repeat(1600) + 'final words';
+    const body = `${'a'.repeat(1600)}final words`;
     const change = prepareUpdate(
         { ...before, start, end },
         { title: 'New', agenda: body, required: ['two@example.test'] },

@@ -2,6 +2,7 @@ import { dedupeEmails, emailKey, isEmail } from '../../shared/email';
 import { McpToolError } from '../../shared/mcpErrors';
 import { workflowInput } from '../../shared/mcpWorkflows';
 import { oneLine } from '../../shared/text';
+
 import { readAccount } from './mailAccounts';
 import { type MailHandles } from './mailHandles';
 import { type MailToolDeps } from './mailToolTypes';
@@ -26,8 +27,7 @@ export async function inviteFromMail(
     const message = await deps.message(original.ref, id);
     check();
     if (
-        !message ||
-        message.ref.id !== original.ref.id ||
+        message?.ref.id !== original.ref.id ||
         message.ref.changeKey !== original.ref.changeKey ||
         message.isDraft ||
         message.isProtected ||
@@ -38,7 +38,7 @@ export async function inviteFromMail(
     check();
     if (!owner || !isEmail(owner))
         throw new McpToolError('unavailable', 'Cannot identify the mailbox owner.');
-    const addresses = (emails: (string | undefined)[]) =>
+    const addresses = (emails: Array<string | undefined>) =>
         dedupeEmails(
             emails.map((e) => {
                 if (!e || !isEmail(e))

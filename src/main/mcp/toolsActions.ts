@@ -1,13 +1,12 @@
-import { allDayRange } from '../../shared/meetingOptions';
-import { workflowInput } from '../../shared/mcpWorkflows';
-import { parseMeetingRange } from '../../shared/validate';
 // Write tools: create, cancel and answer meetings. The native dialog is in the factory; the
 // capability and session are checked again right before the Exchange call, after the dialog.
 import { isEmail, normalizeEmail } from '../../shared/email';
 import { checkKeys, optionalBoolean, optionalString, stringList } from '../../shared/mcpArgs';
 import { McpToolError } from '../../shared/mcpErrors';
+import { workflowInput } from '../../shared/mcpWorkflows';
+import { allDayRange } from '../../shared/meetingOptions';
 import { type CreateMeetingInput, type RsvpAction } from '../../shared/types';
-import { parseIsoInstant } from '../../shared/validate';
+import { parseIsoInstant, parseMeetingRange } from '../../shared/validate';
 
 import { type ToolContext } from './toolbox';
 import { chooseAccount, displayedTitle, requireCapability, toolMetadata } from './toolCommon';
@@ -238,8 +237,12 @@ function allDayWindow(args: Record<string, unknown>, now: Date) {
 }
 
 export function createAllDay(args: Record<string, unknown>, ctx: ToolContext, deps: NewToolDeps) {
-    const { first_date, last_date, ...fields } = workflowInput('create_all_day_event', args);
-    const range = allDayRange(first_date, last_date ?? first_date);
+    const {
+        first_date: firstDate,
+        last_date: lastDate = firstDate,
+        ...fields
+    } = workflowInput('create_all_day_event', args);
+    const range = allDayRange(firstDate, lastDate);
     if (!range) throw new McpToolError('invalid_argument', 'Check the dates.');
     return createMeeting(
         {

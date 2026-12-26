@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+
 import { call, setup } from './mcpCalendarEnv';
 
 const emails = ['a@example.test'];
@@ -49,7 +50,7 @@ it('checks the exact recurring time and prevents sending on a conflicting occurr
     const start = new Date(2026, 9, 19, 10);
     const args = {
         start: start.toISOString(),
-        end: new Date(start.getTime() + 1800000).toISOString(),
+        end: new Date(start.getTime() + 1_800_000).toISOString(),
         title: 'Sync',
         required: emails,
         frequency: 'weekly',
@@ -96,7 +97,7 @@ it('suggests a shorter meeting, excluding free and adjacent events without chang
     expect(result?.conflicts).toContainEqual(
         expect.objectContaining({
             total: 1,
-            shorten: expect.objectContaining({ end: '2026-10-16T09:45:00.000Z' }),
+            shorten: { start: base.start, end: '2026-10-16T09:45:00.000Z' },
         }),
     );
     expect(env.deps.cancelMeeting).not.toHaveBeenCalled();

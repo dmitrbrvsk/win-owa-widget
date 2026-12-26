@@ -1,9 +1,20 @@
 import { McpToolError } from '../../shared/mcpErrors';
 import { workflowInput } from '../../shared/mcpWorkflows';
 import { parseWatch, type WatchInput } from '../../shared/slotWatch';
+import { type CalendarService } from '../calendarService';
+import { type SlidingWindow } from '../meetingGate';
+
+import { pagedDialogs } from './dialogPages';
 import { type ToolContext } from './toolbox';
 import { chooseAccount, requireCapability } from './toolCommon';
 import { type NewToolDeps } from './toolTypes';
+
+export type WatchCommand = (
+    input: WatchInput,
+    id: string | undefined,
+    calendar: CalendarService,
+    valid: () => boolean,
+) => Promise<void>;
 
 export type StartWatch = (
     input: WatchInput,
@@ -47,4 +58,39 @@ export async function watchFreeSlots(
         requireCapability(ctx, 'allowAvailability', denied, account);
     });
     return { started, expires: input.end, notification: 'Windows', manage_in: 'OWA Widget' };
+}
+export async function confirmWatch(
+    input: WatchInput,
+    name: string | undefined,
+    en: boolean,
+    watchPrompts: SlidingWindow,
+    review: (pages: Electron.MessageBoxOptions[]) => Array<() => Promise<boolean>>,
+) {
+    const include = en ? 'Include weekends' : 'Включая выходные';
+    const skip = en ? 'Skip lunch' : 'Исключить обед';
+    const pages = pagedDialogs({
+        type: 'question',
+        en,
+        account: name,
+        message: en ? 'Watch for a common free slot?' : 'Следить за общим свободным временем?',
+        detail: [
+            input.start,
+            input.end,
+            `${input.from}–${input.until} h · ${input.minutes} min`,
+            (en ? 'Buffer (minutes): ' : 'Буфер (минут): ') + input.buffer,
+            input.weekends ? include : '',
+            input.skipLunch ? skip : '',
+            ...input.emails,
+        ]
+            .filter(Boolean)
+            .join('\n'),
+        buttons: en ? ['Cancel', 'Watch'] : ['Отмена', 'Следить'],
+    });
+    if (!watchPrompts.allows(Date.now(), pages.length))
+        throw new McpToolError('unavailable', 'Too many requests.');
+    for (const ask of review(pages)) {
+        watchPrompts.take(Date.now());
+        // eslint-disable-next-line no-await-in-loop -- Consent is sequential.
+        if (!(await ask())) throw new McpToolError('cancelled', 'Watch cancelled.');
+    }
 }

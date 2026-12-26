@@ -1,6 +1,8 @@
 import { expect, it, vi } from 'vitest';
+
 import { MailTools } from '../src/main/mcp/toolsMail';
 import { Outbox } from '../src/main/outbox';
+
 import { context, deps, mailAccess } from './mcpMailEnv';
 
 function setup() {
@@ -13,7 +15,7 @@ function setup() {
         to: ['alice@example.test'],
         subject: 'Next',
         body: 'Hello',
-        send_at: new Date(Date.now() + 3600000).toISOString(),
+        send_at: new Date(Date.now() + 3_600_000).toISOString(),
     };
     return { api, box, ctx, tools, letter };
 }

@@ -1,5 +1,4 @@
 import { weekStart } from '../../shared/availability';
-import { type WorkdayMail } from './toolsMailWorkday';
 import { addDays, isEffectivelyCancelled, startOfDay } from '../../shared/events';
 import { parseBound } from '../../shared/mcpArgs';
 import { McpToolError } from '../../shared/mcpErrors';
@@ -7,22 +6,24 @@ import { workflowInput } from '../../shared/mcpWorkflows';
 import { oneLine } from '../../shared/text';
 import { type CalendarEvent } from '../../shared/types';
 import { parseStatsRequest } from '../../shared/validate';
+
 import { readAccount } from './mailAccounts';
 import { conversationJson } from './mailFormat';
 import { type MailHandles } from './mailHandles';
 import { type MailToolDeps } from './mailToolTypes';
 import { type ToolContext } from './toolbox';
 import { checkCalendarPrivacy, requireCapability } from './toolCommon';
+import { type WorkdayMail } from './toolsMailWorkday';
 
 interface Interval {
     from: number;
     to: number;
 }
-const DAY = 86400000;
+const DAY = 86_400_000;
 function checkPeriod({ from, to }: Interval) {
     if (
         to <= from ||
-        to - from > 31 * DAY + 3600000 ||
+        to - from > 31 * DAY + 3_600_000 ||
         from < Date.now() - 732 * DAY ||
         from > Date.now()
     )
@@ -32,7 +33,7 @@ function checkPeriod({ from, to }: Interval) {
         );
 }
 function tags(topic: string, preview: string) {
-    const text = topic + ' ' + preview;
+    const text = `${topic} ${preview}`;
     return [
         /согласова[нл]|утвержд|решили|принято решение|approved|agreed|decided/iu.test(text)
             ? 'decision'
@@ -152,7 +153,7 @@ export class WorkReports {
                         total +
                         (Math.min(range.to, Date.parse(e.end)) -
                             Math.max(range.from, Date.parse(e.start))) /
-                            60000,
+                            60_000,
                     0,
                 ),
             source: history ? 'exchange' : 'loaded',
@@ -168,8 +169,8 @@ export class WorkReports {
         const monday = weekStart(
             data.week_of ? new Date(parseBound(data.week_of, 'week_of')) : new Date(),
         );
-        const from = monday.getTime(),
-            to = addDays(monday, 7).getTime();
+        const from = monday.getTime();
+        const to = addDays(monday, 7).getTime();
         const range = { from, to };
         checkPeriod(range);
         checkCalendarPrivacy(ctx.view);
@@ -178,8 +179,8 @@ export class WorkReports {
         const mailPeriod = { from, to: Math.min(to, Date.now() + 1) };
         const inbox = await this.mail(mailPeriod, id, ctx, 'inbox');
         const sent = await this.mail(mailPeriod, id, ctx, 'sentitems');
-        const start = monday.toISOString(),
-            end = new Date(to).toISOString();
+        const start = monday.toISOString();
+        const end = new Date(to).toISOString();
         const commitments = await workday.commitments(
             { account_id: id, from: start, to: new Date(mailPeriod.to).toISOString() },
             ctx,

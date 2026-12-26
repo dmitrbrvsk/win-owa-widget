@@ -1,8 +1,9 @@
 import { McpToolError } from '../../shared/mcpErrors';
 import { workflowInput } from '../../shared/mcpWorkflows';
-import { dateText, timeText, localDate } from '../../shared/meetingForm';
+import { dateText, localDate, timeText } from '../../shared/meetingForm';
 import { checkSeries } from '../../shared/seriesPlanner';
 import { parseCreateMeeting } from '../../shared/validate';
+
 import { type ToolContext } from './toolbox';
 import { chooseAccount, requireCapability } from './toolCommon';
 import { type NewToolDeps } from './toolTypes';
@@ -20,10 +21,10 @@ export async function createSeries(
         requireCapability(ctx, 'allowAvailability', 'Enable availability checks.', id);
     };
     check();
-    const now = deps.now(),
-        start = new Date(data.start),
-        end = new Date(data.end);
-    const duration = (end.getTime() - start.getTime()) / 60000;
+    const now = deps.now();
+    const start = new Date(data.start);
+    const end = new Date(data.end);
+    const duration = (end.getTime() - start.getTime()) / 60_000;
     const slot = { date: dateText(start), start: timeText(start), end: timeText(end), duration };
     if (
         start <= now ||

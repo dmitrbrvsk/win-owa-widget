@@ -4,6 +4,7 @@ import { McpToolError } from '../../shared/mcpErrors';
 import { workflowInput } from '../../shared/mcpWorkflows';
 import { DEFAULT_SMART_PREFERENCES, smartOptions } from '../../shared/smartAvailability';
 import { parseAvailabilityRequest } from '../../shared/validate';
+
 import { type ToolContext } from './toolbox';
 import { chooseAccount, titleVisible } from './toolCommon';
 import { type NewToolDeps } from './toolTypes';
@@ -16,10 +17,10 @@ export async function bestSlots(
     const data = workflowInput('find_best_slots', args);
     const id = chooseAccount(ctx, 'allowAvailability', 'Enable availability.', data.account_id);
     const now = deps.now();
-    const from = data.work_start ?? 9,
-        until = data.work_end ?? 18;
-    const optional = (data.optional ?? []).filter(
-        (e) => !data.required.some((r) => emailKey(r) === emailKey(e)),
+    const from = data.work_start ?? 9;
+    const until = data.work_end ?? 18;
+    const optional = (data.optional ?? []).filter((e) =>
+        data.required.every((r) => emailKey(r) !== emailKey(e)),
     );
     let req;
     try {
@@ -42,7 +43,7 @@ export async function bestSlots(
         result.end !== req.end
     )
         return { slots: [], partial: true };
-    const self = result.self;
+    const { self } = result;
     const people = req.emails
         .filter((e) => emailKey(e) !== emailKey(self.email))
         .map(
@@ -71,7 +72,7 @@ export async function bestSlots(
         },
     });
     const length = Math.ceil(
-        (Date.parse(req.end) - Date.parse(req.start)) / (SLOT_MINUTES * 60000),
+        (Date.parse(req.end) - Date.parse(req.start)) / (SLOT_MINUTES * 60_000),
     );
     return {
         slots: slots.map((slot) => ({

@@ -1,14 +1,13 @@
-import { resolveConflicts } from './resolveConflicts';
-import { createSeries } from './createSeries';
-import { bestSlots } from './bestSlots';
-import { watchFreeSlots } from './workflowWatch';
-import { reschedule, updateMeeting } from './meetingUpdates';
 // Dispatcher for the tools beyond the original four read-only ones.
 import { argumentRecord } from '../../shared/mcpArgs';
 
+import { bestSlots } from './bestSlots';
+import { createSeries } from './createSeries';
 import { explicitAccount } from './mailAccounts';
+import { reschedule, updateMeeting } from './meetingUpdates';
+import { resolveConflicts } from './resolveConflicts';
 import { type Toolbox, type ToolContext } from './toolbox';
-import { createAllDay, cancelMeeting, createMeeting, respondToMeeting } from './toolsActions';
+import { cancelMeeting, createAllDay, createMeeting, respondToMeeting } from './toolsActions';
 import { currentAndNext, getChanges, listEvents, matchEvent } from './toolsAgenda';
 import { morningBriefing, searchMeetingContext } from './toolsBriefing';
 import {
@@ -21,6 +20,7 @@ import {
 } from './toolsDetails';
 import { scheduleStats } from './toolsStats';
 import { type NewToolDeps } from './toolTypes';
+import { watchFreeSlots } from './workflowWatch';
 
 type ToolHandler = (
     args: Record<string, unknown>,

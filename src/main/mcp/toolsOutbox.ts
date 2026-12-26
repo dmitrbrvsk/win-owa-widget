@@ -1,6 +1,7 @@
 import { McpToolError } from '../../shared/mcpErrors';
 import { workflowInput } from '../../shared/mcpWorkflows';
 import { type Delivery, dueTime, parseLetter } from '../../shared/outbox';
+
 import { type MailHandles } from './mailHandles';
 import { type MailToolDeps } from './mailToolTypes';
 import { type ToolContext } from './toolbox';
@@ -24,7 +25,19 @@ export class OutboxTools {
         };
         return { id, box, check };
     }
-    list(args: Record<string, unknown>, ctx: ToolContext) {
+    async handle(tool: string, args: Record<string, unknown>, ctx: ToolContext) {
+        switch (tool) {
+            case 'get_outbox':
+                return this.list(args, ctx);
+            case 'cancel_scheduled_mail':
+                return this.cancel(args, ctx);
+            case 'schedule_mail':
+                return this.schedule(args, ctx);
+
+            default:
+        }
+    }
+    private list(args: Record<string, unknown>, ctx: ToolContext) {
         const { id, box, check } = this.open(ctx, workflowInput('get_outbox', args).account_id);
         check();
         return {
@@ -39,14 +52,14 @@ export class OutboxTools {
         };
     }
 
-    async cancel(args: Record<string, unknown>, ctx: ToolContext) {
+    private async cancel(args: Record<string, unknown>, ctx: ToolContext) {
         const data = workflowInput('cancel_scheduled_mail', args);
         const { id, box, check } = this.open(ctx, data.account_id);
         const key = this.handles.get(id, 'scheduled', data.outbox_id);
         const waiting = () => {
             check();
             const item = box.list().find((row) => row.id === key);
-            if (!item || item.status !== 'waiting')
+            if (item?.status !== 'waiting')
                 throw new McpToolError(
                     'unavailable',
                     'Only waiting messages can be cancelled. Refresh the outbox.',
@@ -69,7 +82,7 @@ export class OutboxTools {
         return { cancelled: true };
     }
 
-    async schedule(args: Record<string, unknown>, ctx: ToolContext) {
+    private async schedule(args: Record<string, unknown>, ctx: ToolContext) {
         const data = workflowInput('schedule_mail', args);
         const { id, box, check } = this.open(ctx, data.account_id);
         const guard = () => {
@@ -90,7 +103,7 @@ export class OutboxTools {
         }
         await this.deps.approve({ ...input, scheduledFor: at, kind: 'new' }, id, guard);
         guard();
-        if (at < Date.now() + 10000)
+        if (at < Date.now() + 10_000)
             throw new McpToolError('unavailable', 'Choose a later delivery time.');
         ctx.onApproved?.();
         const item = box.enqueue(input);

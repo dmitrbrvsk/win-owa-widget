@@ -5,6 +5,7 @@ import { periodRange } from '../../shared/mcpArgs';
 import { McpToolError } from '../../shared/mcpErrors';
 import { workflowInput } from '../../shared/mcpWorkflows';
 import { type CalendarEvent } from '../../shared/types';
+
 import { type ToolContext } from './toolbox';
 import {
     displayedTitle,
@@ -23,7 +24,7 @@ export async function resolveConflicts(
     const data = workflowInput('resolve_calendar_conflicts', args);
     const id = selectAccount(ctx, data.account_id);
     const now = deps.now();
-    const range = periodRange(data, { from: now.getTime(), to: now.getTime() + 7 * 86400000 });
+    const range = periodRange(data, { from: now.getTime(), to: now.getTime() + 7 * 86_400_000 });
     const events = ctx.view.events.filter(
         (e) => e.showAs !== 'free' && isEngaged(e) && !isEffectivelyCancelled(e),
     );
