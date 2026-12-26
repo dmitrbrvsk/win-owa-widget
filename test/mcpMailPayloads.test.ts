@@ -6,18 +6,18 @@ import {
     moveResults,
     searchResults,
     threadOf,
-} from '../src/main/owa/mailParsers';
-import { EXCHANGE_TYPE } from '../src/main/owa/mailParsersCore';
+} from '../src/main/owa/mail-parsers';
+import { EXCHANGE_TYPE } from '../src/main/owa/mail-parsers-core';
 import {
     findConversationPayload,
     folderTarget,
     getFolderPayload,
     moveItemsPayload,
     updateItemsPayload,
-} from '../src/main/owa/mailPayloads';
-import { executeSearchPayload, startSearchPayload } from '../src/main/owa/mailSearchPayloads';
-import { createMessageSoap, plainTextToHtml } from '../src/main/owa/mailSendSoap';
-import { htmlToText } from '../src/shared/htmlText';
+} from '../src/main/owa/mail-payloads';
+import { executeSearchPayload, startSearchPayload } from '../src/main/owa/mail-search-payloads';
+import { createMessageSoap, plainTextToHtml } from '../src/main/owa/mail-send-soap';
+import { htmlToText } from '../src/shared/html-text';
 
 function typeOf(value: unknown): unknown {
     return value && typeof value === 'object'

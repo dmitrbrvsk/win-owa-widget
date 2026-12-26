@@ -4,7 +4,7 @@ import {
     parseCreateItemResponse,
     parseResolveNames,
     resolveNamesSoap,
-} from '../src/main/owa/ewsMeeting';
+} from '../src/main/owa/ews-meeting';
 import { decodeXmlText, xmlAttr, xmlTokens } from '../src/main/owa/xml';
 
 import { time } from './createFixtures';

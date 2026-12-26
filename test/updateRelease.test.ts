@@ -5,7 +5,7 @@ import { parse } from 'yaml';
 import {
     createElectronUpdaterInstaller,
     isInstalledWindowsCopy,
-} from '../src/main/electronUpdaterDriver';
+} from '../src/main/electron-updater-driver';
 
 const fake = vi.hoisted(() => ({
     staging: { value: Promise.resolve('persistent-id') },

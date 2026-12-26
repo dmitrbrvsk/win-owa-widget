@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { formFromPrefill } from '../src/renderer/createFormState';
+import { formFromPrefill } from '../src/renderer/create-form-state';
 import {
     endsNextDay,
     slotFromPrefill,
@@ -10,8 +10,8 @@ import {
     withDuration,
     withEnd,
     withStart,
-} from '../src/shared/meetingForm';
-import { parseMeetingText } from '../src/shared/meetingText';
+} from '../src/shared/meeting-form';
+import { parseMeetingText } from '../src/shared/meeting-text';
 import { parseCreatePrefill } from '../src/shared/validate';
 
 beforeEach(() => {

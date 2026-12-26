@@ -2,8 +2,8 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { demoTemplate } from '../src/renderer/browserDemoFixtures';
-import { MeetingTemplates } from '../src/renderer/MeetingTemplates';
+import { demoTemplate } from '../src/renderer/browser-demo-fixtures';
+import { MeetingTemplates } from '../src/renderer/meeting-templates';
 
 import { choose, demo, element, press } from './demoScreen';
 import { render, typeText } from './uiWidget';

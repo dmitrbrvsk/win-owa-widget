@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
-import { type WatchRow } from '../src/shared/slotWatch';
+import { type WatchRow } from '../src/shared/slot-watch';
 
 import { online } from './onlineWidget';
 import { bootWidget } from './widgetRuntime';

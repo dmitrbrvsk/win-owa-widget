@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { CalendarSessions } from '../src/main/calendarConnection';
+import { CalendarSessions } from '../src/main/calendar-connection';
 
 const account = {
     serverUrl: 'mail.example.test',

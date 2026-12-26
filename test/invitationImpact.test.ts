@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { invitationImpact } from '../src/shared/invitationImpact';
+import { invitationImpact } from '../src/shared/invitation-impact';
 import { type CalendarEvent } from '../src/shared/types';
 
 // The tests run in Europe/Moscow (see globalSetup): wall-clock times below are Moscow times.

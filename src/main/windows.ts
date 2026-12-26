@@ -2,11 +2,11 @@
 import { app, BrowserWindow, nativeTheme, type Rectangle, screen } from 'electron';
 import nodePath from 'node:path';
 
-import { type ReminderPosition } from '../shared/reminderOptions';
+import { type ReminderPosition } from '../shared/reminder-options';
 import { type PopupSize, type ThemePref } from '../shared/types';
 
-import { reminderBounds } from './reminderBounds';
-import { rendererPageUrl } from './rendererProtocol';
+import { reminderBounds } from './reminder-bounds';
+import { rendererPageUrl } from './renderer-protocol';
 
 const POPUP_SIZES: Record<PopupSize, { width: number; height: number }> = {
     compact: { width: 360, height: 540 },

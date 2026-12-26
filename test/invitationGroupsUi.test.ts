@@ -2,9 +2,9 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { ChangePanel } from '../src/renderer/ChangePanel';
-import { Popup } from '../src/renderer/Popup';
-import { invitationGroups } from '../src/shared/invitationGroups';
+import { ChangePanel } from '../src/renderer/change-panel';
+import { Popup } from '../src/renderer/popup';
+import { invitationGroups } from '../src/shared/invitation-groups';
 import { trayPresentation } from '../src/shared/status';
 
 import { demo, element, press, tick } from './demoScreen';

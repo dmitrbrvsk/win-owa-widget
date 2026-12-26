@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 
-import { createMeetingSoap } from '../src/main/owa/ewsMeeting';
+import { createMeetingSoap } from '../src/main/owa/ews-meeting';
 import { parseEventDetails } from '../src/main/owa/parse';
 import { editableAgenda } from '../src/shared/agenda';
-import { parseCreateMeeting } from '../src/shared/validateMeetings';
+import { parseCreateMeeting } from '../src/shared/validate-meetings';
 
 it('keeps table, list and emphasis semantics without exposing HTML, attributes or executable content', () => {
     const details = parseEventDetails({

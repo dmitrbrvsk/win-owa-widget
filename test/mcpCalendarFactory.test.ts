@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createCalendarToolbox } from '../src/main/mcp/calendarToolsFactory';
-import { MeetingGate } from '../src/main/meetingGate';
+import { createCalendarToolbox } from '../src/main/mcp/calendar-tools-factory';
+import { MeetingGate } from '../src/main/meeting-gate';
 import { type MeetingBefore } from '../src/shared/types';
 
 import { setup } from './mcpCalendarEnv';

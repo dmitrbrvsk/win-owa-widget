@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { CalendarAccounts } from '../src/main/calendarAccounts';
-import { syncLoginItem } from '../src/main/preferenceIpc';
+import { CalendarAccounts } from '../src/main/calendar-accounts';
+import { syncLoginItem } from '../src/main/preference-ipc';
 import { DEFAULT_SETTINGS, saveSettings } from '../src/main/store';
-import { loadUpdatePreferences, saveUpdatePreferences } from '../src/main/updatePreferenceStore';
-import { updatePreferences } from '../src/shared/updateNotice';
+import { loadUpdatePreferences, saveUpdatePreferences } from '../src/main/update-preference-store';
+import { updatePreferences } from '../src/shared/update-notice';
 
 const native = vi.hoisted(() => ({ profile: '', setLoginItemSettings: vi.fn(), isPackaged: true }));
 vi.mock('electron', () => ({

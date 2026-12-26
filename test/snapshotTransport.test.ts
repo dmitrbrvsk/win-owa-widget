@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { demoEvents } from '../src/main/demo';
-import { SnapshotReceiver } from '../src/shared/snapshotReceiver';
-import { SnapshotPublisher } from '../src/shared/snapshotTransport';
+import { SnapshotReceiver } from '../src/shared/snapshot-receiver';
+import { SnapshotPublisher } from '../src/shared/snapshot-transport';
 import { type CalendarEvent, type Snapshot } from '../src/shared/types';
 
 const base = demoEvents()[0];

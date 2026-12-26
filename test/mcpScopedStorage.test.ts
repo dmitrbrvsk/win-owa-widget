@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { McpAccessStore, NO_MCP_ACCESS } from '../src/main/mcp/accessStore';
+import { McpAccessStore, NO_MCP_ACCESS } from '../src/main/mcp/access-store';
 import { startReadBridge } from '../src/main/mcp/bridge';
 import { McpController } from '../src/main/mcp/controller';
-import { writePrivateJson } from '../src/mcp/privateFiles';
+import { writePrivateJson } from '../src/mcp/private-files';
 
 import { setup } from './mcpCalendarEnv';
 import { ACCESS, event, TITLES, view } from './mcpCatalogFixtures';

@@ -1,8 +1,8 @@
 import { type McpAccess } from '../../shared/mcp';
 
-import { type McpCalendarView } from './catalogProjection';
-import { type ChangeFeed } from './changeFeed';
-import { type OpaqueIds } from './opaqueIds';
+import { type McpCalendarView } from './catalog-projection';
+import { type ChangeFeed } from './change-feed';
+import { type OpaqueIds } from './opaque-ids';
 
 export interface ToolContext {
     view: McpCalendarView;

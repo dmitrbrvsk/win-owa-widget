@@ -1,8 +1,8 @@
 import { afterEach, vi } from 'vitest';
 
-import { CalendarService, STALE_MEETING_MESSAGE } from '../src/main/calendarService';
+import { CalendarService, STALE_MEETING_MESSAGE } from '../src/main/calendar-service';
 import { NoteBook } from '../src/shared/notes';
-import { ParticipantGroupBook } from '../src/shared/participantGroups';
+import { ParticipantGroupBook } from '../src/shared/participant-groups';
 import { type CalendarEvent } from '../src/shared/types';
 
 import { connectedSettings } from './connectedSettings';
@@ -34,7 +34,7 @@ vi.mock('../src/main/log', () => ({
     log: { warn: vi.fn(), info: vi.fn() },
     describeError: () => '',
 }));
-vi.mock('../src/main/accountMigration', () => ({
+vi.mock('../src/main/account-migration', () => ({
     migrateAccountData: vi.fn(),
     incompleteAccountMigration: () => false,
 }));

@@ -3,18 +3,18 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import nodePath from 'node:path';
 
 import { openSecret, sealSecret } from '../shared/secret';
-import { checkServerUrl, serverKey } from '../shared/serverUrl';
+import { checkServerUrl, serverKey } from '../shared/server-url';
 import { type AppSettings, type CalendarEvent } from '../shared/types';
 import { readStoredPin, sanitizeEvents, sanitizeSettings } from '../shared/validate';
 
 import { log } from './log';
-import { decrypt, encrypt, profileDir as dir, readBounded, writeAtomic } from './profileStorage';
+import { decrypt, encrypt, profileDir as dir, readBounded, writeAtomic } from './profile-storage';
 import { DEFAULT_SETTINGS } from './store.defaults';
 
 export { DEFAULT_SETTINGS };
-export { loadParticipantGroups, saveParticipantGroups } from './groupStorage';
-export { hasUnassignedNotes, loadNotes, saveNotes } from './noteStorage';
-export { loadRecent, removeRecent, saveRecent } from './recentStorage';
+export { loadParticipantGroups, saveParticipantGroups } from './group-storage';
+export { hasUnassignedNotes, loadNotes, saveNotes } from './note-storage';
+export { loadRecent, removeRecent, saveRecent } from './recent-storage';
 
 /** On the very first launch, show the setup before any preferences or profiles have been saved. */
 export function isFirstRun(): boolean {

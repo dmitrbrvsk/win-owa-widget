@@ -43,7 +43,7 @@ it('splits a calendar response that exceeds the JSON limit and falls back to UTC
     // Arrange
     const timezone = await import('../src/main/owa/timezone');
     const zone = vi.spyOn(timezone, 'windowsTimezoneId').mockResolvedValue(undefined);
-    const { OwaTransport } = await import('../src/main/owa/owaTransport');
+    const { OwaTransport } = await import('../src/main/owa/owa-transport');
     const requests = vi.spyOn(OwaTransport.prototype, 'service');
     let views = 0;
     srv.reply = ({ url }) => {

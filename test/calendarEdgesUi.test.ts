@@ -2,10 +2,10 @@
 import { act, createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { ReschedulePreview } from '../src/renderer/CalendarDrag';
-import { CommandPalette } from '../src/renderer/CommandPalette';
-import { EventOptionsHint, EventTimeFacts } from '../src/renderer/EventTimeFacts';
-import { Popup } from '../src/renderer/Popup';
+import { ReschedulePreview } from '../src/renderer/calendar-drag';
+import { CommandPalette } from '../src/renderer/command-palette';
+import { EventOptionsHint, EventTimeFacts } from '../src/renderer/event-time-facts';
+import { Popup } from '../src/renderer/popup';
 import { dict } from '../src/shared/i18n';
 
 import { demo, element, press, tick } from './demoScreen';

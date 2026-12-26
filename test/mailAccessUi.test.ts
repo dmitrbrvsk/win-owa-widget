@@ -3,7 +3,7 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, onTestFinished, vi } from 'vitest';
 
-import { McpPanel } from '../src/renderer/McpPanel';
+import { McpPanel } from '../src/renderer/mcp-panel';
 import { MCP_CAPABILITIES } from '../src/shared/mcp';
 import { type Snapshot } from '../src/shared/types';
 

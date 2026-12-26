@@ -8,7 +8,7 @@ import {
     incompleteAccountMigration,
     migrateAccountData,
     removeMigratedAccountData,
-} from '../src/main/accountMigration';
+} from '../src/main/account-migration';
 import {
     accountFolder,
     loadAccountProfiles,
@@ -18,12 +18,12 @@ import {
     writeAccountCache,
     writeAccountPassword,
     writeAccountProfiles,
-} from '../src/main/accountProfiles';
+} from '../src/main/account-profiles';
 import { demoEvents } from '../src/main/demo';
-import { loadParticipantGroups, saveParticipantGroups } from '../src/main/groupStorage';
-import { MeetingExtrasStore, removeMeetingExtras } from '../src/main/meetingExtrasStore';
-import { accountOwner } from '../src/shared/accountOwner';
-import { DEFAULT_PREFERENCES, EMPTY_MEETING } from '../src/shared/meetingExtras';
+import { loadParticipantGroups, saveParticipantGroups } from '../src/main/group-storage';
+import { MeetingExtrasStore, removeMeetingExtras } from '../src/main/meeting-extras-store';
+import { accountOwner } from '../src/shared/account-owner';
+import { DEFAULT_PREFERENCES, EMPTY_MEETING } from '../src/shared/meeting-extras';
 
 const state = vi.hoisted(() => ({ path: '', enabled: true }));
 vi.mock('electron', () => ({

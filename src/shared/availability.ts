@@ -9,7 +9,7 @@ import {
     SLOT_MS,
     slotCount,
     statusOfDigit,
-} from './availabilitySlots';
+} from './availability-slots';
 import { displayTitle, isEffectivelyCancelled } from './events';
 import { oneLine } from './text';
 import {
@@ -34,8 +34,8 @@ export {
     weekStart,
     weekWindow,
     slotCount,
-} from './availabilitySlots';
-export { type TimeOption, bestOptions, selectTimeOptions } from './availabilityRanking';
+} from './availability-slots';
+export { type TimeOption, bestOptions, selectTimeOptions } from './availability-ranking';
 
 // ---------- The grid ----------
 

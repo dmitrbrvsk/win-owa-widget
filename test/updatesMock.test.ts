@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
-import { mockUpdatesApi } from '../src/renderer/updatesMock';
-import { type UpdateNoticeState } from '../src/shared/updateNotice';
+import { mockUpdatesApi } from '../src/renderer/updates-mock';
+import { type UpdateNoticeState } from '../src/shared/update-notice';
 
 const version = '1.13.0';
 const signed = { enabled: true, availableVersion: version, canInstall: true };

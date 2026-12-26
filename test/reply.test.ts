@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { MeetingGate } from '../src/main/meetingGate';
+import { MeetingGate } from '../src/main/meeting-gate';
 import { rsvpSoap } from '../src/main/owa/payloads';
 import { MAX_REPLY_COMMENT } from '../src/shared/limits';
-import { MAX_REPLY_SHOWN, replyBody, replyConfirmText } from '../src/shared/replyText';
+import { MAX_REPLY_SHOWN, replyBody, replyConfirmText } from '../src/shared/reply-text';
 import {
     type CalendarEvent,
     type CreateMeetingResult,

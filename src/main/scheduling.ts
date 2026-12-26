@@ -1,7 +1,7 @@
 import { clipboard } from 'electron';
 
-import { shareRequest, shareTime } from '../shared/shareTime';
-import { SlotWatches, type WatchAction, type WatchRow } from '../shared/slotWatch';
+import { shareRequest, shareTime } from '../shared/share-time';
+import { SlotWatches, type WatchAction, type WatchRow } from '../shared/slot-watch';
 import {
     type AppSettings,
     type AvailabilityRequest,

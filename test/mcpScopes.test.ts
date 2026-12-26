@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 
 import { demoEvents } from '../src/main/demo';
 import { McpController } from '../src/main/mcp/controller';
-import { callBridge } from '../src/mcp/bridgeClient';
+import { callBridge } from '../src/mcp/bridge-client';
 
 import { closers, disabled, full, readOnly, setup } from './mcpAccessFixtures';
 

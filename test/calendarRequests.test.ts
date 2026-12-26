@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
-import { AttendeeSearch } from '../src/main/attendeeSearch';
-import { combinedAvailability } from '../src/main/calendarAvailability';
+import { AttendeeSearch } from '../src/main/attendee-search';
+import { combinedAvailability } from '../src/main/calendar-availability';
 import { OwaError } from '../src/main/owa/errors';
 
 import { address, event, remote, setup } from './calendarFixture';

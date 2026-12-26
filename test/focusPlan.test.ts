@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type FocusPlanDeps, reserveFocusPlan } from '../src/main/focusPlan';
-import { MeetingGate } from '../src/main/meetingGate';
-import { focusPlanMessage } from '../src/shared/calendarPlanning';
-import { parseFocusPlan } from '../src/shared/focusPlan';
+import { type FocusPlanDeps, reserveFocusPlan } from '../src/main/focus-plan';
+import { MeetingGate } from '../src/main/meeting-gate';
+import { focusPlanMessage } from '../src/shared/calendar-planning';
+import { parseFocusPlan } from '../src/shared/focus-plan';
 
 const now = new Date(2026, 11, 14, 8);
 const slot = (day: number, hour = 10) => ({

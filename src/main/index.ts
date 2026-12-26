@@ -2,16 +2,16 @@ import { app, dialog, Menu, nativeTheme, powerMonitor, Tray } from 'electron';
 import { rmSync } from 'node:fs';
 
 import { displayTitle } from '../shared/events';
-import { profileAllows } from '../shared/meetingExtras';
+import { profileAllows } from '../shared/meeting-extras';
 import { oneLine } from '../shared/text';
 
-import { createAppMcp } from './mcp/appMcp';
-import { openExternal, uiLang } from './appActions';
-import { DEMO, VERSION } from './appEnvironment';
-import { showReminder } from './appReminders';
-import { runtime, type UpdateDemo } from './appRuntime';
-import { appWindows } from './appWindows';
-import { AttendanceChecks } from './attendanceChecks';
+import { createAppMcp } from './mcp/app-mcp';
+import { openExternal, uiLang } from './app-actions';
+import { DEMO, VERSION } from './app-environment';
+import { showReminder } from './app-reminders';
+import { runtime, type UpdateDemo } from './app-runtime';
+import { appWindows } from './app-windows';
+import { AttendanceChecks } from './attendance-checks';
 import { broadcast } from './broadcast';
 import {
     calendarEvents,
@@ -21,34 +21,34 @@ import {
     eventTarget,
     initializeCalendarRuntime,
     syncCalendars,
-} from './calendarContext';
-import { checkCalls } from './callNotifications';
-import { openMeeting } from './eventNotifications';
+} from './calendar-context';
+import { checkCalls } from './call-notifications';
+import { openMeeting } from './event-notifications';
 import { HotkeyController, hotkeyJoinUrl } from './hotkeys';
 import { connectCalendar } from './lifecycle';
 import { log } from './log';
-import { askNative } from './meetingDialogs';
-import { refreshMini } from './miniWindow';
-import { hidePopup, openPalette, showPopup, togglePopup } from './popupWindow';
-import { registerIpc } from './registerIpc';
+import { askNative } from './meeting-dialogs';
+import { refreshMini } from './mini-window';
+import { hidePopup, openPalette, showPopup, togglePopup } from './popup-window';
+import { registerIpc } from './register-ipc';
 import {
     previousReminderDecisions,
     recordedReminders,
     recordReminders,
     reminderMinutesForEvents,
     reminderStorageOwner,
-} from './reminderDecisions';
+} from './reminder-decisions';
+import { loadReminderState, saveReminderState } from './reminder-storage';
 import { ReminderScheduler } from './reminders';
-import { loadReminderState, saveReminderState } from './reminderStorage';
-import { installRendererProtocol } from './rendererProtocol';
+import { installRendererProtocol } from './renderer-protocol';
 import { hardenSession, hardenWebContents } from './security';
-import { acquireSingleInstance, instanceFile } from './singleInstance';
+import { acquireSingleInstance, instanceFile } from './single-instance';
 import { smoke } from './smoke';
-import { alreadyRunningText, trayWelcomeText } from './startupText';
+import { alreadyRunningText, trayWelcomeText } from './startup-text';
 import { isFirstRun } from './store';
 import { showToast, toastsSupported } from './toasts';
-import { currentTooltip, placeholderIcon, trayPulse } from './trayIcon';
-import { updateTrayMenu } from './trayMenu';
+import { currentTooltip, placeholderIcon, trayPulse } from './tray-icon';
+import { updateTrayMenu } from './tray-menu';
 import {
     openAvailability,
     openCalendar,
@@ -57,7 +57,7 @@ import {
     openSettingsForSetup,
     openStats,
     openWelcome,
-} from './widgetWindows';
+} from './widget-windows';
 
 export function configureUpdateDemo(demo: UpdateDemo) {
     if (!DEMO || app.isReady()) throw new Error('Expected an unpackaged demo before app.ready');

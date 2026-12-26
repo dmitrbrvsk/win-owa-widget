@@ -1,9 +1,9 @@
 import { vi } from 'vitest';
 
-import { type McpCalendarView } from '../src/main/mcp/catalogProjection';
-import { ChangeFeed } from '../src/main/mcp/changeFeed';
-import { type MailToolDeps } from '../src/main/mcp/mailToolTypes';
-import { OpaqueIds } from '../src/main/mcp/opaqueIds';
+import { type McpCalendarView } from '../src/main/mcp/catalog-projection';
+import { ChangeFeed } from '../src/main/mcp/change-feed';
+import { type MailToolDeps } from '../src/main/mcp/mail-tool-types';
+import { OpaqueIds } from '../src/main/mcp/opaque-ids';
 import { type ToolContext } from '../src/main/mcp/toolbox';
 import { type McpAccess } from '../src/shared/mcp';
 

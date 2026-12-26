@@ -2,9 +2,9 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { FavoriteColleagues } from '../src/renderer/FavoriteColleagues';
-import { colleagueSlot, together } from '../src/shared/colleagueCard';
-import { DEFAULT_PREFERENCES, EMPTY_MEETING } from '../src/shared/meetingExtras';
+import { FavoriteColleagues } from '../src/renderer/favorite-colleagues';
+import { colleagueSlot, together } from '../src/shared/colleague-card';
+import { DEFAULT_PREFERENCES, EMPTY_MEETING } from '../src/shared/meeting-extras';
 
 import { demo, element, press, tick } from './demoScreen';
 import { click, meeting, render, typeText } from './uiWidget';

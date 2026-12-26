@@ -5,7 +5,7 @@ import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { loadParticipantGroups, saveParticipantGroups } from '../src/main/store';
-import { ParticipantGroupBook } from '../src/shared/participantGroups';
+import { ParticipantGroupBook } from '../src/shared/participant-groups';
 
 const state = vi.hoisted(() => ({ path: '', available: true, oversize: false }));
 vi.mock('electron', () => ({

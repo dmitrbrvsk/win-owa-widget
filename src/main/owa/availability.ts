@@ -17,9 +17,9 @@ import {
     type PersonAvailability,
 } from '../../shared/types';
 
-import { MAX_MAILBOXES } from './availabilitySoap';
-import { MAX_DEPTH, MAX_SUBJECT_SOURCE, tokens } from './availabilityXml';
-import { walkJson } from './boundedJson';
+import { MAX_MAILBOXES } from './availability-soap';
+import { MAX_DEPTH, MAX_SUBJECT_SOURCE, tokens } from './availability-xml';
+import { walkJson } from './bounded-json';
 import { parseOwaDate } from './parse';
 
 export {
@@ -28,12 +28,12 @@ export {
     MAX_MAILBOXES,
     availabilityTimeZone,
     userAvailabilitySoap,
-} from './availabilitySoap';
+} from './availability-soap';
 
 // ---------- XML text ----------
 
-// One implementation for every request that carries text: see ewsMeeting.ts.
-export { xmlText } from './ewsMeeting';
+// One implementation for every request that carries text: see ews-meeting.ts.
+export { xmlText } from './ews-meeting';
 
 const BUSY_TYPES: Record<string, AvailabilityStatus> = {
     Free: 'free',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { drawTrayBitmap, TRAY_ICON_SIZE } from '../src/main/trayRaster';
+import { drawTrayBitmap, TRAY_ICON_SIZE } from '../src/main/tray-raster';
 import { type TrayPresentation } from '../src/shared/status';
 
 const pres = (p: Partial<TrayPresentation> & Pick<TrayPresentation, 'kind'>): TrayPresentation => ({

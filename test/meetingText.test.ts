@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
-import { formFromPrefill } from '../src/renderer/createFormState';
-import { hasSchedule, parseMeetingText, savedGuests } from '../src/shared/meetingText';
+import { formFromPrefill } from '../src/renderer/create-form-state';
+import { hasSchedule, parseMeetingText, savedGuests } from '../src/shared/meeting-text';
 import { parseCreatePrefill } from '../src/shared/validate';
 
 const now = new Date(2027, 0, 11, 9, 0);

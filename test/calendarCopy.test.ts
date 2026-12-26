@@ -7,10 +7,10 @@ import {
     meetingChangeText,
     meetingConfirmText,
     recurrenceText,
-} from '../src/shared/meetingConfirm';
-import { allDayWhen } from '../src/shared/meetingOptions';
+} from '../src/shared/meeting-confirm';
+import { allDayWhen } from '../src/shared/meeting-options';
 import { type TrayPresentation } from '../src/shared/status';
-import { tooltipFor } from '../src/shared/trayTooltip';
+import { tooltipFor } from '../src/shared/tray-tooltip';
 import { type EditMeetingInput } from '../src/shared/types';
 
 afterEach(() => vi.unstubAllGlobals());

@@ -6,7 +6,7 @@ import {
     MAX_RECIPIENTS_PER_HOUR,
     MeetingGate,
     SlidingWindow,
-} from '../src/main/meetingGate';
+} from '../src/main/meeting-gate';
 import { type CreateMeetingInput } from '../src/shared/types';
 
 import { valid } from './createFixtures';

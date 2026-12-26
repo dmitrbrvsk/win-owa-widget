@@ -2,7 +2,7 @@
 import { act, createElement } from 'react';
 import { afterAll, beforeEach, expect, it, vi } from 'vitest';
 
-import { Create } from '../src/renderer/Create';
+import { Create } from '../src/renderer/create';
 import {
     type CreateMeetingPrefill,
     type CreateMeetingResult,

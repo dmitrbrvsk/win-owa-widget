@@ -2,12 +2,12 @@
 import { act, createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { Create } from '../src/renderer/Create';
-import { MeetingDescription } from '../src/renderer/MeetingDescription';
-import { Popup } from '../src/renderer/Popup';
-import { Settings } from '../src/renderer/Settings';
-import { useAvailability } from '../src/renderer/useAvailability';
-import { participantGroupAccount } from '../src/shared/participantGroups';
+import { Create } from '../src/renderer/create';
+import { MeetingDescription } from '../src/renderer/meeting-description';
+import { Popup } from '../src/renderer/popup';
+import { Settings } from '../src/renderer/settings';
+import { useAvailability } from '../src/renderer/use-availability';
+import { participantGroupAccount } from '../src/shared/participant-groups';
 import { MAX_MEETING_ATTENDEES } from '../src/shared/validate';
 
 import { demo, element, tick } from './demoScreen';

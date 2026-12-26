@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { type Dict, dict, type Lang, resolveLang } from '../shared/i18n';
-import { COLORS } from '../shared/meetingExtras';
-import { urlHost } from '../shared/meetingUrl';
+import { COLORS } from '../shared/meeting-extras';
+import { urlHost } from '../shared/meeting-url';
 import { type CalendarEvent, type MeetingPlatform, type Snapshot } from '../shared/types';
 
-import { presetColor } from './categoryColors';
+import { presetColor } from './category-colors';
 
 /** Electron prefixes errors from the main process with "Error invoking remote method '…': Error: "; the person needs only the rest. */
 export function ipcMessage(e: unknown): string {

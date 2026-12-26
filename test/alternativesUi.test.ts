@@ -2,7 +2,7 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { AlternativeTimes } from '../src/renderer/AlternativeTimes';
+import { AlternativeTimes } from '../src/renderer/alternative-times';
 
 import { demo, press } from './demoScreen';
 import { click, meeting, render } from './uiWidget';

@@ -2,7 +2,7 @@
 import { act, createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { Popup } from '../src/renderer/Popup';
+import { Popup } from '../src/renderer/popup';
 
 import { demo, element, press } from './demoScreen';
 import { click, key, render, t, typeText } from './uiWidget';

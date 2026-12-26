@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
-import { scheduleReply } from '../src/main/owa/vacationReply';
+import { scheduleReply } from '../src/main/owa/vacation-reply';
 import { type CalendarEvent } from '../src/shared/types';
 import {
     declineSelected,

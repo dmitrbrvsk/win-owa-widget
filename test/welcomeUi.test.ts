@@ -2,7 +2,7 @@
 import { act, createElement } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
-import { Welcome } from '../src/renderer/Welcome';
+import { Welcome } from '../src/renderer/welcome';
 import { dict } from '../src/shared/i18n';
 import { type OwaApi } from '../src/shared/types';
 

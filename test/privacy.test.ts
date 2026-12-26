@@ -7,7 +7,7 @@ import { dict } from '../src/shared/i18n';
 import { privateEvent } from '../src/shared/privacy';
 import { trayPresentation } from '../src/shared/status';
 import { reminderToast } from '../src/shared/toasts';
-import { tooltipFor } from '../src/shared/trayTooltip';
+import { tooltipFor } from '../src/shared/tray-tooltip';
 
 const now = new Date();
 const event = {

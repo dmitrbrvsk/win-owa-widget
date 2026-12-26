@@ -2,10 +2,10 @@
 import { act, createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { SeriesConflicts } from '../src/renderer/SeriesConflicts';
+import { SeriesConflicts } from '../src/renderer/series-conflicts';
 import * as conflicts from '../src/shared/conflicts';
 import { conflictsOf, seriesConflicts } from '../src/shared/conflicts';
-import { invitationIndex } from '../src/shared/invitationIndex';
+import { invitationIndex } from '../src/shared/invitation-index';
 
 import { meeting, render } from './uiWidget';
 

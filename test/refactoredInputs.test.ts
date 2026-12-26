@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
 
-import { standaloneAdapter } from '../src/main/mcp/controllerAdapter';
-import { strokePath } from '../src/main/trayCanvas';
-import { textCover } from '../src/main/trayGlyphs';
+import { standaloneAdapter } from '../src/main/mcp/controller-adapter';
+import { strokePath } from '../src/main/tray-canvas';
+import { textCover } from '../src/main/tray-glyphs';
 import { accountDraft } from '../src/shared/accounts';
-import { slotCount } from '../src/shared/availabilitySlots';
+import { slotCount } from '../src/shared/availability-slots';
 import { initialDiagnostics, supportReport } from '../src/shared/diagnostics';
-import { detectMeetingUrl } from '../src/shared/meetingUrl';
+import { detectMeetingUrl } from '../src/shared/meeting-url';
 import { parseClipboardText, sanitizeEvents } from '../src/shared/validate';
 
 const account = { serverUrl: 'work.example.org', label: 'Work', username: '' };

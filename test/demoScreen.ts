@@ -2,7 +2,7 @@ import { act } from 'react';
 import { afterAll, afterEach, vi } from 'vitest';
 
 import { api as rendererApi } from '../src/renderer/api';
-import { mockApi } from '../src/renderer/browserDemoApi';
+import { mockApi } from '../src/renderer/browser-demo-api';
 
 const dialog = HTMLDialogElement.prototype;
 if (!dialog.showModal) {

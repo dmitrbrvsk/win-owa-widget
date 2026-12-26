@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { demoEvents } from '../src/main/demo';
 import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
-import { type FullSnapshotMessage, type SnapshotMessage } from '../src/shared/snapshotTypes';
+import { type FullSnapshotMessage, type SnapshotMessage } from '../src/shared/snapshot-types';
 import { type OwaApi, type Snapshot } from '../src/shared/types';
 
 // This hook only has two state slots and an effect with []. Keep state across renders,
@@ -70,7 +70,7 @@ vi.mock('../src/renderer/api', () => ({
 // globals to the Node TypeScript project that checks this test.
 const { useSnapshot } = await vi.importActual<{
     useSnapshot: () => { snap: Snapshot | null; error: string | null };
-}>('../src/renderer/startupHooks');
+}>('../src/renderer/startup-hooks');
 
 const deferred = () => Promise.withResolvers<Snapshot>();
 const full = (sequence = 1, eventsRevision = 1): FullSnapshotMessage => ({

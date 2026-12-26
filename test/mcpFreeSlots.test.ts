@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { findFreeSlots } from '../src/main/mcp/calendarTools';
+import { findFreeSlots } from '../src/main/mcp/calendar-tools';
 import { type AvailabilityResult } from '../src/shared/types';
 
 describe('findFreeSlots', () => {

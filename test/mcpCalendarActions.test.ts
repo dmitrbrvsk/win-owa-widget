@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { type NewToolDeps } from '../src/main/mcp/toolTypes';
+import { type NewToolDeps } from '../src/main/mcp/tool-types';
 import { NO_MCP_CAPABILITIES } from '../src/shared/mcp';
-import { McpToolError } from '../src/shared/mcpErrors';
+import { McpToolError } from '../src/shared/mcp-errors';
 
 import { allAccess, call, PERIOD, setup } from './mcpCalendarEnv';
 import { event } from './mcpCatalogFixtures';

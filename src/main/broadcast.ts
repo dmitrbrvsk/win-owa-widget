@@ -2,9 +2,9 @@ import { BrowserWindow } from 'electron';
 
 import { IPC } from '../shared/types';
 
-import { snapshotFor, snapshotUpdate } from './appSnapshot';
-import { changeCenter } from './changeCenter';
-import { updateTrayMenu } from './trayMenu';
+import { snapshotFor, snapshotUpdate } from './app-snapshot';
+import { changeCenter } from './change-center';
+import { updateTrayMenu } from './tray-menu';
 
 let overflowTimer: ReturnType<typeof setTimeout> | undefined;
 

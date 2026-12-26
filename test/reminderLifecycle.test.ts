@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { expect, it, vi } from 'vitest';
 
 import { demoEvents } from '../src/main/demo';
-import { reminderAsToast, ReminderWindow } from '../src/main/reminderWindow';
+import { reminderAsToast, ReminderWindow } from '../src/main/reminder-window';
 import { IPC } from '../src/shared/types';
 
 const supported = vi.hoisted(() => vi.fn());

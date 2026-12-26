@@ -1,12 +1,12 @@
-import { runtime } from '../src/main/appRuntime';
-import { snapshotUpdate } from '../src/main/appSnapshot';
-import { initializeCalendarRuntime } from '../src/main/calendarContext';
-import { CalendarService } from '../src/main/calendarService';
+import { runtime } from '../src/main/app-runtime';
+import { snapshotUpdate } from '../src/main/app-snapshot';
+import { initializeCalendarRuntime } from '../src/main/calendar-context';
+import { CalendarService } from '../src/main/calendar-service';
 import { OwaClient } from '../src/main/owa/client';
 import { OwaError } from '../src/main/owa/errors';
-import { ensurePopup } from '../src/main/popupWindow';
-import { registerIpc } from '../src/main/registerIpc';
-import { openWelcome } from '../src/main/widgetWindows';
+import { ensurePopup } from '../src/main/popup-window';
+import { registerIpc } from '../src/main/register-ipc';
+import { openWelcome } from '../src/main/widget-windows';
 import { type CertInfo } from '../src/shared/types';
 
 import '../src/main';

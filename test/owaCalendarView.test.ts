@@ -4,7 +4,7 @@ import {
     CalendarViewLimitError,
     loadCalendarRange,
     parseCalendarView,
-} from '../src/main/owa/calendarRange';
+} from '../src/main/owa/calendar-range';
 import { mapCalendarItem } from '../src/main/owa/parse';
 import { calendarViewPayload } from '../src/main/owa/payloads';
 

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { EMPTY_MEETING } from '../src/shared/meetingExtras';
+import { EMPTY_MEETING } from '../src/shared/meeting-extras';
 import { IPC } from '../src/shared/types';
 
 import { bootWidget } from './widgetRuntime';

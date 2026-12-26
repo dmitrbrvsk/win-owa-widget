@@ -1,4 +1,4 @@
-import { writePrivateJson } from '../../mcp/privateFiles';
+import { writePrivateJson } from '../../mcp/private-files';
 import {
     MCP_CAPABILITIES,
     type McpAccess,
@@ -7,12 +7,12 @@ import {
 } from '../../shared/mcp';
 import { RequestGate } from '../limits';
 
-import { accountBinding, McpAccessStore, NO_MCP_ACCESS } from './accessStore';
+import { accountBinding, McpAccessStore, NO_MCP_ACCESS } from './access-store';
 import { type ReadBridge } from './bridge';
 import { type McpCalendarView } from './catalog';
-import { connectionText, standaloneAdapter } from './controllerAdapter';
-import { McpSession } from './controllerSession';
-import { type McpSource, mergeScopes, scopedView, sourceBinding } from './controllerView';
+import { connectionText, standaloneAdapter } from './controller-adapter';
+import { McpSession } from './controller-session';
+import { type McpSource, mergeScopes, scopedView, sourceBinding } from './controller-view';
 import { type Toolbox, type ToolContext } from './toolbox';
 
 interface ControllerOptions {

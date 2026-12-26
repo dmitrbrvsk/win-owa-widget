@@ -5,14 +5,14 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { createAppUpdates } from '../src/main/appUpdates';
-import { SoftwareUpdater } from '../src/main/softwareUpdate';
+import { createAppUpdates } from '../src/main/app-updates';
+import { SoftwareUpdater } from '../src/main/software-update';
 import { closeAllToasts } from '../src/main/toasts';
-import { registerUpdateIpc } from '../src/main/updateIpc';
-import { loadUpdatePreferences, saveUpdatePreferences } from '../src/main/updatePreferenceStore';
+import { registerUpdateIpc } from '../src/main/update-ipc';
+import { loadUpdatePreferences, saveUpdatePreferences } from '../src/main/update-preference-store';
 import { UpdateChecker } from '../src/main/updates';
 import { IPC, type UpdateCheckResult } from '../src/shared/types';
-import { UPDATE_CHECK_INTERVAL, updatePreferences } from '../src/shared/updateNotice';
+import { UPDATE_CHECK_INTERVAL, updatePreferences } from '../src/shared/update-notice';
 
 const native = vi.hoisted(() => ({
     profile: '',

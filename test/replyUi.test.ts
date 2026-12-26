@@ -2,7 +2,7 @@
 import { act, createElement } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
-import { type ReplyMode, ReplyPanel } from '../src/renderer/ReplyPanel';
+import { type ReplyMode, ReplyPanel } from '../src/renderer/reply-panel';
 import { type CreateMeetingResult, type OwaApi } from '../src/shared/types';
 
 import { button, click, meeting, render, t, typeText } from './uiWidget';

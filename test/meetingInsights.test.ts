@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { meetingInsights, previousStatsPeriod } from '../src/shared/meetingInsights';
+import { meetingInsights, previousStatsPeriod } from '../src/shared/meeting-insights';
 import { statsPeriod } from '../src/shared/stats';
-import { statsCsv } from '../src/shared/statsCsv';
+import { statsCsv } from '../src/shared/stats-csv';
 import { type CalendarEvent } from '../src/shared/types';
 
 import { ipcHarness } from './ipcSecurityHarness';

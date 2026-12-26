@@ -1,7 +1,7 @@
 import { type DefaultTreeAdapterTypes, parseFragment } from 'parse5';
 
 import { type AgendaNode, agendaTag, agendaText, mergeText } from '../../shared/agenda';
-import { safeUrl } from '../../shared/meetingUrl';
+import { safeUrl } from '../../shared/meeting-url';
 import { clean } from '../../shared/text';
 
 import { escapeXml } from './payloads';

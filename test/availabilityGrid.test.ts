@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useAvailabilityGrid, useAvailabilityGridScroll } from '../src/renderer/availabilityGrid';
+import { useAvailabilityGrid, useAvailabilityGridScroll } from '../src/renderer/availability-grid';
 import { type CalendarEvent } from '../src/shared/types';
 
 // Execute the production hooks with React's dependency comparison and a commit phase. The

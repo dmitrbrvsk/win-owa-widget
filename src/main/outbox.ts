@@ -6,7 +6,7 @@ import {
     parseLetter,
 } from '../shared/outbox';
 
-import { NotSent } from './notSent';
+import { NotSent } from './not-sent';
 
 export interface Entry {
     id: string;

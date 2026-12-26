@@ -3,16 +3,16 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, expect, vi } from 'vitest';
 
-import { type CalendarService } from '../src/main/calendarService';
-import { createCalendarToolbox } from '../src/main/mcp/calendarToolsFactory';
-import { compositeToolbox } from '../src/main/mcp/compositeToolbox';
-import { McpSession } from '../src/main/mcp/controllerSession';
-import { createMailToolbox } from '../src/main/mcp/mailToolsFactory';
-import { MeetingGate } from '../src/main/meetingGate';
-import { type MailClient } from '../src/main/owa/mailClient';
-import { callBridge } from '../src/mcp/bridgeClient';
-import { type mailSchemas } from '../src/mcp/mailToolSchemas';
-import { writePrivateJson } from '../src/mcp/privateFiles';
+import { type CalendarService } from '../src/main/calendar-service';
+import { createCalendarToolbox } from '../src/main/mcp/calendar-tools-factory';
+import { compositeToolbox } from '../src/main/mcp/composite-toolbox';
+import { McpSession } from '../src/main/mcp/controller-session';
+import { createMailToolbox } from '../src/main/mcp/mail-tools-factory';
+import { MeetingGate } from '../src/main/meeting-gate';
+import { type MailClient } from '../src/main/owa/mail-client';
+import { callBridge } from '../src/mcp/bridge-client';
+import { type mailSchemas } from '../src/mcp/mail-tool-schemas';
+import { writePrivateJson } from '../src/mcp/private-files';
 
 import { context } from './mcpMailEnv';
 import { mailbox } from './mcpMailExchange';

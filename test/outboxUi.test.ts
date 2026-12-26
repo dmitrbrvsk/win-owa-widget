@@ -2,8 +2,8 @@
 import { act, createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { Calendar } from '../src/renderer/Calendar';
-import { OutboxButton } from '../src/renderer/Outbox';
+import { Calendar } from '../src/renderer/calendar';
+import { OutboxButton } from '../src/renderer/outbox';
 
 import { choose, demo, element, press, tick } from './demoScreen';
 import { click, render, typeText } from './uiWidget';

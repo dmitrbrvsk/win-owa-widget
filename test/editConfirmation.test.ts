@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { MeetingGate, type Operation } from '../src/main/meetingGate';
-import { meetingCancelText, meetingChangeText, recurrenceText } from '../src/shared/meetingConfirm';
+import { MeetingGate, type Operation } from '../src/main/meeting-gate';
+import {
+    meetingCancelText,
+    meetingChangeText,
+    recurrenceText,
+} from '../src/shared/meeting-confirm';
 
 import { after, before } from './editMeetingFixtures';
 

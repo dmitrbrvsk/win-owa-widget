@@ -6,7 +6,7 @@ import {
     pendingInvitations,
     relevantTimed,
 } from './events';
-import { busySpans, freeWindows, type Span, workdaySpan } from './freeTime';
+import { busySpans, freeWindows, type Span, workdaySpan } from './free-time';
 import { type Workday } from './timeline';
 import {
     type CalendarEvent,

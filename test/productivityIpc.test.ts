@@ -6,7 +6,7 @@ import {
     duplicateDraft,
     EMPTY_MEETING,
     type MeetingExtras,
-} from '../src/shared/meetingExtras';
+} from '../src/shared/meeting-extras';
 import { type Snapshot } from '../src/shared/types';
 
 import { ipcHarness } from './ipcSecurityHarness';

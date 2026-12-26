@@ -1,7 +1,7 @@
 // Which meetings of mine a given time collides with. Pure arithmetic over the list the widget already
 // holds: nothing is asked of the server and nothing is sent.
 import { isEffectivelyCancelled, isEngaged } from './events';
-import { seriesKey } from './invitationGroups';
+import { seriesKey } from './invitation-groups';
 import { type CalendarEvent } from './types';
 
 /** At most this many collisions are listed; the rest is a count. */

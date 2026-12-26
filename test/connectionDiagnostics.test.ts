@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CalendarService } from '../src/main/calendarService';
+import { CalendarService } from '../src/main/calendar-service';
 import { OwaError } from '../src/main/owa/errors';
 import { supportReport } from '../src/shared/diagnostics';
 import { NoteBook } from '../src/shared/notes';
-import { ParticipantGroupBook } from '../src/shared/participantGroups';
+import { ParticipantGroupBook } from '../src/shared/participant-groups';
 import {
     type ConnectionDiagnostics,
     type DiagnosticStage,
@@ -25,7 +25,7 @@ vi.mock('../src/main/log', () => ({
     describeError: () => 'redacted',
 }));
 // This suite isolates network/service behavior; real profile migration has separate tests.
-vi.mock('../src/main/accountMigration', () => ({
+vi.mock('../src/main/account-migration', () => ({
     migrateAccountData: () => {},
     incompleteAccountMigration: () => false,
 }));

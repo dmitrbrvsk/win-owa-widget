@@ -1,5 +1,5 @@
 // Side-by-side layout of overlapping meetings on a day timeline.
-import { MinHeap } from './minHeap';
+import { MinHeap } from './min-heap';
 import { type CalendarEvent } from './types';
 
 export interface TimelineBlock {

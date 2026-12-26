@@ -1,6 +1,6 @@
 import { type OwaApi } from '../shared/types';
 
-import { mockApi } from './browserDemoApi';
+import { mockApi } from './browser-demo-api';
 
 declare const BROWSER_DEMO_BUILD: boolean;
 

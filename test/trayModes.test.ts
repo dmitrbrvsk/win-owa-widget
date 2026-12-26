@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { dict } from '../src/shared/i18nCommon';
+import { dict } from '../src/shared/i18n-common';
 import { trayPresentation } from '../src/shared/status';
-import { tooltipFor } from '../src/shared/trayTooltip';
+import { tooltipFor } from '../src/shared/tray-tooltip';
 import { type CalendarEvent } from '../src/shared/types';
 
 import { event as fixture } from './calendarFixture';

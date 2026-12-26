@@ -1,4 +1,4 @@
-import { safeUrl } from './meetingUrl';
+import { safeUrl } from './meeting-url';
 
 export type ConferenceConfig =
     { mode: 'link'; url: string } | { mode: 'ktalk'; space: string; token: string };

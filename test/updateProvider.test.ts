@@ -8,8 +8,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
     createElectronUpdaterInstaller,
     isInstalledWindowsCopy,
-} from '../src/main/electronUpdaterDriver';
-import { SoftwareUpdater } from '../src/main/softwareUpdate';
+} from '../src/main/electron-updater-driver';
+import { SoftwareUpdater } from '../src/main/software-update';
 
 const sum = Buffer.alloc(64).toString('base64');
 const fx = vi.hoisted(() => {

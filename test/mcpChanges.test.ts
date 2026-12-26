@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ChangeFeed } from '../src/main/mcp/changeFeed';
+import { ChangeFeed } from '../src/main/mcp/change-feed';
 
 import { event } from './mcpCatalogFixtures';
 

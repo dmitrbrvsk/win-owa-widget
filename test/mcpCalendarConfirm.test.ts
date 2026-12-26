@@ -1,13 +1,13 @@
 // What the native dialog shows must be what leaves the computer, whoever wrote it.
 import { describe, expect, it, vi } from 'vitest';
 
-import { createCalendarToolbox } from '../src/main/mcp/calendarToolsFactory';
-import { calendarAccountList } from '../src/main/mcp/mailAccounts';
+import { createCalendarToolbox } from '../src/main/mcp/calendar-tools-factory';
+import { calendarAccountList } from '../src/main/mcp/mail-accounts';
 import {
     MAX_MEETINGS_PER_HOUR,
     MAX_PROMPTS_PER_10_MIN,
     MeetingGate,
-} from '../src/main/meetingGate';
+} from '../src/main/meeting-gate';
 import { type McpAccess } from '../src/shared/mcp';
 
 import { allAccess, setup } from './mcpCalendarEnv';

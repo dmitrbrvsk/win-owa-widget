@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
-import { CalendarService } from '../src/main/calendarService';
+import { CalendarService } from '../src/main/calendar-service';
 import { OwaError } from '../src/main/owa/errors';
 
 import { event, wire } from './accountRequestsFixtures';

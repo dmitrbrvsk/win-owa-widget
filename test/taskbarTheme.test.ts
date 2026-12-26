@@ -1,15 +1,15 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { runtime } from '../src/main/appRuntime';
+import { runtime } from '../src/main/app-runtime';
 import { broadcast } from '../src/main/broadcast';
-import { readTaskbarTheme } from '../src/main/taskbarTheme';
-import { refreshTray } from '../src/main/trayIcon';
+import { readTaskbarTheme } from '../src/main/taskbar-theme';
+import { refreshTray } from '../src/main/tray-icon';
 
 const query = vi.hoisted(() => vi.fn());
 vi.mock('node:child_process', () => ({ execFile: query }));
-vi.mock('../src/main/appRuntime', () => ({ runtime: { taskbarLight: false } }));
+vi.mock('../src/main/app-runtime', () => ({ runtime: { taskbarLight: false } }));
 vi.mock('../src/main/broadcast', () => ({ broadcast: vi.fn() }));
-vi.mock('../src/main/trayIcon', () => ({ refreshTray: vi.fn() }));
+vi.mock('../src/main/tray-icon', () => ({ refreshTray: vi.fn() }));
 afterEach(() => {
     vi.unstubAllGlobals();
     vi.clearAllMocks();

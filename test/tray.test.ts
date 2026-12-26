@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { MAX_PULSE_MS, PULSE_INTERVAL_MS, TrayPulse } from '../src/main/trayPulse';
+import { MAX_PULSE_MS, PULSE_INTERVAL_MS, TrayPulse } from '../src/main/tray-pulse';
 import { pendingInvitations } from '../src/shared/events';
 import { dict } from '../src/shared/i18n';
 import { composeTooltip, TRAY_TOOLTIP_MAX, trayPresentation } from '../src/shared/status';
-import { tooltipFor } from '../src/shared/trayTooltip';
+import { tooltipFor } from '../src/shared/tray-tooltip';
 import { type CalendarEvent } from '../src/shared/types';
 
 const NOW = new Date(2026, 9, 7, 10, 48, 0);

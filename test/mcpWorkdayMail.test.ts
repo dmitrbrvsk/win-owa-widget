@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { MailTools } from '../src/main/mcp/toolsMail';
+import { MailTools } from '../src/main/mcp/tools-mail';
 import { OwaError } from '../src/main/owa/errors';
 
 import { event, UUID } from './mcpCatalogFixtures';

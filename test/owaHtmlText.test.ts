@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { htmlToText } from '../src/main/owa/htmlText';
+import { htmlToText } from '../src/main/owa/html-text';
 
 describe('invitation HTML to plain text', () => {
     it('keeps link and block offsets after letters that expand in lowercase', () => {
