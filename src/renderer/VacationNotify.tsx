@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type Dispatch, type SetStateAction, useState } from 'react';
 
 import { readRecipients } from '../shared/outbox';
 
@@ -7,6 +7,8 @@ import { api } from './api';
 type Run = (job: () => Promise<string | void>) => void;
 
 export function Notify({
+    to,
+    setTo,
     source,
     first,
     last,
@@ -15,6 +17,8 @@ export function Notify({
     run,
     busy,
 }: {
+    to: string;
+    setTo: Dispatch<SetStateAction<string>>;
     source: string;
     first: string;
     last: string;
@@ -23,7 +27,6 @@ export function Notify({
     run: Run;
     busy: boolean;
 }) {
-    const [to, setTo] = useState('');
     const [scheduled, setScheduled] = useState(false);
     const send = async () => {
         const recipients = readRecipients(to);
@@ -37,7 +40,7 @@ export function Notify({
             undo: 20,
         });
         if (result) {
-            setTo('');
+            setTo((current) => (current === to ? '' : current));
             return ru ? 'Письмо в исходящих' : 'Queued in outbox';
         }
     };

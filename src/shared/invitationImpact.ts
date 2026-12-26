@@ -4,14 +4,17 @@ import { busySpans, freeWindows, longStretch, spanMinutes, workdaySpan } from '.
 import { type Workday } from './timeline';
 import { type CalendarEvent } from './types';
 
-function load(events: CalendarEvent[], day: Date, hours: Workday) {
-    const work = workdaySpan(day, hours);
-    const busy = busySpans(events, day).reduce(
-        (total, span) =>
-            total + Math.max(0, Math.min(span.end, work.end) - Math.max(span.start, work.start)),
-        0,
-    );
-    return Math.round((100 * busy) / Math.max(1, work.end - work.start));
+function load(events: CalendarEvent[], days: Date[], hours: Workday) {
+    let busy = 0;
+    let available = 0;
+    for (const day of days) {
+        const work = workdaySpan(day, hours);
+        available += work.end - work.start;
+        for (const span of busySpans(events, day)) {
+            busy += Math.max(0, Math.min(span.end, work.end) - Math.max(span.start, work.start));
+        }
+    }
+    return Math.round((100 * busy) / Math.max(1, available));
 }
 
 /** Unanswered invitations already count as busy in the Exchange view. Remove just this occurrence. */
@@ -40,11 +43,9 @@ export function invitationImpact(
     const gap = gaps.find((g) => g.start <= start && g.end >= end);
     const left = gap ? spanMinutes({ start: gap.start, end: start }) : 0;
     const right = gap ? spanMinutes({ start: end, end: gap.end }) : 0;
-    const stretch = longStretch(accepted, day, now);
+    const stretch = longStretch(accepted, day, now, { start, end });
     const monday = weekStart(day);
     const week = Array.from({ length: 5 }, (_, i) => addDays(monday, i));
-    const weekly = (list: CalendarEvent[]) =>
-        Math.round(week.reduce((sum, d) => sum + load(list, d, hours), 0) / 5);
     // Edge placements preserve the largest uninterrupted block. Never infer guests' availability.
     const length = end - start;
     const edge =
@@ -56,13 +57,13 @@ export function invitationImpact(
               )
             : undefined;
     return {
-        before: load(baseline, day, hours),
-        after: load(accepted, day, hours),
-        week: [weekly(baseline), weekly(accepted)],
+        before: load(baseline, [day], hours),
+        after: load(accepted, [day], hours),
+        week: [load(baseline, week, hours), load(accepted, week, hours)],
         monday,
         outside: start < work.start || end > work.end,
         lunch: start < lunchEnd && end > lunchStart,
-        stretch: stretch && stretch.start <= start && stretch.end >= end ? spanMinutes(stretch) : 0,
+        stretch: stretch ? spanMinutes(stretch) : 0,
         split: gap && left && right ? { left, right, total: spanMinutes(gap) } : undefined,
         alternative:
             edge === undefined

@@ -89,7 +89,9 @@ export function usePopup(snap: Snapshot) {
     // While a card is open the keys belong to the card.
     useEffect(() => {
         const onKey = (ev: KeyboardEvent) => {
-            if (palette) return;
+            // Dialogs own the keyboard. Starting a background search unmounts the
+            // favorites panel and would silently discard a note or letter.
+            if (palette || ev.defaultPrevented || document.querySelector('dialog[open]')) return;
             if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.code === 'KeyK') {
                 ev.preventDefault();
                 setPalette(true);
@@ -226,7 +228,9 @@ function isSearchShortcut(ev: KeyboardEvent) {
     const plain = !ev.ctrlKey && !ev.metaKey && !ev.altKey;
     const typing =
         ev.target instanceof HTMLElement &&
-        (ev.target.tagName === 'INPUT' || ev.target.isContentEditable);
+        (ev.target.tagName === 'INPUT' ||
+            ev.target.tagName === 'TEXTAREA' ||
+            ev.target.isContentEditable);
     const find = (ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && ev.code === 'KeyF';
     const slash = plain && !typing && (ev.key === '/' || (ev.code === 'Slash' && !ev.shiftKey));
     return find || slash;

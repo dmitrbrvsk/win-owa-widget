@@ -60,6 +60,8 @@ it('does not replace command search and matches only a unique team', () => {
 });
 it.each([
     'в 05:00',
+    'tomorrow at 0 AM',
+    'tomorrow at 13:15PM',
     'завтра в 30:61',
     'tomorrow in 10 minutes',
     'в 10:00 в 12:00',
@@ -69,4 +71,18 @@ it.each([
     'сегодня и завтра',
 ])('rejects invalid or ambiguous text %s', (s) => {
     expect(() => parse(s)).toThrow();
+});
+
+it.each([
+    ['3:00 PM', 15, 0],
+    ['12 am', 0, 0],
+    ['12:05pm', 12, 5],
+    ['1:15AM', 1, 15],
+    ['3pm', 15, 0],
+    ['23:59', 23, 59],
+] as const)('parses %s as local time and removes it from the title', (clock, hour, minute) => {
+    expect(parseMeetingText(`Review tomorrow at ${clock}`, now, false)).toMatchObject({
+        title: 'Review',
+        start: new Date(2027, 0, 12, hour, minute),
+    });
 });

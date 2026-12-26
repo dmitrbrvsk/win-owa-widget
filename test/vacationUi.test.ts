@@ -58,6 +58,7 @@ it.each([true, false])(
         expect(reply).toHaveBeenCalledWith(
             expect.objectContaining({
                 action: 'decline',
+                expectedChangeKey: 'version',
                 series: false,
             }),
         );

@@ -56,3 +56,22 @@ it('counts overlapping time once and ignores free and cancelled events', () => {
         assess(ev('10:00', '11:00', { end: at('10:00', new Date(2026, 9, 27)).toISOString() })),
     ).toBeUndefined();
 });
+
+it.each(['13:00', '14:00'])(
+    'finds the stretch containing the invite despite the earlier run until %s',
+    (end) => {
+        const invite = ev('17:00', '18:00', { responseType: 'notResponded' });
+        expect(assess(invite, [ev('10:00', end), ev('15:00', '17:00')])?.stretch).toBe(180);
+    },
+);
+
+it('rounds weekly load once after summing busy minutes across days', () => {
+    const invite = ev('10:00', '10:30', { responseType: 'notResponded' });
+    const tuesday = new Date(2026, 9, 27);
+    const other = ev('10:00', '10:30', {
+        start: at('10:00', tuesday).toISOString(),
+        end: at('10:30', tuesday).toISOString(),
+    });
+    // 30 and 60 minutes out of 2400 are 1.25% and 2.5%.
+    expect(assess(invite, [other])?.week).toEqual([1, 3]);
+});

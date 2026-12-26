@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import { displayTitle, organizedByMe } from '../shared/events';
 import { range, shortDay } from '../shared/format';
@@ -51,6 +51,11 @@ export function Meetings({
             .filter((e) => e.changeKey && !organizedByMe(e) && versions.get(e.id) === e.changeKey)
             .map((e) => e.id),
     );
+    // A native confirmation may stay open through several calendar refreshes.
+    const latest = useRef(meetings);
+    useLayoutEffect(() => {
+        latest.current = meetings;
+    }, [meetings]);
     const [done, setDone] = useState(new Set<string>());
     const checked = (e: CalendarEvent) =>
         info.get(e.id)?.version === e.changeKey ? info.get(e.id) : undefined;
@@ -65,15 +70,27 @@ export function Meetings({
     };
     const decline = async () => {
         await declineSelected(meetings, selected, text, {
-            send: async (id) =>
-                (
-                    await api.replyToMeeting({
-                        eventId: id,
-                        action: 'decline',
-                        series: false,
-                        comment: text,
-                    })
-                ).status === 'replied',
+            send: async (id, comment, expectedChangeKey) => {
+                const current = latest.current.find((e) => e.id === id);
+                if (
+                    current?.changeKey !== expectedChangeKey ||
+                    organizedByMe(current) ||
+                    Date.parse(current.end) <= Date.now()
+                )
+                    throw new Error(
+                        ru
+                            ? 'Встреча изменилась. Проверьте оставшиеся приглашения.'
+                            : 'Meeting changed. Review the remaining invitations.',
+                    );
+                const result = await api.replyToMeeting({
+                    eventId: id,
+                    action: 'decline',
+                    series: false,
+                    comment,
+                    expectedChangeKey,
+                });
+                return result.status === 'replied';
+            },
             active: () => live.current,
             done: (id) => {
                 setDone((old) => new Set(old).add(id));

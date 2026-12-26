@@ -25,19 +25,24 @@ interface Command {
     run: () => Promise<void> | void;
 }
 
-export function CommandPalette({
-    snap,
-    now,
-    onClose,
-    onError,
-    onEvent,
-}: {
+interface PaletteProps {
     snap: Snapshot;
     now: Date;
     onClose: () => void;
     onError: (error: string) => void;
     onEvent: (event: CalendarEvent) => void;
-}) {
+}
+
+export function CommandPalette(props: PaletteProps) {
+    const { primaryAccountId, participantGroups, accounts } = props.snap;
+    const revision = accounts?.find((a) => a.id === primaryAccountId)?.ownerRevision;
+    // Reset the query as well as its results. Remounting only the guest lookup would
+    // submit names from the previous mailbox to the new account's directory.
+    const owner = JSON.stringify([primaryAccountId, participantGroups.account, revision]);
+    return <Palette key={owner} {...props} />;
+}
+
+function Palette({ snap, now, onClose, onError, onEvent }: PaletteProps) {
     const { t, lang } = useI18n(snap);
     const shownEvents = useCalendarEvents(snap);
     const ru = lang === 'ru';
@@ -178,13 +183,7 @@ export function CommandPalette({
             </div>
             {problem && <div role='alert'>{problem}</div>}
             {parsed && !snap.settings.privacyMode ? (
-                <TextMeeting
-                    key={snap.participantGroups.account}
-                    parsed={parsed}
-                    snap={snap}
-                    ru={ru}
-                    close={onClose}
-                />
+                <TextMeeting parsed={parsed} snap={snap} ru={ru} close={onClose} />
             ) : (
                 <div className='palette-results'>
                     {options.map((command, i) => (

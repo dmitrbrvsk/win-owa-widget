@@ -1,6 +1,6 @@
 import { addDays, isEffectivelyCancelled, organizedByMe, startOfDay } from './events';
-import { freeWindows } from './freeTime';
 import { allDayLength, allDayRange } from './meetingOptions';
+import { focusSlot } from './productivity';
 import { clean } from './text';
 import { type Workday } from './timeline';
 import { type CalendarEvent, type EventDetails } from './types';
@@ -62,11 +62,11 @@ export function returnSlot(
     let day = end;
     while (day.getDay() === 0 || day.getDay() === 6) day = addDays(day, 1);
     if (!loaded(day)) return;
-    const gap = freeWindows(events, day, work, day, 60)[0];
+    const gap = focusSlot(events, day, work, day, 60);
     if (gap)
         return {
             start: new Date(gap.start).toISOString(),
-            end: new Date(gap.start + 3_600_000).toISOString(),
+            end: new Date(gap.end).toISOString(),
         };
 }
 
@@ -79,7 +79,7 @@ export async function declineSelected(
         active,
         done,
     }: {
-        send: (id: string, comment: string) => Promise<boolean>;
+        send: (id: string, comment: string, expectedChangeKey: string) => Promise<boolean>;
         active: () => boolean;
         done: (id: string) => void;
     },
@@ -88,7 +88,7 @@ export async function declineSelected(
         if (!active()) return;
         if (!selected.has(event.id) || organizedByMe(event) || !event.changeKey) continue;
         // eslint-disable-next-line no-await-in-loop -- cancelling one system dialog stops subsequent invitations
-        if (!(await send(event.id, comment))) return;
+        if (!(await send(event.id, comment, event.changeKey))) return;
         done(event.id);
     }
 }

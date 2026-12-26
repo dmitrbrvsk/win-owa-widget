@@ -37,7 +37,17 @@ export function Vacation({ snap, ru, now }: Props) {
         </>
     );
 }
+// Keep user input across date edits, even while the range is temporarily invalid.
+// Selections and actions in Plan still belong to a single date range.
+function useVacationDraft() {
+    const [message, setMessage] = useState<string>();
+    const [cover, setCover] = useState('');
+    const [to, setTo] = useState('');
+    return { message, setMessage, cover, setCover, to, setTo };
+}
+
 function Dates({ snap, ru, now }: Props) {
+    const draft = useVacationDraft();
     const today = calendarDateValue(now);
     const [first, setFirst] = useState(today);
     const [last, setLast] = useState(today);
@@ -78,7 +88,7 @@ function Dates({ snap, ru, now }: Props) {
             {dates ? (
                 <Plan
                     key={JSON.stringify([first, last])}
-                    {...{ snap, ru, now, first, last, ...dates }}
+                    {...{ snap, ru, now, first, last, draft, ...dates }}
                 />
             ) : (
                 <p role='alert'>
@@ -89,7 +99,13 @@ function Dates({ snap, ru, now }: Props) {
     );
 }
 
-type PlanProps = Props & { first: string; last: string; start: Date; end: Date };
+type PlanProps = Props & {
+    first: string;
+    last: string;
+    start: Date;
+    end: Date;
+    draft: ReturnType<typeof useVacationDraft>;
+};
 type Run = (job: () => Promise<string | void>) => void;
 
 function usePlanActions() {
@@ -114,18 +130,18 @@ function usePlanActions() {
     return { busy, notice, run, live };
 }
 
-function Plan({ snap, ru, now, first, last, start, end }: PlanProps) {
+function Plan({ snap, ru, now, first, last, start, end, draft }: PlanProps) {
     const { settings, events } = snap;
     const source = snap.primaryAccountId ?? 'demo';
     const own = events.filter((e) => !e.accountId || e.accountId === source);
     const meetings = vacationMeetings(own, start < now ? now : start, end);
     const { busy, notice, run, live } = usePlanActions();
-    const [message, setMessage] = useState(
-        ru
+    const { setMessage, cover, setCover, to, setTo } = draft;
+    const message =
+        draft.message ??
+        (ru
             ? `Я в отпуске с ${start.toLocaleDateString('ru-RU')} по ${addDays(end, -1).toLocaleDateString('ru-RU')} включительно. Отвечу после возвращения.`
-            : `I am away from ${first} through ${last}.`,
-    );
-    const [cover, setCover] = useState('');
+            : `I am away from ${first} through ${last}.`);
     const text =
         message.trim() +
         (cover.trim() ? `\n${ru ? 'Меня замещает ' : 'Please contact '}${cover.trim()}` : '');
@@ -194,7 +210,7 @@ function Plan({ snap, ru, now, first, last, start, end }: PlanProps) {
                 {...{ meetings, ru, run, live, busy, text }}
                 owner={snap.participantGroups.account}
             />
-            <Notify {...{ source, first, last, text, ru, run, busy }} />
+            <Notify {...{ source, first, last, text, ru, run, busy, to, setTo }} />
             <div className='schedule-block'>
                 <strong>{ru ? 'После отпуска' : 'Back at work'}</strong>
                 {slot ? (

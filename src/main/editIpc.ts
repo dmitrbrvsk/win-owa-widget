@@ -120,7 +120,19 @@ export function registerEditIpc(meetingGate: MeetingGate) {
                 const reply = parseMeetingReply(raw);
                 const { calendar, id } = eventTarget(reply.eventId);
                 const revision = calendar.accountRevision;
-                const event = calendar.replyTarget(id);
+                const currentTarget = () => {
+                    const target = calendar.replyTarget(id);
+                    if (
+                        reply.expectedChangeKey !== undefined &&
+                        (target.changeKey !== reply.expectedChangeKey ||
+                            target.responseType === 'declined' ||
+                            Date.parse(target.end) <= Date.now() ||
+                            runtime.service.settings.privacyMode)
+                    )
+                        throw new Error(STALE_MEETING_MESSAGE);
+                    return target;
+                };
+                const event = currentTarget();
                 return {
                     recipients: 1,
                     confirm: () =>
@@ -136,7 +148,7 @@ export function registerEditIpc(meetingGate: MeetingGate) {
                         if (
                             target.calendar !== calendar ||
                             target.id !== id ||
-                            calendar.replyTarget(id).changeKey !== event.changeKey
+                            currentTarget().changeKey !== event.changeKey
                         )
                             throw new Error(STALE_MEETING_MESSAGE);
                         const text = replyBody(event, reply, uiLang());

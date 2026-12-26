@@ -50,6 +50,9 @@ export function parseMeetingReply(raw: unknown, now: Date = new Date()): Meeting
     validateScope(raw.series, proposal);
     return {
         eventId,
+        ...(raw.expectedChangeKey === undefined
+            ? {}
+            : { expectedChangeKey: parseId(raw.expectedChangeKey) }),
         action,
         comment,
         ...(proposal ? { proposal } : {}),

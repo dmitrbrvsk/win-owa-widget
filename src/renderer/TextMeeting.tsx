@@ -6,7 +6,7 @@ import { range, shortDay } from '../shared/format';
 import { localPeople, matchPeople, mergeSuggestions } from '../shared/meetingForm';
 import { meetingSuggestions, meetingWindow } from '../shared/meetingSuggestions';
 import { type ParsedMeeting, savedGuests } from '../shared/meetingText';
-import { type PersonSuggestion, type Snapshot } from '../shared/types';
+import { type AvailabilityResult, type PersonSuggestion, type Snapshot } from '../shared/types';
 
 import { api } from './api';
 import { ipcMessage } from './hooks';
@@ -26,8 +26,11 @@ async function resolve(name: string, snap: Snapshot): Promise<Guest> {
     if (isEmail(name.trim())) return { name, emails: [name], candidates: [] };
     const group = savedGuests(name, snap.participantGroups.groups);
     if (group) return { name, emails: group, candidates: [] };
+    // A unique local match is submitted to free/busy automatically. Only use
+    // organizers known to the mailbox that will receive the query.
+    const people = localPeople(snap.events.filter((e) => e.accountId === snap.primaryAccountId));
     const search = async (query: string) => {
-        const local = matchPeople(localPeople(snap.events), query, new Set(), 8);
+        const local = matchPeople(people, query, new Set(), 8);
         const remote = await api.resolvePeople(query, snap.primaryAccountId);
         return mergeSuggestions(local, remote, new Set());
     };
@@ -117,27 +120,38 @@ export function TextMeeting({ parsed, snap, ru, close }: Props) {
 }
 
 function Times({ parsed, ru, emails, snap, close }: Props & { emails: string[] }) {
-    const [data, setData] = useState<ReturnType<typeof meetingSuggestions>>();
+    const lang = ru ? 'ru' : 'en';
+    const request = useMemo(() => meetingWindow(parsed.day, emails), [parsed.day, emails]);
+    const [checked, setChecked] = useState<{
+        snapshot: Snapshot;
+        request: typeof request;
+        result?: AvailabilityResult;
+    }>();
+    // Recompute local conflicts immediately. Never present old guest availability while
+    // the new calendar snapshot or participant list is being checked.
+    const current = checked?.snapshot === snap && checked.request === request ? checked : undefined;
+    const pending = emails.length > 0 && !current;
+    const data = useMemo(
+        () =>
+            meetingSuggestions({
+                request,
+                parsed,
+                snap,
+                result: current?.result,
+                now: new Date(),
+            }),
+        [request, parsed, snap, current],
+    );
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
-    const lang = ru ? 'ru' : 'en';
     useEffect(() => {
+        if (!request.emails.length) return;
         let live = true;
-        const request = meetingWindow(parsed.day, emails);
         const load = async () => {
-            const result = emails.length
-                ? await api.getAvailability(request, snap.primaryAccountId).catch(() => null)
-                : undefined;
-            if (live)
-                setData(
-                    meetingSuggestions({
-                        request,
-                        parsed,
-                        snap,
-                        result: result ?? undefined,
-                        now: new Date(),
-                    }),
-                );
+            const result = await api
+                .getAvailability(request, snap.primaryAccountId)
+                .catch(() => null);
+            if (live) setChecked({ snapshot: snap, request, result: result ?? undefined });
         };
         void load().catch((e) => {
             if (live) setError(ipcMessage(e));
@@ -145,7 +159,7 @@ function Times({ parsed, ru, emails, snap, close }: Props & { emails: string[] }
         return () => {
             live = false;
         };
-    }, [emails, parsed, snap]);
+    }, [request, snap]);
     const action = (time: number) => {
         const start = new Date(time).toISOString();
         const end = new Date(time + parsed.duration * 60_000).toISOString();
@@ -194,12 +208,14 @@ function Times({ parsed, ru, emails, snap, close }: Props & { emails: string[] }
     return (
         <>
             {error && <span role='alert'>{error}</span>}
-            {data ? (
-                <div className='hint'>{status[data.status as keyof typeof status]}</div>
-            ) : (
-                <span>…</span>
-            )}
-            {data && (
+            <div className='hint'>
+                {pending && data.status !== 'busy'
+                    ? ru
+                        ? 'Проверяем занятость…'
+                        : 'Checking availability…'
+                    : status[data.status as keyof typeof status]}
+            </div>
+            {!pending && (
                 <div className='schedule-line'>
                     {parsed.start && action(+parsed.start)}
                     {data.alternatives.map(action)}

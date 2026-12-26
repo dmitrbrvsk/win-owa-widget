@@ -2,7 +2,7 @@ import { SLOT_MINUTES } from './availabilitySlots';
 import { addDays } from './events';
 import { busySpans, freeWindows } from './freeTime';
 import { type ParsedMeeting } from './meetingText';
-import { canSuggestFocus } from './productivity';
+import { canSuggestFocus, hasBlockingAllDay } from './productivity';
 import { confirmedSlots } from './slotWatch';
 import { type AvailabilityRequest, type AvailabilityResult, type Snapshot } from './types';
 
@@ -56,9 +56,11 @@ export function meetingSuggestions(input: {
     const from = settings.workdayStartHour;
     const until = early ? Math.min(settings.workdayEndHour, 12) : settings.workdayEndHour;
     const work = { startHour: from, endHour: until };
-    const known = (snap.accounts?.length ? snap.accounts : [snap.sync]).every((sync) =>
-        canSuggestFocus(day, now, sync, snap.demo, settings.syncIntervalMinutes),
-    );
+    const known =
+        !hasBlockingAllDay(events, day) &&
+        (snap.accounts?.length ? snap.accounts : [snap.sync]).every((sync) =>
+            canSuggestFocus(day, now, sync, snap.demo, settings.syncIntervalMinutes),
+        );
     const length = duration * minute;
     const free = freeWindows(events, day, work, now, duration);
     const slots = result
