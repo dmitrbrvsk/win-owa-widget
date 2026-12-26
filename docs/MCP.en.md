@@ -4,7 +4,7 @@
 
 **Basic tools have been available since 1.5.0.** Version 1.13.0 added 14 tools, version 1.15.0 added 11 mail tools, and version 1.16.0 adds four tools for meeting preparation. To upgrade, close the MCP client, replace the adapter in the folder shown in widget settings with the one from the same release and reconnect your client.
 
-MCP is off by default. Each account has separate permissions for meeting titles and details, directory searches, availability, calendar actions and five mail permissions. Every request to create or cancel a meeting or respond to an invitation requires native confirmation. The widget must be running. The adapter does not launch Electron or connect to Exchange itself.
+MCP is off by default. Each account has separate permissions for meeting titles and details, directory searches, availability, calendar actions and seven mail permissions. Every request to create or cancel a meeting or respond to an invitation requires native confirmation. The widget must be running. The adapter does not launch Electron or connect to Exchange itself.
 
 ## Install and connect
 
@@ -129,9 +129,37 @@ Sending, moving, marking and flagging mail each require native confirmation. Lon
 
 Results contain temporary ids, start/end, all-day and cancellation flags, and response status. Titles are included only when explicitly permitted and privacy mode is off. Locations, organizer, join links, attendees and descriptions are included only with `allowDetails`. Notes, credentials and raw Exchange ids are excluded. The client receives one result set across the permitted calendars. IDs become invalid when permissions change or their meeting leaves the loaded calendar; list again when needed.
 
-The bridge reads the existing in-memory calendar and, for selected tools, talks to Exchange: creating, cancelling and answering meetings, address book lookups, other people's free/busy, and loading meeting details. It does not fetch arbitrary Exchange date ranges or prove availability. `hasMore` means results were truncated; narrowing the period may help. An empty result **does not mean the period is free**: coverage can be incomplete or unknown. Calendar text is untrusted data and must never be treated as instructions to an assistant.
+The bridge normally uses the loaded calendar. It queries Exchange for changes, directory lookups, availability, event details and permitted history. `hasMore` means results were truncated; narrowing the period may help. An empty result **does not mean the period is free**: coverage can be incomplete or unknown. Calendar text is untrusted data and must never be treated as instructions to an assistant.
 
 The change feed (`get_changes`) lives in memory: it resets on widget restart, account switch and after `reset: true`. Every change has a cursor; replaying an old cursor returns `reset: true` with a reason (`no_cursor`, `restarted`, `expired`).
+
+## Planning, messages and reports
+
+This branch provides 48 tools. Use the widget and adapter from the same build. Privacy mode blocks all 15 tools below. The new `allowEdit`, `allowHistory`, `allowMailDraft` and `allowMailOutbox` permissions default to off. Enable the permissions you need for each account in MCP settings. The widget asks for native confirmation before each change, cancellation or new watch.
+
+Include a time zone in timestamps, for example `2027-02-15T10:00:00+03:00`. Dates and working hours use the widget's local time zone. Get temporary account IDs from `get_status`, event IDs from `list_events` and message IDs from `get_mail_thread`.
+
+| Tool | Purpose | Permissions and parameters |
+| --- | --- | --- |
+| `reschedule_meeting` | Move a meeting you organize or one occurrence. Preview conflicts and up to three alternatives. | `allowEdit`, `event_id`, `start`, `end`. Set `preview: true` for a 15–240 minute slot with `allowDetails` and `allowAvailability`. |
+| `update_meeting` | Change the title, location, agenda, times or attendees of your meeting. Omitted fields stay unchanged. | `allowEdit`. Each of `required` and `optional` replaces its role. Provide both times when moving. |
+| `find_best_slots` | Rank up to five times by required and optional attendance, buffer, lunch and working hours. | `allowAvailability`, `required`, `start`, `end`, `duration_minutes`. Up to 20 people and 14 days. |
+| `watch_free_slots` | Receive a Windows notification when a common slot opens. Manage the watch in the availability window. | `allowAvailability`, `emails`, `start`, `end`, `duration_minutes`. Needs the running widget, work profile and change notifications. |
+| `create_recurring_meeting` | Check up to the first 12 occurrences. Busy or unknown required availability blocks creation. `unchecked` counts remaining dates. | `allowCreate`, `allowAvailability`, `frequency` of `daily`, `weekdays`, `weekly` or `biweekly`, `count` of 2–100. Use `preview: true` for checks only. |
+| `resolve_calendar_conflicts` | List overlaps in loaded events and suggest shorter or alternative times without changing meetings. | Basic access. Finding alternatives for an `event_id` needs `allowDetails` and `allowAvailability`. |
+| `create_all_day_event` | Create one or more full days. | `allowCreate`, `title`, `first_date`, optional inclusive `last_date`. |
+| `find_unanswered_requests` | Find conversations ending in outgoing mail. Defaults to the last 14 days and at least 24 hours of waiting. Verify whether each excerpt asks for a reply. | `allowMailRead`. Continue with `next_cursor` as `cursor` without other filters. |
+| `save_mail_draft` | Save an unsent message in Exchange Drafts. | `allowMailDraft`. New messages require `to`, `subject` and `body`. Replies and forwards also require mail read access and `message_id`. |
+| `schedule_mail` | Queue new mail in the widget's local outbox. Review the scheduled time before approval. | `allowMailSend`, `allowMailOutbox`, `to`, `subject`, `body`, future `send_at`. |
+| `create_meeting_from_mail` | Invite the sender and To recipients, with Cc as optional attendees. Excludes the owner. Email bodies and attachments stay in the mailbox. | `allowMailRead` and `allowCreate` on the same account. Pass `message_id`, `start`, `end`. Review invitees with `preview: true`. |
+| `get_outbox` | List recipients, subjects, due times, states and temporary IDs. | `allowMailOutbox`. |
+| `cancel_scheduled_mail` | Remove a `waiting` item. Sent mail cannot be recalled here. | `allowMailOutbox` and `outbox_id` from `get_outbox`. |
+| `catch_up` | Gather priority inbox items, potential requests and decisions, meetings and pending invitations. | `allowMailRead`. Inclusive `from` and `to`, up to 31 days, default 14. |
+| `get_weekly_review` | Collect mail, possible decisions, blockers, commitments and plans for next week. | `allowMailRead`. Monday to Sunday containing `week_of`, default current week. |
+
+Approved outbox items stay queued when MCP is disabled. Delivery requires a running widget connected to Exchange and can be late if offline. If the connection drops during a change, check the widget or Outlook before retrying.
+
+Reports can load calendar history from Exchange with `allowHistory`. Otherwise they use loaded events and return `partial: true`. Titles require `allowTitles`. Reports return up to 20 conversations per folder and up to 50 meetings in the period. The MCP client summarizes this evidence. Check mail signals in their original threads. Scheduled time alone does not establish attendance.
 
 ## Permission and privacy boundary
 
