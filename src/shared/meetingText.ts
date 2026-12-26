@@ -17,8 +17,13 @@ const dayPattern = new RegExp(
         .join('|')}|сегодня|завтра|послезавтра|today|tomorrow)(?=\s|$)`,
     'iu',
 );
-const clockPattern =
-    /(?:^|\s)(?:(?:в|at)\s+)?(\d{1,2})(?::(\d{2})(?:\s*([ap]m))?|\s*([ap]m))(?=\s|$)/iu;
+// Consume trailing punctuation with the clock so "3:00 PM." cannot fall back to 03:00.
+// The suffix is optional with minutes, but required for a bare hour.
+const meridiem = String.raw`\s*([ap])(?:\.\s*)?m`;
+const clockPattern = new RegExp(
+    String.raw`(?:^|\s)(?:(?:в|at)\s+)?(\d{1,2})(?::(\d{2})(?:${meridiem})?|${meridiem})[.,;:!?…]*(?=\s|$)`,
+    'iu',
+);
 const afterPattern =
     /(?:^|\s)(?:через|in)\s+(\d{1,4})\s*(мин(?:ут[уы]?)?|minutes?|mins?|час(?:а|ов)?|hours?|hrs?)(?=\s|$)/iu;
 const durationPattern =
@@ -44,7 +49,7 @@ function wallClock(day: Date, clock: RegExpMatchArray) {
     const period = (clock[3] ?? clock[4])?.toLowerCase();
     if (period) {
         if (hour < 1 || hour > 12) throw new Error('Проверьте время / Invalid time');
-        hour = (hour % 12) + (period === 'pm' ? 12 : 0);
+        hour = (hour % 12) + (period === 'p' ? 12 : 0);
     }
     const time = `${String(hour).padStart(2, '0')}:${clock[2] ?? '00'}`;
     const start = localDate(dateText(day), time);

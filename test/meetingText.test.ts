@@ -62,6 +62,9 @@ it.each([
     'в 05:00',
     'tomorrow at 0 AM',
     'tomorrow at 13:15PM',
+    'tomorrow at 13:15 PM.',
+    'tomorrow at 0:30 a.m.',
+    'tomorrow at 3:00 PM, at 4:00 PM.',
     'завтра в 30:61',
     'tomorrow in 10 minutes',
     'в 10:00 в 12:00',
@@ -75,6 +78,12 @@ it.each([
 
 it.each([
     ['3:00 PM', 15, 0],
+    ['3:00 PM.', 15, 0],
+    ['12:00 AM.', 0, 0],
+    ['12:00 p.m.', 12, 0],
+    ['3:15p.m.!', 15, 15],
+    ['9AM?', 9, 0],
+    ['3 p. m.', 15, 0],
     ['12 am', 0, 0],
     ['12:05pm', 12, 5],
     ['1:15AM', 1, 15],
@@ -84,5 +93,21 @@ it.each([
     expect(parseMeetingText(`Review tomorrow at ${clock}`, now, false)).toMatchObject({
         title: 'Review',
         start: new Date(2027, 0, 12, hour, minute),
+    });
+});
+
+it('keeps punctuation in the subject and guest address when parsing a clock suffix', () => {
+    expect(hasSchedule('3pm.')).toBe(true);
+    expect(
+        parseMeetingText(
+            'Review v2.1 with jo.smith@example.org tomorrow at 3:00 p.m., for 45 minutes',
+            now,
+            false,
+        ),
+    ).toMatchObject({
+        title: 'Review v2.1',
+        names: ['jo.smith@example.org'],
+        start: new Date(2027, 0, 12, 15),
+        duration: 45,
     });
 });

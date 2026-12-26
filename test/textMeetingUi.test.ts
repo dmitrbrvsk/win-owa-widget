@@ -50,6 +50,18 @@ it('requires a choice for ambiguous names before preparing a draft', async () =>
     });
     expect(props.onClose).toHaveBeenCalled();
 });
+it('opens an afternoon draft with the requested duration after a comma following PM', async () => {
+    const { input, draft } = await setup();
+    await typeText(input, 'Review tomorrow at 3:00 PM, for 45 minutes');
+    await key(input, 'Enter');
+    await press('.workday-form button');
+    expect(draft).toHaveBeenCalledWith({
+        title: 'Review',
+        attendees: [],
+        start: new Date(2027, 0, 12, 15).toISOString(),
+        end: new Date(2027, 0, 12, 15, 45).toISOString(),
+    });
+});
 it('offers a local slot, handles incorrect time, parses weekday repetition', async () => {
     const { input, draft } = await setup();
     await typeText(input, 'Tomorrow at 28:00');
