@@ -92,6 +92,7 @@ export const MCP_TOOL_NAMES = [
     'move_mail',
     'set_mail_flag',
     'reschedule_meeting',
+    'find_unanswered_requests',
 ] as const;
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
 

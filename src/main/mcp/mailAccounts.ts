@@ -20,6 +20,7 @@ export function readAccount(args: Record<string, unknown>, ctx: ToolContext) {
 }
 
 const permissions = {
+    find_unanswered_requests: 'allowMailRead',
     find_commitments: 'allowMailRead',
     list_mail_folders: 'allowMailRead',
     list_mail: 'allowMailRead',

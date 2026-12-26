@@ -1,3 +1,4 @@
+import { workflowInput } from '../../shared/mcpWorkflows';
 import { isEffectivelyCancelled } from '../../shared/events';
 import { htmlToText } from '../../shared/htmlText';
 import {
@@ -180,6 +181,84 @@ export class WorkdayMail {
         if (rows.every((c) => c.itemRefs.length)) return { owner };
         const folders = await this.deps.folders(account);
         return { owner, sentFolder: folders.find((f) => f.distinguishedId === SENT.id)?.id };
+    }
+
+    async unanswered(args: Args, ctx: ToolContext) {
+        const input = workflowInput('find_unanswered_requests', args);
+        const account = readAccount(args, ctx);
+        const cursor = input.cursor
+            ? this.handles.get(account, 'unanswered', input.cursor)
+            : undefined;
+        if (cursor && (input.days !== undefined || input.min_age_hours !== undefined))
+            throw new McpToolError('invalid_argument', 'Continue with cursor only.');
+        const now = Date.now();
+        const from = cursor?.from ?? now - (input.days ?? 14) * 86400000;
+        const to = cursor?.to ?? now - (input.min_age_hours ?? 24) * 3600000;
+        if (from > to)
+            throw new McpToolError('invalid_argument', 'Minimum age exceeds search period.');
+        const page = await this.deps.conversations('sentitems', cursor?.key, false, 8, account);
+        ctx.assertActive();
+        const rows = page.conversations.filter(
+            (r) => !r.lastDelivery || Date.parse(r.lastDelivery) >= from,
+        );
+        const { threads, partial } = await this.read(rows, ctx, account);
+        const owner = (await this.deps.ownEmail?.(account))?.toLowerCase();
+        ctx.assertActive();
+        const candidates = [];
+        let skipped = 0;
+        for (const { row, messages } of threads) {
+            const last = messages[0];
+            const sent = sentAt(last);
+            if (sent < from || sent > to) continue;
+            if (
+                !row.itemRefs.some((ref) => ref.id === last.ref.id) ||
+                (owner && last.from?.email && last.from.email.toLowerCase() !== owner)
+            )
+                continue;
+            if (
+                messages.some((m) => m !== last && sentAt(m) === sent) ||
+                last.hiddenRecipientCount
+            ) {
+                skipped++;
+                continue;
+            }
+            const recipients = [...last.to, ...last.cc].filter(
+                (r) => r.email && r.email.toLowerCase() !== owner,
+            );
+            if (!recipients.length) continue;
+            candidates.push({
+                ...this.source(
+                    last,
+                    oneLine(htmlToText(last.bodyHtml ?? '') || last.preview, 400),
+                    account,
+                ),
+                thread_id: threadHandle(row, this.handles, account, SENT),
+                recipients: recipients.slice(0, 20).map((p) => oneLine(p.email ?? '', 254)),
+                age_days: Math.floor((now - sent) / 86400000),
+                sender_verified: !!owner && !!last.from?.email,
+            });
+        }
+        const progress = listProgress(page, cursor?.position ?? 0, cursor?.key);
+        const next = progress.continuation
+            ? this.handles.put(account, 'unanswered', {
+                  key: progress.continuation,
+                  position: progress.position,
+                  from,
+                  to,
+              })
+            : undefined;
+        return {
+            candidates,
+            checked: rows.length,
+            next_cursor: next,
+            partial:
+                partial ||
+                progress.more ||
+                skipped > 0 ||
+                (page.rowCount !== undefined && page.rowCount > page.conversations.length),
+            warning:
+                'Candidates only. Verify a response was requested. Moved, omitted or separate replies may be missing.',
+        };
     }
 
     async commitments(args: Args, ctx: ToolContext) {

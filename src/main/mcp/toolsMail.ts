@@ -54,6 +54,8 @@ export class MailTools implements Toolbox {
         ctx: ToolContext,
     ): Promise<Record<string, unknown> | undefined> {
         switch (tool) {
+            case 'find_unanswered_requests':
+                return this.workday.unanswered(args, ctx);
             case 'find_commitments':
                 return this.workday.commitments(args, ctx);
             case 'list_mail_folders':
