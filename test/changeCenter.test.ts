@@ -206,3 +206,25 @@ it.each(['dismiss', 'close', 'privacy'] as const)(
         expect(appWindows.changesWin).toBe(action === 'dismiss' ? win : undefined);
     },
 );
+
+it('signals new changes if the panel is behind other applications without stealing focus', async () => {
+    const { h, win, cancel } = await rescheduled();
+    const show = vi.spyOn(win, 'showInactive');
+    expect(win.isVisible()).toBe(true);
+    expect(win.isFocused()).toBe(false);
+
+    await cancel();
+
+    expect(win.focus).not.toHaveBeenCalled();
+    expect(show.mock.calls.length + h.notifications.showToast.mock.calls.length).toBeGreaterThan(0);
+    expect(win.moveTop).toHaveBeenCalledOnce();
+});
+
+it('does not raise the active panel a second time', async () => {
+    const { h, win, cancel } = await rescheduled();
+    win.isFocused.mockReturnValue(true);
+    await cancel();
+    expect(win.moveTop).not.toHaveBeenCalled();
+    expect(win.focus).not.toHaveBeenCalled();
+    expect(h.notifications.showToast).not.toHaveBeenCalled();
+});

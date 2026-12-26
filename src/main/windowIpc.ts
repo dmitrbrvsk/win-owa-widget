@@ -17,7 +17,11 @@ export function openChanges(automatic = false) {
     if (current && !current.isDestroyed()) {
         if (current.isMinimized()) current.restore();
         if (automatic) {
-            if (!current.isVisible()) current.showInactive();
+            if (!current.isVisible() || !current.isFocused()) {
+                current.showInactive();
+                // An already visible window can be fully covered by another application.
+                current.moveTop();
+            }
         } else {
             current.show();
             current.focus();
