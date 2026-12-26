@@ -30,6 +30,11 @@ const letterFields = {
 const eventId = z.string().min(1).max(200);
 const times = { start: instant, end: instant };
 export const workflowSchemas = {
+    catch_up: z.strictObject({
+        account_id,
+        from: z.iso.date().optional(),
+        to: z.iso.date().optional(),
+    }),
     cancel_scheduled_mail: z.strictObject({ account_id, outbox_id: eventId }),
     get_outbox: z.strictObject({ account_id }),
     create_meeting_from_mail: z.strictObject({
@@ -99,6 +104,8 @@ export const workflowSchemas = {
     reschedule_meeting: z.strictObject({ event_id: eventId, ...times }),
 };
 export const workflowDescriptions = {
+    catch_up:
+        'Return after an absence. Gather prioritized mail, possible requests and decisions, calendar changes visible as cancelled events, meetings during absence and upcoming invitations. Inclusive local dates, default past 14 days. Cite sources. Never infer attendance or decisions from a title.',
     cancel_scheduled_mail:
         'Cancel a waiting widget outbox item after native confirmation. Cannot recall sent mail. Use outbox_id from get_outbox.',
     get_outbox:

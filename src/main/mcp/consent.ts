@@ -12,6 +12,10 @@ const CAPABILITY_LABELS: Record<McpCapability, { ru: string; en: string }> = {
         en: 'View and manage the widget outbox',
     },
     allowTitles: { ru: 'названия встреч', en: 'meeting titles' },
+    allowHistory: {
+        ru: 'загрузка истории встреч из Exchange для сводок',
+        en: 'loading meeting history from Exchange for reports',
+    },
     allowDetails: { ru: 'участники и описания встреч', en: 'attendees and meeting descriptions' },
     allowPeople: { ru: 'поиск людей в адресной книге', en: 'address book people search' },
     allowAvailability: { ru: 'занятость других людей', en: 'other people free/busy' },

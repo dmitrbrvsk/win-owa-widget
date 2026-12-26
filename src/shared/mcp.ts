@@ -1,6 +1,7 @@
 export const MCP_CAPABILITIES = [
     'allowTitles',
     'allowDetails',
+    'allowHistory',
     'allowPeople',
     'allowAvailability',
     'allowCreate',
@@ -25,6 +26,7 @@ export interface McpAccess {
     allowTitles: boolean;
     /** Attendees, descriptions, locations and join links of meetings. */
     allowDetails?: boolean;
+    allowHistory?: boolean;
     /** Address book lookups and profiles of people. */
     allowPeople?: boolean;
     /** Free/busy of other people through Exchange. */
@@ -108,6 +110,7 @@ export const MCP_TOOL_NAMES = [
     'create_meeting_from_mail',
     'get_outbox',
     'cancel_scheduled_mail',
+    'catch_up',
 ] as const;
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
 
@@ -139,6 +142,7 @@ export type McpOptionalCapability = Exclude<McpCapability, 'allowTitles'>;
 
 export const NO_MCP_CAPABILITIES: Record<McpOptionalCapability, boolean> = {
     allowDetails: false,
+    allowHistory: false,
     allowEdit: false,
     allowMailDraft: false,
     allowMailOutbox: false,

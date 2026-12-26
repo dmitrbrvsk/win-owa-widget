@@ -1,3 +1,4 @@
+import { WorkReports } from './workReports';
 import { OutboxTools } from './toolsOutbox';
 import { workflowInput } from '../../shared/mcpWorkflows';
 // Dispatcher for the mail MCP tools: read tools plus actions.
@@ -14,6 +15,7 @@ import { MailReadTools } from './toolsMailRead';
 import { WorkdayMail } from './toolsMailWorkday';
 
 export class MailTools implements Toolbox {
+    private readonly reports: WorkReports;
     private readonly workday: WorkdayMail;
     private readonly handles: MailHandles;
     private readonly downloads: MailDownloads;
@@ -24,6 +26,7 @@ export class MailTools implements Toolbox {
     constructor(deps: MailToolDeps) {
         this.handles = new MailHandles(deps.endSearch);
         this.downloads = new MailDownloads(deps, this.handles);
+        this.reports = new WorkReports(deps, this.handles);
         this.workday = new WorkdayMail(deps, this.handles);
         this.read = new MailReadTools(deps, this.handles);
         this.outbox = new OutboxTools(deps, this.handles);
@@ -58,6 +61,8 @@ export class MailTools implements Toolbox {
         ctx: ToolContext,
     ): Promise<Record<string, unknown> | undefined> {
         switch (tool) {
+            case 'catch_up':
+                return this.reports.catchUp(args, ctx);
             case 'find_unanswered_requests':
                 return this.workday.unanswered(args, ctx);
             case 'find_commitments':

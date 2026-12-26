@@ -38,6 +38,11 @@ export function createMailToolbox(options: MailFactoryOptions): Toolbox {
         return calendar.withMail(call, check);
     };
     const deps: MailToolDeps = {
+        async history(range, id) {
+            const calendar = calendarFor(id);
+            if (!calendar) throw new McpToolError('not_found', 'Account unavailable.');
+            return calendar.statsEvents(range);
+        },
         invite: options.invite,
         outbox: options.outbox,
         ownEmail: async (accountId) => calendarFor(accountId)?.ownAddress(),

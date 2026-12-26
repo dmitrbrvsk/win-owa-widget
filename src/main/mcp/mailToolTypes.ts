@@ -1,3 +1,4 @@
+import { type CalendarEvent, type StatsRequest } from '../../shared/types';
 import { type ToolContext } from './toolbox';
 import { type Outbox } from '../outbox';
 // Dependencies of the MCP mail tools: all Exchange work is injected, tools stay testable.
@@ -64,6 +65,7 @@ export interface MailToolDeps {
         accountId: string | undefined,
         check: () => void,
     ) => Promise<void>;
+    history?: (range: StatsRequest, id?: string) => Promise<CalendarEvent[]>;
     invite?: (
         args: Record<string, unknown>,
         ctx: ToolContext,
