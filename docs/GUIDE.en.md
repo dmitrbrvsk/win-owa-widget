@@ -13,6 +13,10 @@ Details about features, connection and diagnostics. New interface demos are in t
 ## Contents
 
 - [Features](#features)
+  - [Vacation planner](#vacation-planner)
+  - [Internal automatic replies](#internal-automatic-replies)
+  - [Create a meeting from text](#create-a-meeting-from-text)
+  - [Workload before accepting an invitation](#workload-before-accepting-an-invitation)
 - [Frequently asked questions](#faq)
 - [Troubleshooting](#troubleshooting)
 - [Groups, privacy and diagnostics](#groups-privacy-and-diagnostics)
@@ -44,6 +48,45 @@ Details about features, connection and diagnostics. New interface demos are in t
 Under **Settings → Reminders and mini widget**, set the lead time for ordinary, important and recurring meetings. Choose the Work, Vacation, Presentation or Quiet profile, show the movable always-on-top timer or open notification history. Quiet shows only important meetings. The global reminder switch applies across profiles.
 
 [Watch the video demo](https://dmitrbrvsk.github.io/win-owa-widget/?lang=en#demo)
+
+### Vacation planner
+
+Open the full calendar and select **Vacation planner** next to the weekly Focus Time plan. Check the primary calendar name. The Vacation reminder profile controls notifications separately. Privacy mode hides the planner.
+
+1. Set **From** and **Through**. Both dates are included. Choose today or a later date and a period of up to 366 days. Refresh the calendars if the period is stale or incomplete. The list shows only loaded meetings from the primary account.
+2. Select **Create out-of-office event** to open an all-day draft. Review the dates and save it. Email and automatic replies are separate actions.
+3. Review **Message**. If you enter a covering colleague, the widget appends their name. This text is shared by decline comments, the email to colleagues and internal automatic replies. Recheck any manually edited dates in the message after changing the period.
+4. Select **Check roles and tasks** to check up to 20 meetings at a time. Choose **Reschedule…** for meetings you host. For invitations, check **Decline** and select **Decline individually with message**. Confirm each occurrence separately. Cancelling stops the remaining requests. Replies already sent still stand.
+5. To notify colleagues, enter comma-separated email addresses and select **Send email…**. After confirmation, check the outbox. You have 20 seconds to undo the queued email.
+
+Under **Back at work**, **Catch up on mail** opens a one-hour draft on the first weekday back. If the widget cannot verify a free hour, choose a time manually in the calendar.
+
+### Internal automatic replies
+
+Review the dates, message and covering colleague in the vacation planner. Select **Internal automatic reply…**. Check the mailbox, period and full text in the system dialog before selecting **Schedule**.
+
+**Important.** Scheduling replaces the saved text of a disabled reply and turns off replies to external senders. If a reply is already active or scheduled, the widget asks you to check OWA and leaves the existing settings in place.
+
+Once you see **Reply scheduled**, edit or cancel it in OWA. Changing fields in the planner does not update Exchange. If the connection drops, check the current status in OWA before retrying. Demo mode leaves Exchange settings unchanged.
+
+### Create a meeting from text
+
+Press **Ctrl+K** in the full calendar, type “Lunch every weekday at 13:00” or “Обед каждый будний день в 13:00” and select **Create from text…**. Check the title, date, duration and guests. If several colleagues match a name, choose the correct address.
+
+Select **Draft** next to a time. Review the recurrence and recipients in the editor. Opening the draft sends no invitations. If you see “Availability unknown”, check guest availability separately. Privacy mode hides the command.
+
+### Workload before accepting an invitation
+
+Open a pending invitation. Under **If accepted**, the first percentage shows your workday load without this meeting and the second includes it. The weekly estimate requires fresh data for Monday through Friday. Overlapping time across connected calendars counts once. If you are busy from 10:00 to 11:00, an invitation for 10:30–11:30 adds only 30 minutes.
+
+If the meeting splits a free block, the widget may suggest moving it to the edge of that block. This suggestion does not check guest availability. Viewing the estimate sends no response. All-day, overnight and free events have no estimate. Privacy mode hides the estimate. Refresh the calendars if the data is stale.
+
+### Other changes in 1.17.0
+
+- **Meeting changes.** Enable “Notify about meeting changes” to review invitations, reschedules, cancellations, rooms and call links in one panel. Dismissing a card sends no response. For recurring invitations, expand the series under the right account and pick a date. Conflict counts cover loaded occurrences only.
+- **Working hours.** If you leave the time blank, review the suggested half-hour slot. A duplicate keeps the original duration. You can choose a weekend manually.
+- **Favorite colleagues.** Open a colleague’s card to find 30 minutes together or review shared meetings and tasks. A private note is stored encrypted on this computer.
+- **Settings.** Press Ctrl+F, type “tray” and press Enter. Choose Smart, Countdown or Status. For the reminder window, choose one of six positions and preview six tones. Windows notifications use the system sound.
 
 ### Calls
 

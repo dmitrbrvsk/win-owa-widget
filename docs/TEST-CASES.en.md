@@ -9,7 +9,7 @@ from corporate Exchange through OWA: a day timeline in the window beside the tra
 a countdown on the icon itself, reminders, one-click joining, invitation responses,
 meeting creation, and a search for times when attendees are free.
 
-The app reads the calendar, not mail. Calendar operations and credentials go only to the Exchange
+The widget handles calendar events and outgoing mail. Reading mail via MCP requires separate permission. Calendar operations and credentials go only to the Exchange
 server configured in Settings. The widget checks GitHub releases on request and on a schedule
 when notifications are enabled. There is no telemetry or automatic installation.
 
@@ -103,6 +103,7 @@ for example `НАСТР-03`. The original Cyrillic IDs are retained in this tran
 17. [Performance and memory](#17-performance-and-memory)
 18. [Accessibility and keyboard](#18-accessibility-and-keyboard)
 19. [What the developer has not verified](#what-the-developer-has-not-verified)
+20. [Version 1.17.0 checks](#version-1170-checks)
 20. [Groups, privacy, diagnostics, and updates](#groups-privacy-diagnostics-and-updates)
 21. [Large calendar window](#large-calendar-window)
 
@@ -1819,3 +1820,72 @@ Use a test mailbox and test recipients.
 - Enable privacy mode. Repeat the briefing, search and preparation. Meeting text is hidden and preparation performs no mail queries.
 - Call `find_commitments` on a test conversation with “I will reply tomorrow” in an outgoing message. Check the recipient, date, excerpt and later reply flag. A quote from someone else's email should not add another match.
 - Call `search_meeting_context` with “API migration”. Follow `next_offset` and verify a description hit. Revoke details access and verify that matches based solely on descriptions disappear.
+
+## Version 1.17.0 checks
+
+See the [guide](GUIDE.en.md#vacation-planner). Use a dedicated test mailbox and test recipients. Record the original automatic reply settings, including saved text and external replies. After testing, restore the original settings in OWA, remove test events and cancel outstanding queued messages. Use demo mode for UI checks. Verify delivery and automatic replies on a test Exchange server.
+
+### ОТП-01 — Primary calendar
+
+- **Preconditions** — Two accounts with meetings tomorrow.
+- **Steps** — Open Vacation planner, select tomorrow in both fields, choose Create out-of-office event and close the editor without saving.
+- **Expected result** — Only primary account meetings appear. The draft spans one day. OWA has no new event and automatic replies are unchanged.
+- **Priority** — High
+
+### ОТП-02 — Stop a batch of declines
+
+- **Preconditions** — Three invitations from a test organizer and one meeting you host in the selected period.
+- **Steps** — Select Check roles and tasks. Select the three invitations, choose Decline individually with message, confirm the first and cancel the second.
+- **Expected result** — Your own meeting offers Reschedule. No third prompt appears. The organizer receives only the first decline with the message.
+- **Priority** — High
+
+### ОТП-03 — Notify colleagues
+
+- **Preconditions** — A covering colleague is entered in the planner.
+- **Steps** — Enter two comma-separated test addresses. Confirm and undo the queued email within 20 seconds.
+- **Expected result** — The message includes the covering colleague. No email is sent after undo. Automatic replies are unchanged.
+- **Priority** — High
+
+### ОТП-04 — Cancel and schedule an automatic reply
+
+- **Preconditions** — Automatic replies are disabled in OWA. Select two future days.
+- **Steps** — Select Internal automatic reply…, check the mailbox, dates and message, then cancel. Check OWA. Repeat and confirm. Edit the text in the planner.
+- **Expected result** — Cancellation changes nothing. After confirmation the internal reply covers both days and external replies are off. Editing the planner leaves the text in OWA unchanged.
+- **Priority** — High
+
+### ОТП-05 — Existing reply
+
+- **Preconditions** — OWA already has a scheduled reply with a known message.
+- **Steps** — Reopen the planner and confirm a different message. Repeat with an active automatic reply.
+- **Expected result** — The widget asks you to check OWA. Original dates and text remain intact in both cases.
+- **Priority** — High
+
+### ТЕКСТ-01 — Bilingual meeting draft
+
+- **Preconditions** — The full calendar is open.
+- **Steps** — Press Ctrl+K and type “Lunch every weekday at 13:00”. Select Create from text… and Draft at 13:00. Close without saving. Repeat with “Обед каждый будний день в 13:00”.
+- **Expected result** — The editor shows the subject, 13:00 and weekday recurrence. OWA has no new meeting or sent invitation.
+- **Priority** — High
+
+### ЗАГР-01 — Overlapping calendars
+
+- **Preconditions** — Work hours are 09:00–19:00. On a weekday only 10:00–11:00 is busy in another account. The primary account has a pending 10:30–11:30 invitation.
+- **Steps** — Refresh both calendars and open the invitation. Close the card without replying.
+- **Expected result** — If accepted shows 10% → 15% for the day. The overlapping 30 minutes count once. The invitation remains unanswered.
+- **Priority** — High
+
+### ЗАГР-02 — Privacy
+
+- **Preconditions** — The invitation estimate is visible before privacy mode is enabled.
+- **Steps** — Enable privacy mode. Reopen the invitation and full calendar. Enter the same phrase with Ctrl+K.
+- **Expected result** — The estimate, vacation planner and create-from-text command are hidden.
+- **Priority** — High
+
+### Additional checks for 1.17.0
+
+| ID | Steps | Expected result |
+|---|---|---|
+| ИЗМ-17 | Enable change notifications. As the test organizer, move one occurrence. As the recipient, dismiss the change card. | The date and account match. The organizer receives no reply. |
+| ПЛАН-17 | Create a meeting without specifying a time. Then duplicate a 45-minute meeting. | The suggestion is a half-hour interval on a working day. The copy lasts 45 minutes. |
+| КОЛ-17 | Open a favorite colleague’s card with a known common opening. Find 30 minutes, save a note and reopen the card. | Both are free for the slot. The note persists and is not sent to the colleague. |
+| НАСТР-17-А | In Settings, search for “tray” with Ctrl+F and Enter. Switch through three modes, preview six tones and change the reminder position. | Focus moves to the setting. The icon and window reflect the selection. The Windows notification sound stays the same. |
