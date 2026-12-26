@@ -71,3 +71,44 @@ it.each(['en', 'ru'])('jumps to option labels and closed invitation checks in %s
     expect(checks.open).toBe(true);
     expect(domains.value).toBe('internal.private.test');
 });
+
+it.each([
+    ['ru', 'Удалить аккаунт'],
+    ['ru', 'Проверить подключение'],
+    ['ru', 'Уведомлять о новых версиях'],
+    ['ru', 'Удалить сохранённый пароль'],
+    ['en', 'Copy support report'],
+    ['en', 'Calendar color'],
+    ['en', 'Set as primary'],
+    ['ru', 'Название аккаунта'],
+    ['en', 'Check for updates'],
+    ['ru', 'Добавить аккаунт'],
+])('finds a visible localized setting in %s by its exact label %s', async (lang, label) => {
+    const { snap } = await demo(`lang=${lang}`);
+    snap.accounts = ['a', 'b'].map((id) => ({
+        id,
+        label: id,
+        color: '#188038',
+        visible: true,
+        phase: 'ok',
+    }));
+    snap.primaryAccountId = 'b';
+    snap.selectedAccountId = 'a';
+    snap.settings.account.username = 'demo@example.test';
+    snap.settings.account.hasPassword = true;
+    await render(h(Settings, { snap }));
+    expect(document.body.textContent).toContain(label);
+    const field = element<HTMLInputElement>('input[type=search]');
+
+    const activated = vi.fn();
+    const target = Array.from(document.querySelectorAll<HTMLElement>('[data-setting]')).find(
+        (el) => el.dataset.setting === label,
+    );
+    target?.addEventListener('click', activated);
+    await typeText(field, label);
+
+    expect(document.querySelector('.settings-matches button')?.textContent ?? '').toContain(label);
+    await key(field, 'Enter');
+    expect(document.activeElement).toBe(target);
+    expect(activated).not.toHaveBeenCalled();
+});

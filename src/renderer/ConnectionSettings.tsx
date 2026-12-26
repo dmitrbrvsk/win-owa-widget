@@ -99,6 +99,7 @@ export function ConnectionSettings(props: ConnectionProps) {
                                     />
                                     {storedPassword && (
                                         <button
+                                            data-setting={t.passwordClear}
                                             type='button'
                                             className='btn compact'
                                             onClick={() => {
@@ -126,6 +127,7 @@ export function ConnectionSettings(props: ConnectionProps) {
                                     </div>
                                 </div>
                                 <button
+                                    data-setting={t.forgetCert}
                                     type='button'
                                     className='btn compact'
                                     onClick={() => {

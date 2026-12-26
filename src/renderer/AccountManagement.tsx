@@ -17,6 +17,8 @@ export function AccountManagement({ snap }: { snap: Snapshot }) {
     const name = en ? 'Account name' : 'Название аккаунта';
     const color = en ? 'Calendar color' : 'Цвет календаря';
     const add = en ? 'Add account' : 'Добавить аккаунт';
+    const primary = en ? 'Set as primary' : 'Сделать основным';
+    const remove = en ? 'Remove account' : 'Удалить аккаунт';
     async function run(action: () => Promise<unknown>) {
         setError('');
         setBusy(true);
@@ -58,6 +60,7 @@ export function AccountManagement({ snap }: { snap: Snapshot }) {
                             </span>
                         ) : (
                             <button
+                                data-setting={primary}
                                 type='button'
                                 className='btn'
                                 disabled={busy}
@@ -65,10 +68,11 @@ export function AccountManagement({ snap }: { snap: Snapshot }) {
                                     void run(() => api.setPrimaryAccount(account.id));
                                 }}
                             >
-                                {en ? 'Set as primary' : 'Сделать основным'}
+                                {primary}
                             </button>
                         )}
                         <button
+                            data-setting={remove}
                             type='button'
                             className='btn'
                             disabled={busy}
@@ -76,7 +80,7 @@ export function AccountManagement({ snap }: { snap: Snapshot }) {
                                 void run(() => api.removeAccount(account.id));
                             }}
                         >
-                            {en ? 'Remove account…' : 'Удалить аккаунт…'}
+                            {remove}…
                         </button>
                     </div>
                 )}
@@ -93,7 +97,12 @@ export function AccountManagement({ snap }: { snap: Snapshot }) {
                         }
                     />
                 ) : (
-                    <button type='button' className='btn' onClick={() => setAdding(true)}>
+                    <button
+                        data-setting={add}
+                        type='button'
+                        className='btn'
+                        onClick={() => setAdding(true)}
+                    >
                         {add}
                     </button>
                 )}
@@ -169,7 +178,7 @@ function AddAccountForm({
             </label>
             <div className='hint'>{t.credentialsHint}</div>
             <div className='account-actions'>
-                <button className='btn primary' type='submit' disabled={busy}>
+                <button data-setting={add} className='btn primary' type='submit' disabled={busy}>
                     {add}
                 </button>
                 {!!snap.accounts?.length && (
@@ -203,7 +212,7 @@ function AccountAppearance({
                 void onSave(label, color);
             }}
         >
-            <label>
+            <label data-setting={labels.name}>
                 {labels.name}{' '}
                 <input
                     className='field'
@@ -212,7 +221,7 @@ function AccountAppearance({
                     onChange={(event) => setLabel(event.target.value)}
                 />
             </label>
-            <label>
+            <label data-setting={labels.color}>
                 {labels.color}{' '}
                 <input
                     type='color'
@@ -222,6 +231,7 @@ function AccountAppearance({
                 />
             </label>
             <button
+                data-setting={labels.save}
                 className='btn'
                 type='submit'
                 disabled={disabled || (label === account.label && color === account.color)}
