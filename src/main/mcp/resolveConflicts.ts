@@ -1,10 +1,16 @@
 import { alternatives, shorter } from '../../shared/alternatives';
 import { conflictsOf } from '../../shared/conflicts';
+import { emailKey } from '../../shared/email';
 import { isEffectivelyCancelled, isEngaged } from '../../shared/events';
 import { periodRange } from '../../shared/mcpArgs';
 import { McpToolError } from '../../shared/mcpErrors';
 import { workflowInput } from '../../shared/mcpWorkflows';
-import { type CalendarEvent } from '../../shared/types';
+import { slotStatus } from '../../shared/seriesPlanner';
+import {
+    type AvailabilityRequest,
+    type AvailabilityResult,
+    type CalendarEvent,
+} from '../../shared/types';
 
 import { type ToolContext } from './toolbox';
 import {
@@ -14,7 +20,7 @@ import {
     selectAccount,
     toolMetadata,
 } from './toolCommon';
-import { type NewToolDeps } from './toolTypes';
+import { type McpEventTarget, type NewToolDeps } from './toolTypes';
 
 export async function resolveConflicts(
     args: Record<string, unknown>,
@@ -61,6 +67,21 @@ export async function resolveConflicts(
     }
     const result = { conflicts, truncated: conflicts.length === 30, metadata: toolMetadata(ctx) };
     if (!target || !conflicts.length || !data.event_id) return result;
+    const selected = deps.findEvent(data.event_id, ctx);
+    if (!selected) throw new McpToolError('not_found', 'Meeting unavailable.');
+    const options = await suggestions(selected, ctx, deps, events);
+    return { ...result, alternatives: options };
+}
+
+async function suggestions(
+    selected: McpEventTarget,
+    ctx: ToolContext,
+    deps: NewToolDeps,
+    events: CalendarEvent[],
+    inspect?: (req: AvailabilityRequest, result: AvailabilityResult) => void,
+) {
+    const target = selected.event;
+    const now = deps.now();
     requireCapability(
         ctx,
         'allowDetails',
@@ -68,8 +89,6 @@ export async function resolveConflicts(
         target.accountId,
     );
     requireCapability(ctx, 'allowAvailability', 'Enable availability.', target.accountId);
-    const selected = deps.findEvent(data.event_id, ctx);
-    if (!selected) throw new McpToolError('not_found', 'Meeting unavailable.');
     const details = await deps.details(selected);
     ctx.assertActive();
     const options = await alternatives({
@@ -83,9 +102,54 @@ export async function resolveConflicts(
             ctx.assertActive();
             const response = await deps.availability(request, target.accountId);
             if (!response) throw new McpToolError('unavailable', 'Missing availability.');
+            inspect?.(request, response);
             return response;
         },
     });
     ctx.assertActive();
-    return { ...result, alternatives: options };
+    return options;
+}
+
+export async function previewMove(
+    target: McpEventTarget,
+    times: Pick<CalendarEvent, 'start' | 'end'>,
+    ctx: ToolContext,
+    deps: NewToolDeps,
+) {
+    const start = Date.parse(times.start);
+    const end = Date.parse(times.end);
+    const duration = (end - start) / 60_000;
+    if (!Number.isInteger(duration) || duration < 15 || duration > 240)
+        throw new McpToolError('invalid_argument', 'Choose a 15–240 minute slot for a preview.');
+    const event = { ...target.event, ...times };
+    const events = ctx.view.events.filter((e) => e.showAs !== 'free' && isEngaged(e));
+    const overlaps = conflictsOf(event, events);
+    const states: string[] = [];
+    const options = await suggestions({ ...target, event }, ctx, deps, events, (req, answer) => {
+        if (answer.start !== req.start || answer.end !== req.end) {
+            states.push('unknown');
+            return;
+        }
+        states.push(slotStatus(answer.self, answer, start, end));
+        for (const email of req.emails) {
+            if (answer.self && emailKey(email) === emailKey(answer.self.email)) continue;
+            const person = answer.people.find((p) => emailKey(p.email) === emailKey(email));
+            states.push(slotStatus(person, answer, start, end));
+        }
+    });
+    const partial = options.partial || states.includes('unknown');
+    return {
+        updated: false,
+        partial,
+        available: !partial && !overlaps.length && states.every((state) => state === 'free'),
+        busy: states.filter((state) => state === 'busy').length,
+        conflicts: overlaps.slice(0, 5).map((e) => ({
+            event_id: ctx.ids.idFor(e.id),
+            start: e.start,
+            end: e.end,
+            title: displayedTitle(e, ctx),
+        })),
+        total_conflicts: overlaps.length,
+        alternatives: options.choices.filter((item) => Date.parse(item.start) !== start),
+    };
 }

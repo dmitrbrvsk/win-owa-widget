@@ -47,7 +47,7 @@ function seriesDays(input: SeriesInput) {
     return days;
 }
 
-function status(
+export function slotStatus(
     person: PersonAvailability | undefined,
     answer: AvailabilityResult,
     start: number,
@@ -73,7 +73,7 @@ function evaluate(option: SeriesOption, day: Date, input: SeriesInput, answer: A
         answer.self?.email.toLowerCase() === address.toLowerCase()
             ? answer.self
             : answer.people.find((p) => p.email.toLowerCase() === address.toLowerCase());
-    const check = (p?: PersonAvailability) => status(p, answer, start, end);
+    const check = (p?: PersonAvailability) => slotStatus(p, answer, start, end);
     const required = new Set([
         check(answer.self),
         ...input.required.map((email) => check(byEmail(email))),

@@ -68,5 +68,5 @@ export const workflowDescriptions = {
     find_unanswered_requests:
         'Find possible outgoing requests with no subsequent reply in the same conversation. Defaults to 14 days and minimum age 24h. Use next_cursor alone to continue. Confirm intent from the excerpt.',
     reschedule_meeting:
-        'Move a timed meeting you organize, only the selected occurrence. Check availability with find_best_slots first. Requires edit permission and native confirmation.',
+        'Move a timed meeting you organize, only the selected occurrence. Use preview=true first for availability, conflicts and alternatives (15–240 min, details and availability permissions). Requires edit permission and native confirmation.',
 };

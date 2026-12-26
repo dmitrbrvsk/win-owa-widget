@@ -8,6 +8,7 @@ import { changedFields } from '../owa/ewsChanges';
 
 import { recipientLines } from './calendarConfirm';
 import { pagedDialogs } from './dialogPages';
+import { previewMove } from './resolveConflicts';
 import { type ToolContext } from './toolbox';
 import { checkCalendarPrivacy, requireCapability } from './toolCommon';
 import { type NewToolDeps } from './toolTypes';
@@ -20,11 +21,17 @@ export function updateMeeting(args: Record<string, unknown>, ctx: ToolContext, d
 }
 
 export function reschedule(args: Record<string, unknown>, ctx: ToolContext, deps: NewToolDeps) {
-    const { event_id: eventId, ...patch } = workflowInput('reschedule_meeting', args);
-    return edit(eventId, patch, ctx, deps);
+    const { event_id: eventId, preview, ...patch } = workflowInput('reschedule_meeting', args);
+    return edit(eventId, patch, ctx, deps, preview);
 }
 
-async function edit(id: string, patch: MeetingPatch, ctx: ToolContext, deps: NewToolDeps) {
+async function edit(
+    id: string,
+    patch: MeetingPatch,
+    ctx: ToolContext,
+    deps: NewToolDeps,
+    preview = false,
+) {
     const target = deps.findEvent(id, ctx);
     if (!target) throw new McpToolError('not_found', 'Refresh the event list.');
     const check = () => {
@@ -49,6 +56,11 @@ async function edit(id: string, patch: MeetingPatch, ctx: ToolContext, deps: New
         throw new McpToolError('not_supported', 'Select a current timed meeting you organize.');
     if (patch.start && Date.parse(patch.start) <= deps.now().getTime())
         throw new McpToolError('past_event', 'Choose a future start.');
+    if (patch.start || patch.end) {
+        if (!patch.start || !patch.end || Date.parse(patch.end) <= Date.parse(patch.start))
+            throw new McpToolError('invalid_argument', 'Provide start and a later end.');
+        if (preview) return previewMove(target, { start: patch.start, end: patch.end }, ctx, deps);
+    }
     const updated = await deps.editMeeting(target, patch, check);
     return { updated, event_id: id, occurrence: event.isRecurring };
 }

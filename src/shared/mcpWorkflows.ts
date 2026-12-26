@@ -118,7 +118,7 @@ export const workflowFields = {
         min_age_hours: optional(int(0, 2160)),
         cursor: optional(text(200, 1)),
     },
-    reschedule_meeting: { event_id: eventId, ...times },
+    reschedule_meeting: { event_id: eventId, ...times, preview: optional(flag) },
 };
 
 type Value<F> = F extends { kind: 'number' }
