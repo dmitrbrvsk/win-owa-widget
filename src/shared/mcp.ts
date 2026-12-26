@@ -1,4 +1,5 @@
 export const MCP_CAPABILITIES = [
+    'allowEdit',
     'allowTitles',
     'allowDetails',
     'allowPeople',
@@ -16,6 +17,7 @@ export type McpCapability = (typeof MCP_CAPABILITIES)[number];
 
 export interface McpAccess {
     enabled: boolean;
+    allowEdit?: boolean;
     allowTitles: boolean;
     /** Attendees, descriptions, locations and join links of meetings. */
     allowDetails?: boolean;
@@ -89,6 +91,7 @@ export const MCP_TOOL_NAMES = [
     'set_mail_read',
     'move_mail',
     'set_mail_flag',
+    'reschedule_meeting',
 ] as const;
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
 
@@ -101,6 +104,7 @@ export const MCP_WRITE_TOOLS = [
     'set_mail_read',
     'set_mail_flag',
     'move_mail',
+    'reschedule_meeting',
 ] as const;
 
 export function isMcpWriteTool(tool: string): boolean {
@@ -111,6 +115,7 @@ export type McpOptionalCapability = Exclude<McpCapability, 'allowTitles'>;
 
 export const NO_MCP_CAPABILITIES: Record<McpOptionalCapability, boolean> = {
     allowDetails: false,
+    allowEdit: false,
     allowPeople: false,
     allowAvailability: false,
     allowCreate: false,

@@ -1,3 +1,4 @@
+import { type MeetingPatch } from './meetingUpdates';
 import {
     type AvailabilityRequest,
     type AvailabilityResult,
@@ -46,6 +47,11 @@ export interface NewToolDeps {
         accountId?: string,
         check?: ActiveCheck,
     ) => Promise<{ created: boolean }>;
+    editMeeting?: (
+        target: McpEventTarget,
+        patch: MeetingPatch,
+        check: ActiveCheck,
+    ) => Promise<boolean>;
     cancelMeeting: (target: McpEventTarget, check?: ActiveCheck) => Promise<{ removed: boolean }>;
     respond: (
         target: McpEventTarget,

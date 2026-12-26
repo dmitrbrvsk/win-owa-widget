@@ -2,6 +2,10 @@ import { MCP_CAPABILITIES, type McpAccess, type McpCapability } from '../../shar
 import { type ConfirmLang } from '../../shared/meetingConfirm';
 
 const CAPABILITY_LABELS: Record<McpCapability, { ru: string; en: string }> = {
+    allowEdit: {
+        ru: 'Изменение и перенос своих встреч (с подтверждением)',
+        en: 'Edit and reschedule own meetings (with confirmation)',
+    },
     allowTitles: { ru: 'названия встреч', en: 'meeting titles' },
     allowDetails: { ru: 'участники и описания встреч', en: 'attendees and meeting descriptions' },
     allowPeople: { ru: 'поиск людей в адресной книге', en: 'address book people search' },
@@ -61,7 +65,7 @@ function isWritingMail(access: McpAccess): boolean {
 }
 
 function isWritingCalendar(access: McpAccess): boolean {
-    return !!(access.allowCreate || access.allowCancel || access.allowRespond);
+    return !!(access.allowEdit || access.allowCreate || access.allowCancel || access.allowRespond);
 }
 
 /** Native-only consent; no meeting text or renderer-supplied prose enters this dialog. */

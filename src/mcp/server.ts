@@ -1,3 +1,4 @@
+import { workflowDescriptions, workflowSchemas } from '../shared/mcpWorkflows';
 import { type CallToolResult, McpServer, type ServerContext } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
@@ -25,6 +26,7 @@ const WRITE_TOOLS = new Set<McpToolName>(MCP_WRITE_TOOLS);
 
 const empty = z.strictObject({});
 const schemas = {
+    ...workflowSchemas,
     get_status: empty,
     list_meetings: z.strictObject(period),
     get_meeting: z.strictObject({ id: z.string().min(1).max(80) }),
@@ -123,6 +125,7 @@ const schemas = {
 };
 
 const descriptions: Record<McpToolName, string> = {
+    ...workflowDescriptions,
     get_status:
         'Read bridge status, sync freshness, loaded-calendar coverage, calendar_accounts and mail_accounts with temporary account_id values.',
     list_meetings:
@@ -192,9 +195,11 @@ export function createMcpServer(
                     content: [
                         {
                             type: 'text',
-                            text: Object.hasOwn(mailSchemas, tool)
-                                ? failure.message
-                                : `tool error (${failure.code})`,
+                            text:
+                                Object.hasOwn(mailSchemas, tool) ||
+                                Object.hasOwn(workflowSchemas, tool)
+                                    ? failure.message
+                                    : `tool error (${failure.code})`,
                         },
                     ],
                     structuredContent: { error_code: failure.code, message: failure.message },

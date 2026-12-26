@@ -28,7 +28,7 @@ const ANSWERS: Record<RsvpAction, { ru: string; en: string }> = {
 const domainOf = (email: string) => email.slice(email.lastIndexOf('@') + 1).toLowerCase();
 
 /** One address per line; people outside the user's own domain go first and are marked. */
-function recipientLines(
+export function recipientLines(
     meeting: CreateMeetingInput | MeetingBefore,
     own: string | undefined,
     en: boolean,

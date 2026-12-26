@@ -1,3 +1,4 @@
+import { prepareUpdate } from './meetingUpdates';
 // Wires NewCalendarTools to the running calendars and native confirmations.
 import { displayTitle } from '../../shared/events';
 import { McpToolError } from '../../shared/mcpErrors';
@@ -165,6 +166,45 @@ export function createCalendarToolbox(options: FactoryOptions): NewCalendarTools
                 };
             });
             return { created };
+        },
+        async editMeeting(target, patch, check) {
+            const resolved = resolve(target.event);
+            if (!resolved) throw new McpToolError('not_found', 'Meeting unavailable.');
+            const { calendar, rawId } = resolved;
+            const { name, current } = actor(calendar, target.accountId);
+            const verify = () => {
+                check();
+                if (!current() || calendar.settings.privacyMode)
+                    throw new McpToolError('unavailable', 'Calendar changed.');
+            };
+            return gated(async () => {
+                verify();
+                const before = await calendar.meetingBefore(rawId, true, true);
+                verify();
+                if (!before.changeKey || before.changeKey !== target.event.changeKey)
+                    throw new McpToolError('unavailable', 'Meeting changed. Refresh the calendar.');
+                const own = await calendar.ownAddress();
+                const { after, fields, recipients, pages } = prepareUpdate(
+                    before,
+                    patch,
+                    lang(),
+                    name,
+                    own,
+                );
+                return {
+                    recipients,
+                    confirm: review(pages, current, verify),
+                    deliver: async () => {
+                        verify();
+                        await calendar.updateMeeting(
+                            { ...before, occurrence: true },
+                            after,
+                            fields,
+                        );
+                        return { status: 'updated', invited: recipients };
+                    },
+                };
+            });
         },
         async cancelMeeting(target, check) {
             const resolved = resolve(target.event);

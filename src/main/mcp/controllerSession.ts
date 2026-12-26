@@ -1,3 +1,4 @@
+import { workflowSchemas } from '../../shared/mcpWorkflows';
 // One authorized MCP session: owns the opaque ids, the change feed, the toolbox and the bridge.
 import { type McpAccess } from '../../shared/mcp';
 import { McpToolError, toolErrorPayload } from '../../shared/mcpErrors';
@@ -97,11 +98,14 @@ export class McpSession {
         if (!this.toolbox) throw new Error('Invalid MCP operation');
         try {
             // A fresh view can hide calendar text while an Exchange request is in flight.
+            const workflow = Object.hasOwn(workflowSchemas, tool);
+            if (workflow) checkCalendarPrivacy(view);
             const guardPrivacy =
-                !view.privacyMode &&
-                ['prepare_meeting', 'search_meeting_context', 'get_morning_briefing'].includes(
-                    tool,
-                );
+                workflow ||
+                (!view.privacyMode &&
+                    ['prepare_meeting', 'search_meeting_context', 'get_morning_briefing'].includes(
+                        tool,
+                    ));
             const context = this.context(view, connected, guardPrivacy);
             const handled = await this.toolbox.handle(tool, args, {
                 ...context,

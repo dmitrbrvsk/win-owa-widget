@@ -1,3 +1,4 @@
+import { reschedule } from './meetingUpdates';
 // Dispatcher for the tools beyond the original four read-only ones.
 import { argumentRecord } from '../../shared/mcpArgs';
 
@@ -25,6 +26,7 @@ type ToolHandler = (
 
 function handlers(deps: NewToolDeps): Record<string, ToolHandler> {
     return {
+        reschedule_meeting: reschedule,
         get_morning_briefing: morningBriefing,
         search_meeting_context: searchMeetingContext,
         get_changes: (args, ctx) => getChanges(args, ctx),
