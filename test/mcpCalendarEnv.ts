@@ -1,9 +1,9 @@
 import { vi } from 'vitest';
 
-import { NewCalendarTools, type NewToolDeps } from '../src/main/mcp/calendarTools';
-import { type McpCalendarView } from '../src/main/mcp/catalogProjection';
-import { ChangeFeed } from '../src/main/mcp/changeFeed';
-import { OpaqueIds } from '../src/main/mcp/opaqueIds';
+import { NewCalendarTools, type NewToolDeps } from '../src/main/mcp/calendar-tools';
+import { type McpCalendarView } from '../src/main/mcp/catalog-projection';
+import { ChangeFeed } from '../src/main/mcp/change-feed';
+import { OpaqueIds } from '../src/main/mcp/opaque-ids';
 import { type ToolContext } from '../src/main/mcp/toolbox';
 import { type McpAccess } from '../src/shared/mcp';
 import { type AvailabilityResult } from '../src/shared/types';

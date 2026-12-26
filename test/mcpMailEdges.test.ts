@@ -1,9 +1,9 @@
 import { expect, it, vi } from 'vitest';
 
-import { MailTools } from '../src/main/mcp/toolsMail';
+import { MailTools } from '../src/main/mcp/tools-mail';
 import { OwaError } from '../src/main/owa/errors';
-import { executeSearchPayload } from '../src/main/owa/mailSearchPayloads';
-import { htmlToText } from '../src/shared/htmlText';
+import { executeSearchPayload } from '../src/main/owa/mail-search-payloads';
+import { htmlToText } from '../src/shared/html-text';
 
 import { context, deps } from './mcpMailEnv';
 import { batch, mailbox, response } from './mcpMailExchange';

@@ -5,12 +5,12 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { AccountData } from '../src/main/accountData';
-import { loadParticipantGroups, saveParticipantGroups } from '../src/main/groupStorage';
-import { loadNotes, saveNotes } from '../src/main/noteStorage';
+import { AccountData } from '../src/main/account-data';
+import { loadParticipantGroups, saveParticipantGroups } from '../src/main/group-storage';
+import { loadNotes, saveNotes } from '../src/main/note-storage';
 import { loadEventCache, saveEventCache } from '../src/main/store';
 import { NoteBook } from '../src/shared/notes';
-import { participantGroupAccount } from '../src/shared/participantGroups';
+import { participantGroupAccount } from '../src/shared/participant-groups';
 import { type CalendarEvent } from '../src/shared/types';
 
 const nativeFs = await vi.importActual<typeof fs>('node:fs');

@@ -1,8 +1,12 @@
 import { expect, it, vi } from 'vitest';
 
-import { AttendanceChecks } from '../src/main/attendanceChecks';
+import { AttendanceChecks } from '../src/main/attendance-checks';
 import { attendance } from '../src/shared/attendance';
-import { EMPTY_MEETING, mergeMeetingExtras, parseMeetingExtras } from '../src/shared/meetingExtras';
+import {
+    EMPTY_MEETING,
+    mergeMeetingExtras,
+    parseMeetingExtras,
+} from '../src/shared/meeting-extras';
 import { type CalendarEvent, type EventAttendee } from '../src/shared/types';
 
 const people: EventAttendee[] = [

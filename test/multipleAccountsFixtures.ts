@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, vi } from 'vitest';
 
-import { CalendarAccounts } from '../src/main/calendarAccounts';
+import { CalendarAccounts } from '../src/main/calendar-accounts';
 import { demoEvents } from '../src/main/demo';
 
 import { harness } from './multipleAccountsMocks';

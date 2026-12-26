@@ -1,10 +1,10 @@
 // What a Windows notification with buttons says and which button does what. Pure functions: the
 // main process shows the result, runs the chosen action and keeps all state itself, so a toast
 // carries no data that could be replayed from outside.
-import { canWarnOrganizer } from './callAlerts';
+import { canWarnOrganizer } from './call-alerts';
 import { type Note } from './changes';
 import { displayTitle, joinUrlForActions, minutesBetween } from './events';
-import { urlHost } from './meetingUrl';
+import { urlHost } from './meeting-url';
 import { oneLine } from './text';
 import { type CalendarEvent } from './types';
 

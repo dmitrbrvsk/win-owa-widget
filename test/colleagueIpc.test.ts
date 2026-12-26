@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
-import { registerColleagueIpc } from '../src/main/colleagueIpc';
+import { registerColleagueIpc } from '../src/main/colleague-ipc';
 import { IPC } from '../src/shared/types';
 
 type Handler = (
@@ -21,14 +21,14 @@ const env = vi.hoisted(() => ({
     extras: { preferences: vi.fn(), colleagueNote: vi.fn(), saveColleagueNote: vi.fn() },
     check: vi.fn(),
 }));
-vi.mock('../src/main/ipcHandlers', () => ({
+vi.mock('../src/main/ipc-handlers', () => ({
     handle: (name: string, handler: Handler) => env.handlers.set(name, handler),
 }));
-vi.mock('../src/main/appRuntime', () => ({
+vi.mock('../src/main/app-runtime', () => ({
     runtime: { service: { settings: env.settings }, extras: env.extras },
 }));
-vi.mock('../src/main/appWindows', () => ({ appWindows: { popup: { webContents: env.sender } } }));
-vi.mock('../src/main/calendarContext', () => ({
+vi.mock('../src/main/app-windows', () => ({ appWindows: { popup: { webContents: env.sender } } }));
+vi.mock('../src/main/calendar-context', () => ({
     calendarContext: () => ({ calendar: env.calendar, check: env.check }),
     extrasOwner: () => 'work',
 }));

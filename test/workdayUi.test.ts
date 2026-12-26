@@ -2,12 +2,12 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { emptyForm } from '../src/renderer/createFormState';
-import { LateNotice } from '../src/renderer/LateNotice';
-import { MiniWidget } from '../src/renderer/MiniWidget';
-import { Reminder } from '../src/renderer/Reminder';
-import { SeriesPlanner } from '../src/renderer/SeriesPlanner';
-import { TeamHours } from '../src/renderer/TeamStats';
+import { emptyForm } from '../src/renderer/create-form-state';
+import { LateNotice } from '../src/renderer/late-notice';
+import { MiniWidget } from '../src/renderer/mini-widget';
+import { Reminder } from '../src/renderer/reminder';
+import { SeriesPlanner } from '../src/renderer/series-planner';
+import { TeamHours } from '../src/renderer/team-stats';
 import { statsPeriod } from '../src/shared/stats';
 
 import { choose, demo, element, press } from './demoScreen';

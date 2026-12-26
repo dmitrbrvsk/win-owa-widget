@@ -2,7 +2,7 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { Conference } from '../src/renderer/Conference';
+import { Conference } from '../src/renderer/conference';
 
 import { choose, demo, element, press } from './demoScreen';
 import { render, typeText } from './uiWidget';

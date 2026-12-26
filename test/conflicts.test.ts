@@ -7,7 +7,7 @@ import {
     conflictsOf,
     seriesConflicts,
 } from '../src/shared/conflicts';
-import { invitationIndex } from '../src/shared/invitationIndex';
+import { invitationIndex } from '../src/shared/invitation-index';
 import { type CalendarEvent } from '../src/shared/types';
 
 const day = (h: number, m = 0) => new Date(2026, 9, 12, h, m).toISOString();

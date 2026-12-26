@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { createElectronUpdaterInstaller } from '../src/main/electronUpdaterDriver';
+import { createElectronUpdaterInstaller } from '../src/main/electron-updater-driver';
 import { installerName } from '../src/shared/updates';
 
 const fixture = vi.hoisted(() => {

@@ -199,8 +199,8 @@ it.each(['moved', 'removed', 'cancelled', 'declined'] as const)(
             end: at(11),
         };
         await h.sync([item]);
-        const { showReminder } = await import('../src/main/appReminders');
-        const { appWindows } = await import('../src/main/appWindows');
+        const { showReminder } = await import('../src/main/app-reminders');
+        const { appWindows } = await import('../src/main/app-windows');
         h.notifications.showToast.mockClear();
         const event = (await h.snap('settings')).events[0];
         showReminder([event], vi.fn());
@@ -225,7 +225,7 @@ it('displays and acknowledges just the current meeting after a mixed toast fails
     const first = h.events[2];
     const second = { ...first, id: 'keep', title: 'Same start' };
     await h.sync([first, second]);
-    const { showReminder } = await import('../src/main/appReminders');
+    const { showReminder } = await import('../src/main/app-reminders');
     const acknowledge = vi.fn();
     const { events } = await h.snap('settings');
     h.notifications.showToast.mockClear();

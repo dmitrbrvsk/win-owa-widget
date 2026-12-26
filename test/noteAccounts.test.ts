@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { confirmAccountRecovery } from '../src/main/accountRecovery';
-import { CalendarService } from '../src/main/calendarService';
+import { confirmAccountRecovery } from '../src/main/account-recovery';
+import { CalendarService } from '../src/main/calendar-service';
 import {
     DEFAULT_SETTINGS,
     loadParticipantGroups,
@@ -15,7 +15,7 @@ import {
     saveSettings,
 } from '../src/main/store';
 import { NoteBook } from '../src/shared/notes';
-import { participantGroupAccount } from '../src/shared/participantGroups';
+import { participantGroupAccount } from '../src/shared/participant-groups';
 import { type CalendarEvent } from '../src/shared/types';
 
 const state = vi.hoisted(() => ({ path: '' }));

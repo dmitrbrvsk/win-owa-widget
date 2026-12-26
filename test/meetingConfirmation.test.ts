@@ -6,7 +6,7 @@ import {
     MAX_FIELD_SHOWN,
     MAX_LISTED_RECIPIENTS,
     meetingConfirmText,
-} from '../src/shared/meetingConfirm';
+} from '../src/shared/meeting-confirm';
 
 import { meeting } from './createFixtures';
 

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { loadRecent, removeRecent, saveRecent } from '../src/main/recentStorage';
+import { loadRecent, removeRecent, saveRecent } from '../src/main/recent-storage';
 import { RecentBook } from '../src/shared/frequent';
 
 const state = vi.hoisted(() => ({ path: '', available: true }));

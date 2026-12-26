@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
-import { NotSent } from '../src/main/notSent';
+import { NotSent } from '../src/main/not-sent';
 import { type Entry, Outbox, parseEntries } from '../src/main/outbox';
 import { type Delivery, parseLetter } from '../src/shared/outbox';
 

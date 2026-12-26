@@ -2,7 +2,7 @@
 import { act, createElement } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
-import { Create } from '../src/renderer/Create';
+import { Create } from '../src/renderer/create';
 import { type CreateMeetingPrefill, type OwaApi } from '../src/shared/types';
 
 import { key, render, snapshot, t, typeText } from './uiWidget';

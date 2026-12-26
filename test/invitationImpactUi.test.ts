@@ -2,7 +2,7 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { InvitationImpact } from '../src/renderer/InvitationImpact';
+import { InvitationImpact } from '../src/renderer/invitation-impact';
 
 import { demo } from './demoScreen';
 import { render } from './uiWidget';

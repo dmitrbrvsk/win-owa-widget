@@ -14,10 +14,10 @@ import {
     ownAddress as readOwnAddress,
     type PeopleTransport,
     personProfile as readPersonProfile,
-} from './addressBook';
-import { fetchAvailability } from './availabilityRequest';
-import { removeCancelled, respondToEvent } from './calendarActions';
-import { CalendarReader } from './calendarReader';
+} from './address-book';
+import { fetchAvailability } from './availability-request';
+import { removeCancelled, respondToEvent } from './calendar-actions';
+import { CalendarReader } from './calendar-reader';
 import {
     cancelMeetingSoap,
     CREATE_ITEM_ACTION,
@@ -33,17 +33,17 @@ import {
     UPDATE_ITEM_ACTION,
     updateFailureText,
     updateMeetingSoap,
-} from './ewsMeeting';
+} from './ews-meeting';
 import { OwaError } from './http';
-import { createMailClient, type MailClient } from './mailClient';
+import { createMailClient, type MailClient } from './mail-client';
 import { calendarItemSoap, GET_ITEM_ACTION, verifiedCalendarItem } from './occurrence';
-import { type OwaClientOptions } from './owaSession';
-import { OwaTransport } from './owaTransport';
+import { type OwaClientOptions } from './owa-session';
+import { OwaTransport } from './owa-transport';
 import { type OrgHierarchy, type PersonProfile } from './people';
 import { windowsTimezoneId } from './timezone';
-import { scheduleReply } from './vacationReply';
+import { scheduleReply } from './vacation-reply';
 
-export { type OwaClientOptions } from './owaSession';
+export { type OwaClientOptions } from './owa-session';
 
 export class OwaClient {
     private readonly transport: OwaTransport;

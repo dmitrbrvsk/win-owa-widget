@@ -8,21 +8,21 @@ import { FP } from './securityFixtures';
 
 describe('server address', () => {
     it('takes a host, a URL with a path, and ignores case', async () => {
-        const { parseBaseUrl } = await import('../src/main/owa/serverUrl');
+        const { parseBaseUrl } = await import('../src/main/owa/server-url');
         expect(parseBaseUrl('mail.company.ru')).toBe('https://mail.company.ru');
         expect(parseBaseUrl('https://mail.company.ru/owa/#path')).toBe('https://mail.company.ru');
         expect(parseBaseUrl('  Mail.Company.ru:8443 ')).toBe('https://mail.company.ru:8443');
     });
     it('refuses an e-mail address: the host after @ would be the public web site', async () => {
-        const { parseBaseUrl } = await import('../src/main/owa/serverUrl');
-        const { checkServerUrl } = await import('../src/shared/serverUrl');
+        const { parseBaseUrl } = await import('../src/main/owa/server-url');
+        const { checkServerUrl } = await import('../src/shared/server-url');
         expect(() => parseBaseUrl('ivanov@company.ru')).toThrow(/адрес почты/);
         // secretlint-disable-next-line @secretlint/secretlint-rule-basicauth
         expect(() => parseBaseUrl('https://user:pass@mail.company.ru')).toThrow(/адрес почты/);
         expect(checkServerUrl('ivanov@company.ru')).toEqual({ ok: false, problem: 'email' });
     });
     it('keeps the entire port after IDN conversion, even past 255 characters', async () => {
-        const { serverKey } = await import('../src/shared/serverUrl');
+        const { serverKey } = await import('../src/shared/server-url');
         const { readStoredPin } = await import('../src/shared/validate');
         const idn = [56, 56, 56, 51].map((n) => 'я'.repeat(n)).join('.');
         const serverUrl = serverKey(`${idn}.test:33535`);
@@ -35,7 +35,7 @@ describe('server address', () => {
         });
     });
     it('refuses an oversized hostname instead of turning its prefix into another server', async () => {
-        const { serverKey } = await import('../src/shared/serverUrl');
+        const { serverKey } = await import('../src/shared/server-url');
         const label = 'a'.repeat(63);
         const serverUrl = `${label}.${label}.${label}.${label}.test:8443`;
         const clean = sanitizeSettings({ account: { serverUrl } }, DEFAULT_SETTINGS);
@@ -43,8 +43,8 @@ describe('server address', () => {
         expect(serverKey(serverUrl)).toBe('');
     });
     it('refuses http and bare words', async () => {
-        const { parseBaseUrl } = await import('../src/main/owa/serverUrl');
-        const { checkServerUrl } = await import('../src/shared/serverUrl');
+        const { parseBaseUrl } = await import('../src/main/owa/server-url');
+        const { checkServerUrl } = await import('../src/shared/server-url');
         expect(() => parseBaseUrl('http://mail.company.ru')).toThrow(/https/);
         expect(() => parseBaseUrl('mail')).toThrow(/полное имя/);
         expect(() => parseBaseUrl('')).toThrow();
@@ -93,7 +93,7 @@ describe('certificate pin on disk', () => {
         ).toEqual({});
     });
     it('does not transfer a pin to the same host on another port', async () => {
-        const { trustedFingerprintFor } = await import('../src/main/calendarConnection');
+        const { trustedFingerprintFor } = await import('../src/main/calendar-connection');
         const account = {
             serverUrl: 'mail.corp.ru:8443',
             useWindowsAuth: true,
@@ -197,7 +197,7 @@ describe('the password goes only where it was meant to', () => {
         });
     });
     it('server identity is host plus port, lower case', async () => {
-        const { serverKey } = await import('../src/shared/serverUrl');
+        const { serverKey } = await import('../src/shared/server-url');
         expect(serverKey('OWA.Bank.ru')).toBe('owa.bank.ru');
         expect(serverKey('https://owa.bank.ru:8443/owa')).toBe('owa.bank.ru:8443');
         expect(serverKey('https://owa.bank.ru:443/owa')).toBe('owa.bank.ru');

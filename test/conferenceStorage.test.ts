@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { conferenceCommand } from '../src/main/conferenceSettings';
+import { conferenceCommand } from '../src/main/conference-settings';
 
 const state = vi.hoisted(() => ({ folder: '', enabled: true, newRoom: vi.fn() }));
-vi.mock('../src/main/accountProfiles', () => ({ accountFolder: () => state.folder }));
+vi.mock('../src/main/account-profiles', () => ({ accountFolder: () => state.folder }));
 vi.mock('../src/main/ktalk', () => ({ newRoom: state.newRoom }));
 vi.mock('electron', () => ({
     app: { isPackaged: true },

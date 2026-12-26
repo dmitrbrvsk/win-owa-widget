@@ -7,18 +7,18 @@ import {
     accountFolder,
     loadAccountProfiles,
     readAccountPassword,
-} from '../src/main/accountProfiles';
-import { mergeOwnBusy } from '../src/main/calendarAvailability';
-import { loadParticipantGroups } from '../src/main/groupStorage';
-import { MeetingExtrasStore } from '../src/main/meetingExtrasStore';
-import { hasAccountNotes } from '../src/main/noteStorage';
+} from '../src/main/account-profiles';
+import { mergeOwnBusy } from '../src/main/calendar-availability';
+import { loadParticipantGroups } from '../src/main/group-storage';
+import { MeetingExtrasStore } from '../src/main/meeting-extras-store';
+import { hasAccountNotes } from '../src/main/note-storage';
 import { OwaError } from '../src/main/owa/errors';
-import { loadRecent } from '../src/main/recentStorage';
+import { loadRecent } from '../src/main/recent-storage';
 import { reminderKey } from '../src/main/reminders';
 import { saveEventCache, savePassword, saveSettings } from '../src/main/store';
 import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
-import { accountOwner } from '../src/shared/accountOwner';
-import { EMPTY_MEETING } from '../src/shared/meetingExtras';
+import { accountOwner } from '../src/shared/account-owner';
+import { EMPTY_MEETING } from '../src/shared/meeting-extras';
 
 import { baseEvent, draft, harness, openRegistry, real } from './multipleAccountsFixtures';
 

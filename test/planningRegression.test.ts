@@ -1,10 +1,10 @@
 import { expect, it, vi } from 'vitest';
 
-import { updateMeetingSoap } from '../src/main/owa/ewsMeeting';
+import { updateMeetingSoap } from '../src/main/owa/ews-meeting';
 import { mapCalendarItem, parseEventDetails } from '../src/main/owa/parse';
 import { windowsTimezoneFromIana } from '../src/main/owa/timezone';
-import { weeklyFocusSlots } from '../src/shared/calendarPlanning';
-import { longStretch } from '../src/shared/freeTime';
+import { weeklyFocusSlots } from '../src/shared/calendar-planning';
+import { longStretch } from '../src/shared/free-time';
 import { type Snapshot } from '../src/shared/types';
 
 import { ipcHarness } from './ipcSecurityHarness';

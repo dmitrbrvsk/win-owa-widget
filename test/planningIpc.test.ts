@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { demoEvents } from '../src/main/demo';
-import { EMPTY_MEETING } from '../src/shared/meetingExtras';
+import { EMPTY_MEETING } from '../src/shared/meeting-extras';
 import { type Snapshot } from '../src/shared/types';
 
 import { ipcHarness } from './ipcSecurityHarness';

@@ -2,10 +2,10 @@ import { type CallToolResult, McpServer, type ServerContext } from '@modelcontex
 import { z } from 'zod';
 
 import { MCP_TOOL_NAMES, MCP_WRITE_TOOLS, type McpToolName } from '../shared/mcp';
-import { toolErrorOf } from '../shared/mcpErrors';
+import { toolErrorOf } from '../shared/mcp-errors';
 
-import { callBridge } from './bridgeClient';
-import { mailDescriptions, mailSchemas } from './mailToolSchemas';
+import { callBridge } from './bridge-client';
+import { mailDescriptions, mailSchemas } from './mail-tool-schemas';
 
 export type BridgeCall = typeof callBridge;
 

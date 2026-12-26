@@ -7,13 +7,13 @@ import {
     slotCount,
     weekWindow,
 } from '../src/shared/availability';
-import { assignAttendeeRole } from '../src/shared/smartAttendees';
+import { assignAttendeeRole } from '../src/shared/smart-attendees';
 import {
     DEFAULT_SMART_PREFERENCES,
     smartMeetingPrefill,
     smartOptions,
     type SmartPreferences,
-} from '../src/shared/smartAvailability';
+} from '../src/shared/smart-availability';
 import { type CalendarEvent } from '../src/shared/types';
 import { parseCreatePrefill } from '../src/shared/validate';
 

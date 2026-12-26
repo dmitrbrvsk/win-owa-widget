@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 
-import { reminderBounds } from '../src/main/reminderBounds';
+import { reminderBounds } from '../src/main/reminder-bounds';
 import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
-import { POSITIONS } from '../src/shared/reminderOptions';
-import { sanitizeSettings } from '../src/shared/validateSettings';
+import { POSITIONS } from '../src/shared/reminder-options';
+import { sanitizeSettings } from '../src/shared/validate-settings';
 
 const area = { x: -1200, y: -30, width: 1200, height: 800 };
 

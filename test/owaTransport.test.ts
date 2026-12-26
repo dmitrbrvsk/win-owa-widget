@@ -3,8 +3,8 @@ import { type Session } from 'electron';
 import { EventEmitter } from 'node:events';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import type * as Probe from '../src/main/owa/certificateProbe';
-import { inspectCertificate } from '../src/main/owa/certificateProbe';
+import type * as Probe from '../src/main/owa/certificate-probe';
+import { inspectCertificate } from '../src/main/owa/certificate-probe';
 import {
     type CertState,
     configureSession,
@@ -20,7 +20,7 @@ vi.mock('../src/main/log', () => ({
     log: { warn: vi.fn(), info: vi.fn() },
     safeUrlForLog: () => '',
 }));
-vi.mock('../src/main/owa/certificateProbe', async (importOriginal) => ({
+vi.mock('../src/main/owa/certificate-probe', async (importOriginal) => ({
     ...(await importOriginal<typeof Probe>()),
     inspectCertificate: vi.fn(),
 }));

@@ -1,12 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { CalendarService } from '../src/main/calendarService';
+import { CalendarService } from '../src/main/calendar-service';
 import { OwaError } from '../src/main/owa/errors';
 import { sendRequest } from '../src/main/owa/http';
-import { OwaResponseLimitError } from '../src/main/owa/responseLimit';
-import { RequestQueue } from '../src/main/requestQueue';
+import { OwaResponseLimitError } from '../src/main/owa/response-limit';
+import { RequestQueue } from '../src/main/request-queue';
 import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
-import { htmlToText } from '../src/shared/htmlText';
+import { htmlToText } from '../src/shared/html-text';
 
 import { batch, response } from './mcpMailExchange';
 import { setup } from './mcpMailSession';
@@ -28,8 +28,8 @@ vi.mock('../src/main/owa/http', async () => ({
     sendRequest: vi.fn(),
 }));
 vi.mock('../src/main/log', () => ({ log: { warn: vi.fn(), info: vi.fn() } }));
-vi.mock('../src/main/accountData', () => ({ AccountData: vi.fn() }));
-vi.mock('../src/main/syncScheduler', () => ({
+vi.mock('../src/main/account-data', () => ({ AccountData: vi.fn() }));
+vi.mock('../src/main/sync-scheduler', () => ({
     SyncScheduler: class {
         start = vi.fn();
         stop = vi.fn();

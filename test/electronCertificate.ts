@@ -5,10 +5,10 @@ import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:https';
 import nodePath from 'node:path';
 
-import { CalendarAccounts } from '../src/main/calendarAccounts';
-import { type CalendarService } from '../src/main/calendarService';
-import { confirmCertificateTrust } from '../src/main/certificateConsent';
-import { inspectCertificate } from '../src/main/owa/certificateProbe';
+import { CalendarAccounts } from '../src/main/calendar-accounts';
+import { type CalendarService } from '../src/main/calendar-service';
+import { confirmCertificateTrust } from '../src/main/certificate-consent';
+import { inspectCertificate } from '../src/main/owa/certificate-probe';
 
 function credentials(name: string) {
     return {

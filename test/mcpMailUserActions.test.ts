@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
-import { callBridge } from '../src/mcp/bridgeClient';
-import { mailSchemas } from '../src/mcp/mailToolSchemas';
+import { callBridge } from '../src/mcp/bridge-client';
+import { mailSchemas } from '../src/mcp/mail-tool-schemas';
 
 import { batch, response } from './mcpMailExchange';
 import { setup } from './mcpMailSession';

@@ -1,7 +1,7 @@
 // Input validation for everything that crosses the IPC boundary. The renderer is our own code,
 // but it also shows text written by strangers (meeting titles, bodies), so the main process never
 // trusts what it receives: values are checked, clamped or dropped here.
-import { intIn, MAX_CLIPBOARD, MAX_URL } from './validationFields';
+import { intIn, MAX_CLIPBOARD, MAX_URL } from './validation-fields';
 
 export {
     FINGERPRINT_RE,
@@ -9,9 +9,9 @@ export {
     sanitizeSettings,
     readStoredPin,
     sanitizeUpdate,
-} from './validateSettings';
-export { parseAvailabilityRequest, parseStatsRequest } from './validateAvailability';
-export { sanitizeEvents } from './validateEvents';
+} from './validate-settings';
+export { parseAvailabilityRequest, parseStatsRequest } from './validate-availability';
+export { sanitizeEvents } from './validate-events';
 export {
     MAX_MEETING_ATTENDEES,
     MAX_MEETING_BODY,
@@ -22,16 +22,16 @@ export {
     parseCreateMeeting,
     parseEditMeeting,
     parseCreatePrefill,
-} from './validateMeetings';
+} from './validate-meetings';
 export {
     RECURRENCE_KINDS,
     parseIsoInstant,
     MAX_OCCURRENCES,
     parseRecurrence,
-} from './validateRecurrence';
-export { parsePeopleQuery, parseMeetingReply } from './validateReplies';
+} from './validate-recurrence';
+export { parsePeopleQuery, parseMeetingReply } from './validate-replies';
 
-export { parseId, parseRsvpAction } from './validationFields';
+export { parseId, parseRsvpAction } from './validation-fields';
 export function parseUrlArg(v: unknown): string | null {
     return typeof v === 'string' && v.length <= MAX_URL ? v : null;
 }

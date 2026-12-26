@@ -1,15 +1,15 @@
 // Parsing of OWA HTML pages and JSON responses. Pure functions, unit-tested.
 import { isEmail } from '../../shared/email';
-import { readShowAs } from '../../shared/meetingOptions';
-import { detectMeetingUrl, detectPlatform, safeUrl, stripHtml } from '../../shared/meetingUrl';
+import { readShowAs } from '../../shared/meeting-options';
+import { detectMeetingUrl, detectPlatform, safeUrl, stripHtml } from '../../shared/meeting-url';
 import { clean, clip } from '../../shared/text';
 import { type CalendarEvent, type EventAttendee, type EventDetails } from '../../shared/types';
 
 import { isHtmlBody, readAgenda } from './agenda';
-import { jsonObject as obj, walkJson } from './boundedJson';
-import { mapResponseType, parseOwaDate } from './calendarValues';
-import { htmlToText } from './htmlText';
-import { meetingAttachments } from './meetingAttachments';
+import { jsonObject as obj, walkJson } from './bounded-json';
+import { mapResponseType, parseOwaDate } from './calendar-values';
+import { htmlToText } from './html-text';
+import { meetingAttachments } from './meeting-attachments';
 import { type FolderIdentifier } from './payloads';
 
 export {
@@ -23,9 +23,9 @@ export {
     loginFormBody,
     looksLikeOwaLogon,
     isSessionStaleStatus,
-} from './loginForms';
-export { htmlToText } from './htmlText';
-export { mapResponseType, parseOwaDate } from './calendarValues';
+} from './login-forms';
+export { htmlToText } from './html-text';
+export { mapResponseType, parseOwaDate } from './calendar-values';
 type Json = Record<string, unknown>;
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);

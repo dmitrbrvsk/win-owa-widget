@@ -3,23 +3,23 @@ import { nativeTheme } from 'electron';
 import { currentReminder } from '../shared/events';
 import { type AppSettings } from '../shared/types';
 
-import { dropAccountNotifications } from './appReminders';
-import { runtime } from './appRuntime';
-import { clearOpenableLinks } from './appSnapshot';
-import { appWindows, forgetDrafts, windowAccounts } from './appWindows';
+import { dropAccountNotifications } from './app-reminders';
+import { runtime } from './app-runtime';
+import { clearOpenableLinks } from './app-snapshot';
+import { appWindows, forgetDrafts, windowAccounts } from './app-windows';
 import { broadcast } from './broadcast';
-import { type CalendarAccounts } from './calendarAccounts';
-import { calendarEvents } from './calendarContext';
-import { type CalendarService } from './calendarService';
-import { changeCenter } from './changeCenter';
-import { notifyChanges, toldChanges } from './eventNotifications';
-import { refreshMini } from './miniWindow';
-import { cancelPopupRelease } from './popupWindow';
-import { syncLoginItem } from './preferenceIpc';
+import { type CalendarAccounts } from './calendar-accounts';
+import { calendarEvents } from './calendar-context';
+import { type CalendarService } from './calendar-service';
+import { changeCenter } from './change-center';
+import { notifyChanges, toldChanges } from './event-notifications';
+import { refreshMini } from './mini-window';
+import { cancelPopupRelease } from './popup-window';
+import { syncLoginItem } from './preference-ipc';
 import { watches } from './scheduling';
-import { readTaskbarTheme } from './taskbarTheme';
+import { readTaskbarTheme } from './taskbar-theme';
 import { closeAllToasts } from './toasts';
-import { refreshTray } from './trayIcon';
+import { refreshTray } from './tray-icon';
 import { popupSize } from './windows';
 
 export function connectCalendar(lifecycle: CalendarAccounts | CalendarService) {

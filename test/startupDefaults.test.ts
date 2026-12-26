@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest';
 
-import { uiLang } from '../src/main/appActions';
-import { runtime } from '../src/main/appRuntime';
-import { alreadyRunningText, trayWelcomeText } from '../src/main/startupText';
+import { uiLang } from '../src/main/app-actions';
+import { runtime } from '../src/main/app-runtime';
+import { alreadyRunningText, trayWelcomeText } from '../src/main/startup-text';
 import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
 
 const system = vi.hoisted(() => ({ locale: 'en-US' }));

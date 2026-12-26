@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { CalendarService } from '../src/main/calendarService';
+import { CalendarService } from '../src/main/calendar-service';
 import { sendRequest } from '../src/main/owa/http';
 import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
 
@@ -25,8 +25,8 @@ vi.mock('../src/main/owa/http', async () => ({
     sendRequest: vi.fn(),
 }));
 vi.mock('../src/main/log', () => ({ log: { warn: vi.fn(), info: vi.fn() } }));
-vi.mock('../src/main/accountData', () => ({ AccountData: vi.fn() }));
-vi.mock('../src/main/syncScheduler', () => ({
+vi.mock('../src/main/account-data', () => ({ AccountData: vi.fn() }));
+vi.mock('../src/main/sync-scheduler', () => ({
     SyncScheduler: class {
         start = vi.fn();
         stop = vi.fn();

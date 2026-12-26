@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { demoEvents } from '../src/main/demo';
-import { type FullSnapshotMessage } from '../src/shared/snapshotTypes';
+import { type FullSnapshotMessage } from '../src/shared/snapshot-types';
 
 import { ipcHarness } from './ipcSecurityHarness';
 

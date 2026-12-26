@@ -7,7 +7,7 @@ import {
     nextFreeWindow,
     spanMinutes,
     workdaySpan,
-} from '../src/shared/freeTime';
+} from '../src/shared/free-time';
 import { type CalendarEvent } from '../src/shared/types';
 
 // The tests run in Europe/Moscow (see globalSetup): wall-clock times below are Moscow times.

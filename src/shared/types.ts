@@ -12,7 +12,7 @@ export {
     type ReminderPayload,
     type StatsRequest,
     type CalendarSelection,
-} from './calendarTypes';
+} from './calendar-types';
 export {
     type SyncPhase,
     type CertInfo,
@@ -31,7 +31,7 @@ export {
     type SupportReport,
     type UpdateCheckResult,
     type ConnectionTestResult,
-} from './settingsTypes';
+} from './settings-types';
 export {
     type ParticipantGroup,
     type ParticipantGroupInput,
@@ -44,18 +44,18 @@ export {
     type EditMeetingInput,
     type MeetingBefore,
     type CreateMeetingPrefill,
-} from './meetingTypes';
+} from './meeting-types';
 export {
     type AvailabilityStatus,
     type AvailabilityEvent,
     type PersonAvailability,
     type AvailabilityRequest,
     type AvailabilityResult,
-} from './availabilityTypes';
-export { type OwaApi, IPC } from './ipcTypes';
+} from './availability-types';
+export { type OwaApi, IPC } from './ipc-types';
 
-export { type Snapshot } from './snapshotTypes';
+export { type Snapshot } from './snapshot-types';
 
 export const RENDERER_READY_MESSAGE = 'OWA_WIDGET_RENDERER_READY';
 
-export { type CreateMeetingResult } from './calendarPlanning';
+export { type CreateMeetingResult } from './calendar-planning';

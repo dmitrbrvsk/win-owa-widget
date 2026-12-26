@@ -48,7 +48,7 @@ export default defineConfig(({ command, mode }) => ({
         rolldownOptions: {
             treeshake: {
                 moduleSideEffects: (id) =>
-                    id.endsWith('/renderer/browserDemoApi.ts') ? false : undefined,
+                    id.endsWith('/renderer/browser-demo-api.ts') ? false : undefined,
             },
         },
     },

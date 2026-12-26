@@ -43,7 +43,7 @@ it.each([true, false])(
 it('prevents an old attendance notification from opening a meeting in privacy mode', async () => {
     // Arrange
     const h = await online('ru');
-    const { runtime } = await import('../src/main/appRuntime');
+    const { runtime } = await import('../src/main/app-runtime');
     const meeting = {
         ...h.events[2],
         id: 'hosted',
@@ -102,8 +102,8 @@ it('excludes closed windows from snapshot delivery', async () => {
 it('shows a generic conference host in the tray and ignores updates after teardown', async () => {
     // Arrange
     const h = await bootWidget();
-    const { runtime } = await import('../src/main/appRuntime');
-    const { updateTrayMenu } = await import('../src/main/trayMenu');
+    const { runtime } = await import('../src/main/app-runtime');
+    const { updateTrayMenu } = await import('../src/main/tray-menu');
     runtime.service.events = [
         {
             ...runtime.service.events[0],
@@ -134,8 +134,8 @@ it('shows a generic conference host in the tray and ignores updates after teardo
 it('recreates a destroyed mini window and preserves the preference on quit', async () => {
     // Arrange
     const h = await bootWidget();
-    const { runtime } = await import('../src/main/appRuntime');
-    const { refreshMini } = await import('../src/main/miniWindow');
+    const { runtime } = await import('../src/main/app-runtime');
+    const { refreshMini } = await import('../src/main/mini-window');
     const owner = (await h.snap()).participantGroups.account;
     await h.call('popup', 'saveExtraPreferences', owner, { mini: true });
     const old = h.win('mini');
@@ -157,9 +157,9 @@ it('recreates a destroyed mini window and preserves the preference on quit', asy
 it('removes titles from change history in private mode and bounds the notification cache', async () => {
     // Arrange
     const h = await online();
-    const { runtime } = await import('../src/main/appRuntime');
+    const { runtime } = await import('../src/main/app-runtime');
     const { notifyChanges, toldChanges, openMeeting } =
-        await import('../src/main/eventNotifications');
+        await import('../src/main/event-notifications');
     const { events } = await h.snap('settings');
     const record = vi.spyOn(runtime.extras, 'record');
     for (let i = 0; i < 1001; i++) toldChanges.add(String(i));
@@ -181,9 +181,9 @@ it('falls back to a reminder window if a system toast cannot be displayed', asyn
     // Arrange
     const h = await online();
     await h.save({ reminderStyle: 'system' });
-    const { showReminder } = await import('../src/main/appReminders');
-    const { runtime } = await import('../src/main/appRuntime');
-    const { appWindows } = await import('../src/main/appWindows');
+    const { showReminder } = await import('../src/main/app-reminders');
+    const { runtime } = await import('../src/main/app-runtime');
+    const { appWindows } = await import('../src/main/app-windows');
     h.notifications.showToast.mockReturnValue(false);
     const event = (await h.snap('settings')).events[0];
 
@@ -198,7 +198,7 @@ it('falls back to a reminder window if a system toast cannot be displayed', asyn
 it('uses the server address as a fallback when a removed profile has no label or login', async () => {
     // Arrange
     const h = await online();
-    const { runtime } = await import('../src/main/appRuntime');
+    const { runtime } = await import('../src/main/app-runtime');
     const registry = runtime.accounts!;
     const profile = registry.profile(h.account);
     vi.spyOn(registry, 'profile').mockReturnValueOnce({ ...profile, label: '' });
@@ -215,7 +215,7 @@ it('uses the server address as a fallback when a removed profile has no label or
 it('prompts without a parent when the settings renderer closes during a sign-in retry', async () => {
     // Arrange
     const h = await online();
-    const { runtime } = await import('../src/main/appRuntime');
+    const { runtime } = await import('../src/main/app-runtime');
     const service = runtime.accounts!.primary;
     vi.spyOn(service, 'serverChangeOf').mockReturnValue(null);
     const decisions: boolean[] = [];
@@ -233,7 +233,7 @@ it('prompts without a parent when the settings renderer closes during a sign-in 
 
     // Act
     await h.call('settings', 'saveSettings', {}, h.account);
-    const { openSettings } = await import('../src/main/widgetWindows');
+    const { openSettings } = await import('../src/main/widget-windows');
     openSettings();
     await h.call('settings', 'testConnection', {}, h.account);
 

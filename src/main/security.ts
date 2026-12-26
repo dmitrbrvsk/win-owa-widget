@@ -11,8 +11,8 @@ import {
 import { RENDERER_READY_MESSAGE } from '../shared/types';
 
 import { log, originForLog } from './log';
-import { isRendererPageUrl } from './rendererProtocol';
-import { markRendererReady, trackRendererReady } from './rendererReady';
+import { isRendererPageUrl } from './renderer-protocol';
+import { markRendererReady, trackRendererReady } from './renderer-ready';
 
 /** The only documents allowed to call into the main process. */
 export function isTrustedUrl(raw: string): boolean {

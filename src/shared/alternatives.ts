@@ -1,8 +1,8 @@
 import { MAX_PEOPLE } from './availability';
 import { dedupeEmails, isEmail } from './email';
 import { isEffectivelyCancelled, startOfDay } from './events';
-import { shareRequest } from './shareTime';
-import { confirmedSlots } from './slotWatch';
+import { shareRequest } from './share-time';
+import { confirmedSlots } from './slot-watch';
 import {
     type AvailabilityRequest,
     type AvailabilityResult,

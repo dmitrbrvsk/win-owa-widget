@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { inspectCertificate } from '../src/main/owa/certificateProbe';
+import { inspectCertificate } from '../src/main/owa/certificate-probe';
 
 const host = 'mail.example.test:8443';
 const load = vi.fn<() => Promise<string>>();

@@ -1,6 +1,6 @@
-import { MAX_PEOPLE } from './availabilitySlots';
+import { MAX_PEOPLE } from './availability-slots';
 import { isEmail, normalizeEmail } from './email';
-import { safeUrl } from './meetingUrl';
+import { safeUrl } from './meeting-url';
 import { oneLine } from './text';
 
 function string(value: unknown, max: number) {

@@ -2,9 +2,9 @@
 import { act, createElement } from 'react';
 import { afterAll, beforeEach, expect, it, vi } from 'vitest';
 
-import { Popup } from '../src/renderer/Popup';
-import { PrivateCalendar } from '../src/renderer/PrivateCalendar';
-import { MEETINGS_PER_PAGE } from '../src/shared/meetingPages';
+import { Popup } from '../src/renderer/popup';
+import { PrivateCalendar } from '../src/renderer/private-calendar';
+import { MEETINGS_PER_PAGE } from '../src/shared/meeting-pages';
 import { type OwaApi, type Snapshot } from '../src/shared/types';
 
 import { button, click, key, meeting, render, snapshot, t, typeText } from './uiWidget';

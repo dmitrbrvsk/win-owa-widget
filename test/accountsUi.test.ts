@@ -2,8 +2,8 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { AccountFilters } from '../src/renderer/AccountControls';
-import { AccountManagement } from '../src/renderer/AccountManagement';
+import { AccountFilters } from '../src/renderer/account-controls';
+import { AccountManagement } from '../src/renderer/account-management';
 
 import { choose, demo, element, press } from './demoScreen';
 import { click, render, typeText } from './uiWidget';

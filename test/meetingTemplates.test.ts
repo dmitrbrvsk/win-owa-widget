@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { TemplateStorage } from '../src/main/templateStorage';
-import { parseTemplate, parseTemplates, saveTemplate } from '../src/shared/meetingTemplates';
+import { TemplateStorage } from '../src/main/template-storage';
+import { parseTemplate, parseTemplates, saveTemplate } from '../src/shared/meeting-templates';
 
 import { ipcHarness } from './ipcSecurityHarness';
 

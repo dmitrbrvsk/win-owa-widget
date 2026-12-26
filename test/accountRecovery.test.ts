@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { confirmAccountRecovery } from '../src/main/accountRecovery';
+import { confirmAccountRecovery } from '../src/main/account-recovery';
 import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
-import { participantGroupAccount } from '../src/shared/participantGroups';
+import { participantGroupAccount } from '../src/shared/participant-groups';
 
 let tick = 0;
 beforeEach(() => {

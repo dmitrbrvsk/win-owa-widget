@@ -2,7 +2,7 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { TeamPanel } from '../src/renderer/TeamPanel';
+import { TeamPanel } from '../src/renderer/team-panel';
 
 import { choose, demo, element, press, tick } from './demoScreen';
 import { render } from './uiWidget';

@@ -6,7 +6,7 @@ import { HOTKEY_ACTIONS, type HotkeyAction, type Hotkeys, joinChoice } from '../
 import { type CalendarEvent } from '../shared/types';
 
 import { describeError, log } from './log';
-import { SlidingWindow } from './meetingGate';
+import { SlidingWindow } from './meeting-gate';
 
 export type HotkeyHandlers = Record<HotkeyAction, () => void>;
 

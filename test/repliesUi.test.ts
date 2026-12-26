@@ -2,9 +2,9 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { AttendanceControls } from '../src/renderer/AttendanceControls';
-import { smartOptionReasons } from '../src/renderer/SmartAvailabilityControls';
-import { EMPTY_MEETING } from '../src/shared/meetingExtras';
+import { AttendanceControls } from '../src/renderer/attendance-controls';
+import { smartOptionReasons } from '../src/renderer/smart-availability-controls';
+import { EMPTY_MEETING } from '../src/shared/meeting-extras';
 
 import { demo, press } from './demoScreen';
 import { render } from './uiWidget';

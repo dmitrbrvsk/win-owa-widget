@@ -1,7 +1,7 @@
 import type * as fs from 'node:fs';
 import { vi } from 'vitest';
 
-import { type CalendarAccounts } from '../src/main/calendarAccounts';
+import { type CalendarAccounts } from '../src/main/calendar-accounts';
 import { type CalendarEvent } from '../src/shared/types';
 
 const harness = vi.hoisted(() => ({

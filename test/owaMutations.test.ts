@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { parseAvailabilityResponse } from '../src/main/owa/availability';
-import { changedFields, createMeetingSoap, updateMeetingSoap } from '../src/main/owa/ewsMeeting';
+import { changedFields, createMeetingSoap, updateMeetingSoap } from '../src/main/owa/ews-meeting';
 
 import { connect, reply } from './owaFixture';
 

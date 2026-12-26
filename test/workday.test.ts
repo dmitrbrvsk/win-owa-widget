@@ -1,9 +1,9 @@
 import { expect, it, vi } from 'vitest';
 
-import { callAlerts, canWarnOrganizer, linkMissing } from '../src/shared/callAlerts';
+import { callAlerts, canWarnOrganizer, linkMissing } from '../src/shared/call-alerts';
 import { describeChange, describeChanges, diffEvents } from '../src/shared/changes';
-import { planSeries, type SeriesInput } from '../src/shared/seriesPlanner';
-import { teamStats } from '../src/shared/teamStats';
+import { planSeries, type SeriesInput } from '../src/shared/series-planner';
+import { teamStats } from '../src/shared/team-stats';
 import { reminderToast } from '../src/shared/toasts';
 import { type AvailabilityRequest, type EventAttendee } from '../src/shared/types';
 

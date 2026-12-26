@@ -3,9 +3,9 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { loadAccountProfiles, writeAccountProfiles } from '../src/main/accountProfiles';
-import { CalendarAccounts } from '../src/main/calendarAccounts';
-import { accountOwner } from '../src/shared/accountOwner';
+import { loadAccountProfiles, writeAccountProfiles } from '../src/main/account-profiles';
+import { CalendarAccounts } from '../src/main/calendar-accounts';
+import { accountOwner } from '../src/shared/account-owner';
 
 const state = vi.hoisted(() => ({
     dir: '',

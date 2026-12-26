@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { expect, it, vi } from 'vitest';
 
-import { handleMeetingFiles } from '../src/main/meetingFiles';
+import { handleMeetingFiles } from '../src/main/meeting-files';
 import { mapCalendarItem, parseEventDetails } from '../src/main/owa/parse';
 
 it('flags a meeting with files and exposes only downloadable non-inline attachments', () => {

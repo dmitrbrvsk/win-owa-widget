@@ -1,5 +1,5 @@
 import { MCP_CAPABILITIES, type McpAccess, type McpCapability } from '../../shared/mcp';
-import { type ConfirmLang } from '../../shared/meetingConfirm';
+import { type ConfirmLang } from '../../shared/meeting-confirm';
 
 const CAPABILITY_LABELS: Record<McpCapability, { ru: string; en: string }> = {
     allowTitles: { ru: 'названия встреч', en: 'meeting titles' },

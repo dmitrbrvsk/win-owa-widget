@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
-import { EMPTY_MEETING } from '../src/shared/meetingExtras';
-import { type MeetingTemplate } from '../src/shared/meetingTemplates';
+import { EMPTY_MEETING } from '../src/shared/meeting-extras';
+import { type MeetingTemplate } from '../src/shared/meeting-templates';
 import { type AvailabilityResult, type ParticipantGroup } from '../src/shared/types';
 
 import { bootWidget } from './widgetRuntime';

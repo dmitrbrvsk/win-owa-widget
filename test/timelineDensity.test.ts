@@ -7,7 +7,7 @@ import {
     TIMELINE_GRID_LIMIT,
     TIMELINE_LANE_LIMIT,
     usesMeetingPages,
-} from '../src/shared/meetingPages';
+} from '../src/shared/meeting-pages';
 import { privateEvent } from '../src/shared/privacy';
 import { layoutDay, scaleWeekScroll, visibleRange, weekHourPixels } from '../src/shared/timeline';
 import { type CalendarEvent } from '../src/shared/types';

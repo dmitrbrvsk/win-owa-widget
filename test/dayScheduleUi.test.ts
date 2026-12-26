@@ -2,8 +2,8 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { Popup } from '../src/renderer/Popup';
-import { PrivateCalendar } from '../src/renderer/PrivateCalendar';
+import { Popup } from '../src/renderer/popup';
+import { PrivateCalendar } from '../src/renderer/private-calendar';
 
 import { demo } from './demoScreen';
 import { meeting, render, snapshot, t } from './uiWidget';

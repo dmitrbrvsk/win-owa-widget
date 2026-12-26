@@ -2,8 +2,8 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { Calendar } from '../src/renderer/Calendar';
-import { DenseDayTimeline } from '../src/renderer/DenseDayTimeline';
+import { Calendar } from '../src/renderer/calendar';
+import { DenseDayTimeline } from '../src/renderer/dense-day-timeline';
 import { dict } from '../src/shared/i18n';
 import { layoutDay } from '../src/shared/timeline';
 

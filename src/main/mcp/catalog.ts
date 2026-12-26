@@ -1,7 +1,7 @@
 // Reads a snapshot only: no Exchange client, network access or calendar write operations.
 import { type McpAccess, NO_MCP_CAPABILITIES } from '../../shared/mcp';
 
-import { type CatalogRequest, catalogRequest } from './catalogArguments';
+import { type CatalogRequest, catalogRequest } from './catalog-arguments';
 import {
     type CatalogEntry,
     catalogEntry,
@@ -10,10 +10,10 @@ import {
     type McpCalendarView,
     type McpPayload,
     projectMeeting,
-} from './catalogProjection';
-import { OpaqueIds } from './opaqueIds';
+} from './catalog-projection';
+import { OpaqueIds } from './opaque-ids';
 
-export { type McpCalendarView, type McpPayload } from './catalogProjection';
+export { type McpCalendarView, type McpPayload } from './catalog-projection';
 
 const DISABLED: McpAccess = { enabled: false, allowTitles: false, ...NO_MCP_CAPABILITIES };
 type ListRequest = Extract<CatalogRequest, { period: unknown }>;

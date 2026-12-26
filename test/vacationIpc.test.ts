@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
-import { registerVacationIpc } from '../src/main/vacationIpc';
+import { registerVacationIpc } from '../src/main/vacation-ipc';
 import { type VacationReply } from '../src/shared/vacation';
 
 type Handler = (e: { sender: object }, source: string, input: VacationReply) => Promise<boolean>;
@@ -13,20 +13,20 @@ const env = vi.hoisted(() => ({
     ask: vi.fn(),
     lang: 'en',
 }));
-vi.mock('../src/main/ipcHandlers', () => ({
+vi.mock('../src/main/ipc-handlers', () => ({
     handle: (_name: string, handler: Handler) => {
         env.handler = handler;
     },
 }));
-vi.mock('../src/main/appActions', () => ({ uiLang: () => env.lang }));
-vi.mock('../src/main/appRuntime', () => ({ runtime: { service: { settings: env.settings } } }));
-vi.mock('../src/main/appWindows', () => ({
+vi.mock('../src/main/app-actions', () => ({ uiLang: () => env.lang }));
+vi.mock('../src/main/app-runtime', () => ({ runtime: { service: { settings: env.settings } } }));
+vi.mock('../src/main/app-windows', () => ({
     appWindows: { calendarWin: { webContents: env.sender } },
 }));
-vi.mock('../src/main/calendarContext', () => ({
+vi.mock('../src/main/calendar-context', () => ({
     calendarContext: () => ({ calendar: env.calendar, id: 'work', check: env.check }),
 }));
-vi.mock('../src/main/meetingDialogs', () => ({ askNative: env.ask }));
+vi.mock('../src/main/meeting-dialogs', () => ({ askNative: env.ask }));
 const input = { first: '2030-01-11', last: '2030-01-18', message: 'Back soon' };
 beforeEach(() => {
     vi.clearAllMocks();

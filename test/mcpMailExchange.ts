@@ -1,8 +1,8 @@
 import { vi } from 'vitest';
 
 import { type HttpResponse } from '../src/main/owa/http';
-import { createMailClient } from '../src/main/owa/mailClient';
-import { createMailTransport, type MailTransportHost } from '../src/main/owa/mailTransport';
+import { createMailClient } from '../src/main/owa/mail-client';
+import { createMailTransport, type MailTransportHost } from '../src/main/owa/mail-transport';
 
 export function response(data: unknown, status = 200): HttpResponse {
     const body = Buffer.isBuffer(data)

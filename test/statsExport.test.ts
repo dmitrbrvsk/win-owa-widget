@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { exportStats } from '../src/main/exportStats';
+import { exportStats } from '../src/main/export-stats';
 
 const dialog = vi.hoisted(() => vi.fn());
 vi.mock('electron', () => ({ dialog: { showSaveDialog: dialog } }));

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { teamStatus } from '../src/shared/teamAvailability';
+import { teamStatus } from '../src/shared/team-availability';
 
 it('distinguishes calendar availability, unknown, tentative, and the next free interval', () => {
     const now = new Date(2026, 11, 15, 9, 10);

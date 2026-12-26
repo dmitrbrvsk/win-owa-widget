@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { meetingCopy, meetingMenuItems, whenText } from '../src/shared/meetingMenu';
+import { meetingCopy, meetingMenuItems, whenText } from '../src/shared/meeting-menu';
 import { type CalendarEvent } from '../src/shared/types';
 import { parseId } from '../src/shared/validate';
 

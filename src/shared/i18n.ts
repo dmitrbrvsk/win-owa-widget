@@ -1,7 +1,7 @@
-import { dict as common, type Lang } from './i18nCommon';
-import { enMeetings, ruMeetings } from './i18nMeetings';
-import { enSettings, ruSettings } from './i18nSettings';
-import { enWelcome, ruWelcome } from './i18nWelcome';
+import { dict as common, type Lang } from './i18n-common';
+import { enMeetings, ruMeetings } from './i18n-meetings';
+import { enSettings, ruSettings } from './i18n-settings';
+import { enWelcome, ruWelcome } from './i18n-welcome';
 import { type LanguagePref } from './types';
 
 const ru = { ...common('ru'), ...ruSettings, ...ruMeetings, ...ruWelcome };

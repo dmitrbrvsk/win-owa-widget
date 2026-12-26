@@ -66,9 +66,9 @@ it('leaves settings, onboarding and meeting editor dictionaries in the renderer'
     const main = Object.values(metadata.outputs).find(
         (output) => output.entryPoint === 'src/main/index.ts',
     )!;
-    expect(main.inputs['src/shared/i18nSettings.ts']?.bytesInOutput ?? 0).toBe(0);
-    expect(main.inputs['src/shared/i18nMeetings.ts']?.bytesInOutput ?? 0).toBe(0);
-    expect(main.inputs['src/shared/i18nWelcome.ts']?.bytesInOutput ?? 0).toBe(0);
+    expect(main.inputs['src/shared/i18n-settings.ts']?.bytesInOutput ?? 0).toBe(0);
+    expect(main.inputs['src/shared/i18n-meetings.ts']?.bytesInOutput ?? 0).toBe(0);
+    expect(main.inputs['src/shared/i18n-welcome.ts']?.bytesInOutput ?? 0).toBe(0);
 });
 
 it('does not pull availability or validation code into the preload through IPC names', () => {
@@ -76,7 +76,7 @@ it('does not pull availability or validation code into the preload through IPC n
     const preload = Object.values(metadata.outputs).find(
         (output) => output.entryPoint === 'src/preload/index.ts',
     )!;
-    for (const name of ['slotWatch', 'validateMeetings', 'meetingUrl']) {
+    for (const name of ['slot-watch', 'validate-meetings', 'meeting-url']) {
         expect(preload.inputs[`src/shared/${name}.ts`]?.bytesInOutput ?? 0).toBe(0);
     }
 });
@@ -104,10 +104,10 @@ const renderedModules = (result: Rollup.RollupOutput) =>
     );
 
 it('removes browser fixtures from production while retaining the explicit browser demo build', () => {
-    const fixtures = /\/(?:main\/demo|renderer\/(?:browserDemoApi|mcpMock))\.ts$/;
+    const fixtures = /\/(?:main\/demo|renderer\/(?:browser-demo-api|mcp-mock))\.ts$/;
     expect(renderedModules(renderer).filter((id) => fixtures.test(id))).toEqual([]);
     expect(renderedModules(demo).some((id) => id.endsWith('/main/demo.ts'))).toBe(true);
-    expect(renderedModules(demo).some((id) => id.endsWith('/renderer/browserDemoApi.ts'))).toBe(
+    expect(renderedModules(demo).some((id) => id.endsWith('/renderer/browser-demo-api.ts'))).toBe(
         true,
     );
     expect(read('production/index.html')).toContain("connect-src 'none'");
@@ -119,16 +119,16 @@ it('loads each screen through a flat JavaScript route chunk and keeps entry code
     expect(Buffer.byteLength(entry.code)).toBeLessThan(300_000);
     const dynamicChunks = chunks(renderer).filter((chunk) => chunk.isDynamicEntry);
     for (const name of [
-        'Popup',
-        'Calendar',
-        'Settings',
-        'Welcome',
-        'Reminder',
-        'Create',
-        'Availability',
-        'Stats',
-        'PrivateCalendar',
-        'MiniWidget',
+        'popup',
+        'calendar',
+        'settings',
+        'welcome',
+        'reminder',
+        'create',
+        'availability',
+        'stats',
+        'private-calendar',
+        'mini-widget',
     ])
         expect(dynamicChunks.some((chunk) => chunk.facadeModuleId?.endsWith(`/${name}.tsx`))).toBe(
             true,
@@ -138,7 +138,7 @@ it('loads each screen through a flat JavaScript route chunk and keeps entry code
 
 it('surfaces a missing production preload without constructing a mock calendar', () => {
     const source = readFileSync('src/renderer/api.ts', 'utf8').replace(
-        "import { mockApi } from './browserDemoApi';",
+        "import { mockApi } from './browser-demo-api';",
         'const mockApi = () => { throw new Error("Unexpected demo fallback"); };',
     );
     const { code } = transformSync(source, {

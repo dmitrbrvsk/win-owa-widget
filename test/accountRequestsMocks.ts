@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 
 import { NoteBook } from '../src/shared/notes';
-import { ParticipantGroupBook } from '../src/shared/participantGroups';
+import { ParticipantGroupBook } from '../src/shared/participant-groups';
 import { type CalendarEvent } from '../src/shared/types';
 
 import { connectedSettings } from './connectedSettings';
@@ -29,7 +29,7 @@ vi.mock('../src/main/log', () => ({
 }));
 
 // This suite isolates network/service behavior; real profile migration has separate tests.
-vi.mock('../src/main/accountMigration', () => ({
+vi.mock('../src/main/account-migration', () => ({
     migrateAccountData: () => {},
     incompleteAccountMigration: () => false,
 }));

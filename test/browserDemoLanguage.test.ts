@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { demoEvents } from '../src/main/demo';
-import { createDemoFixtures, demoMeetingChange } from '../src/renderer/browserDemoFixtures';
+import { createDemoFixtures, demoMeetingChange } from '../src/renderer/browser-demo-fixtures';
 import { type Lang } from '../src/shared/i18n';
 
 it('translates only fixture labels while keeping demo IDs and user edits across a language change', () => {

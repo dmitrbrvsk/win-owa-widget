@@ -10,7 +10,7 @@ import {
     parseCreateItemResponse,
     parseResolveNames,
     type ResolveResult,
-} from '../src/main/owa/ewsMeeting';
+} from '../src/main/owa/ews-meeting';
 import { fallbackLoginForm, mapResponseType } from '../src/main/owa/parse';
 import {
     FINGERPRINT_RE,

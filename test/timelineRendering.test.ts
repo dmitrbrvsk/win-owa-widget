@@ -8,12 +8,12 @@ import { beforeAll, describe, expect, it } from 'vitest';
 const fixture = `
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Timeline } from './src/renderer/Timeline';
-import { AllDayMeetings } from './src/renderer/AllDayMeetings';
-import { TimelineMeeting } from './src/renderer/TimelineMeeting';
-import { PrivateCalendar } from './src/renderer/PrivateCalendar';
-import { WeekOverview } from './src/renderer/WeekOverview';
-import { CalendarOverview } from './src/renderer/Productivity';
+import { Timeline } from './src/renderer/timeline';
+import { AllDayMeetings } from './src/renderer/all-day-meetings';
+import { TimelineMeeting } from './src/renderer/timeline-meeting';
+import { PrivateCalendar } from './src/renderer/private-calendar';
+import { WeekOverview } from './src/renderer/week-overview';
+import { CalendarOverview } from './src/renderer/productivity';
 import { dict } from './src/shared/i18n';
 import { privateEvent } from './src/shared/privacy';
 import { layoutDay } from './src/shared/timeline';

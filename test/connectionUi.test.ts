@@ -2,7 +2,7 @@
 import { act, createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { Settings } from '../src/renderer/Settings';
+import { Settings } from '../src/renderer/settings';
 import { dict } from '../src/shared/i18n';
 
 import { demo, element, press, tick } from './demoScreen';

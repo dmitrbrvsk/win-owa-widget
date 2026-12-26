@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { OwaError, retryAfter } from '../src/main/owa/errors';
-import { SyncScheduler } from '../src/main/syncScheduler';
+import { SyncScheduler } from '../src/main/sync-scheduler';
 
 const MINUTE = 60_000;
 

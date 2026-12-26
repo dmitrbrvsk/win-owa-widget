@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { registerOutbox, warnFromToast, warnOrganizer } from '../src/main/outboxIpc';
+import { registerOutbox, warnFromToast, warnOrganizer } from '../src/main/outbox-ipc';
 import { OwaError } from '../src/main/owa/errors';
 import { IPC } from '../src/shared/types';
 
@@ -41,7 +41,7 @@ const env = vi.hoisted(() => {
     };
 });
 vi.mock('electron', () => ({ net: { isOnline: () => true } }));
-vi.mock('../src/main/appRuntime', () => ({
+vi.mock('../src/main/app-runtime', () => ({
     runtime: {
         service: env.calendar,
         extras: { preferences: () => ({ colleagues: [{ email: 'dev@example.com' }] }) },
@@ -55,21 +55,21 @@ vi.mock('../src/main/appRuntime', () => ({
         },
     },
 }));
-vi.mock('../src/main/calendarContext', () => ({
+vi.mock('../src/main/calendar-context', () => ({
     calendarEvents: env.events,
     eventTarget: () => ({ calendar: env.calendar }),
 }));
-vi.mock('../src/main/appActions', () => ({ uiLang: () => 'en' }));
-vi.mock('../src/main/appWindows', () => ({
+vi.mock('../src/main/app-actions', () => ({ uiLang: () => 'en' }));
+vi.mock('../src/main/app-windows', () => ({
     appWindows: { popup: { webContents: env.popup }, calendarWin: { webContents: env.sender } },
 }));
-vi.mock('../src/main/meetingDialogs', () => ({ askNative: env.ask }));
-vi.mock('../src/main/ipcHandlers', () => ({
+vi.mock('../src/main/meeting-dialogs', () => ({ askNative: env.ask }));
+vi.mock('../src/main/ipc-handlers', () => ({
     handle: (name: string, handler: (...args: unknown[]) => unknown) =>
         env.handlers.set(name, handler),
 }));
 vi.mock('../src/main/toasts', () => ({ showToast: vi.fn() }));
-vi.mock('../src/main/outboxStorage', async () => {
+vi.mock('../src/main/outbox-storage', async () => {
     const { Outbox } = await import('../src/main/outbox');
     return { openOutbox: () => new Outbox([], env.save) };
 });

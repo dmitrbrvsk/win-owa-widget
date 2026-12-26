@@ -1,6 +1,6 @@
 // Defaults live apart from store.ts so tests can use them without loading Electron.
 import { DEFAULT_HOTKEYS } from '../shared/hotkeys';
-import { DEFAULT_POPUP_TOOLBAR } from '../shared/popupToolbar';
+import { DEFAULT_POPUP_TOOLBAR } from '../shared/popup-toolbar';
 import { type AppSettings } from '../shared/types';
 
 export const DEFAULT_SETTINGS: AppSettings = {

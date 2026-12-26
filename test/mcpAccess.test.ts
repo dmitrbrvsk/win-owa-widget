@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { McpController } from '../src/main/mcp/controller';
 import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
-import { callBridge } from '../src/mcp/bridgeClient';
-import { participantGroupAccount } from '../src/shared/participantGroups';
+import { callBridge } from '../src/mcp/bridge-client';
+import { participantGroupAccount } from '../src/shared/participant-groups';
 import { sanitizeUpdate } from '../src/shared/validate';
 
 import { closers, disabled, readOnly, setup } from './mcpAccessFixtures';

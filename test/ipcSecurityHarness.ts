@@ -7,9 +7,9 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { vi } from 'vitest';
 
-import { type CalendarAccounts } from '../src/main/calendarAccounts';
-import { type CalendarService } from '../src/main/calendarService';
-import { type SnapshotMessage } from '../src/shared/snapshotTypes';
+import { type CalendarAccounts } from '../src/main/calendar-accounts';
+import { type CalendarService } from '../src/main/calendar-service';
+import { type SnapshotMessage } from '../src/shared/snapshot-types';
 import { type CertInfo } from '../src/shared/types';
 
 const require = createRequire(import.meta.url);
