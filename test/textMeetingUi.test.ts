@@ -173,3 +173,24 @@ it.each([true, false])(
         expect(draft).not.toHaveBeenCalled();
     },
 );
+
+it.each([
+    ['ru', 'Завтра, в 15:00 планёрка', 'планёрка', 12, 30],
+    ['en', 'Review at 15:00 tomorrow.', 'Review', 12, 30],
+    ['ru', 'Встреча в пятницу в 15:00 на 45 минут.', 'Встреча', 15, 45],
+    ['en', 'Review tomorrow at 15:00 for 45 minutes.', 'Review', 12, 45],
+] as const)(
+    'opens the requested draft for %s text "%s"',
+    async (lang, text, title, day, minute) => {
+        const { input, draft } = await setup(`lang=${lang}`);
+        await typeText(input, text);
+        await key(input, 'Enter');
+        await press('.workday-form button');
+        expect(draft).toHaveBeenCalledWith({
+            title,
+            attendees: [],
+            start: new Date(2027, 0, day, 15).toISOString(),
+            end: new Date(2027, 0, day, 15, minute).toISOString(),
+        });
+    },
+);

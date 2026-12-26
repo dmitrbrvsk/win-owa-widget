@@ -111,3 +111,22 @@ it('keeps punctuation in the subject and guest address when parsing a clock suff
         duration: 45,
     });
 });
+
+it('consumes punctuation only on complete schedule tokens', () => {
+    expect(hasSchedule('Завтра!')).toBe(true);
+    expect(hasSchedule('tomorrow.example.org')).toBe(false);
+    expect(parse('В пятницу, утром… Обзор v2.1 на час!')).toMatchObject({
+        day: new Date(2027, 0, 15),
+        early: true,
+        title: 'Обзор v2.1',
+        duration: 60,
+    });
+    expect(parse('Review with jo.smith@example.org in 20 minutes.')).toMatchObject({
+        names: ['jo.smith@example.org'],
+        start: new Date(2027, 0, 11, 9, 20),
+    });
+    expect(parse('Lunch every weekday, at 13:00')?.weekdays).toBe(true);
+    expect(() => parse('today, tomorrow. at 15:00')).toThrow();
+    expect(() => parse('завтра в 15:00 на 30 минут, на 45 минут.')).toThrow();
+    expect(() => parse('tomorrow at 15:00 for 300 minutes!')).toThrow();
+});

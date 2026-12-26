@@ -10,13 +10,21 @@ import { api } from './api';
 type RowInfo = {
     role?: string;
     tasks: Array<{ id: string; text: string }>;
+    attempts: number;
     error: boolean;
     version?: string;
 };
 type Run = (job: () => Promise<string | void>) => void;
 
-async function inspect(event: CalendarEvent, owner: string) {
-    const row: RowInfo = { tasks: [], error: false, version: event.changeKey };
+const revision = (id: string, version?: string) => JSON.stringify([id, version]);
+
+async function inspect(event: CalendarEvent, owner: string, attempts: number) {
+    const row: RowInfo = {
+        tasks: [],
+        error: false,
+        version: event.changeKey,
+        attempts: attempts + 1,
+    };
     try {
         const { tasks } = await api.getMeetingExtras(owner, event.id);
         row.tasks = tasks.filter((t) => !t.done);
@@ -59,13 +67,19 @@ export function Meetings({
     const [done, setDone] = useState(new Set<string>());
     const checked = (e: CalendarEvent) =>
         info.get(e.id)?.version === e.changeKey ? info.get(e.id) : undefined;
-    const pending = meetings.filter((e) => !checked(e));
+    // Only retry on request. Give untouched rows and less frequently tried failures
+    // priority so a batch of persistent errors cannot block the rest of the list.
+    const pending = meetings
+        .map((event) => ({ event, row: checked(event) }))
+        .filter(({ row }) => !row || row.error)
+        .toSorted((a, b) => (a.row?.attempts ?? 0) - (b.row?.attempts ?? 0))
+        .slice(0, 20);
     const review = async () => {
-        for (const e of pending.slice(0, 20)) {
+        for (const { event, row } of pending) {
             if (!live.current) return;
             // eslint-disable-next-line no-await-in-loop -- respect Exchange request limits and stop on close
-            const row = await inspect(e, owner);
-            setInfo((old) => new Map(old).set(e.id, row));
+            const result = await inspect(event, owner, row?.attempts ?? 0);
+            setInfo((old) => new Map(old).set(event.id, result));
         }
     };
     const decline = async () => {
@@ -93,7 +107,8 @@ export function Meetings({
             },
             active: () => live.current,
             done: (id) => {
-                setDone((old) => new Set(old).add(id));
+                // Use the selection captured before confirmation, not the latest snapshot.
+                setDone((old) => new Set(old).add(revision(id, versions.get(id))));
                 setSelected((old) => {
                     const next = new Map(old);
                     next.delete(id);
@@ -123,15 +138,14 @@ export function Meetings({
                     disabled={busy}
                     onClick={() => run(review)}
                 >
-                    {ru ? 'Проверить роли и задачи' : 'Check roles and tasks'} (
-                    {Math.min(20, pending.length)})
+                    {ru ? 'Проверить роли и задачи' : 'Check roles and tasks'} ({pending.length})
                 </button>
             )}
             {meetings.map((event) => (
                 <Row
                     key={event.id}
                     info={checked(event)}
-                    disabled={busy || done.has(event.id)}
+                    disabled={busy || done.has(revision(event.id, event.changeKey))}
                     selected={selected.has(event.id)}
                     {...{ event, ru, run }}
                     toggle={() =>
