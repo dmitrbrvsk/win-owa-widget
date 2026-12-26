@@ -58,7 +58,11 @@ export function ReminderOptions({
         <>
             <div
                 data-setting={label}
-                data-keywords='звук напоминания уведомления сигнал мелодия без звука прослушать reminder sound mute silent tone preview bell'
+                data-keywords={[
+                    'звук напоминания уведомления сигнал мелодия без звука прослушать reminder sound mute silent tone preview bell',
+                    ...names.ru,
+                    ...names.en,
+                ].join(' ')}
                 className='setting-row'
             >
                 <div className='label'>
@@ -104,7 +108,11 @@ export function ReminderOptions({
             </div>
             <label
                 data-setting={ru ? 'Положение окна напоминания' : 'Reminder window position'}
-                data-keywords='уведомления позиция расположение место окно экран reminder position notification location screen'
+                data-keywords={[
+                    'уведомления позиция расположение место окно экран reminder position notification location screen',
+                    ...positions.ru,
+                    ...positions.en,
+                ].join(' ')}
                 className='setting-row'
             >
                 <span className='label'>

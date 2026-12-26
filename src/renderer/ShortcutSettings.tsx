@@ -154,7 +154,7 @@ export function HotkeySettings({
                     const fallback = DEFAULT_HOTKEYS[action];
                     const canReset = value[action] !== fallback && !others.includes(fallback);
                     return (
-                        <div className='setting-row' key={action}>
+                        <div className='setting-row' key={action} data-setting={label}>
                             <div className='label'>
                                 <div>{label}</div>
                                 {action === 'join' && (
@@ -196,7 +196,11 @@ export function FreeTimeRow({
     t: Dict;
 }) {
     return (
-        <div className='setting-row'>
+        <div
+            className='setting-row'
+            data-setting={t.freeTimeSetting}
+            data-keywords='свободные окна free time'
+        >
             <div className='label'>
                 <div>{t.freeTimeSetting}</div>
                 <div className='hint'>{t.freeTimeSettingHint}</div>
@@ -225,7 +229,11 @@ export function ForgetFrequentRow({ t }: { t: Dict }) {
         }
     }
     return (
-        <div className='setting-row'>
+        <div
+            className='setting-row'
+            data-setting={t.frequentForget}
+            data-keywords='частые контакты участники frequent contacts'
+        >
             <div className='label'>
                 <div className='hint'>{t.frequentHint}</div>
                 {msg && (

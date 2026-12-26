@@ -48,7 +48,7 @@ export function ConnectionSettings(props: ConnectionProps) {
                                     : 'Введите пароль для изменённого аккаунта.'}
                             </div>
                         )}
-                        <div className='setting-row'>
+                        <div className='setting-row' data-setting={t.username}>
                             <div className='label'>
                                 <div>{t.username}</div>
                                 <div className='hint'>{t.usernameHint}</div>
@@ -66,7 +66,7 @@ export function ConnectionSettings(props: ConnectionProps) {
                             />
                         </div>
                         {snap.accounts && (
-                            <div className='setting-row'>
+                            <div className='setting-row' data-setting={t.serverUrl}>
                                 <div className='label'>{t.serverUrl}</div>
                                 <input
                                     className={`field${server.ok ? '' : ' bad'}`}
@@ -78,7 +78,7 @@ export function ConnectionSettings(props: ConnectionProps) {
                             </div>
                         )}
                         {(!snap.accounts || !!acc.username.trim()) && (
-                            <div className='setting-row'>
+                            <div className='setting-row' data-setting={t.password}>
                                 <div className='label'>
                                     <div>{t.password}</div>
                                     {storedPassword && (
@@ -113,7 +113,7 @@ export function ConnectionSettings(props: ConnectionProps) {
                             </div>
                         )}
                         {pinned.trustedCertFingerprint && (
-                            <div className='setting-row'>
+                            <div className='setting-row' data-setting={t.certificate}>
                                 <div className='label'>
                                     <div>{t.certificate}</div>
                                     <div
@@ -177,7 +177,7 @@ function ServerSettings({
         <Fragment>
             <h2 data-keywords='адрес сервера owa exchange server url'>{t.server}</h2>
             <div className='card'>
-                <div className='setting-row'>
+                <div className='setting-row' data-setting={t.serverUrl}>
                     <div className='label'>
                         <div>{t.serverUrl}</div>
                         <div className='hint'>{t.serverHint}</div>

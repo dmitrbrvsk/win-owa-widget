@@ -6,6 +6,7 @@ interface Match {
     target: HTMLElement;
     title: string;
     section: string;
+    priority: number;
 }
 
 const normalize = (value: string) => value.toLowerCase().replaceAll('ё', 'е').replaceAll('-', ' ');
@@ -13,6 +14,7 @@ const normalize = (value: string) => value.toLowerCase().replaceAll('ё', 'е').
 // Read only static headings and explicitly labelled options, never field values or diagnostics.
 function lookup(input: HTMLInputElement) {
     const words = normalize(input.value).split(/\s+/).filter(Boolean);
+    const query = words.join(' ');
     const root = input.closest('.settings');
     if (!root || !words.length) return [];
     let heading = '';
@@ -23,17 +25,32 @@ function lookup(input: HTMLInputElement) {
         const section = target.matches('h2, h3');
         const title = section ? target.textContent.trim() : (target.dataset.setting ?? '');
         if (target.matches('h2')) heading = title;
-        const keywords = normalize([title, target.dataset.keywords, heading].join(' '));
-        if (title && words.every((word) => keywords.includes(word))) {
-            results.push({ target, title, section: section ? '' : heading });
-        }
+        const options = Array.from(
+            target.querySelectorAll('select option'),
+            (option) => option.textContent,
+        );
+        const label = normalize(title);
+        const keywords = normalize([title, target.dataset.keywords, ...options].join(' '));
+        const includesAll = (text: string) => words.every((word) => text.includes(word));
+        if (!title || !includesAll(`${keywords} ${normalize(heading)}`)) continue;
+        const priority =
+            label === query
+                ? 0
+                : includesAll(label)
+                  ? 1
+                  : !section && includesAll(keywords)
+                    ? 2
+                    : 3;
+        results.push({ target, title, section: section ? '' : heading, priority });
     }
-    return results;
+    return results.toSorted((a, b) => a.priority - b.priority);
 }
 
 function jump({ target }: Match) {
     if (!target.isConnected) return;
-    target.tabIndex = -1;
+    const details = target.closest('details');
+    if (details) details.open = true;
+    if (target.tabIndex < 0) target.tabIndex = -1;
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: 'center' });
 }

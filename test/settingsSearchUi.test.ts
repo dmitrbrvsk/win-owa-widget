@@ -40,3 +40,34 @@ it.each(['en', 'ru'])(
         expect(element('.settings-matches button').textContent).toContain('Local MCP');
     },
 );
+
+it.each(['en', 'ru'])('jumps to option labels and closed invitation checks in %s', async (lang) => {
+    const { snap } = await demo(`lang=${lang}`);
+    await render(h(Settings, { snap }));
+    const input = element<HTMLInputElement>('input[type=search]');
+    const ru = lang === 'ru';
+    const checks = element<HTMLDetailsElement>('details.productivity-card');
+    const domains = element<HTMLInputElement>('details.productivity-card input.field');
+    await typeText(domains, 'internal.private.test');
+    await typeText(input, 'internal.private.test');
+    expect(element('.settings-matches [role=status]')).toBeTruthy();
+    expect(checks.open).toBe(false);
+    const jumpTo = async (text: string, title: string) => {
+        await typeText(input, text);
+        await key(input, 'Enter');
+        expect((document.activeElement as HTMLElement)?.dataset.setting, text).toBe(title);
+    };
+    await jumpTo('Умные напоминания', ru ? 'Умные напоминания' : 'Smart reminders');
+    await jumpTo(
+        'Always-on-top mini widget',
+        ru ? 'Мини-виджет поверх окон' : 'Always-on-top mini widget',
+    );
+    await jumpTo(ru ? 'Отпуск' : 'Vacation', ru ? 'Профиль уведомлений' : 'Notification profile');
+    await jumpTo('Сбросить кеш', ru ? 'Сбросить кэш' : 'Reset cache');
+    await jumpTo('Колокольчик', ru ? 'Звук напоминания' : 'Reminder sound');
+    await jumpTo('Top left', ru ? 'Положение окна напоминания' : 'Reminder window position');
+    const nested = ru ? 'Внешние адреса' : 'External recipients';
+    await jumpTo(nested, nested);
+    expect(checks.open).toBe(true);
+    expect(domains.value).toBe('internal.private.test');
+});

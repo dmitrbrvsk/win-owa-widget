@@ -14,6 +14,10 @@ export function CheckControls({
     ru: boolean;
 }) {
     const rules = value ?? { disabled: [], domains: '' };
+    const checksLabel = ru ? 'Проверки перед отправкой' : 'Invitation checks';
+    const domainLabel = ru
+        ? 'Внутренние почтовые домены через запятую'
+        : 'Internal mail domains, separated by commas';
     const labels = ru
         ? [
               'Повестка',
@@ -31,9 +35,9 @@ export function CheckControls({
           ];
     return (
         <details className='productivity-card'>
-            <summary>{ru ? 'Проверки перед отправкой' : 'Invitation checks'}</summary>
+            <summary data-setting={checksLabel}>{checksLabel}</summary>
             {CHECKS.map((check, index) => (
-                <label className='extra-check' key={check}>
+                <label className='extra-check' key={check} data-setting={labels[index]}>
                     <input
                         type='checkbox'
                         checked={!rules.disabled.includes(check)}
@@ -49,10 +53,8 @@ export function CheckControls({
                     {labels[index]}
                 </label>
             ))}
-            <label>
-                {ru
-                    ? 'Внутренние почтовые домены через запятую'
-                    : 'Internal mail domains, separated by commas'}
+            <label data-setting={domainLabel}>
+                {domainLabel}
                 <input
                     className='field wide'
                     value={rules.domains}

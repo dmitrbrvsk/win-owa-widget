@@ -21,7 +21,7 @@ export function SupportSettings({
             </h2>
             <div className='card'>
                 <SettingsSupportReport key={diagnosticsOwner} t={t} />
-                <div className='setting-row'>
+                <div className='setting-row' data-setting={t.openLog}>
                     <div className='label'>
                         <div className='hint'>{t.logHint}</div>
                         <div className='hint nowrap' style={{ maxWidth: 420 }} title={snap.logPath}>
@@ -38,7 +38,7 @@ export function SupportSettings({
                         {t.openLog}
                     </button>
                 </div>
-                <div className='setting-row'>
+                <div className='setting-row' data-setting={t.welcomeShow}>
                     <div className='label'>
                         <div className='hint'>{t.welcomeShowHint}</div>
                     </div>
@@ -52,7 +52,7 @@ export function SupportSettings({
                         {t.welcomeShow}
                     </button>
                 </div>
-                <div className='setting-row'>
+                <div className='setting-row' data-setting={t.notesDelete}>
                     <div className='label'>
                         <div className='hint'>{t.notesHint}</div>
                         <AccountRecovery key={snap.participantGroups.account} snap={snap} t={t} />
@@ -78,7 +78,11 @@ export function SupportSettings({
                     </button>
                 </div>
                 <ForgetFrequentRow t={t} />
-                <div className='setting-row'>
+                <div
+                    className='setting-row'
+                    data-setting={t.clearCache}
+                    data-keywords='сбросить кеш кэш очистить clear reset cache'
+                >
                     <div className='label'>
                         <div className='hint'>{t.clearCacheHint}</div>
                         {cacheMsg && (

@@ -19,7 +19,7 @@ export function Preferences({
                 {t.privacyTitle}
             </h2>
             <div className='card'>
-                <div className='setting-row'>
+                <div className='setting-row' data-setting={t.privacyOn}>
                     <div className='label'>
                         <div>{t.privacyTitle}</div>
                         <div className='hint'>{t.privacyHint}</div>
