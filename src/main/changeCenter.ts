@@ -13,16 +13,36 @@ class ChangeCenter {
         for (const { kind, event, was, venue } of changes) {
             const { id } = event;
             const before = was && { start: was.start, end: was.end, isAllDay: was.isAllDay };
-            latest.delete(id);
+            const previous = latest.get(id);
             this.serial += 1;
-            latest.set(id, {
+            const entry: ChangeEntry = {
                 id,
                 accountId: event.accountId,
                 token: this.serial,
                 kind,
                 before,
                 venue,
-            });
+            };
+            // Merge only unread time and venue edits. Cancellation and a new invitation start fresh.
+            if (
+                (kind === 'moved' || kind === 'venue') &&
+                (previous?.kind === 'moved' || previous?.kind === 'venue')
+            ) {
+                const original = previous.before;
+                if (
+                    previous.kind === 'moved' &&
+                    original &&
+                    (original.start !== event.start ||
+                        original.end !== event.end ||
+                        original.isAllDay !== event.isAllDay)
+                ) {
+                    entry.kind = 'moved';
+                    entry.before = original;
+                }
+                if (previous.venue)
+                    entry.venue = venue && previous.venue !== venue ? 'both' : previous.venue;
+            }
+            latest.set(id, entry);
         }
         this.entries = [...latest.values()];
     }

@@ -112,3 +112,50 @@ it('shows the nearest 200 changes and reveals the rest after dismissal', async (
     expect(next.calendarChanges).toHaveLength(1);
     expect(next.events.find((e) => e.id === next.calendarChanges![0].id)?.title).toBe('200');
 });
+
+const at = (hours: number, day = 11) => new Date(2027, 0, day, hours).toISOString();
+
+it('keeps the original unread reschedule after an independent room change', async () => {
+    const h = await online();
+    await h.save({ changePanel: true });
+    const source = {
+        ...h.events[2],
+        responseType: 'accepted' as const,
+        isOrganizer: false,
+        location: 'Room 1',
+    };
+    await h.sync([source]);
+    const pending = (await h.snap('settings')).calendarChanges ?? [];
+    if (pending.length)
+        await h.call(
+            'changes',
+            'dismissChanges',
+            pending.map((c) => c.token),
+        );
+
+    const moved = { ...source, start: at(12), end: at(13) };
+    await h.sync([moved]);
+    expect((await h.snap('changes')).calendarChanges?.[0].kind).toBe('moved');
+    await h.sync([{ ...moved, location: 'Room 2' }]);
+
+    const remaining = (await h.snap('changes')).calendarChanges ?? [];
+    const rescheduledEntry = remaining.find((entry) => entry.kind === 'moved');
+    expect(rescheduledEntry?.before?.start).toBe(source.start);
+    expect(rescheduledEntry?.venue).toBe('room');
+
+    await h.sync([
+        { ...moved, location: 'Room 2', joinUrl: 'https://teams.microsoft.com/new', end: at(14) },
+    ]);
+    await h.call('changes', 'dismissChanges', [rescheduledEntry!.token]);
+    const combined = (await h.snap('changes')).calendarChanges!;
+    expect(combined).toMatchObject([
+        { kind: 'moved', venue: 'both', before: { start: source.start } },
+    ]);
+    await h.call('changes', 'dismissChanges', [combined[0].token]);
+    await h.sync([
+        { ...moved, location: 'Room 3', joinUrl: 'https://teams.microsoft.com/new', end: at(14) },
+    ]);
+    expect((await h.snap('changes')).calendarChanges).toMatchObject([
+        { kind: 'venue', venue: 'room' },
+    ]);
+});
