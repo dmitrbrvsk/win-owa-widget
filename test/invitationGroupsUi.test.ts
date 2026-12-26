@@ -85,3 +85,26 @@ it('mounts only the visible page and lazily loads the expanded dates', async () 
     await press('.invites > .meeting-pages button', 1);
     expect(document.querySelectorAll('.invite-item')).toHaveLength(2);
 });
+
+it('keeps the popup series expanded when the first occurrence is answered', async () => {
+    const { snap } = await demo('lang=en');
+    const events = [first, second, { ...first, id: 'third' }].map((e) => ({
+        ...e,
+        end: new Date(Date.now() + 3_600_000).toISOString(),
+    }));
+    await render(h(Popup, { snap: { ...snap, events } }));
+    await press('.invites-head');
+    await press('.invitation-series summary');
+    await tick(1);
+    expect(document.querySelectorAll('.invite-item')).toHaveLength(3);
+    await render(
+        h(Popup, {
+            snap: {
+                ...snap,
+                events: [{ ...events[0], responseType: 'accepted' }, ...events.slice(1)],
+            },
+        }),
+    );
+    await tick(1);
+    expect(document.querySelectorAll('.invite-item')).toHaveLength(2);
+});

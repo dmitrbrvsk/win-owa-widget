@@ -3,6 +3,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { displayTitle } from '../shared/events';
 import { hm, shortDay } from '../shared/format';
 import { dict, type Lang } from '../shared/i18n';
+import { seriesKey } from '../shared/invitationGroups';
 import { invitationIndex } from '../shared/invitationIndex';
 import { meetingPage } from '../shared/meetingPages';
 import { type CalendarEvent } from '../shared/types';
@@ -92,7 +93,7 @@ export function PopupInvitations({
         <InvitationPage items={invites} lang={lang}>
             {(group) => (
                 <InvitationGroup
-                    key={group[0].id}
+                    key={seriesKey(group[0]) ?? group[0].id}
                     first={group[0]}
                     index={index}
                     now={now}

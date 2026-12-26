@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 
 import { currentChanges } from '../shared/changeCenter';
 import { describeChange } from '../shared/changes';
-import { invitationGroups } from '../shared/invitationGroups';
+import { invitationGroups, seriesKey } from '../shared/invitationGroups';
 import { invitationIndex } from '../shared/invitationIndex';
 import { type Snapshot } from '../shared/types';
 
@@ -56,7 +56,11 @@ export function ChangePanel({ snap }: { snap: Snapshot }) {
             )}
             {groups.map((group) => (
                 <InvitationGroup
-                    key={group[0].entry.token}
+                    key={
+                        group[0].entry.kind === 'invited'
+                            ? (seriesKey(group[0].event) ?? group[0].entry.token)
+                            : group[0].entry.token
+                    }
                     first={group[0].event}
                     index={index}
                     now={now}
