@@ -33,7 +33,10 @@ export function conflictsInRange(
     return events
         .filter((e) => {
             if (e.id === exceptId || !blocksMeeting(e)) return false;
-            return Date.parse(e.start) < to && Date.parse(e.end) > from;
+            const eventStart = Date.parse(e.start);
+            if (eventStart >= to) return false;
+            const eventEnd = Date.parse(e.end);
+            return eventEnd > eventStart && eventEnd > from;
         })
         .toSorted((a, b) => a.start.localeCompare(b.start));
 }
