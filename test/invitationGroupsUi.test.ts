@@ -7,7 +7,7 @@ import { Popup } from '../src/renderer/Popup';
 import { invitationGroups } from '../src/shared/invitationGroups';
 import { trayPresentation } from '../src/shared/status';
 
-import { demo, element, press } from './demoScreen';
+import { demo, element, press, tick } from './demoScreen';
 import { meeting, render } from './uiWidget';
 
 vi.mock('../src/renderer/api', () => ({ api: {}, isBrowserDemo: true, preloadError: null }));
@@ -42,6 +42,7 @@ it('counts one invitation and opens the selected occurrence in the popup', async
     await press('.invites-head');
     expect(element('.invitation-series summary').textContent).toContain('Series ×2');
     await press('.invitation-series summary');
+    await tick(1);
     await press('.invite-item', 1);
     expect(document.body.textContent).toContain('Entire series');
 });
@@ -61,4 +62,26 @@ it('keeps moved and cancelled rows separate from a grouped invitation', async ()
     await render(h(ChangePanel, { snap }));
     expect(element('.invitation-series summary').textContent).toContain('Series ×2');
     expect(document.querySelectorAll('main > section')).toHaveLength(1);
+});
+
+it('mounts only the visible page and lazily loads the expanded dates', async () => {
+    const { snap } = await demo('lang=en');
+    const end = new Date(Date.now() + 3_600_000).toISOString();
+    snap.events = Array.from({ length: 111 }, (_, i) => ({
+        ...first,
+        id: String(i),
+        end,
+        seriesId: i < 60 ? 'one' : String(i),
+    }));
+    await render(h(Popup, { snap }));
+    await press('.invites-head');
+    expect(document.querySelectorAll('.invite-item')).toHaveLength(49);
+    expect(document.querySelector('.invitation-series .invite-item')).toBeNull();
+    await press('.invitation-series summary');
+    await tick(1);
+    expect(document.querySelectorAll('.invitation-series .invite-item')).toHaveLength(50);
+    await press('.invitation-series .meeting-pages button', 1);
+    expect(document.querySelectorAll('.invitation-series .invite-item')).toHaveLength(10);
+    await press('.invites > .meeting-pages button', 1);
+    expect(document.querySelectorAll('.invite-item')).toHaveLength(2);
 });

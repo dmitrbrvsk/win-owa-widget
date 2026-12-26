@@ -1,6 +1,5 @@
 import * as React from 'react';
 
-import { conflictsOf } from '../shared/conflicts';
 import { displayTitle, joinUrlForActions, minutesBetween, startOfDay } from '../shared/events';
 import { duration, hm, range, shortDay } from '../shared/format';
 import { urlHost } from '../shared/meetingUrl';
@@ -14,7 +13,7 @@ import { DaySchedule } from './DaySchedule';
 import { FavoriteColleagues } from './FavoriteColleagues';
 import { eventColor, joinHost, type useI18n } from './hooks';
 import { Icon } from './icons';
-import { InvitationGroup } from './InvitationGroup';
+import { PopupInvitations } from './InvitationGroup';
 import { Favorites } from './MeetingExtras';
 import { meetingMenuProps } from './meetingMenu';
 import { SearchResults } from './MeetingSearch';
@@ -179,38 +178,15 @@ export function PopupSchedule({
                                 <span className='count tnum'>{invites.length}</span>
                                 <Icon name={invitesOpen ? 'chevU' : 'chevD'} size={14} />
                             </button>
-                            {invitesOpen &&
-                                invites.map((group) => (
-                                    <InvitationGroup
-                                        key={group[0].id}
-                                        first={group[0]}
-                                        events={snap.events}
-                                        count={group.length}
-                                        lang={lang}
-                                    >
-                                        {group.map((e) => (
-                                            <button
-                                                type='button'
-                                                key={e.id}
-                                                className='invite-item'
-                                                onClick={() => setOpen(e)}
-                                                {...meetingMenuProps(e.id)}
-                                            >
-                                                <span className='when tnum nowrap'>
-                                                    {shortDay(e.start, lang)}, {hm(e.start, lang)}
-                                                </span>
-                                                <span className='grow nowrap'>
-                                                    {displayTitle(e)}
-                                                </span>
-                                                {conflictsOf(e, snap.events).length > 0 && (
-                                                    <span className='tag-warn'>
-                                                        {t.conflictTag}
-                                                    </span>
-                                                )}
-                                            </button>
-                                        ))}
-                                    </InvitationGroup>
-                                ))}
+                            {invitesOpen && (
+                                <PopupInvitations
+                                    invites={invites}
+                                    events={snap.events}
+                                    now={now}
+                                    lang={lang}
+                                    setOpen={setOpen}
+                                />
+                            )}
                         </div>
                     )}
 

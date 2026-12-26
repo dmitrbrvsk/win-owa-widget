@@ -23,11 +23,7 @@ export function SeriesConflicts({
     const summary = useMemo(() => seriesConflicts(event, events, now), [event, events, now]);
     if (!summary) return null;
     const { total, collisions } = summary;
-    const label =
-        lang === 'ru'
-            ? `Пересечения в серии: ${collisions.length} из ${total} загруженных`
-            : `Series conflicts: ${collisions.length} of ${total} loaded`;
-    const count = <span className={collisions.length ? 'tag-warn' : 'hint'}>{label}</span>;
+    const count = <SeriesCount lang={lang} conflicts={collisions.length} total={total} />;
     if (compact || !collisions.length) return count;
     return (
         <details className='invitation-series'>
@@ -43,4 +39,20 @@ export function SeriesConflicts({
             ))}
         </details>
     );
+}
+
+export function SeriesCount({
+    lang,
+    conflicts,
+    total,
+}: {
+    lang: Lang;
+    conflicts: number;
+    total: number;
+}) {
+    const label =
+        lang === 'ru'
+            ? `Пересечения в серии: ${conflicts} из ${total} загруженных`
+            : `Series conflicts: ${conflicts} of ${total} loaded`;
+    return <span className={conflicts ? 'tag-warn' : 'hint'}>{label}</span>;
 }

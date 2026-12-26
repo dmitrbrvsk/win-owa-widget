@@ -1,20 +1,22 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { currentChanges } from '../shared/changeCenter';
 import { describeChange } from '../shared/changes';
 import { invitationGroups } from '../shared/invitationGroups';
+import { invitationIndex } from '../shared/invitationIndex';
 import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
 import { ipcMessage, useI18n, useNow } from './hooks';
 import { InvitationGroup } from './InvitationGroup';
-import { SeriesConflicts } from './SeriesConflicts';
+import { SeriesCount } from './SeriesConflicts';
 
 export function ChangePanel({ snap }: { snap: Snapshot }) {
     const { lang } = useI18n(snap);
     const ru = lang === 'ru';
     const now = useNow();
     const [error, setError] = useState('');
+    const index = useMemo(() => invitationIndex(snap.events), [snap.events]);
     const rows = currentChanges(snap.calendarChanges ?? [], snap.events, now);
     const run = (action: Promise<void>) => {
         setError('');
@@ -46,11 +48,17 @@ export function ChangePanel({ snap }: { snap: Snapshot }) {
                 <InvitationGroup
                     key={group[0].entry.token}
                     first={group[0].event}
-                    events={snap.events}
-                    count={group.length}
+                    index={index}
+                    now={now}
+                    items={group}
                     lang={lang}
                 >
-                    {group.map(({ event, entry }) => {
+                    {({ event, entry }) => {
+                        const summary =
+                            group.length === 1 &&
+                            (entry.kind === 'moved' || entry.kind === 'invited')
+                                ? index.summary(event, now)
+                                : undefined;
                         const note = describeChange(
                             { ...entry, event, was: entry.before && { ...event, ...entry.before } },
                             now,
@@ -67,16 +75,7 @@ export function ChangePanel({ snap }: { snap: Snapshot }) {
                                     <div className='hint'>{event.accountLabel}</div>
                                 )}
                                 <p style={{ whiteSpace: 'pre-line' }}>{note.body}</p>
-                                {group.length === 1 &&
-                                    event.isRecurring &&
-                                    (entry.kind === 'moved' || entry.kind === 'invited') && (
-                                        <SeriesConflicts
-                                            event={event}
-                                            events={snap.events}
-                                            lang={lang}
-                                            compact
-                                        />
-                                    )}
+                                {summary && <SeriesCount lang={lang} {...summary} />}
                                 <div className='schedule-line'>
                                     <button
                                         className='btn primary compact'
@@ -95,7 +94,7 @@ export function ChangePanel({ snap }: { snap: Snapshot }) {
                                 </div>
                             </section>
                         );
-                    })}
+                    }}
                 </InvitationGroup>
             ))}
         </main>

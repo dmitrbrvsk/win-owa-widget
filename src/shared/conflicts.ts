@@ -7,9 +7,18 @@ import { type CalendarEvent } from './types';
 /** At most this many collisions are listed; the rest is a count. */
 export const MAX_CONFLICTS_SHOWN = 4;
 
+export function blocksMeeting(e: CalendarEvent) {
+    return (
+        e.showAs !== 'free' &&
+        (!e.isAllDay || e.showAs !== undefined) &&
+        !isEffectivelyCancelled(e) &&
+        isEngaged(e)
+    );
+}
+
 /**
  * Meetings the person is going to (accepted, maybe, or their own) that overlap the span [start, end).
- * An all-day entry, a cancelled one, a declined one and an unanswered invitation do not block the time.
+ * All-day entries block time only with an explicit non-free status.
  * Meetings that merely touch (one ends when the other starts) do not collide.
  */
 export function conflictsInRange(
@@ -23,14 +32,7 @@ export function conflictsInRange(
     if (!(to > from)) return [];
     return events
         .filter((e) => {
-            if (
-                e.id === exceptId ||
-                e.showAs === 'free' ||
-                (e.isAllDay && e.showAs === undefined) ||
-                isEffectivelyCancelled(e) ||
-                !isEngaged(e)
-            )
-                return false;
+            if (e.id === exceptId || !blocksMeeting(e)) return false;
             return Date.parse(e.start) < to && Date.parse(e.end) > from;
         })
         .toSorted((a, b) => a.start.localeCompare(b.start));

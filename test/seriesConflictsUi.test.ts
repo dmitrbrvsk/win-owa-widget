@@ -4,6 +4,7 @@ import { expect, it, vi } from 'vitest';
 
 import { SeriesConflicts } from '../src/renderer/SeriesConflicts';
 import { conflictsOf, seriesConflicts } from '../src/shared/conflicts';
+import { invitationIndex } from '../src/shared/invitationIndex';
 
 import { meeting, render } from './uiWidget';
 
@@ -70,4 +71,13 @@ it('uses the same series exclusion in the individual date and the summary', () =
         other,
     ]);
     expect(conflictsOf({ ...first, seriesId: '' }, [moved])).toEqual([moved]);
+});
+
+it('matches indexed counts to detailed conflicts, including touching boundaries', () => {
+    const index = invitationIndex(events);
+    expect(index.summary(first, now)).toEqual({ total: 2, conflicts: 1 });
+    for (const event of events)
+        expect(index.overlaps(event)).toBe(conflictsOf(event, events).length > 0);
+    expect(index.summary(meeting, now)).toBeUndefined();
+    expect(index.summary(first, new Date('2028-01-01'))).toBeUndefined();
 });
