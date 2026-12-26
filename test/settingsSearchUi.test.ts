@@ -112,3 +112,25 @@ it.each([
     expect(document.activeElement).toBe(target);
     expect(activated).not.toHaveBeenCalled();
 });
+
+it('stops held Enter on a found certificate action but allows a deliberate second press', async () => {
+    const { snap } = await demo('lang=en');
+    snap.settings.account.trustedCertHost = 'demo.example.test';
+    snap.settings.account.trustedCertFingerprint = 'test-fingerprint';
+    await render(h(Settings, { snap }));
+    const field = element<HTMLInputElement>('input[type=search]');
+    const forget = element<HTMLButtonElement>('button[data-setting="Forget"]');
+
+    await typeText(field, 'Forget');
+    await key(field, 'Enter');
+    expect(document.activeElement).toBe(forget);
+
+    // jsdom does not synthesize the native click. Check whether Chromium may perform it.
+    const allowed = (repeat: boolean) =>
+        forget.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Enter', repeat, bubbles: true, cancelable: true }),
+        );
+    expect(allowed(true)).toBe(false);
+    expect(allowed(true)).toBe(false);
+    expect(allowed(false)).toBe(true);
+});

@@ -65,3 +65,9 @@ it.each(['oof', 'busy', 'tentative', 'free', undefined] as const)(
         }
     },
 );
+
+it.each([1, 2])('localizes smart hours during %i active meeting(s)', (count) => {
+    const events = Array.from({ length: count }, (_, i) => ev(-60, 7200, { id: String(i) }));
+    expect(trayPresentation(events, NOW, 'smart', 'en').badge).toBe('2h');
+    expect(trayPresentation(events, NOW, 'smart', 'ru').badge).toBe('2ч');
+});

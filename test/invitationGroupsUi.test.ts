@@ -108,3 +108,27 @@ it('keeps the popup series expanded when the first occurrence is answered', asyn
     await tick(1);
     expect(document.querySelectorAll('.invite-item')).toHaveLength(2);
 });
+
+it('does not claim the list is empty while the next page is arriving', async () => {
+    const { snap } = await demo('lang=en');
+    snap.events = [{ ...first, end: new Date(Date.now() + 1000).toISOString() }, second];
+    snap.calendarChanges = [{ kind: 'invited', id: first.id, token: 1 }];
+    snap.hiddenCalendarChanges = 1;
+    await render(h(ChangePanel, { snap }));
+    expect(document.body.textContent).toContain('1 more.');
+    await tick(16_000);
+    expect(document.body.textContent).not.toContain('No new changes');
+    expect(document.body.textContent).not.toContain('Dismiss displayed');
+    expect(document.body.textContent).toContain('Refreshing changes');
+
+    await render(
+        h(ChangePanel, {
+            snap: {
+                ...snap,
+                calendarChanges: [{ kind: 'invited', id: second.id, token: 2 }],
+                hiddenCalendarChanges: 0,
+            },
+        }),
+    );
+    expect(document.body.textContent).toContain(second.title);
+});

@@ -7,6 +7,7 @@ const CHANGE_LIMIT = 200;
 class ChangeCenter {
     private serial = 0;
     private entries: ChangeEntry[] = [];
+    overflowExpiry = Infinity;
 
     add(changes: EventChange[]) {
         const first = this.serial + 1;
@@ -48,19 +49,26 @@ class ChangeCenter {
         this.entries = [...latest.values()];
         // A late toast failure must never restore a dismissed or superseded change.
         const last = this.serial;
-        return (id?: string) =>
-            this.entries.some(
+        return (events: CalendarEvent[], id?: string) => {
+            const pending = this.entries.filter(
                 (entry) =>
                     entry.token >= first &&
                     entry.token <= last &&
                     (id === undefined || entry.id === id),
             );
+            return currentChanges(pending, events, new Date()).length > 0;
+        };
     }
 
     list(events: CalendarEvent[], now: Date) {
         // Keep at most one entry per live calendar item. Only the nearest page crosses IPC.
         const live = currentChanges(this.entries, events, now);
         this.entries = live.map((c) => c.entry);
+        // Expiring a visible row frees a slot, expiring a hidden one changes the count.
+        this.overflowExpiry =
+            live.length > CHANGE_LIMIT
+                ? live.reduce((end, row) => Math.min(end, Date.parse(row.event.end)), Infinity)
+                : Infinity;
         const ordered = live.toSorted(
             (a, b) =>
                 Date.parse(a.event.start) - Date.parse(b.event.start) ||

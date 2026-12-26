@@ -51,10 +51,12 @@ export function trayPresentation(
     mode: TrayMode = 'smart',
     lang: 'ru' | 'en' = 'ru',
 ): TrayPresentation {
+    const hourSuffix = lang === 'en' ? 'h' : 'ч';
     const status = meetingStatus(
         mode === 'status' ? events.filter(blocksAvailability) : events,
         now,
         mode === 'status',
+        hourSuffix,
     );
     const view: TrayPresentation = {
         ...status,
@@ -69,7 +71,7 @@ export function trayPresentation(
         view.badge =
             minutes >= 1440
                 ? `${Math.floor(minutes / 1440)}${lang === 'en' ? 'd' : 'д'}`
-                : compactMinutes(minutes, lang === 'en' ? 'h' : 'ч');
+                : compactMinutes(minutes, hourSuffix);
     }
     return view;
 }
@@ -84,6 +86,7 @@ function meetingStatus(
     events: CalendarEvent[],
     now: Date,
     availability: boolean,
+    hourSuffix: string,
 ): Omit<TrayPresentation, 'invites'> {
     const active = availability
         ? events
@@ -94,7 +97,7 @@ function meetingStatus(
         const left = minutesBetween(now, new Date(active[0].end));
         return {
             kind: 'overlap',
-            badge: compactMinutes(left),
+            badge: compactMinutes(left, hourSuffix),
             minutes: left,
             event: active[0],
             count: active.length,
@@ -105,7 +108,7 @@ function meetingStatus(
         const left = minutesBetween(now, new Date(active[0].end));
         return {
             kind: 'inMeeting',
-            badge: compactMinutes(left),
+            badge: compactMinutes(left, hourSuffix),
             minutes: left,
             event: active[0],
             hasJoin: !!joinUrlForActions(active[0]),

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { createElement as h } from 'react';
+import { act, createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
 import { SeriesConflicts } from '../src/renderer/SeriesConflicts';
+import * as conflicts from '../src/shared/conflicts';
 import { conflictsOf, seriesConflicts } from '../src/shared/conflicts';
 import { invitationIndex } from '../src/shared/invitationIndex';
 
@@ -53,9 +54,27 @@ it('counts two overlaps on one occurrence once across accounts and skips inactiv
 it('shows loaded coverage and names in the expanded series, even with no clash today', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(now);
+    const details = vi.spyOn(conflicts, 'seriesConflicts');
     await render(h(SeriesConflicts, { event: first, events, lang: 'en' }));
     expect(document.body.textContent).toContain('1 of 2 loaded');
+    const toggle = async (open: boolean) => {
+        const panel = document.querySelector('details')!;
+        await act(async () => {
+            panel.open = open;
+            panel.dispatchEvent(new Event('toggle'));
+        });
+    };
+    await act(async () => vi.advanceTimersByTimeAsync(60_000));
+    expect(details).not.toHaveBeenCalled();
+    expect(document.body.textContent).not.toContain('Doctor');
+    await toggle(true);
+    expect(details).toHaveBeenCalledOnce();
     expect(document.body.textContent).toContain('Doctor, Interview');
+    await toggle(false);
+    await act(async () => vi.advanceTimersByTimeAsync(60_000));
+    expect(document.body.textContent).not.toContain('Doctor');
+    expect(details).toHaveBeenCalledOnce();
+    details.mockRestore();
     await render(h(SeriesConflicts, { event: first, events: [first], lang: 'ru', compact: true }));
     expect(document.body.textContent).toContain('0 из 1');
     await render(h(SeriesConflicts, { event: meeting, events, lang: 'ru' }));

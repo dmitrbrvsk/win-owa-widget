@@ -1,5 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
+import { IPC } from '../src/shared/types';
+
 import { online } from './onlineWidget';
 
 it('keeps new changes across window closes, protects newer updates and clears on privacy', async () => {
@@ -227,4 +229,58 @@ it('does not raise the active panel a second time', async () => {
     expect(win.moveTop).not.toHaveBeenCalled();
     expect(win.focus).not.toHaveBeenCalled();
     expect(h.notifications.showToast).not.toHaveBeenCalled();
+});
+
+it('keeps the changes window minimized when a delayed failure arrives after the entry expires', async () => {
+    const h = await online();
+    await h.save({ changePanel: true });
+    const moved = {
+        ...h.events[2],
+        start: new Date(Date.now() - 600_000).toISOString(),
+        end: new Date(Date.now() + 3000).toISOString(),
+    };
+    await h.sync([moved]);
+    const win = h.win('changes');
+    win.emit('ready-to-show');
+    win.minimized = true;
+    win.hide();
+    await h.sync([{ ...moved, isCancelled: true }]);
+    const onFailed = h.notifications.showToast.mock.calls[0][1].onFailed!;
+    vi.setSystemTime(new Date(Date.now() + 5000));
+    onFailed();
+    expect((await h.snap('changes')).calendarChanges).toEqual([]);
+    expect(win.isMinimized()).toBe(true);
+});
+
+it('pushes the next live changes when a full page expires without a sync', async () => {
+    const h = await online();
+    await h.save({ changePanel: true });
+    const rows = Array.from({ length: 201 }, (_, i) => ({
+        ...h.events[2],
+        id: String(i),
+        title: String(i),
+        isOrganizer: false,
+        responseType: 'notResponded' as const,
+        start: new Date(Date.now() - 60_000 + i).toISOString(),
+        end: new Date(Date.now() + (i === 200 ? 3_600_000 : 5000)).toISOString(),
+    }));
+    await h.sync(rows);
+    const page = await h.snap('changes');
+    expect(page.calendarChanges).toHaveLength(200);
+    expect(page.hiddenCalendarChanges).toBe(1);
+    const pending = page.events.find((e) => e.title === '200')!;
+    const { send } = h.win('changes').webContents;
+    send.mockClear();
+    h.client.fetchCalendarView.mockClear();
+
+    await vi.advanceTimersByTimeAsync(5001);
+
+    expect(h.client.fetchCalendarView).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledWith(
+        IPC.snapshot,
+        expect.objectContaining({
+            calendarChanges: [expect.objectContaining({ id: pending.id })],
+            hiddenCalendarChanges: 0,
+        }),
+    );
 });

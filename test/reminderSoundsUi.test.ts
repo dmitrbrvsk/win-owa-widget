@@ -162,3 +162,60 @@ it('keeps one sound for a reminder when switching privacy on and off', async () 
     expect(osc.start).toHaveBeenCalledTimes(2);
     osc.addEventListener.mock.calls.at(-1)![1]();
 });
+
+it('plays only for a live occurrence and ignores stale entries in a mixed batch', async () => {
+    const { osc } = audio();
+    const { api, snap } = await demo('lang=en');
+    snap.settings.reminderSound = 'bell';
+    const old = { ...meeting, id: 'moved' };
+    const removed = { ...meeting, id: 'removed' };
+    const cancelled = { ...meeting, id: 'cancelled' };
+    const declined = { ...meeting, id: 'declined' };
+    const stale = [old, removed, cancelled, declined];
+    const live = { ...meeting, id: 'current', title: 'Current' };
+    snap.events = [
+        { ...old, start: new Date(Date.parse(old.start) + 60_000).toISOString() },
+        { ...cancelled, isCancelled: true },
+        { ...declined, responseType: 'declined' },
+        live,
+    ];
+    vi.spyOn(api, 'getReminder').mockResolvedValue({ events: stale });
+    const subscribe = vi.spyOn(api, 'onReminder');
+
+    await render(h(Reminder, { snap }));
+    expect(osc.start).not.toHaveBeenCalled();
+    expect(document.querySelector('.reminder')).toBeNull();
+
+    await act(async () => subscribe.mock.calls[0][0]({ events: [...stale, live] }));
+    expect(osc.start).toHaveBeenCalledOnce();
+    expect(document.querySelectorAll('.reminder-list .item')).toHaveLength(1);
+    expect(document.querySelector('.reminder-list .name')?.textContent).toBe('Current');
+    osc.addEventListener.mock.calls.at(-1)![1]();
+});
+
+it('reveals a new leading reminder or warning without scrolling on ordinary updates', async () => {
+    const { api, snap } = await demo('lang=en');
+    const earlier = { ...meeting, id: 'earlier' };
+    const next = { ...meeting, id: 'urgent' };
+    snap.events = [earlier, next];
+    vi.spyOn(api, 'getReminder').mockResolvedValue({ events: [earlier] });
+    const subscribe = vi.spyOn(api, 'onReminder');
+    await render(h(Reminder, { snap }));
+    const body = document.querySelector<HTMLElement>('.reminder-list')!;
+    const send = subscribe.mock.calls[0][0];
+    body.scrollTop = 90;
+    await act(async () => send({ events: [earlier] }));
+    expect(body.scrollTop).toBe(90);
+
+    await act(async () => send({ events: [next, earlier] }));
+    expect(body.scrollTop).toBe(0);
+    body.scrollTop = 115;
+    await act(async () =>
+        send({
+            events: [next, earlier],
+            callAlerts: [{ id: next.id, kind: 'missing' }],
+        }),
+    );
+    expect(body.scrollTop).toBe(0);
+    expect(body.textContent).toContain('No call link found');
+});

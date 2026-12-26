@@ -16,7 +16,19 @@ export function Settings({ snap }: { snap: Snapshot }) {
     const { t, s, setS, lang, save, saved, connectionSettings, preferences, supportSettings } =
         useSettings(snap);
     return (
-        <div className='settings'>
+        <div
+            className='settings'
+            onKeyDownCapture={(e) => {
+                // Search can move focus to an action while Enter is still held.
+                if (
+                    e.repeat &&
+                    e.key === 'Enter' &&
+                    e.target instanceof HTMLButtonElement &&
+                    Object.hasOwn(e.target.dataset, 'setting')
+                )
+                    e.preventDefault();
+            }}
+        >
             <h1>{t.settingsTitle}</h1>
             <SettingsSearch lang={lang} />
 

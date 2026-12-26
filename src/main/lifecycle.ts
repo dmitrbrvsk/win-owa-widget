@@ -1,6 +1,6 @@
 import { nativeTheme } from 'electron';
 
-import { isEffectivelyCancelled } from '../shared/events';
+import { currentReminder } from '../shared/events';
 import { type AppSettings } from '../shared/types';
 
 import { dropAccountNotifications } from './appReminders';
@@ -25,15 +25,7 @@ import { popupSize } from './windows';
 export function connectCalendar(lifecycle: CalendarAccounts | CalendarService) {
     lifecycle.on('changed', () => {
         // A reminder refers to one occurrence. A moved occurrence gets a new reminder.
-        appWindows.reminderWindow?.filter((shown) =>
-            calendarEvents().some(
-                (event) =>
-                    event.id === shown.id &&
-                    event.start === shown.start &&
-                    !isEffectivelyCancelled(event) &&
-                    event.responseType !== 'declined',
-            ),
-        );
+        appWindows.reminderWindow?.filter((shown) => !!currentReminder(shown, calendarEvents()));
         broadcast();
     });
     // The icon follows the clock: once the calendar is known, whenever it changes, and every few seconds.

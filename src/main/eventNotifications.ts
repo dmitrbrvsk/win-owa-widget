@@ -11,7 +11,13 @@ import { runtime } from './appRuntime';
 import { visibleEvents } from './appSnapshot';
 import { appWindows } from './appWindows';
 import { broadcast } from './broadcast';
-import { calendarRevision, decorateEvents, eventOwner, eventTarget } from './calendarContext';
+import {
+    calendarEvents,
+    calendarRevision,
+    decorateEvents,
+    eventOwner,
+    eventTarget,
+} from './calendarContext';
 import { changeCenter } from './changeCenter';
 import { describeError, log } from './log';
 import { showPopup } from './popupWindow';
@@ -113,7 +119,7 @@ export function notifyChanges(detected: EventChange[]) {
                     !panel.isDestroyed() &&
                     panel.isMinimized() &&
                     runtime.service.settings.changePanel &&
-                    stillPending(id)
+                    stillPending(calendarEvents(), id)
                 ) {
                     openChanges(true);
                 }

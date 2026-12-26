@@ -184,3 +184,62 @@ it('snoozes a toast without opening a new window', async () => {
     expect(h.notifications.showToast).toHaveBeenCalledOnce();
     expect(await h.call('settings', 'getReminder')).toBeNull();
 });
+
+it.each(['moved', 'removed', 'cancelled', 'declined'] as const)(
+    'does not re-open a stale reminder for a %s meeting after a delayed Windows failure',
+    async (kind) => {
+        const h = await online();
+        await h.save({ notifyChanges: false, reminderSound: 'bell', reminderStyle: 'system' });
+        const at = (hour: number) => new Date(2027, 0, 11, hour).toISOString();
+        const item = {
+            ...h.events[2],
+            responseType: 'accepted' as const,
+            isOrganizer: false,
+            start: at(10),
+            end: at(11),
+        };
+        await h.sync([item]);
+        const { showReminder } = await import('../src/main/appReminders');
+        const { appWindows } = await import('../src/main/appWindows');
+        h.notifications.showToast.mockClear();
+        const event = (await h.snap('settings')).events[0];
+        showReminder([event], vi.fn());
+        const failed = h.notifications.showToast.mock.calls[0][1].onFailed!;
+        expect(appWindows.reminderWindow.payload()).toBeNull();
+        const updated = {
+            removed: [],
+            moved: [{ ...item, start: at(12), end: at(13) }],
+            declined: [{ ...item, responseType: 'declined' as const }],
+            cancelled: [{ ...item, isCancelled: true }],
+        };
+        await h.sync(updated[kind]);
+
+        failed();
+        expect(appWindows.reminderWindow.payload()).toBeNull();
+    },
+);
+
+it('displays and acknowledges just the current meeting after a mixed toast fails', async () => {
+    const h = await online();
+    await h.save({ notifyChanges: false, reminderStyle: 'system' });
+    const first = h.events[2];
+    const second = { ...first, id: 'keep', title: 'Same start' };
+    await h.sync([first, second]);
+    const { showReminder } = await import('../src/main/appReminders');
+    const acknowledge = vi.fn();
+    const { events } = await h.snap('settings');
+    h.notifications.showToast.mockClear();
+    showReminder(events, acknowledge);
+    const failed = h.notifications.showToast.mock.calls[0][1].onFailed!;
+    await h.sync([
+        { ...first, isCancelled: true },
+        { ...second, title: 'Updated' },
+    ]);
+
+    failed();
+    h.win('reminder').emit('ready-to-show');
+
+    const current = (await h.snap('settings')).events.find((e) => e.title === 'Updated')!;
+    expect(await h.call('reminder', 'getReminder')).toMatchObject({ events: [current] });
+    expect(acknowledge).toHaveBeenCalledExactlyOnceWith([current]);
+});

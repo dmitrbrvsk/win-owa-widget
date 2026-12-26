@@ -1,8 +1,9 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { displayTitle, joinUrlForActions, minutesBetween } from '../shared/events';
+import { currentReminder, displayTitle, joinUrlForActions, minutesBetween } from '../shared/events';
 import { range } from '../shared/format';
 import { urlHost } from '../shared/meetingUrl';
+import { type ReminderSound } from '../shared/reminderOptions';
 import { type CalendarEvent, type ReminderPayload, type Snapshot } from '../shared/types';
 
 import { api, isBrowserDemo } from './api';
@@ -16,38 +17,53 @@ import { playReminderSound } from './reminderSound';
 // until it is replaced or the reminder window closes.
 let heard = new Set<string>();
 
+function syncReminderSound(
+    payload: ReminderPayload | null | undefined,
+    events: CalendarEvent[],
+    sound: ReminderSound,
+) {
+    // An uninitialized renderer can be a remount after leaving privacy mode.
+    if (payload === undefined) return;
+    const incoming = events
+        .filter(
+            (e) =>
+                payload?.regularIds?.includes(e.id) ??
+                !payload?.callAlerts?.some((a) => a.id === e.id),
+        )
+        .map((e) => JSON.stringify([e.id, e.start]));
+    const hasNew = incoming.some((key) => !heard.has(key));
+    heard = new Set(incoming);
+    if (!hasNew) return;
+    void playReminderSound(sound).catch(() => {});
+}
+
 export function Reminder({ snap }: { snap: Snapshot }) {
     const { t, lang } = useI18n(snap);
     const now = useNow(5000);
-    const [payload, setPayload] = useState<ReminderPayload | null>(null);
+    const [payload, setPayload] = useState<ReminderPayload | null>();
     const root = useRef<HTMLDivElement>(null);
     const list = useRef<HTMLDivElement>(null);
     const demoLocale = isBrowserDemo ? lang : undefined;
-    const receive = useEffectEvent((next: ReminderPayload | null) => {
-        setPayload(next);
-        if (!next) {
-            heard.clear();
-            return;
-        }
-        const incoming = next.events
-            .filter(
-                (e) =>
-                    next.regularIds?.includes(e.id) ?? !next.callAlerts?.some((a) => a.id === e.id),
-            )
-            .map((e) => JSON.stringify([e.id, e.start]));
-        const hasNew = incoming.some((key) => !heard.has(key));
-        heard = new Set(incoming);
-        if (!hasNew) return;
-        void playReminderSound(snap.settings.reminderSound ?? 'default').catch(() => {});
-    });
+    const events = useMemo(
+        () => payload?.events.flatMap((e) => currentReminder(e, snap.events) ?? []) ?? [],
+        [payload, snap.events],
+    );
+    const first = events[0];
+    const warning = payload?.callAlerts?.find((a) => a.id === first?.id)?.kind;
+    useLayoutEffect(() => {
+        if (list.current) list.current.scrollTop = 0;
+    }, [first?.id, first?.start, warning]);
+    useEffect(() => {
+        syncReminderSound(payload, events, snap.settings.reminderSound ?? 'default');
+    }, [events, payload, snap.settings.reminderSound]);
     useEffect(() => {
         let initial = true;
         const unsubscribe = api.onReminder((next) => {
             initial = false;
-            receive(next);
+            setPayload(next);
         });
         void api.getReminder().then((next) => {
-            if (initial) receive(next);
+            if (initial) setPayload(next);
         });
         return () => {
             initial = false;
@@ -70,14 +86,7 @@ export function Reminder({ snap }: { snap: Snapshot }) {
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, []);
-    if (!payload) return null;
-    const events = payload.events.flatMap((event) => {
-        const current = snap.events.find((e) => e.id === event.id);
-        if (current && current.start !== event.start) return [];
-        return [current ?? event];
-    });
-    const first = events[0];
-    if (!first) return null;
+    if (!payload || !first) return null;
     const until = minutesBetween(now, new Date(first.start));
     const join = (e: CalendarEvent) => {
         const url = joinUrlForActions(e);

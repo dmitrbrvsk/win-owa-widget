@@ -68,6 +68,17 @@ export function relevantTimed(events: CalendarEvent[]): CalendarEvent[] {
     );
 }
 
+/** Re-resolve the exact occurrence before displaying or acknowledging a delayed reminder. */
+export function currentReminder(shown: CalendarEvent, events: CalendarEvent[]) {
+    return events.find(
+        (e) =>
+            e.id === shown.id &&
+            e.start === shown.start &&
+            !isEffectivelyCancelled(e) &&
+            e.responseType !== 'declined',
+    );
+}
+
 /** Meetings running now, soonest-ending first. */
 export function activeMeetings(events: CalendarEvent[], now: Date): CalendarEvent[] {
     return relevantTimed(events)

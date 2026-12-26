@@ -53,7 +53,7 @@ export function ChangePanel({ snap }: { snap: Snapshot }) {
                     {error}
                 </div>
             )}
-            {hidden > 0 && (
+            {hidden > 0 && rows.length > 0 && (
                 <p role='status'>
                     {ru
                         ? `Ещё ${hidden}. Они появятся, когда вы скроете показанные изменения.`
@@ -61,7 +61,15 @@ export function ChangePanel({ snap }: { snap: Snapshot }) {
                 </p>
             )}
             {rows.length === 0 ? (
-                <p role='status'>{ru ? 'Нет новых изменений' : 'No new changes'}</p>
+                <p role='status'>
+                    {hidden
+                        ? ru
+                            ? 'Обновляем список изменений…'
+                            : 'Refreshing changes…'
+                        : ru
+                          ? 'Нет новых изменений'
+                          : 'No new changes'}
+                </p>
             ) : (
                 <button
                     type='button'
