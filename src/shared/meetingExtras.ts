@@ -2,6 +2,7 @@ import { criticalList } from './attendance';
 import { type Colleague, parseColleagues } from './colleagues';
 import { copiedGuests } from './copiedGuests';
 import { parseRules, type Rules } from './invitationChecks';
+import { defaultSlot, localDate, type WorkHours } from './meetingForm';
 import { safeUrl } from './meetingUrl';
 import { fold } from './search';
 import { clean } from './text';
@@ -232,11 +233,13 @@ export function duplicateDraft(
     e: CalendarEvent,
     details: EventDetails,
     now: Date,
+    hours?: WorkHours,
 ): CreateMeetingPrefill {
     const length = Date.parse(e.end) - Date.parse(e.start);
     if (e.isAllDay || length <= 0 || length >= 86_400_000)
         throw new Error('Unsupported meeting duration');
-    const start = Math.ceil((now.getTime() + 60_000) / 1_800_000) * 1_800_000;
+    const slot = defaultSlot(now, hours, Math.ceil(length / 60_000));
+    const start = localDate(slot.date, slot.start)!.getTime();
     const { attendees, optional } = copiedGuests(e, details);
     const sourceBody = details.bodyText?.replaceAll(/\r\n?/g, '\n');
     const body = sourceBody === undefined ? undefined : clean(sourceBody, sourceBody.length).trim();

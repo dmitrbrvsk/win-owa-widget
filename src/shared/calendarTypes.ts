@@ -51,6 +51,8 @@ export interface ReplyProposal {
 
 /** An answer to an invitation that carries words: a comment, another time, or both. */
 export interface MeetingReplyInput {
+    /** The invitation version selected before starting a batch of replies. */
+    expectedChangeKey?: string;
     series?: boolean;
     eventId: string;
     action: RsvpAction;
@@ -99,6 +101,8 @@ export interface EventDetails {
 }
 
 export interface ReminderPayload {
+    /** Regular reminders in a batch that also contains call warnings. */
+    regularIds?: string[];
     callAlerts?: Array<{ id: string; kind: 'switch' | 'missing' }>;
     events: CalendarEvent[];
 }

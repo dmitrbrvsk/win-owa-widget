@@ -41,6 +41,7 @@ import { type OwaClientOptions } from './owaSession';
 import { OwaTransport } from './owaTransport';
 import { type OrgHierarchy, type PersonProfile } from './people';
 import { windowsTimezoneId } from './timezone';
+import { scheduleReply } from './vacationReply';
 
 export { type OwaClientOptions } from './owaSession';
 
@@ -52,6 +53,13 @@ export class OwaClient {
     constructor(options: OwaClientOptions) {
         this.transport = new OwaTransport(options);
         this.calendar = new CalendarReader(this.transport);
+    }
+    scheduleVacationReply(
+        address: string,
+        reply: Parameters<typeof scheduleReply>[2],
+        check: () => void,
+    ) {
+        return scheduleReply(this.transport, address, reply, check);
     }
     mail(check?: () => void): MailClient {
         return createMailClient(this.transport.mailTransport(check));

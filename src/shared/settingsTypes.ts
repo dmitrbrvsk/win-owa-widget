@@ -1,5 +1,6 @@
 import { type Hotkeys } from './hotkeys';
 import { type PopupToolbarSettings } from './popupToolbar';
+import { type ReminderPosition, type ReminderSound } from './reminderOptions';
 
 export type SyncPhase = 'idle' | 'syncing' | 'ok' | 'error' | 'notConfigured';
 
@@ -34,6 +35,9 @@ export type ThemePref = 'system' | 'light' | 'dark';
 
 export type LanguagePref = 'system' | 'ru' | 'en';
 
+export const TRAY_MODES = ['smart', 'countdown', 'status'] as const;
+export type TrayMode = (typeof TRAY_MODES)[number];
+
 export type PopupSize = 'compact' | 'regular' | 'large';
 
 export interface AccountSettings {
@@ -64,12 +68,16 @@ export interface AppSettings extends PopupToolbarSettings {
     workdayEndHour: number;
     /** A Windows notification when a meeting is moved or cancelled, or a new invitation arrives. */
     notifyChanges: boolean;
+    changePanel?: boolean;
     /** Where the "meeting starts soon" reminder appears: a Windows notification with buttons, or the widget's own window. */
     reminderStyle: ReminderStyle;
+    reminderSound?: ReminderSound;
+    reminderPosition?: ReminderPosition;
     launchAtLogin: boolean;
     theme: ThemePref;
     language: LanguagePref;
     popupSize: PopupSize;
+    trayMode?: TrayMode;
     /** The short tour has been seen (or skipped): it opens by itself only once. */
     welcomeDone: boolean;
     privacyMode: boolean;

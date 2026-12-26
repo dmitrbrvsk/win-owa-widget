@@ -10,6 +10,9 @@ import {
     startOf,
     startOfDay,
 } from './events';
+import { blocksAvailability } from './freeTime';
+import { invitationGroups } from './invitationGroups';
+import { type TrayMode } from './settingsTypes';
 import { type CalendarEvent } from './types';
 
 export const IMMINENT_MINUTES = 2;
@@ -20,6 +23,7 @@ export type TrayKind =
 
 export interface TrayPresentation {
     kind: TrayKind;
+    mark?: 'free' | 'busy' | 'next';
     /** Short text drawn on the icon, e.g. "12" or "1ч". */
     badge?: string;
     minutes?: number;
@@ -41,17 +45,59 @@ export function compactMinutes(min: number, hourSuffix = 'ч'): string {
     return `${Math.floor(min / 60)}${hourSuffix}`;
 }
 
-export function trayPresentation(events: CalendarEvent[], now: Date): TrayPresentation {
-    return { ...meetingStatus(events, now), invites: pendingInvitations(events, now).length };
+export function trayPresentation(
+    events: CalendarEvent[],
+    now: Date,
+    mode: TrayMode = 'smart',
+    lang: 'ru' | 'en' = 'ru',
+): TrayPresentation {
+    const hourSuffix = lang === 'en' ? 'h' : 'ч';
+    const status = meetingStatus(
+        mode === 'status' ? events.filter(blocksAvailability) : events,
+        now,
+        mode === 'status',
+        hourSuffix,
+    );
+    const view: TrayPresentation = {
+        ...status,
+        invites: invitationGroups(pendingInvitations(events, now), (e) => e).length,
+    };
+    if (mode === 'status') {
+        view.mark = statusMark(view.kind);
+        view.badge = undefined;
+        view.pulseUntil = undefined;
+    } else if (mode === 'countdown' && view.event) {
+        const minutes = view.minutes ?? minutesBetween(now, startOf(view.event));
+        view.badge =
+            minutes >= 1440
+                ? `${Math.floor(minutes / 1440)}${lang === 'en' ? 'd' : 'д'}`
+                : compactMinutes(minutes, hourSuffix);
+    }
+    return view;
 }
 
-function meetingStatus(events: CalendarEvent[], now: Date): Omit<TrayPresentation, 'invites'> {
-    const active = activeMeetings(events, now);
+function statusMark(kind: TrayKind) {
+    if (kind === 'inMeeting' || kind === 'overlap') return 'busy';
+    if (kind === 'soon' || kind === 'imminent') return 'next';
+    return 'free';
+}
+
+function meetingStatus(
+    events: CalendarEvent[],
+    now: Date,
+    availability: boolean,
+    hourSuffix: string,
+): Omit<TrayPresentation, 'invites'> {
+    const active = availability
+        ? events
+              .filter((event) => startOf(event) <= now && new Date(event.end) > now)
+              .toSorted((a, b) => Date.parse(a.end) - Date.parse(b.end))
+        : activeMeetings(events, now);
     if (active.length > 1) {
         const left = minutesBetween(now, new Date(active[0].end));
         return {
             kind: 'overlap',
-            badge: compactMinutes(left),
+            badge: compactMinutes(left, hourSuffix),
             minutes: left,
             event: active[0],
             count: active.length,
@@ -62,7 +108,7 @@ function meetingStatus(events: CalendarEvent[], now: Date): Omit<TrayPresentatio
         const left = minutesBetween(now, new Date(active[0].end));
         return {
             kind: 'inMeeting',
-            badge: compactMinutes(left),
+            badge: compactMinutes(left, hourSuffix),
             minutes: left,
             event: active[0],
             hasJoin: !!joinUrlForActions(active[0]),

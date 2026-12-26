@@ -45,8 +45,22 @@ interface Data {
     version: 1;
     preferences: ExtraPreferences;
     meetings: Array<[string, MeetingExtras]>;
+    colleagueNotes?: Record<string, string>;
     history: ExtraHistory[];
 }
+function filteredNotes(raw: unknown, preferences: ExtraPreferences) {
+    if (raw === undefined) return;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid notes');
+    const notes: Record<string, string> = {};
+    for (const { email } of preferences.colleagues ?? []) {
+        const value = (raw as Record<string, unknown>)[email];
+        if (value === undefined || value === '') continue;
+        if (typeof value !== 'string' || value.length > 2000) throw new Error('Invalid note');
+        notes[email] = value;
+    }
+    return notes;
+}
+
 function parseData(raw: unknown): Data {
     if (!raw || typeof raw !== 'object') throw new Error('Invalid meeting file');
     const data = raw as Record<string, unknown>;
@@ -71,9 +85,11 @@ function parseData(raw: unknown): Data {
     });
     if (new Set(meetings.map(([id]) => id)).size !== meetings.length)
         throw new Error('Duplicate meeting');
+    const preferences = parsePreferences(data.preferences);
     return {
         version: 1,
-        preferences: parsePreferences(data.preferences),
+        preferences,
+        colleagueNotes: filteredNotes(data.colleagueNotes, preferences),
         meetings: meetings.filter(([, extras]) => hasExtras(extras)),
         history: data.history.map(parseHistory),
     };
@@ -200,6 +216,28 @@ export class MeetingExtrasStore {
         this.save(owner, { ...data, meetings });
         return saved;
     }
+    colleagueNote(owner: string, email: string) {
+        return this.load(owner).data.colleagueNotes?.[email] ?? '';
+    }
+
+    saveColleagueNote(owner: string, email: string, base: string, note: string) {
+        const { data } = this.load(owner);
+        if (
+            !data.preferences.colleagues?.some((p) => p.email === email) ||
+            typeof note !== 'string' ||
+            note.length > 2000
+        )
+            throw new Error('Invalid favorite or note');
+        if (this.colleagueNote(owner, email) !== base)
+            throw new Error('Заметка изменилась / Note changed');
+        this.save(
+            owner,
+            { ...data, colleagueNotes: { ...data.colleagueNotes, [email]: note } },
+            false,
+        );
+        return note;
+    }
+
     setPreferences(owner: string, raw: unknown) {
         const { data } = this.load(owner);
         this.save(owner, { ...data, preferences: mergeExtraPreferences(data.preferences, raw) });

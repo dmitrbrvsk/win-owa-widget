@@ -1,8 +1,7 @@
-// Shared strings for the tray, native dialogs and renderer. The meeting editor and welcome copy stay in the renderer.
+// Shared strings for the tray, native dialogs and renderer. Screen-specific copy lives in i18n.ts.
 import { enAccounts, ruAccounts } from './i18nAccounts';
 import { enAvailability, ruAvailability } from './i18nAvailability';
 import { enCalendar, ruCalendar } from './i18nCalendar';
-import { enSettings, ruSettings } from './i18nSettings';
 import { enShortcuts, ruShortcuts } from './i18nShortcuts';
 import { enStats, ruStats } from './i18nStats';
 import { enUpdates, ruUpdates } from './i18nUpdates';
@@ -14,7 +13,7 @@ const ru = {
     ...ruUpdates,
     ...ruAccounts,
     ...ruCalendar,
-    ...ruSettings,
+    cancel: 'Отмена',
     createMeeting: 'Создать встречу',
     ...ruAvailability,
     ...ruStats,
@@ -27,7 +26,7 @@ const en: Dict = {
     ...enUpdates,
     ...enAccounts,
     ...enCalendar,
-    ...enSettings,
+    cancel: 'Cancel',
     createMeeting: 'Create meeting',
     ...enAvailability,
     ...enStats,

@@ -23,12 +23,15 @@ it('saves reminder, display, workday and toolbar preferences together', async ()
     // Act
     await choose('select', '10');
     await choose('select', 'window', 1);
-    await choose('select', '15', 2);
-    await choose('select', '9', 3);
-    await choose('select', '18', 4);
-    await choose('select', 'dark', 5);
-    await choose('select', 'ru', 6);
-    await choose('select', 'large', 7);
+    await choose('select', '15', 4);
+    await choose('select', '9', 5);
+    await choose('select', '18', 6);
+    await choose('select', 'dark', 7);
+    await choose('select', 'ru', 8);
+    await choose('select', 'large', 9);
+    await choose('[aria-label="Reminder sound"]', 'glass');
+    await choose('[aria-label="Reminder window position"]', 'top-left');
+    await choose('[aria-label="Tray icon"]', 'status');
     await press('.switch');
     await press('.switch', 1);
     await press('.switch', 2);
@@ -44,6 +47,9 @@ it('saves reminder, display, workday and toolbar preferences together', async ()
         syncIntervalMinutes: 15,
         workdayStartHour: 9,
         workdayEndHour: 18,
+        reminderSound: 'glass',
+        reminderPosition: 'top-left',
+        trayMode: 'status',
         theme: 'dark',
         language: 'ru',
         popupSize: 'large',

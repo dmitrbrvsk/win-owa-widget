@@ -14,6 +14,7 @@ import {
     eventTarget,
 } from './calendarContext';
 import { registerCalendarIpc } from './calendarIpc';
+import { registerColleagueIpc } from './colleagueIpc';
 import { registerCreateIpc } from './createIpc';
 import { registerDataIpc } from './dataIpc';
 import { registerEditIpc } from './editIpc';
@@ -30,6 +31,7 @@ import { registerPreferenceIpc } from './preferenceIpc';
 import { registerScheduleIpc } from './scheduleIpc';
 import { registerSettingsIpc } from './settingsIpc';
 import { registerUpdateIpc } from './updateIpc';
+import { registerVacationIpc } from './vacationIpc';
 import { registerWindowIpc } from './windowIpc';
 
 /** Returns the gate of all calendar writes: MCP goes through the same one as the windows. */
@@ -46,6 +48,8 @@ export function registerIpc(): MeetingGate {
         openFailed: showPopup,
         installer,
     });
+    registerVacationIpc();
+    registerColleagueIpc();
     registerAccountIpc();
     registerDataIpc();
     registerUpdateIpc({

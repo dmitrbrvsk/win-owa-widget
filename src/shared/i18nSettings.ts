@@ -40,6 +40,7 @@ export const ruSettings = {
     workdayFrom: 'с',
     workdayTo: 'до',
     everyMin: (n: number) => `Каждые ${n} мин`,
+    changePanel: 'Показывать изменения в отдельном окне вместо уведомлений Windows',
     notifyChanges: 'Сообщать об изменениях встреч',
     notifyChangesHint:
         'Уведомление Windows, когда встречу перенесли или отменили и когда пришло новое приглашение',
@@ -63,7 +64,6 @@ export const ruSettings = {
     sizeLarge: 'Большое',
     save: 'Сохранить',
     saved: 'Сохранено',
-    cancel: 'Отмена',
     privacyNote: 'Пароль шифруется средствами Windows и отправляется только на указанный сервер.',
     certIssuer: 'Выдан',
     certFor: 'Для',
@@ -118,6 +118,7 @@ export const enSettings: typeof ruSettings = {
     workdayFrom: 'from',
     workdayTo: 'to',
     everyMin: (n) => `Every ${n} min`,
+    changePanel: 'Show changes in a separate window instead of Windows notifications',
     notifyChanges: 'Notify about meeting changes',
     notifyChangesHint:
         'A Windows notification when a meeting is moved or cancelled, and for new invitations',
@@ -141,7 +142,6 @@ export const enSettings: typeof ruSettings = {
     sizeLarge: 'Large',
     save: 'Save',
     saved: 'Saved',
-    cancel: 'Cancel',
     privacyNote: 'The password is encrypted by Windows and sent only to the server above.',
     certIssuer: 'Issued by',
     certFor: 'For',

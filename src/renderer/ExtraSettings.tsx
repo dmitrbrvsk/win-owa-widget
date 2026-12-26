@@ -54,6 +54,14 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
             setBusy(false);
         }
     };
+    const profileLabel = tr(lang, 'Профиль уведомлений', 'Notification profile');
+    const smartLabel = tr(lang, 'Умные напоминания', 'Smart reminders');
+    const miniLabel = tr(lang, 'Мини-виджет поверх окон', 'Always-on-top mini widget');
+    const historyLabel = tr(lang, 'История уведомлений', 'Notification history');
+    const rules =
+        lang === 'ru'
+            ? ['Обычные', 'Важные', 'Повторяющиеся']
+            : ['Normal', 'Important', 'Recurring'];
     const profiles = {
         work: tr(lang, 'Рабочий', 'Work'),
         vacation: tr(lang, 'Отпуск', 'Vacation'),
@@ -86,9 +94,13 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                           )}
                 </p>
             )}
-            <div className='setting-row'>
+            <div
+                className='setting-row'
+                data-setting={profileLabel}
+                data-keywords='профиль уведомлений notification profile'
+            >
                 <label className='label' htmlFor='notification-profile'>
-                    {tr(lang, 'Профиль уведомлений', 'Notification profile')}
+                    {profileLabel}
                 </label>
                 <select
                     className='field'
@@ -109,24 +121,23 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                     ))}
                 </select>
             </div>
-            <label>
+            <label
+                data-setting={smartLabel}
+                data-keywords='умные напоминания smart reminders важные обычные повторяющиеся normal important recurring'
+            >
                 <input
                     type='checkbox'
                     disabled={busy}
                     checked={prefs.smart}
                     onChange={(e) => setChanges((p) => ({ ...p, smart: e.target.checked }))}
                 />{' '}
-                {tr(lang, 'Умные напоминания', 'Smart reminders')}
+                {smartLabel}
             </label>
             {prefs.smart && (
                 <div className='extra-fields'>
                     {(['normal', 'important', 'recurring'] as const).map((key, i) => (
-                        <label className='extra-field' key={key}>
-                            {tr(
-                                lang,
-                                ['Обычные', 'Важные', 'Повторяющиеся'][i],
-                                ['Normal', 'Important', 'Recurring'][i],
-                            )}
+                        <label className='extra-field' key={key} data-setting={rules[i]}>
+                            {rules[i]}
                             <NumberField
                                 min={-1}
                                 max={60}
@@ -145,14 +156,17 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                     'Minutes before meeting; −1 disables rule. Important takes precedence. Global reminder disable always applies.',
                 )}
             </p>
-            <label>
+            <label
+                data-setting={miniLabel}
+                data-keywords='мини виджет поверх окон always on top mini widget'
+            >
                 <input
                     type='checkbox'
                     disabled={busy}
                     checked={prefs.mini}
                     onChange={(e) => setChanges((p) => ({ ...p, mini: e.target.checked }))}
                 />{' '}
-                {tr(lang, 'Мини-виджет поверх окон', 'Always-on-top mini widget')}
+                {miniLabel}
             </label>
             <CheckControls
                 value={prefs.checks}
@@ -173,9 +187,10 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                 <button
                     type='button'
                     className='btn'
+                    data-setting={historyLabel}
                     onClick={() => setHistoryRequest((previous) => previous + 1)}
                 >
-                    {tr(lang, 'История уведомлений', 'Notification history')}
+                    {historyLabel}
                 </button>
             </div>
             {message && <p role='status'>{message}</p>}

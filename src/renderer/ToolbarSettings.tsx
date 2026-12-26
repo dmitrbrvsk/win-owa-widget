@@ -46,7 +46,7 @@ export function ToolbarSettings({
                 {lang === 'ru' ? 'Кнопки панели' : 'Toolbar buttons'}
             </h3>
             {toolbarButtons.map(([key, label]) => (
-                <div className='setting-row' key={key}>
+                <div className='setting-row' key={key} data-setting={label}>
                     <div className='label'>{label}</div>
                     <Switch
                         checked={settings[key]}

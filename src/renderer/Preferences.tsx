@@ -2,10 +2,12 @@ import { type AppSettings } from '../shared/types';
 
 import { api } from './api';
 import { ipcMessage } from './hooks';
+import { ReminderOptions } from './ReminderOptions';
 import { Switch } from './ToolbarSettings';
 import { type useSettings } from './useSettings';
 
 export function Preferences({
+    lang,
     t,
     setSaveError,
     s,
@@ -13,9 +15,11 @@ export function Preferences({
 }: ReturnType<typeof useSettings>['preferences']) {
     return (
         <>
-            <h2>{t.privacyTitle}</h2>
+            <h2 data-keywords='скрыть имена демонстрация экрана privacy lock screen sharing'>
+                {t.privacyTitle}
+            </h2>
             <div className='card'>
-                <div className='setting-row'>
+                <div className='setting-row' data-setting={t.privacyOn}>
                     <div className='label'>
                         <div>{t.privacyTitle}</div>
                         <div className='hint'>{t.privacyHint}</div>
@@ -33,7 +37,11 @@ export function Preferences({
             </div>
             <h2>{t.behaviour}</h2>
             <div className='card'>
-                <div className='setting-row'>
+                <div
+                    data-setting={t.reminderLead}
+                    data-keywords='время напоминания минуты уведомления reminder minutes'
+                    className='setting-row'
+                >
                     <div className='label'>{t.reminderLead}</div>
                     <select
                         className='field'
@@ -49,7 +57,11 @@ export function Preferences({
                         ))}
                     </select>
                 </div>
-                <div className='setting-row'>
+                <div
+                    data-setting={t.reminderStyle}
+                    data-keywords='уведомления windows напоминания окно notifications reminder window'
+                    className='setting-row'
+                >
                     <div className='label'>
                         <div>{t.reminderStyle}</div>
                         <div className='hint'>{t.reminderStyleHint}</div>
@@ -69,7 +81,12 @@ export function Preferences({
                         <option value='window'>{t.reminderStyleWindow}</option>
                     </select>
                 </div>
-                <div className='setting-row'>
+                <ReminderOptions settings={s} save={setS} lang={lang} />
+                <div
+                    data-setting={t.syncEvery}
+                    data-keywords='синхронизация интервал обновление календаря sync refresh interval'
+                    className='setting-row'
+                >
                     <div className='label'>{t.syncEvery}</div>
                     <select
                         className='field'
@@ -85,7 +102,11 @@ export function Preferences({
                         ))}
                     </select>
                 </div>
-                <div className='setting-row'>
+                <div
+                    data-setting={t.workday}
+                    data-keywords='рабочие часы рабочий день work hours workday'
+                    className='setting-row'
+                >
                     <div className='label'>
                         <div>{t.workday}</div>
                         <div className='hint'>{t.workdayHint}</div>
@@ -133,7 +154,11 @@ export function Preferences({
                         </select>
                     </div>
                 </div>
-                <div className='setting-row'>
+                <div
+                    data-setting={t.notifyChanges}
+                    data-keywords='центр изменений приглашения перенос отмена уведомления панель приглашений invitations notification change panel'
+                    className='setting-row'
+                >
                     <div className='label'>
                         <div>{t.notifyChanges}</div>
                         <div className='hint'>{t.notifyChangesHint}</div>
@@ -144,7 +169,25 @@ export function Preferences({
                         label={t.notifyChanges}
                     />
                 </div>
-                <div className='setting-row'>
+                {s.notifyChanges && (
+                    <div
+                        data-setting={t.changePanel}
+                        data-keywords='центр изменения календаря панель уведомления calendar change panel'
+                        className='setting-row'
+                    >
+                        <div className='label'>{t.changePanel}</div>
+                        <Switch
+                            checked={!!s.changePanel}
+                            onChange={(v) => setS({ ...s, changePanel: v })}
+                            label={t.changePanel}
+                        />
+                    </div>
+                )}
+                <div
+                    data-setting={t.launchAtLogin}
+                    data-keywords='автозапуск вход запуск startup login launch'
+                    className='setting-row'
+                >
                     <div className='label'>{t.launchAtLogin}</div>
                     <Switch
                         checked={s.launchAtLogin}

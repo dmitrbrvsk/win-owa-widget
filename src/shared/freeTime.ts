@@ -39,6 +39,15 @@ export function workdaySpan(day: Date, workday: Workday): Span {
     return { start, end: Math.max(start, end) };
 }
 
+export function blocksAvailability(e: CalendarEvent) {
+    return (
+        !isEffectivelyCancelled(e) &&
+        e.responseType !== 'declined' &&
+        e.showAs !== 'free' &&
+        (!e.isAllDay || e.showAs !== undefined)
+    );
+}
+
 /**
  * The time taken on `day`, merged into non-overlapping spans. Busy is what Exchange itself counts
  * as busy: meetings accepted, tentative or not answered yet (an unanswered invitation shows as
@@ -47,13 +56,7 @@ export function workdaySpan(day: Date, workday: Workday): Span {
 export function busySpans(events: CalendarEvent[], day: Date, gapMinutes = 0): Span[] {
     const { start: d0, end: d1 } = dayBounds(day);
     const spans = events
-        .filter(
-            (e) =>
-                !isEffectivelyCancelled(e) &&
-                e.responseType !== 'declined' &&
-                e.showAs !== 'free' &&
-                (!e.isAllDay || e.showAs !== undefined),
-        )
+        .filter(blocksAvailability)
         .map((e) => ({
             start: Math.max(Date.parse(e.start), d0),
             end: Math.min(Date.parse(e.end), d1),
@@ -112,9 +115,15 @@ export function nextFreeWindow(
 
 /**
  * The longest run of meetings on `day` with no break of `BREAK_MINUTES` or more, when it lasts at
- * least `LONG_STRETCH_MINUTES`. On today a run that is already over is not reported.
+ * least `LONG_STRETCH_MINUTES`. Ignore completed runs. When assessing an invitation
+ * only the run containing that occurrence can contribute to the warning.
  */
-export function longStretch(events: CalendarEvent[], day: Date, now: Date): Span | undefined {
+export function longStretch(
+    events: CalendarEvent[],
+    day: Date,
+    now: Date,
+    containing?: Span,
+): Span | undefined {
     let best: Span | undefined;
     for (const s of busySpans(
         events.filter((event) => !event.isAllDay),
@@ -122,6 +131,7 @@ export function longStretch(events: CalendarEvent[], day: Date, now: Date): Span
         BREAK_MINUTES,
     )) {
         if (s.end <= now.getTime()) continue;
+        if (containing && (s.start > containing.start || s.end < containing.end)) continue;
         if (s.end - s.start < LONG_STRETCH_MINUTES * MIN) continue;
         if (!best || s.end - s.start > best.end - best.start) best = s;
     }

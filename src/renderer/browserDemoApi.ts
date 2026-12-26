@@ -32,6 +32,7 @@ import {
     demoFiles,
     demoResponses,
     initialSnapshot,
+    navigateDemo as go,
 } from './browserDemoState';
 import { demoOutbox } from './demoOutbox';
 import { mockMcpApi } from './mcpMock';
@@ -41,10 +42,7 @@ import { mockScheduling } from './schedulingMock';
 import { mockShortcutsApi } from './shortcutsMock';
 import { mockUpdatesApi } from './updatesMock';
 import { mockWelcome } from './welcomeMock';
-
-const go = (hash: string) => {
-    void (location.hash = hash);
-};
+import { workdayMock } from './workdayMock';
 
 export function mockApi(): OwaApi {
     const params = new URLSearchParams(location.search);
@@ -110,6 +108,7 @@ export function mockApi(): OwaApi {
     };
     window.addEventListener('hashchange', emit);
     const api: OwaApi = {
+        ...workdayMock(templateAccount),
         ...mockPlanningApi({
             snapshot: () => ({ ...snap, extraPreferences: preferences.get(owner()) }),
             accountCheck: templateAccount,
@@ -278,7 +277,7 @@ export function mockApi(): OwaApi {
         },
         cancelMeeting: async () => ({ status: 'cancelledMeeting', invited: 2 }),
         ...mockWelcome(() => snap, lang, go),
-        ...demoCalendar(go),
+        ...demoCalendar(go, () => snap, emit),
         closeWindow: async () => postPagesDemo('close'),
         quit: async () => {},
         onReminder: () => () => {},

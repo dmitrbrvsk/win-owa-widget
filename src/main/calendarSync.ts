@@ -68,6 +68,7 @@ async function doSync(runtime: CalendarRuntime) {
     runtime.removedDuringSync.clear();
     runtime.answersDuringSync.clear();
     // The cached list does not say when it was loaded: after a restart, assume a long weekend ago.
+    const hasBaseline = !!runtime.sync.lastSuccess || runtime.events.length > 0;
     const previousSuccess = runtime.sync.lastSuccess ?? addDays(new Date(), -3);
     runtime.setSync({ ...runtime.sync, phase: 'syncing' });
     let events: CalendarEvent[];
@@ -112,6 +113,7 @@ async function doSync(runtime: CalendarRuntime) {
         runtime.events,
         new Date(),
         localCalendarRange(new Date(previousSuccess)).end,
+        hasBaseline,
     );
     if (changes.length) runtime.emit('changes', changes);
 }

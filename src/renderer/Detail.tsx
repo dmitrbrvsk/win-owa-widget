@@ -10,6 +10,7 @@ import { ConflictNote } from './ConflictNote';
 import { EventOptionsHint, EventTimeFacts } from './EventTimeFacts';
 import { eventColor, joinHost } from './hooks';
 import { Icon } from './icons';
+import { InvitationImpact } from './InvitationImpact';
 import { MeetingActions } from './MeetingActions';
 import { linkify, MeetingDescription } from './MeetingDescription';
 import { MeetingExtrasPanel } from './MeetingExtras';
@@ -17,6 +18,7 @@ import { MeetingFiles } from './MeetingFiles';
 import { meetingMenuProps } from './meetingMenu';
 import { MeetingNote } from './MeetingNote';
 import { MeetingPreparation } from './MeetingPreparation';
+import { SeriesConflicts } from './SeriesConflicts';
 import { type Props, useEventDetail } from './useEventDetail';
 
 export function Detail(props: Props) {
@@ -166,6 +168,7 @@ function EventDetail(props: Props) {
                     lang={lang}
                 />
                 <MeetingExtrasPanel
+                    hours={props.hours}
                     key={JSON.stringify([account, event.id])}
                     account={account}
                     event={event}
@@ -173,6 +176,16 @@ function EventDetail(props: Props) {
                     details={details}
                     toast={toast}
                 />
+                {event.isRecurring && <SeriesConflicts event={event} events={events} lang={lang} />}
+                {props.snap && props.now && !meetingActions.series && (
+                    <InvitationImpact
+                        event={event}
+                        snap={props.snap}
+                        ru={lang === 'ru'}
+                        details={details}
+                        now={props.now}
+                    />
+                )}
                 <ConflictNote event={event} events={events} t={t} lang={lang} toast={toast} />
                 {meetingActions.notify && !meetingActions.series && (
                     <AlternativeTimes event={event} events={events} lang={lang} toast={toast} />

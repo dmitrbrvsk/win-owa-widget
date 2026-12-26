@@ -16,6 +16,7 @@ import {
     type RsvpAction,
     type StatsRequest,
 } from './calendarTypes';
+import { type DirectoryCard } from './colleagueCard';
 import { type FrequentApi } from './frequent';
 import { type HotkeyApi } from './hotkeys';
 import { type McpApi } from './mcp';
@@ -38,11 +39,12 @@ import {
     type SupportReport,
     type UpdateCheckResult,
 } from './settingsTypes';
-import { SCHEDULE_IPC, type ScheduleApi } from './slotWatch';
+import { type ScheduleApi } from './slotWatch';
 import { type Snapshot, type SnapshotMessage } from './snapshotTypes';
 import { type StatsExportApi } from './statsCsv';
 import { type TeamStats } from './teamStats';
 import { type UpdateNoticeApi } from './updateNotice';
+import { type VacationReply } from './vacation';
 import { type WelcomeApi } from './welcome';
 
 export interface OwaApi
@@ -60,6 +62,13 @@ export interface OwaApi
         WelcomeApi,
         StatsExportApi,
         AccountsApi {
+    colleagueProfile(owner: string, email: string): Promise<DirectoryCard>;
+    colleagueNote(
+        owner: string,
+        email: string,
+        change?: { base: string; note: string },
+    ): Promise<string>;
+    scheduleVacationReply(source: string, input: VacationReply): Promise<boolean>;
     setPrivacyMode(enabled: boolean): Promise<void>;
     saveParticipantGroup(account: string, input: ParticipantGroupInput): Promise<ParticipantGroup>;
     deleteParticipantGroup(account: string, id: string): Promise<void>;
@@ -109,6 +118,8 @@ export interface OwaApi
     /** Free/busy of the given people for one window (at most 14 days), plus the user's own mailbox when the server tells. */
     getAvailability(request: AvailabilityRequest, source?: string): Promise<AvailabilityResult>;
     /** Opens the meeting statistics window. */
+    openChanges(): Promise<void>;
+    dismissChanges(tokens: number[]): Promise<void>;
     openStats(): Promise<void>;
     /** The person's own meetings for one period (at most 60 days), in one calendar view request. */
     getTeamStats(request: StatsRequest, source?: string): Promise<TeamStats>;
@@ -146,7 +157,9 @@ export interface OwaApi
 }
 
 export const IPC = {
-    ...SCHEDULE_IPC,
+    conference: 'owa:conference',
+    alternativeTimes: 'owa:alternativeTimes',
+    watchSlots: 'owa:watchSlots',
     reserveFocusPlan: 'owa:reserveFocusPlan',
     rescheduleMeeting: 'owa:rescheduleMeeting',
     getPreparation: 'owa:getPreparation',
@@ -159,6 +172,9 @@ export const IPC = {
     hideMini: 'owa:hideMini',
     getMcpState: 'owa:getMcpState',
     setMcpAccess: 'owa:setMcpAccess',
+    colleagueProfile: 'owa:colleagueProfile',
+    colleagueNote: 'owa:colleagueNote',
+    scheduleVacationReply: 'owa:scheduleVacationReply',
     setPrivacyMode: 'owa:setPrivacyMode',
     saveParticipantGroup: 'owa:saveParticipantGroup',
     deleteParticipantGroup: 'owa:deleteParticipantGroup',
@@ -199,6 +215,8 @@ export const IPC = {
     getCalendarSelection: 'owa:getCalendarSelection',
     calendarSelection: 'owa:calendarSelection',
     getAvailability: 'owa:getAvailability',
+    openChanges: 'owa:openChanges',
+    dismissChanges: 'owa:dismissChanges',
     openStats: 'owa:openStats',
     getTeamStats: 'owa:getTeamStats',
     queueLetter: 'owa:queueLetter',

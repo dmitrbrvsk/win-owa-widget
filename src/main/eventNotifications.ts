@@ -10,11 +10,20 @@ import { uiLang } from './appActions';
 import { runtime } from './appRuntime';
 import { visibleEvents } from './appSnapshot';
 import { appWindows } from './appWindows';
-import { calendarRevision, decorateEvents, eventOwner, eventTarget } from './calendarContext';
+import { broadcast } from './broadcast';
+import {
+    calendarEvents,
+    calendarRevision,
+    decorateEvents,
+    eventOwner,
+    eventTarget,
+} from './calendarContext';
+import { changeCenter } from './changeCenter';
 import { describeError, log } from './log';
 import { showPopup } from './popupWindow';
 import { afterRendererReady } from './rendererReady';
 import { showToast, toastsSupported } from './toasts';
+import { openChanges } from './windowIpc';
 
 /** Brings the widget forward, on one meeting when it is known. */
 export function openMeeting(eventId?: string) {
@@ -74,9 +83,7 @@ export function notifyChanges(detected: EventChange[]) {
     const preferences = runtime.extras.preferences(owner);
     const visible = decorateEvents(detected.map((c) => c.event));
     const allowed = (i: number) =>
-        runtime.service.settings.notifyChanges &&
-        toastsSupported() &&
-        profileAllows(visible[i], preferences);
+        runtime.service.settings.notifyChanges && profileAllows(visible[i], preferences);
     runtime.extras.record(
         owner,
         detected.map((c, i) => ({
@@ -95,6 +102,31 @@ export function notifyChanges(detected: EventChange[]) {
     );
     const changes = detected.filter((_c, i) => allowed(i));
     if (!changes.length) return;
+    let fallback: ((id?: string) => void) | undefined;
+    if (!runtime.service.settings.privacyMode) {
+        const stillPending = changeCenter.add(changes);
+        broadcast();
+        // Respect a deliberately minimized panel. Use a toast for this change if available.
+        if (runtime.service.settings.changePanel) {
+            const panel = appWindows.changesWin;
+            if (!panel || panel.isDestroyed() || !panel.isMinimized() || !toastsSupported()) {
+                openChanges(true);
+                return;
+            }
+            fallback = (id) => {
+                if (
+                    panel === appWindows.changesWin &&
+                    !panel.isDestroyed() &&
+                    panel.isMinimized() &&
+                    runtime.service.settings.changePanel &&
+                    stillPending(calendarEvents(), id)
+                ) {
+                    openChanges(true);
+                }
+            };
+        }
+    }
+    if (!toastsSupported()) return;
     if (toldChanges.size > 1000) toldChanges.clear();
     // A change is told once per run, even if the server flips a meeting back and forth.
     const fresh = changes.filter((c) => {
@@ -121,9 +153,10 @@ export function notifyChanges(detected: EventChange[]) {
         if (noteTimes.length >= NOTES_PER_HOUR) break;
         noteTimes.push(now);
         const { eventId } = note;
-        showToast(
+        const shown = showToast(
             noteToast(note, uiLang()),
             {
+                onFailed: () => fallback?.(eventId),
                 onClick: () => openMeeting(eventId),
                 onAction: (id) => {
                     if (id === 'accept' && eventId) void acceptFromToast(eventId);
@@ -131,5 +164,9 @@ export function notifyChanges(detected: EventChange[]) {
             },
             { accountId: fresh.find((change) => change.event.id === eventId)?.event.accountId },
         );
+        if (!shown && fallback) {
+            fallback(eventId);
+            break;
+        }
     }
 }

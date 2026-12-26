@@ -54,7 +54,10 @@ function notify(event: CalendarEvent, kind: CallAlert) {
     const shown = showToast(
         { title, body, buttons: [{ id: 'open', text: ru ? 'Открыть встречу' : 'View meeting' }] },
         { onClick: open, onAction: open, onFailed: fallback },
-        { accountId: event.accountId },
+        {
+            accountId: event.accountId,
+            ...(runtime.service.settings.reminderSound === 'silent' && { silent: true }),
+        },
     );
     if (!shown) fallback();
 }

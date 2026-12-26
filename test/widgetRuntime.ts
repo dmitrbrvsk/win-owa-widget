@@ -8,8 +8,7 @@ import { afterEach, vi } from 'vitest';
 
 import { IPC, RENDERER_READY_MESSAGE, type Snapshot } from '../src/shared/types';
 
-// The main entry registers process listeners and timers, as it would in its own Electron process.
-// Keep those listeners local, and all profile writes inside the disposable userData directory.
+// Isolate Electron process listeners, timers and profile writes for each widget instance.
 const cleanup: Array<() => void> = [];
 afterEach(() => {
     for (const dispose of cleanup.splice(0)) dispose();
@@ -111,6 +110,7 @@ export async function bootWidget(
             return Promise.resolve();
         }
         isFocused = vi.fn(() => false);
+        moveTop = vi.fn();
         isVisible() {
             return this.visible;
         }

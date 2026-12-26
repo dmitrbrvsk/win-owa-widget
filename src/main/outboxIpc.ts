@@ -211,12 +211,29 @@ export function registerOutbox() {
     handle(IPC.listLetters, (e, id: string) => access(e.sender, id).list());
     handle(IPC.cancelLetter, (e, id: string, key: string) => access(e.sender, id).cancel(key));
     handle(IPC.queueLetter, async (e, id: string, raw: Delivery) => {
-        const box = access(e.sender, id);
+        // The popup can only queue a single immediate message to a saved favorite.
+        // Listing and cancelling queued messages remain calendar-only.
+        const outgoing = () => {
+            if (e.sender !== appWindows.popup?.webContents) return access(e.sender, id);
+            available();
+            const owner = accountOwner(account(id).settings.account);
+            const { to, cc } = parseLetter(raw);
+            if (
+                id !== (runtime.accounts?.primaryId ?? 'demo') ||
+                raw.at !== undefined ||
+                cc.length ||
+                to.length !== 1 ||
+                !runtime.extras.preferences(owner).colleagues?.some((p) => p.email === to[0])
+            )
+                throw new Error('Favorite unavailable');
+            return boxFor(id);
+        };
+        const box = outgoing();
         const calendar = account(id);
         const revision = calendar.accountRevision;
         const guard = () => {
             if (
-                access(e.sender, id) !== box ||
+                outgoing() !== box ||
                 account(id) !== calendar ||
                 revision !== calendar.accountRevision
             )

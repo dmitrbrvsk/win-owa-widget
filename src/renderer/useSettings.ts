@@ -108,7 +108,7 @@ export function useSettings(snap: Snapshot) {
             editingConnection,
             update,
         },
-        preferences: { t, setSaveError, s, setS },
+        preferences: { t, lang, setSaveError, s, setS },
         supportSettings: { t, diagnosticsOwner, snap, notesMsg, deleteNotes, cacheMsg, resetCache },
     };
 }

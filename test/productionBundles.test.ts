@@ -62,11 +62,12 @@ it('minifies shipped Node bundles and emits only local external source maps', ()
     expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(540_000 + addedTools * 600);
 });
 
-it('leaves the onboarding and meeting editor dictionaries in the renderer', () => {
+it('leaves settings, onboarding and meeting editor dictionaries in the renderer', () => {
     const metadata = JSON.parse(read('metadata/main.json')) as Metafile;
     const main = Object.values(metadata.outputs).find(
         (output) => output.entryPoint === 'src/main/index.ts',
     )!;
+    expect(main.inputs['src/shared/i18nSettings.ts']?.bytesInOutput ?? 0).toBe(0);
     expect(main.inputs['src/shared/i18nMeetings.ts']?.bytesInOutput ?? 0).toBe(0);
     expect(main.inputs['src/shared/i18nWelcome.ts']?.bytesInOutput ?? 0).toBe(0);
 });
@@ -74,6 +75,16 @@ it('leaves the onboarding and meeting editor dictionaries in the renderer', () =
 it('keeps Zod validation out of the Electron main process', () => {
     const metadata = JSON.parse(read('metadata/main.json')) as Metafile;
     expect(Object.keys(metadata.inputs).filter((file) => file.includes('/zod/'))).toEqual([]);
+});
+
+it('does not pull availability or validation code into the preload through IPC names', () => {
+    const metadata = JSON.parse(read('metadata/preload.json')) as Metafile;
+    const preload = Object.values(metadata.outputs).find(
+        (output) => output.entryPoint === 'src/preload/index.ts',
+    )!;
+    for (const name of ['slotWatch', 'validateMeetings', 'meetingUrl']) {
+        expect(preload.inputs[`src/shared/${name}.ts`]?.bytesInOutput ?? 0).toBe(0);
+    }
 });
 
 it('keeps English Zod validation and the real SDK while excluding unused locale implementations', () => {

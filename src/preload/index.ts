@@ -75,8 +75,15 @@ const api: OwaApi = {
     getCalendarSelection: () => ipcRenderer.invoke(IPC.getCalendarSelection),
     onCalendarSelection: (cb) => subscribe(IPC.calendarSelection, cb),
     getAvailability: (r, source) => ipcRenderer.invoke(IPC.getAvailability, r, source),
+    openChanges: () => ipcRenderer.invoke(IPC.openChanges),
+    dismissChanges: (tokens) => ipcRenderer.invoke(IPC.dismissChanges, tokens),
     openStats: () => ipcRenderer.invoke(IPC.openStats),
     getTeamStats: (r, source) => ipcRenderer.invoke(IPC.getTeamStats, r, source),
+    colleagueProfile: (owner, email) => ipcRenderer.invoke(IPC.colleagueProfile, owner, email),
+    colleagueNote: (owner, email, change) =>
+        ipcRenderer.invoke(IPC.colleagueNote, owner, email, change),
+    scheduleVacationReply: (source, input) =>
+        ipcRenderer.invoke(IPC.scheduleVacationReply, source, input),
     queueLetter: (id, input) => ipcRenderer.invoke(IPC.queueLetter, id, input),
     cancelLetter: (id, key) => ipcRenderer.invoke(IPC.cancelLetter, id, key),
     listLetters: (id) => ipcRenderer.invoke(IPC.listLetters, id),

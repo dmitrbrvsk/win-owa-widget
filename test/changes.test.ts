@@ -29,6 +29,13 @@ describe('what changed between two syncs', () => {
         expect(diffEvents([], [ev('a', { responseType: 'notResponded' })], NOW)).toEqual([]);
     });
 
+    it('detects an invitation after a successful but empty sync', () => {
+        const first = ev('a', { responseType: 'notResponded' });
+        expect(diffEvents([], [first], NOW, undefined, true)).toEqual([
+            { kind: 'invited', event: first },
+        ]);
+    });
+
     it('notices a moved meeting', () => {
         const [c] = diffEvents([ev('a')], [ev('a', { start: at(7, 16), end: at(7, 17) })], NOW);
         expect(c.kind).toBe('moved');
@@ -106,9 +113,15 @@ describe('notification text', () => {
         );
         const n = describeChange(c, NOW, 'ru');
         expect(n.title).toBe('Встречу перенесли');
-        expect(n.body).toBe('Синк\nТеперь сегодня 16:00–16:45 (было 15:00)');
+        expect(n.body).toBe('Синк\nТеперь сегодня 16:00–16:45 (было 15:00–16:00)');
         expect(n.eventId).toBe('a');
         expect(describeChange(c, NOW, 'en').title).toBe('Meeting rescheduled');
+    });
+
+    it('shows both complete ranges when only the end changed', () => {
+        const [change] = diffEvents([ev('a')], [ev('a', { end: at(7, 16, 30) })], NOW);
+        expect(describeChange(change, NOW, 'ru').body).toContain('15:00–16:30 (было 15:00–16:00)');
+        expect(describeChange(change, NOW, 'en').body).toContain('15:00–16:30 (was 15:00–16:00)');
     });
 
     it('moved to another day names the day for both times', () => {
@@ -219,4 +232,31 @@ describe('the tour on the first run', () => {
             true,
         );
     });
+});
+
+it.each([
+    ['ru', 'сегодня 15:00 – завтра 16:00'],
+    ['en', 'today 15:00 – tomorrow 16:00'],
+] as const)(
+    'shows both days when a meeting is extended or shortened by a day (%s)',
+    (lang, span) => {
+        const short = ev('a');
+        const long = ev('a', { end: at(8, 16) });
+
+        const extended = describeChange({ kind: 'moved', event: long, was: short }, NOW, lang);
+        const shortened = describeChange({ kind: 'moved', event: short, was: long }, NOW, lang);
+
+        expect(extended.body).toContain(span);
+        expect(shortened.body).toContain(`${span})`);
+        expect(extended.body).not.toEqual(shortened.body);
+    },
+);
+
+it('excludes the trailing midnight from the last day of an all-day meeting', () => {
+    const allDay = ev('a', { isAllDay: true, start: at(7, 0), end: at(9, 0) });
+    expect(whenText(allDay, NOW, 'en')).toBe('today – tomorrow');
+    expect(whenText({ ...allDay, end: at(8, 0) }, NOW, 'en')).toBe('today');
+    expect(whenText({ ...allDay, isAllDay: false, end: at(8, 0) }, NOW, 'en')).toBe(
+        'today 00:00 – tomorrow 00:00',
+    );
 });

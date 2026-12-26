@@ -43,6 +43,14 @@ export default defineConfig(({ command, mode }) => ({
         // Dynamic route chunks are loaded from this same private origin. Avoid Vite's preload
         // fetch helper: Chromium applies connect-src to it, while shipped CSP forbids connections.
         modulePreload: false,
+        // The demo API is a factory. In a packaged build its unused import must not
+        // eagerly pull the demo's planning helpers into every window.
+        rolldownOptions: {
+            treeshake: {
+                moduleSideEffects: (id) =>
+                    id.endsWith('/renderer/browserDemoApi.ts') ? false : undefined,
+            },
+        },
     },
     server: { port: DEV_SERVER_PORT, strictPort: true },
 }));

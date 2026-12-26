@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from 'react';
 import { isEffectivelyCancelled } from '../shared/events';
 import { type Lang } from '../shared/i18n';
 import { COLORS, duplicateDraft, type MeetingExtras } from '../shared/meetingExtras';
+import { type WorkHours } from '../shared/meetingForm';
 import { type CalendarEvent, type EventDetails } from '../shared/types';
 
 import { api, isBrowserDemo } from './api';
@@ -22,6 +23,7 @@ const colorNames: Record<MeetingExtras['color'], [string, string]> = {
 };
 
 export function MeetingExtrasPanel({
+    hours,
     event,
     account,
     lang,
@@ -29,6 +31,7 @@ export function MeetingExtrasPanel({
     toast,
 }: {
     event: CalendarEvent;
+    hours?: WorkHours;
     account: string;
     lang: Lang;
     details: EventDetails | null;
@@ -83,7 +86,7 @@ export function MeetingExtrasPanel({
                     if (!details) return;
                     try {
                         void api
-                            .openCreateMeeting(duplicateDraft(event, details, new Date()))
+                            .openCreateMeeting(duplicateDraft(event, details, new Date(), hours))
                             .catch((e) => toast(ipcMessage(e)));
                     } catch (e) {
                         toast(ipcMessage(e));
