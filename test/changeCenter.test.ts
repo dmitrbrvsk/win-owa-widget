@@ -83,3 +83,32 @@ it('notifies about new changes when minimized and restores the panel on request'
     expect(win.visible).toBe(true);
     expect(h.notifications.showToast).toHaveBeenCalledOnce();
 });
+
+it('shows the nearest 200 changes and reveals the rest after dismissal', async () => {
+    const h = await online();
+    await h.save({ changePanel: true });
+    const events = Array.from({ length: 201 }, (_, i) => ({
+        ...h.events[2],
+        id: String(i),
+        title: String(i),
+        isOrganizer: false,
+        responseType: 'notResponded' as const,
+        start: new Date(Date.now() + (i + 1) * 60_000).toISOString(),
+        end: new Date(Date.now() + (i + 31) * 60_000).toISOString(),
+    }));
+    await h.sync(events.toReversed());
+    const snap = await h.snap('changes');
+    const page = snap.calendarChanges!;
+    expect(page).toHaveLength(200);
+    expect(snap.hiddenCalendarChanges).toBe(1);
+    expect(snap.events.find((e) => e.id === page[0].id)?.title).toBe('0');
+    await h.call(
+        'changes',
+        'dismissChanges',
+        page.map((e) => e.token),
+    );
+    const next = await h.snap('changes');
+    expect(next.hiddenCalendarChanges).toBe(0);
+    expect(next.calendarChanges).toHaveLength(1);
+    expect(next.events.find((e) => e.id === next.calendarChanges![0].id)?.title).toBe('200');
+});

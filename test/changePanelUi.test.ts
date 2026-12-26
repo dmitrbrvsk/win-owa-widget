@@ -26,6 +26,9 @@ it.each(['en', 'ru'])('shows only live changes and opens the right card in %s', 
     expect(open).toHaveBeenCalledWith({ eventId: meeting.id });
     expect(dismiss).toHaveBeenCalledTimes(2);
     expect(dismiss).toHaveBeenLastCalledWith([3]);
+    await render(h(ChangePanel, { snap: { ...snap, hiddenCalendarChanges: 12 } }));
+    expect(document.body.textContent).toContain(ru ? 'Ещё 12' : '12 more');
+    expect(document.body.textContent).toContain(ru ? 'Скрыть показанные' : 'Dismiss displayed');
     await render(h(ChangePanel, { snap: { ...snap, calendarChanges: [] } }));
     expect(document.body.textContent).toContain(ru ? 'Нет новых изменений' : 'No new changes');
 });

@@ -16,6 +16,7 @@ export interface Snapshot {
     selectedAccountId?: string;
     syncAccountId?: string;
     calendarChanges?: ChangeEntry[];
+    hiddenCalendarChanges?: number;
     events: CalendarEvent[];
     sync: SyncState;
     settings: AppSettings;

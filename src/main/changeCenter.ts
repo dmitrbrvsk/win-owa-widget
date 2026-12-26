@@ -2,6 +2,8 @@ import { type ChangeEntry, currentChanges } from '../shared/changeCenter';
 import { type EventChange } from '../shared/changes';
 import { type CalendarEvent } from '../shared/types';
 
+const CHANGE_LIMIT = 200;
+
 class ChangeCenter {
     private serial = 0;
     private entries: ChangeEntry[] = [];
@@ -22,17 +24,31 @@ class ChangeCenter {
                 venue,
             });
         }
-        this.entries = [...latest.values()].slice(-200);
+        this.entries = [...latest.values()];
     }
 
     list(events: CalendarEvent[], now: Date) {
-        this.entries = currentChanges(this.entries, events, now).map((c) => c.entry);
-        return this.entries.toReversed();
+        // Keep at most one entry per live calendar item. Only the nearest page crosses IPC.
+        const live = currentChanges(this.entries, events, now);
+        this.entries = live.map((c) => c.entry);
+        const ordered = live.toSorted(
+            (a, b) =>
+                Date.parse(a.event.start) - Date.parse(b.event.start) ||
+                b.entry.token - a.entry.token,
+        );
+        return {
+            calendarChanges: ordered.slice(0, CHANGE_LIMIT).map((row) => row.entry),
+            hiddenCalendarChanges: Math.max(0, live.length - CHANGE_LIMIT),
+        };
     }
 
     /** A stale window cannot clear a newer change for the same meeting. */
     dismiss(tokens: unknown) {
-        if (!Array.isArray(tokens) || tokens.length > 200 || !tokens.every(Number.isSafeInteger))
+        if (
+            !Array.isArray(tokens) ||
+            tokens.length > CHANGE_LIMIT ||
+            !tokens.every(Number.isSafeInteger)
+        )
             throw new Error('Invalid selection');
         const seen = new Set(tokens);
         this.entries = this.entries.filter((e) => !seen.has(e.token));

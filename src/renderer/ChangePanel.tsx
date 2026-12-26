@@ -18,6 +18,9 @@ export function ChangePanel({ snap }: { snap: Snapshot }) {
     const [error, setError] = useState('');
     const index = useMemo(() => invitationIndex(snap.events), [snap.events]);
     const rows = currentChanges(snap.calendarChanges ?? [], snap.events, now);
+    const hidden = snap.hiddenCalendarChanges ?? 0;
+    const dismissLabel = ru ? 'Скрыть все' : 'Dismiss all';
+    const pageLabel = ru ? 'Скрыть показанные' : 'Dismiss displayed';
     const run = (action: Promise<void>) => {
         setError('');
         void action.catch((e) => setError(ipcMessage(e)));
@@ -33,6 +36,13 @@ export function ChangePanel({ snap }: { snap: Snapshot }) {
                     {error}
                 </div>
             )}
+            {hidden > 0 && (
+                <p role='status'>
+                    {ru
+                        ? `Ещё ${hidden}. Они появятся, когда вы скроете показанные изменения.`
+                        : `${hidden} more. Dismiss displayed changes to see the rest.`}
+                </p>
+            )}
             {rows.length === 0 ? (
                 <p role='status'>{ru ? 'Нет новых изменений' : 'No new changes'}</p>
             ) : (
@@ -41,7 +51,7 @@ export function ChangePanel({ snap }: { snap: Snapshot }) {
                     className='btn compact'
                     onClick={() => run(api.dismissChanges(rows.map((r) => r.entry.token)))}
                 >
-                    {ru ? 'Скрыть все' : 'Dismiss all'}
+                    {hidden ? pageLabel : dismissLabel}
                 </button>
             )}
             {groups.map((group) => (

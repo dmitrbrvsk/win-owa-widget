@@ -11,7 +11,9 @@ export function ChangeButton({
     lang,
     toast,
 }: Pick<ReturnType<typeof usePopup>['popupSchedule'], 'snap' | 'now' | 'lang' | 'toast'>) {
-    const count = currentChanges(snap.calendarChanges ?? [], snap.events, now).length;
+    const count =
+        currentChanges(snap.calendarChanges ?? [], snap.events, now).length +
+        (snap.hiddenCalendarChanges ?? 0);
     if (!count || snap.settings.privacyMode) return null;
     return (
         <button
