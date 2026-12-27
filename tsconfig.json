@@ -19,6 +19,7 @@
         "src/shared",
         "test/*Ui.test.ts",
         "test/uiWidget.ts",
+        "test/mailThreadFixture.ts",
         "test/demoScreen.ts"
     ]
 }

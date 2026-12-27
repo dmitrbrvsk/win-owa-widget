@@ -1,26 +1,16 @@
 // @vitest-environment jsdom
-import { act, createElement } from 'react';
+import { act } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { Mail } from '../src/renderer/mail';
-import { MAIL_STALE, type MailApi, type MailMessage, type MailSummary } from '../src/shared/mail';
-import { DemoMailbox } from '../src/shared/mail-demo';
+import { MAIL_STALE, type MailApi } from '../src/shared/mail';
 
-import { button, click, render, snapshot, typeText } from './uiWidget';
+import { letter, open, renderThreads, row, rows, type ThreadApi } from './mailThreadFixture';
+import { button, click, typeText } from './uiWidget';
 
 const api = vi.hoisted(() => ({}) as Record<keyof MailApi, ReturnType<typeof vi.fn>>);
 vi.mock('../src/renderer/api', () => ({ api }));
 
-const letter = (id: string, patch: Partial<MailMessage> = {}): MailMessage => ({
-    ...new DemoMailbox().message('demo-mail-1'),
-    id,
-    subject: id,
-    body: `Body of ${id}`,
-    received: '2027-01-11T09:00:00Z',
-    attachments: [],
-    ...patch,
-});
-const threads: Record<string, MailMessage[]> = {
+const threads = {
     first: [
         letter('older', { isRead: true, received: '2027-01-10T09:00:00Z' }),
         letter('in-inbox'),
@@ -28,40 +18,9 @@ const threads: Record<string, MailMessage[]> = {
     ],
     second: [letter('second-1')],
 };
-const row = (id: string): MailSummary => ({
-    id,
-    changeKey: '',
-    subject: id,
-    from: { name: 'Алиса', address: 'alice@example.com' },
-    received: '',
-    isRead: false,
-    hasAttachments: false,
-});
+const setup = (options?: { mailMarkRead: boolean }) =>
+    renderThreads(api satisfies ThreadApi, threads, options);
 
-async function setup({ mailMarkRead = true } = {}) {
-    const snap = snapshot();
-    snap.settings.mailEnabled = true;
-    snap.settings.mailMarkRead = mailMarkRead;
-    Object.assign(api, {
-        mailFolders: vi.fn(async () => new DemoMailbox().folders()),
-        mailList: vi.fn(async () => ({ messages: [row('first'), row('second')] })),
-        mailThread: vi.fn(async (_account: string, id: string) => ({
-            messages: structuredClone(threads[id]),
-        })),
-        mailChange: vi.fn(async () => ({ status: 'changed', undo: 'token' })),
-        mailUndo: vi.fn(async () => ({ status: 'changed' })),
-        mailSeen: vi.fn(async () => {}),
-    });
-    await render(createElement(Mail, { snap }));
-}
-
-const rows = () => Array.from(document.querySelectorAll<HTMLButtonElement>('.mail-row'));
-const open = async (subject: string) =>
-    act(async () =>
-        rows()
-            .find((item) => item.textContent.includes(subject))!
-            .click(),
-    );
 const bar = () => document.querySelector('.mail-thread > .mail-tools');
 const wait = async (ms: number) => act(async () => vi.advanceTimersByTimeAsync(ms));
 

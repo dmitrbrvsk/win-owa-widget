@@ -3,7 +3,7 @@ import { type MailItemRef } from './mail-fields';
 /** The server's answer for each requested message; a gap is a change nobody confirmed. */
 export type ChangedRefs = Array<MailItemRef | undefined>;
 
-interface Moved {
+export interface Moved {
     ref: MailItemRef;
     from: string;
 }
@@ -29,6 +29,11 @@ export class MailUndo {
         if (!record || record.token !== token) throw new Error('Нечего отменять / Nothing to undo');
         this.record = undefined;
         return record.items;
+    }
+
+    /** A move back that never left can be asked for again with the same token. */
+    restore(token: string, items: Moved[]) {
+        this.record ??= { token, items };
     }
 
     clear() {

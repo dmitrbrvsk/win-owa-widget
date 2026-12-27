@@ -35,6 +35,8 @@ export function MailReader({
     onReply: (kind: MailReplyKind, message: MailMessage) => void;
 }) {
     const [open, setOpen] = useState(!collapsed);
+    // A message that becomes the newest, as when the one after it is deleted, opens by itself.
+    if (!collapsed && !open) setOpen(true);
     const [expanded, setExpanded] = useState<MailMessage>();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');

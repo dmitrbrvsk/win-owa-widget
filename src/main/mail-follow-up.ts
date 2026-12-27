@@ -1,5 +1,6 @@
 import { isEmail, normalizeEmail } from '../shared/email';
 import {
+    answerSubject,
     type MailDraft,
     type MailFollowUpDraft,
     type MailMessage,
@@ -26,7 +27,7 @@ export function followUp(draft: MailFollowUpDraft, source: MessageHandle): Outgo
         kind: draft.kind,
         to: forward ? draft.to : [],
         cc: [],
-        subject: `${forward ? 'Fw' : 'Re'}: ${source.subject || '(без темы)'}`.slice(0, 200),
+        subject: answerSubject(forward ? 'Fw' : 'Re', source.subject),
         body: draft.body,
         bodyType: 'Text',
         reference: source.ref,

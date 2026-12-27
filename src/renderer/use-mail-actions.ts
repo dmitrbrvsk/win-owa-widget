@@ -26,14 +26,15 @@ export function useMailActions(
 ) {
     const [pending, setPending] = useState(false);
     const [result, setResult] = useState(quiet);
-    async function run(work: () => Promise<void>) {
+    /** A failed request leaves `kept` on screen, so that its undo can be asked for again. */
+    async function run(work: () => Promise<void>, kept = quiet) {
         if (pending) return;
         setPending(true);
         setResult(quiet);
         try {
             await work();
         } catch (e) {
-            setResult({ ...quiet, error: ipcMessage(e) });
+            setResult({ ...kept, error: ipcMessage(e) });
         } finally {
             setPending(false);
         }
@@ -79,6 +80,6 @@ export function useMailActions(
                 const done = await api.mailUndo(account, result.undo);
                 if (done.status === 'uncertain') return uncertain();
                 onChanged();
-            }),
+            }, result),
     };
 }

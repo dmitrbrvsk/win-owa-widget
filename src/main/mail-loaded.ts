@@ -20,6 +20,9 @@ function loadedMessage(message?: MailMessage) {
     };
 }
 
+/** How much of a scrolled list stays usable: as far as a page offset reaches. */
+export const SEEN_LIMIT = 10_000;
+
 /** Ids the window may use: only those recently answered by the server. */
 export class LoadedMessages {
     private readonly items = new Map<string, ReturnType<typeof loadedMessage>>();
@@ -27,7 +30,7 @@ export class LoadedMessages {
     remember(id: string, message?: MailMessage) {
         this.items.delete(id);
         this.items.set(id, loadedMessage(message));
-        while (this.items.size > 500) this.items.delete(this.items.keys().next().value!);
+        while (this.items.size > SEEN_LIMIT) this.items.delete(this.items.keys().next().value!);
     }
 
     /** For an answer the age does not matter: the original is read from the server again. */

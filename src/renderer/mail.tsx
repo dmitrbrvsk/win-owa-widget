@@ -23,6 +23,7 @@ import { useMailFolders } from './use-mail-folders';
 import { useMailKeys } from './use-mail-keys';
 import { useMailList } from './use-mail-list';
 import { retryStale, useMailThread, useReadOnOpen } from './use-mail-thread';
+import { useRowSteps } from './use-row-steps';
 
 import './mail.css';
 
@@ -46,6 +47,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
     const [notice, setNotice] = useState('');
     const [compose, setCompose] = useState<Compose>();
     const [counted, recount] = useState(0);
+    const [visit, revisit] = useState(0);
     const everywhere = all && !!query;
     const scope = everywhere ? 'msgfolderroot' : folder;
     const list = useMailList(account, scope, query);
@@ -58,8 +60,15 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
     const messages = opened.thread?.messages ?? [];
     const conversation = everywhere || list.classic ? [] : messages.filter(inView);
 
+    const openRow = (id: string) => {
+        select(id);
+        setNotice('');
+    };
+    const steps = useRowSteps(list.rows, selected, openRow);
+
     function show(ids: string[], edit: MailEdit) {
         const row = rowEdit(applyToThread(messages, ids, edit).filter(inView), edit);
+        if (row?.action === 'move') steps.leaving();
         if (row) list.patch(listed, row);
         opened.patch(ids, edit);
         recount((value) => value + 1);
@@ -74,10 +83,6 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
     const reset = () => {
         clearSelection();
         list.reload();
-    };
-    const openRow = (id: string) => {
-        select(id);
-        setNotice('');
     };
     const startNew = () => {
         setNotice('');
@@ -101,31 +106,20 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
         keepUnread();
         return actions.change(ids, edit);
     };
-    const newest = newestMessage(messages);
+    const answered = newestMessage(messages.filter((message) => !message.isDraft));
     const sent = folders.find((f) => f.id === 'sentitems');
     const respond = (kind: MailReplyKind, source: MailMessage) =>
         setCompose({ kind, source, own: isOwnLetter(source, sent) });
     const answer = (kind: MailReplyKind) =>
-        newest && !newest.isDraft && (kind === 'reply' || !list.classic)
-            ? () => respond(kind, newest)
-            : undefined;
-    const step = (offset: number) => () => {
-        const at = list.rows.findIndex((row) => row.id === selected);
-        const index = at === -1 ? 0 : at + offset;
-        const row = list.rows.at(index);
-        if (index < 0 || !row) return;
-        openRow(row.id);
-        // Focusing the row also scrolls it into view.
-        document.querySelectorAll<HTMLElement>('.mail-row')[index]?.focus();
-    };
+        answered && (kind === 'reply' || !list.classic) ? () => respond(kind, answered) : undefined;
     const deletable = list.classic ? messages : conversation;
     const trash = trashFor(folders, deletable);
     useMailKeys(
         locked
             ? {}
             : {
-                  next: step(1),
-                  previous: step(-1),
+                  next: steps.step(1),
+                  previous: steps.step(-1),
                   reply: answer('reply'),
                   replyAll: answer('reply_all'),
                   forward: answer('forward'),
@@ -152,6 +146,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                 composing={locked}
                 loading={list.loading}
                 folder={folder}
+                visit={visit}
                 all={all}
                 onQuery={(text, inAll) => {
                     setAll(inAll);
@@ -181,6 +176,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                     onSelect={(id) => {
                         setAll(false);
                         setFolder(id);
+                        revisit((value) => value + 1);
                         setQuery('');
                         startOver();
                     }}

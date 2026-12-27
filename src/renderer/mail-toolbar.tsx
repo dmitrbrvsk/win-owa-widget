@@ -8,7 +8,7 @@ import { ipcMessage } from './hooks';
 import { Icon } from './icons';
 import { CLASSIC_FOLDER } from './use-mail-list';
 
-/** Keyed by folder, so that leaving a folder also clears what was typed for it. */
+/** Keyed by the visit of a folder, so that choosing one clears what was typed before. */
 function MailSearch({
     all,
     locked,
@@ -76,6 +76,7 @@ export function MailToolbar({
     composing,
     loading,
     folder,
+    visit,
     all,
     onQuery,
     onRefresh,
@@ -86,6 +87,7 @@ export function MailToolbar({
     composing: boolean;
     loading: boolean;
     folder: string;
+    visit: number;
     all: boolean;
     onQuery: (query: string, all: boolean) => void;
     onRefresh: () => void;
@@ -101,7 +103,7 @@ export function MailToolbar({
                 <AccountPicker snap={snap} fixed={composing} />
                 {folder !== CLASSIC_FOLDER && (
                     <MailSearch
-                        key={folder}
+                        key={visit}
                         all={all}
                         locked={composing}
                         en={en}

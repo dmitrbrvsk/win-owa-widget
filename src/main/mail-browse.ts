@@ -97,6 +97,7 @@ function toMessage(item: Item): MailMessage {
         cc: item.cc.map(address),
         replyTo: item.replyTo?.map(address) ?? [],
         replyToIncomplete: item.replyTo?.length === 0,
+        recipientsIncomplete: item.hiddenRecipientCount > 0,
         isDraft: item.isDraft,
         hasAttachments: item.attachments.length > 0 || !!item.attachmentsIncomplete,
         attachmentsIncomplete:

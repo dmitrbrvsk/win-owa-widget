@@ -34,6 +34,8 @@ export interface MailMessage extends MailSummary {
     cc: MailAddress[];
     replyTo: MailAddress[];
     replyToIncomplete?: boolean;
+    /** Exchange left some of To or Cc out of this answer. */
+    recipientsIncomplete?: boolean;
     attachments?: MeetingFile[];
     attachmentsIncomplete?: boolean;
     truncated?: boolean;
@@ -149,7 +151,8 @@ export function parseMailDraft(raw: unknown): MailDraft {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw))
         throw new Error('Invalid mail draft');
     const r = raw as Record<string, unknown>;
-    const body = mailBody(r.body);
+    // A forwarded letter speaks for itself.
+    const body = mailBody(r.body, r.kind !== 'forward');
     if (r.kind === 'reply' || r.kind === 'reply_all')
         return { kind: r.kind, replyToId: mailId(r.replyToId), body };
     if (r.kind !== 'new' && r.kind !== 'forward') throw new Error('Invalid mail draft');
@@ -166,6 +169,13 @@ export function isOwnLetter(
     return !!sent && isInFolder(message, sent);
 }
 
+const PREFIXED = { Re: /^re:/i, Fw: /^fwd?:/i };
+
+/** Prefixes the subject once, however many times the conversation went back and forth. */
+export function answerSubject(prefix: keyof typeof PREFIXED, subject: string) {
+    const prefixed = PREFIXED[prefix].test(subject) ? subject : `${prefix}: ${subject}`;
+    return prefixed.trim().slice(0, 200);
+}
 export function replyAddresses({ replyTo, from, to }: MailMessage, own = false): string[] {
     const answered = replyTo.length ? replyTo : [from];
     return (own ? to : answered).map((p) => p.address);
@@ -181,7 +191,7 @@ export function replyDelivery(message: MailMessage, body: string, own = false): 
     const draft = parseMailDraft({
         kind: 'new',
         to: replyAddresses(message, own),
-        subject: `Re: ${message.subject || '(без темы)'}`.slice(0, 200),
+        subject: answerSubject('Re', message.subject),
         body,
     });
     if (draft.kind !== 'new') throw new Error('Invalid reply');

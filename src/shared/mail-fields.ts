@@ -26,11 +26,11 @@ export function validMailText(value: string) {
     return !hasHiddenChars(value) && !/[\uFFFE\uFFFF\uD800-\uDFFF]/u.test(value);
 }
 
-export function mailBody(value: unknown): string {
+export function mailBody(value: unknown, required = true): string {
     if (
         typeof value !== 'string' ||
         value.length > MAIL_BODY_LIMIT ||
-        !value.trim() ||
+        (required && !value.trim()) ||
         !validMailText(value)
     )
         throw new Error('Invalid message body');

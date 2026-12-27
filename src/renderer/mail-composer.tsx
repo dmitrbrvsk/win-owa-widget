@@ -101,7 +101,7 @@ export function MailComposer({
                     className='field mail-editor'
                     value={fields.body}
                     maxLength={MAIL_BODY_LIMIT}
-                    required={true}
+                    required={compose.kind !== 'forward'}
                     disabled={busy || uncertain}
                     onChange={(e) => set({ body: e.target.value })}
                 />
@@ -139,6 +139,8 @@ function Envelope({
     onChange: (patch: Partial<Fields>) => void;
 }) {
     const typed = kind === 'new' || kind === 'forward';
+    // Exchange lists a limited number of people; only these answers depend on the rest.
+    const partial = source?.recipientsIncomplete && (kind === 'reply_all' || own);
     return (
         <Fragment>
             {typed ? (
@@ -161,6 +163,13 @@ function Envelope({
                     {(kind === 'reply_all' ? replyAllAddresses : replyAddresses)(source!, own).join(
                         ', ',
                     )}
+                </p>
+            )}
+            {!typed && partial && (
+                <p className='hint'>
+                    {en
+                        ? 'Not all recipients are listed here. Check them in the confirmation.'
+                        : 'Здесь показаны не все получатели. Проверьте список в подтверждении.'}
                 </p>
             )}
             {kind === 'new' ? (

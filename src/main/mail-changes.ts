@@ -6,7 +6,7 @@ import {
     mailId,
 } from '../shared/mail';
 import { type MailItemRef } from '../shared/mail-fields';
-import { type ChangedRefs, type MailUndo } from '../shared/mail-undo';
+import { type ChangedRefs, type MailUndo, type Moved } from '../shared/mail-undo';
 
 import { notSubmitted } from './mail-failure';
 import { type LoadedMessages } from './mail-loaded';
@@ -117,13 +117,21 @@ export async function undoMove(
     undo: MailUndo,
     token: unknown,
 ): Promise<MailChangeResult> {
-    const groups = new Map<string, MailItemRef[]>();
-    for (const { ref, from } of undo.take(token))
-        groups.set(from, [...(groups.get(from) ?? []), ref]);
+    const groups = new Map<string, Moved[]>();
+    for (const item of undo.take(token))
+        groups.set(item.from, [...(groups.get(item.from) ?? []), item]);
     const updated: ChangedRefs = [];
-    for (const [folder, refs] of groups) {
-        // eslint-disable-next-line no-await-in-loop -- One folder at a time through the account's session.
-        updated.push(...(await submit(ctx, refs, { action: 'move', folder }, ctx.check)));
+    const pending = [...groups];
+    for (const [index, [folder, items]] of pending.entries()) {
+        const refs = items.map(({ ref }) => ref);
+        try {
+            // eslint-disable-next-line no-await-in-loop -- One folder at a time through the account's session.
+            updated.push(...(await submit(ctx, refs, { action: 'move', folder }, ctx.check)));
+        } catch (error) {
+            const rest = pending.slice(index).flatMap(([, left]) => left);
+            if (notSubmitted(error)) undo.restore(token as string, rest);
+            throw error;
+        }
     }
     return { status: status(updated) };
 }

@@ -23,7 +23,7 @@ To disable mail, turn off the setting and save. Its window closes and its in-mem
 - Plain-text reading up to 20,000 characters, with no HTML rendering or external images.
 - A conversation left open for more than a second is marked as read. Turn this off with **Mark as read when opened** in the Mail settings.
 - Reply to the sender and **Reply all**, linked to the original message. The main process re-reads the message and derives the reply address from ReplyTo or From. A reply to your own message from Sent Items goes to its recipients. Exchange adds the other recipients of a reply to everyone. If the app cannot verify all of them, Reply all is refused.
-- Forward a message with your text to the addresses you enter. Exchange adds the original message and its attachments.
+- Forward a message to the addresses you enter, with or without your own text. Exchange adds the original message and its attachments.
 - New plain-text mail: up to 20 recipients, a 200-character subject and a 20,000-character body.
 - Unsent drafts are not saved. Closing a draft or a window with typed text asks first.
 
@@ -54,7 +54,7 @@ Editing server drafts, background mail notifications and offline mail are not in
 
 This module fetches mail only in its open window, on user action. Message contents and drafts are not written to disk, broadcast in calendar snapshots or passed from this window to MCP. Switching accounts clears the view. Reading is restricted to IDs recently listed for the selected mailbox.
 
-The main process validates fields and recipients, limits requests and requires native send consent. Sending is the only action of the mail window that needs it. The dialog shows the account, recipients, subject and the entire message. Long messages span several pages, with Send available only on the last page. Initial limits are 20 send requests and 100 recipients per hour.
+The main process validates fields and recipients, limits requests and requires native send consent. Sending is the only action of the mail window that needs it. The dialog shows the account, recipients, subject and the entire message. Long messages span several pages, with Send available only on the last page. Initial limits are 20 confirmed letters and 100 recipients per hour; a cancelled send does not count.
 
 If the server response is lost, Exchange may have accepted the email. There is no automatic retry and the composer blocks a second send. Check Sent Items in OWA before trying again.
 

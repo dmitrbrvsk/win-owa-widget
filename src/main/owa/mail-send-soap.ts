@@ -42,7 +42,10 @@ export function createMessageSoap(outgoing: OutgoingMail): string {
         if (!ref?.id) throw new Error('Missing original message');
         const element = REPLY_ELEMENT[outgoing.kind];
         const changeKey = ref.changeKey ? ` ChangeKey="${escapeXml(ref.changeKey)}"` : '';
-        item = `<t:${element}>${subjectXml}${people}<t:ReferenceItemId Id="${escapeXml(ref.id)}"${changeKey}/><t:NewBodyContent BodyType="${bodyType}">${body}</t:NewBodyContent></t:${element}>`;
+        const comment = outgoing.body.trim()
+            ? `<t:NewBodyContent BodyType="${bodyType}">${body}</t:NewBodyContent>`
+            : '';
+        item = `<t:${element}>${subjectXml}${people}<t:ReferenceItemId Id="${escapeXml(ref.id)}"${changeKey}/>${comment}</t:${element}>`;
     }
     return soapEnvelope(
         `<m:CreateItem MessageDisposition="SendAndSaveCopy">

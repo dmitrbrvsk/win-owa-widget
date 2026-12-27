@@ -23,7 +23,7 @@ import { type MailDraft as OutgoingDraft } from './mail-confirm';
 import { mailFailure } from './mail-failure';
 import { addresseeCount, composeMail } from './mail-follow-up';
 import { createMailLimits } from './mail-limits';
-import { LoadedMessages } from './mail-loaded';
+import { LoadedMessages, SEEN_LIMIT } from './mail-loaded';
 import { handleMeetingFiles } from './meeting-files';
 
 export interface MailBackend {
@@ -44,8 +44,6 @@ export interface MailContext {
     backend: MailBackend;
     check: () => void;
 }
-/** How many conversations and page cursors of a scrolled list stay usable. */
-const SEEN_LIMIT = 500;
 /** One window, one selected mailbox. Only explicit attachment saves write files. Mail stays out of snapshots. */
 export class MailSession {
     private epoch = 0;
@@ -272,10 +270,13 @@ export class MailSession {
             const mail = await composeMail(ctx.backend, draft, own);
             ctx.check();
             const addressees = addresseeCount(mail);
+            if (!this.limits.sent.allows(Date.now()))
+                throw new Error('Слишком много писем / Too many messages');
             if (!this.limits.recipients.allows(Date.now(), addressees))
                 throw new Error('Слишком много получателей / Too many recipients');
             if (!(await this.confirm(ctx, mail))) return { status: 'cancelled' };
             ctx.check();
+            this.limits.sent.take(Date.now());
             this.limits.recipients.take(Date.now(), addressees);
             try {
                 await ctx.backend.sendMail(mail, ctx.check);
