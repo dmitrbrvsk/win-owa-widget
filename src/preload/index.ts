@@ -21,8 +21,9 @@ const api: OwaApi = {
     openPreparationLink: (account, id, url) =>
         ipcRenderer.invoke(IPC.openPreparationLink, account, id, url),
     openMail: () => ipcRenderer.invoke(IPC.openMail),
-    mailChange: (account, message, action, folder) =>
-        ipcRenderer.invoke(IPC.mailChange, account, message, action, folder),
+    mailChange: (account, messages, action, folder) =>
+        ipcRenderer.invoke(IPC.mailChange, account, messages, action, folder),
+    mailUndo: (account, token) => ipcRenderer.invoke(IPC.mailUndo, account, token),
     mailFolders: (account) => ipcRenderer.invoke(IPC.mailFolders, account),
     mailList: (account, folder, query, cursor) =>
         ipcRenderer.invoke(IPC.mailList, account, folder, query, cursor),

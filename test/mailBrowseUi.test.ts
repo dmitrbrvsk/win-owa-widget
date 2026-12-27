@@ -138,10 +138,6 @@ it('fetches a partial message only on request and offers its attachments', async
 
 it('toggles read status and flags for a single message without losing the search', async () => {
     const snap = setup();
-    vi.stubGlobal(
-        'confirm',
-        vi.fn(() => true),
-    );
     const change = vi.spyOn(api, 'mailChange');
     await render(createElement(Mail, { snap }));
     await typeText(document.querySelector<HTMLInputElement>('input[type=search]')!, 'Иван');
@@ -162,30 +158,27 @@ it('toggles read status and flags for a single message without losing the search
     expect(change.mock.calls).toEqual(
         ['read', 'unread', 'flag', 'unflag'].map((action) => [
             'work',
-            'demo-mail-1',
+            ['demo-mail-1'],
             action,
             undefined,
         ]),
     );
 });
 
-it('excludes the actual message folder and respects move cancellation and confirmation', async () => {
+it('excludes the actual message folder and moves without a confirmation', async () => {
     const snap = setup('ru');
-    vi.stubGlobal('confirm', vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true));
+    const confirm = vi.fn();
+    vi.stubGlobal('confirm', confirm);
     await render(createElement(Mail, { snap }));
     await openRow(0);
     const [inbox, sent] = document.querySelectorAll<HTMLSelectElement>('.mail-tools select');
     expect(inbox.querySelector('option[value=inbox]')).toBeNull();
     expect(sent.querySelector('option[value=sentitems]')).toBeNull();
-    const move = async () =>
-        act(async () => {
-            inbox.value = 'archive';
-            inbox.dispatchEvent(new Event('change', { bubbles: true }));
-        });
-    await move();
-    expect(rows()).toHaveLength(2);
-    expect(inbox.value).toBe('');
-    await move();
+    await act(async () => {
+        inbox.value = 'archive';
+        inbox.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(confirm).not.toHaveBeenCalled();
     expect(rows()).toHaveLength(1);
     expect(document.body.textContent).toContain('Письмо перемещено в Архив');
     expect(document.querySelector('article')).toBeNull();
@@ -208,6 +201,6 @@ it('disables competing actions and warns on uncertain changes in individual mess
     expect(rows()[0].disabled).toBe(true);
     await act(async () => pending.resolve({ status: 'uncertain' }));
     expect(document.querySelector('[role=alert]')?.textContent).toContain('Change not confirmed');
-    expect(change).toHaveBeenCalledExactlyOnceWith('work', 'demo-mail-2', 'flag', undefined);
+    expect(change).toHaveBeenCalledExactlyOnceWith('work', ['demo-mail-2'], 'flag', undefined);
     expect(document.querySelector('article')).toBeNull();
 });

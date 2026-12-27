@@ -261,3 +261,28 @@ it('checks the active demo mailbox and asks before simulating a reply', async ()
     snap.settings.privacyMode = false;
     await expect(mail.mailMessage('other', message.id)).rejects.toThrow('account changed');
 });
+
+it('undoes a bulk move in the demo mailbox once', async () => {
+    // Arrange
+    const snap = snapshot();
+    snap.settings.mailEnabled = true;
+    const mail = mailMock(() => snap);
+    const inbox = async () => (await mail.mailInbox('work', 0)).messages.map((m) => m.id);
+
+    // Act
+    const moved = await mail.mailChange(
+        'work',
+        ['demo-mail-1', 'demo-mail-2'],
+        'move',
+        'deleteditems',
+    );
+    const emptied = await inbox();
+    const { undo } = moved as { undo: string };
+    const undone = await mail.mailUndo('work', undo);
+
+    // Assert
+    expect(emptied).toEqual([]);
+    expect(undone).toEqual({ status: 'changed' });
+    expect(await inbox()).toEqual(['demo-mail-1', 'demo-mail-2']);
+    await expect(mail.mailUndo('work', undo)).rejects.toThrow('Nothing to undo');
+});

@@ -4,14 +4,23 @@ import {
     type MailEdit,
     type MailFolderView,
     mailId,
-    type MailMessage,
 } from '../shared/mail';
 import { type MailItemRef } from '../shared/mail-fields';
-import { oneLine } from '../shared/text';
+import { type ChangedRefs, type MailUndo } from '../shared/mail-undo';
 
-import { type MailChange } from './mail-confirm';
 import { notSubmitted } from './mail-failure';
+import { type LoadedMessages } from './mail-loaded';
 import { type MailContext } from './mail-session';
+
+const CHANGE_LIMIT = 50;
+
+function mailIds(raw: unknown): string[] {
+    if (!Array.isArray(raw) || !raw.length || raw.length > CHANGE_LIMIT)
+        throw new Error('Invalid mail id');
+    const ids = raw.map(mailId);
+    if (new Set(ids).size !== ids.length) throw new Error('Invalid mail id');
+    return ids;
+}
 
 function parseEdit(action: unknown, folder: unknown): MailEdit {
     if (action === 'move') return { action, folder: mailId(folder) };
@@ -23,73 +32,85 @@ function parseEdit(action: unknown, folder: unknown): MailEdit {
     throw new Error('Недопустимое действие / Invalid mail action');
 }
 
-interface ChangeTarget {
-    ref: MailItemRef;
-    topic: string;
-    parent?: string;
-}
-
-export function loadedMessage(message?: MailMessage) {
-    return {
-        until: Date.now() + 300_000,
-        files: message?.attachments ?? [],
-        canExpand: !!message?.canExpand,
-        target: message && changeTarget(message),
-    };
-}
-
-function changeTarget(message: MailMessage): ChangeTarget {
-    const { id, changeKey, parentFolderId, from, received, subject } = message;
-    return {
-        ref: { id, changeKey: changeKey || undefined },
-        topic: oneLine(
-            [from.address || from.name, received, subject].filter(Boolean).join(' · '),
-            540,
-        ),
-        parent: parentFolderId,
-    };
-}
-
-/** The window supplies intent only. Identify the message and destination from server results. */
-export async function changeMessage(
+/** A lost response leaves every item unconfirmed; a request that was never sent throws. */
+async function submit(
     ctx: MailContext,
-    request: {
-        action: unknown;
-        folder: unknown;
-        folders: ReadonlyMap<string, MailFolderView>;
-        target: ChangeTarget;
-        checkTarget: () => boolean;
-        forget: () => void;
-        confirm: (ctx: MailContext, change: MailChange) => Promise<boolean>;
-    },
-): Promise<MailChangeResult> {
-    const { target, folders } = request;
-    const edit = parseEdit(request.action, request.folder);
-    const destination = edit.action === 'move' ? folders.get(edit.folder) : undefined;
-    if (edit.action === 'move' && (!destination || !canMoveTo(destination, target.parent)))
-        throw new Error('Выберите другую папку / Choose another folder');
-    const check = () => {
-        ctx.check();
-        if (!request.checkTarget() || (destination && folders.get(destination.id) !== destination))
-            throw new Error('Обновите письмо / Refresh message');
-    };
-    const approved = await request.confirm(ctx, {
-        action: edit.action,
-        count: 1,
-        topics: [target.topic],
-        destination: destination?.name,
-    });
-    if (!approved) return { status: 'cancelled' };
-    check();
-    let updated: MailItemRef | undefined;
+    refs: MailItemRef[],
+    edit: MailEdit,
+    check: () => void,
+): Promise<ChangedRefs> {
+    let updated: ChangedRefs | undefined;
     try {
-        updated = await ctx.backend.change(target.ref, edit, check);
+        updated = await ctx.backend.change(refs, edit, check);
     } catch (error) {
         if (notSubmitted(error)) throw error;
     }
-    check();
-    // A move replaces the Exchange id. A lost response also requires a fresh read before retrying.
-    if (!updated || edit.action === 'move') request.forget();
-    else target.ref = updated;
-    return { status: updated ? 'changed' : 'uncertain' };
+    ctx.check();
+    return refs.map((_, index) => updated?.[index]);
+}
+
+function status(updated: ChangedRefs) {
+    return updated.every(Boolean) ? 'changed' : 'uncertain';
+}
+
+/** The window supplies intent only. Identify messages and destination from server results. */
+export async function changeMessages(
+    ctx: MailContext,
+    state: {
+        loaded: LoadedMessages;
+        folders: ReadonlyMap<string, MailFolderView>;
+        undo: MailUndo;
+    },
+    request: { ids: unknown; action: unknown; folder: unknown },
+): Promise<MailChangeResult> {
+    const ids = mailIds(request.ids);
+    const edit = parseEdit(request.action, request.folder);
+    const targets = ids.map((id) => {
+        const { target } = state.loaded.require(id);
+        if (!target) throw new Error('Откройте письмо / Open the message');
+        return target;
+    });
+    if (edit.action === 'move') {
+        const destination = state.folders.get(edit.folder);
+        if (!destination || targets.some(({ parent }) => !canMoveTo(destination, parent)))
+            throw new Error('Выберите другую папку / Choose another folder');
+    }
+    const check = () => {
+        ctx.check();
+        if (targets.some((target, i) => state.loaded.require(ids[i]).target !== target))
+            throw new Error('Обновите письмо / Refresh message');
+    };
+    const updated = await submit(
+        ctx,
+        targets.map(({ ref }) => ref),
+        edit,
+        check,
+    );
+    for (const [index, target] of targets.entries()) {
+        const ref = updated[index];
+        if (state.loaded.peek(ids[index])?.target !== target) continue;
+        // A move replaces the Exchange id. A lost response also requires a fresh read.
+        if (!ref || edit.action === 'move') state.loaded.forget(ids[index]);
+        else target.ref = ref;
+    }
+    if (status(updated) === 'uncertain') return { status: 'uncertain' };
+    const undo = edit.action === 'move' ? state.undo.remember(targets, updated) : undefined;
+    return { status: 'changed', ...(undo && { undo }) };
+}
+
+/** Puts the moved messages back, one request per folder they came from. */
+export async function undoMove(
+    ctx: MailContext,
+    undo: MailUndo,
+    token: unknown,
+): Promise<MailChangeResult> {
+    const groups = new Map<string, MailItemRef[]>();
+    for (const { ref, from } of undo.take(token))
+        groups.set(from, [...(groups.get(from) ?? []), ref]);
+    const updated: ChangedRefs = [];
+    for (const [folder, refs] of groups) {
+        // eslint-disable-next-line no-await-in-loop -- One folder at a time through the account's session.
+        updated.push(...(await submit(ctx, refs, { action: 'move', folder }, ctx.check)));
+    }
+    return { status: status(updated) };
 }

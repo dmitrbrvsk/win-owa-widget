@@ -1,10 +1,24 @@
-import { type MailApi, mailId, mailOffset, parseMailDraft, replyDelivery } from '../shared/mail';
+import {
+    type MailApi,
+    type MailEdit,
+    mailId,
+    mailOffset,
+    parseMailDraft,
+    replyDelivery,
+} from '../shared/mail';
 import { DemoMailbox } from '../shared/mail-demo';
+import { MailUndo } from '../shared/mail-undo';
 import { type Snapshot } from '../shared/types';
 
 /** Explicit browser demo only. Never provides a fallback for a broken Electron bridge. */
 export function mailMock(snapshot: () => Snapshot): MailApi {
     const mailboxes = new Map<string, DemoMailbox>();
+    const undos = new WeakMap<DemoMailbox, MailUndo>();
+    const undoOf = (box: DemoMailbox) => {
+        const undo = undos.get(box) ?? new MailUndo();
+        undos.set(box, undo);
+        return undo;
+    };
     const check = (account?: string) => {
         const s = snapshot();
         if (
@@ -23,24 +37,19 @@ export function mailMock(snapshot: () => Snapshot): MailApi {
             check();
             location.hash = '#/mail';
         },
-        mailChange: async (account, id, action, folder) => {
+        mailChange: async (account, ids, action, folder) => {
             const box = check(account);
-            const item = box.message(id);
-            const destination = box.folders().find((f) => f.id === folder);
-            const label = {
-                read: 'Отметить прочитанным / Mark as read',
-                unread: 'Отметить непрочитанным / Mark as unread',
-                flag: 'Установить флаг / Flag',
-                unflag: 'Снять флаг / Remove flag',
-                move: 'Переместить / Move',
-            };
-
-            const prompt = ['Демо / Demo', label[action], item.subject, destination?.name]
-                .filter(Boolean)
-                .join('\n');
-            // eslint-disable-next-line no-alert -- The browser demo has no Electron confirmation dialog.
-            if (!window.confirm(prompt)) return { status: 'cancelled' };
-            box.change(id, action === 'move' ? { action, folder: mailId(folder) } : { action });
+            const edit: MailEdit =
+                action === 'move' ? { action, folder: mailId(folder) } : { action };
+            const targets = ids.map((id) => ({ parent: box.message(id).parentFolderId }));
+            const moved = ids.map((id) => box.change(id, edit));
+            const undo = action === 'move' ? undoOf(box).remember(targets, moved) : undefined;
+            return { status: 'changed', ...(undo && { undo }) };
+        },
+        mailUndo: async (account, token) => {
+            const box = check(account);
+            for (const { ref, from } of undoOf(box).take(token))
+                box.change(ref.id, { action: 'move', folder: from });
             return { status: 'changed' };
         },
         mailFolders: async (account) => check(account).folders(),

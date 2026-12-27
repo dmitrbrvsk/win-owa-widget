@@ -13,17 +13,18 @@ import {
     replyDelivery,
 } from '../shared/mail';
 import { type MailItemRef, validMailText } from '../shared/mail-fields';
+import { type ChangedRefs, MailUndo } from '../shared/mail-undo';
 
 import { WHOLE_MAILBOX } from './owa/mail-payloads';
 import { RequestGate } from './limits';
-import { changeMessage, loadedMessage } from './mail-changes';
-import { type MailChange } from './mail-confirm';
+import { changeMessages, undoMove } from './mail-changes';
 import { mailFailure } from './mail-failure';
+import { LoadedMessages } from './mail-loaded';
 import { handleMeetingFiles } from './meeting-files';
 import { SlidingWindow } from './meeting-gate';
 
 export interface MailBackend {
-    change(ref: MailItemRef, edit: MailEdit, check: () => void): Promise<MailItemRef | undefined>;
+    change(refs: MailItemRef[], edit: MailEdit, check: () => void): Promise<ChangedRefs>;
     folders(): Promise<MailFolderView[]>;
     list(folder: string, query: string, cursor?: string): Promise<MailPage>;
     thread(id: string, includeDeleted: boolean): Promise<MailThreadView>;
@@ -52,17 +53,15 @@ export function createMailLimits() {
 export class MailSession {
     private epoch = 0;
     private owner = '';
-    private readonly loaded = new Map<string, ReturnType<typeof loadedMessage>>();
+    private readonly loaded = new LoadedMessages();
+    private readonly undoable = new MailUndo();
     private readonly foldersSeen = new Map<string, MailFolderView>();
     private readonly threads = new Map<string, { until: number; deleted: boolean }>();
     private readonly cursors = new Set<string>();
 
     constructor(
         private readonly capture: (account: unknown) => MailContext,
-        private readonly confirm: (
-            context: MailContext,
-            mail: MailDelivery | MailChange,
-        ) => Promise<boolean>,
+        private readonly confirm: (context: MailContext, mail: MailDelivery) => Promise<boolean>,
         private readonly limits = createMailLimits(),
     ) {}
 
@@ -73,6 +72,7 @@ export class MailSession {
         this.threads.clear();
         this.foldersSeen.clear();
         this.cursors.clear();
+        this.undoable.clear();
     }
 
     private context(account: unknown) {
@@ -92,19 +92,6 @@ export class MailSession {
             },
         };
     }
-    private requireLoaded(id: string) {
-        const item = this.loaded.get(id);
-        if (!item || item.until <= Date.now())
-            throw new Error('Обновите список писем / Refresh mail');
-        return item;
-    }
-
-    private remember(id: string, message?: MailMessage) {
-        this.loaded.delete(id);
-        this.loaded.set(id, loadedMessage(message));
-        while (this.loaded.size > 150) this.loaded.delete(this.loaded.keys().next().value!);
-    }
-
     private async read<T>(ctx: MailContext, get: () => Promise<T>, register?: (data: T) => void) {
         const release = this.limits.reads.enter();
         try {
@@ -125,7 +112,7 @@ export class MailSession {
             () => ctx.backend.mailInbox(offset),
             (page) => {
                 if (offset === 0) this.loaded.clear();
-                for (const item of page.messages) this.remember(item.id);
+                for (const item of page.messages) this.loaded.remember(item.id);
             },
         );
     }
@@ -133,14 +120,14 @@ export class MailSession {
     async message(account: unknown, rawId: unknown) {
         const ctx = this.context(account);
         const id = mailId(rawId);
-        const item = this.requireLoaded(id);
+        const item = this.loaded.require(id);
         return this.read(
             ctx,
             () => (item.canExpand ? ctx.backend.expand(id) : ctx.backend.mailMessage(id)),
             (message) => {
-                if (this.requireLoaded(id) !== item)
+                if (this.loaded.require(id) !== item)
                     throw new Error('Обновите письмо / Refresh message');
-                this.remember(id, message);
+                this.loaded.remember(id, message);
             },
         );
     }
@@ -198,32 +185,35 @@ export class MailSession {
             ctx,
             () => ctx.backend.thread(id, thread.deleted),
             (result) => {
-                for (const item of result.messages) this.remember(item.id, item);
+                for (const item of result.messages) this.loaded.remember(item.id, item);
             },
         );
     }
 
     async change(
         account: unknown,
-        raw: unknown,
+        ids: unknown,
         action: unknown,
         folder?: unknown,
     ): Promise<MailChangeResult> {
         const ctx = this.context(account);
-        const id = mailId(raw);
-        const { target } = this.requireLoaded(id);
-        if (!target) throw new Error('Откройте письмо / Open the message');
         const release = this.limits.changes.enter();
         try {
-            return await changeMessage(ctx, {
-                action,
-                folder,
-                folders: this.foldersSeen,
-                target,
-                checkTarget: () => this.requireLoaded(id).target === target,
-                forget: () => this.loaded.delete(id),
-                confirm: this.confirm,
-            });
+            return await changeMessages(
+                ctx,
+                { loaded: this.loaded, folders: this.foldersSeen, undo: this.undoable },
+                { ids, action, folder },
+            );
+        } finally {
+            release();
+        }
+    }
+
+    async undo(account: unknown, token: unknown): Promise<MailChangeResult> {
+        const ctx = this.context(account);
+        const release = this.limits.changes.enter();
+        try {
+            return await undoMove(ctx, this.undoable, token);
         } finally {
             release();
         }
@@ -238,10 +228,10 @@ export class MailSession {
     ) {
         const ctx = this.context(account);
         const id = mailId(raw);
-        const item = this.requireLoaded(id);
+        const item = this.loaded.require(id);
         const check = () => {
             ctx.check();
-            if (this.requireLoaded(id) !== item)
+            if (this.loaded.require(id) !== item)
                 throw new Error('Обновите письмо / Refresh message');
         };
         const release = this.limits.files.enter();
@@ -268,7 +258,7 @@ export class MailSession {
         try {
             let mail: MailDelivery;
             if (draft.kind === 'reply') {
-                this.requireLoaded(draft.replyToId);
+                this.loaded.require(draft.replyToId);
                 const message = await ctx.backend.mailMessage(draft.replyToId);
                 ctx.check();
                 mail = replyDelivery(message, draft.body);

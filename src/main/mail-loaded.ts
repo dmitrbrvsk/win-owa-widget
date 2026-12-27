@@ -1,0 +1,51 @@
+import { type MailMessage } from '../shared/mail';
+import { type MailItemRef } from '../shared/mail-fields';
+
+/** What a write needs to know about a message, taken from the server's answer. */
+export interface ChangeTarget {
+    ref: MailItemRef;
+    parent?: string;
+}
+
+function changeTarget({ id, changeKey, parentFolderId }: MailMessage): ChangeTarget {
+    return { ref: { id, changeKey: changeKey || undefined }, parent: parentFolderId };
+}
+
+function loadedMessage(message?: MailMessage) {
+    return {
+        until: Date.now() + 300_000,
+        files: message?.attachments ?? [],
+        canExpand: !!message?.canExpand,
+        target: message && changeTarget(message),
+    };
+}
+
+/** Ids the window may use: only those recently answered by the server. */
+export class LoadedMessages {
+    private readonly items = new Map<string, ReturnType<typeof loadedMessage>>();
+
+    remember(id: string, message?: MailMessage) {
+        this.items.delete(id);
+        this.items.set(id, loadedMessage(message));
+        while (this.items.size > 150) this.items.delete(this.items.keys().next().value!);
+    }
+
+    require(id: string) {
+        const item = this.items.get(id);
+        if (!item || item.until <= Date.now())
+            throw new Error('Обновите список писем / Refresh mail');
+        return item;
+    }
+
+    peek(id: string) {
+        return this.items.get(id);
+    }
+
+    forget(id: string) {
+        this.items.delete(id);
+    }
+
+    clear() {
+        this.items.clear();
+    }
+}

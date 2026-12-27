@@ -101,6 +101,7 @@ const groups = [
     ],
     [
         'mailThread',
+        'mailUndo',
         'mailInbox',
         'mailMessage',
         'mailSend',

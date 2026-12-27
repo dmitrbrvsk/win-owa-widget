@@ -45,7 +45,9 @@ describe('mail IPC is gated independently of calendar access', () => {
         const inbox = vi.fn(async () => demo.inbox(0));
         type Handler = (event: IpcMainInvokeEvent, ...args: unknown[]) => unknown;
         const sendMail = vi.fn();
-        const change = vi.fn(async () => ({ id: 'moved' }));
+        const change = vi.fn(async (refs: Array<{ id: string }>) =>
+            refs.map(({ id }) => ({ id: `${id}-moved` })),
+        );
         const confirm = vi.fn<(page: Electron.MessageBoxOptions) => Promise<number>>(async () => 1);
         const handlers = new Map<string, Handler>();
         const controller = registerMail({
@@ -117,26 +119,27 @@ describe('mail IPC is gated independently of calendar access', () => {
         expect(f.confirm.mock.calls[1][0].detail).toContain('THE END');
         expect(f.sendMail).not.toHaveBeenCalled();
     });
-    it('confirms just the opened message and a known destination in the mail window', async () => {
+    it('changes only the opened message, to a known folder, without asking', async () => {
         const f = setup(true);
         f.settings.language = 'en';
         f.call(IPC.openMail);
-        const args = ['owner', 'demo-mail-1', 'move', 'archive'];
+        const args = ['owner', ['demo-mail-1'], 'move', 'archive'];
         const move = () => f.call(IPC.mailChange, ui.contents, ...args);
         expect(() => f.call(IPC.mailChange, {}, ...args)).toThrow('Open the mail window');
         await f.call(IPC.mailFolders, ui.contents, 'owner');
         await f.call(IPC.mailInbox, ui.contents, 'owner', 0);
         await expect(move()).rejects.toThrow('Open the message');
         await f.call(IPC.mailMessage, ui.contents, 'owner', 'demo-mail-1');
-        f.confirm.mockResolvedValueOnce(0);
-        await expect(move()).resolves.toEqual({ status: 'cancelled' });
-        expect(f.change).not.toHaveBeenCalled();
-        const [prompt] = f.confirm.mock.calls[0];
-        expect(prompt.message).toContain('Work');
-        expect(prompt.detail).toContain('Move to: Архив');
-        expect(prompt.detail).toContain('i.ivanov@example.com');
-        await expect(move()).resolves.toEqual({ status: 'changed' });
+        const moved = await move();
+        expect(moved).toEqual({ status: 'changed', undo: expect.any(String) as string });
+        expect(f.confirm).not.toHaveBeenCalled();
         expect(f.change).toHaveBeenCalledOnce();
+        const { undo } = moved as { undo: string };
+        expect(() => f.call(IPC.mailUndo, {}, 'owner', undo)).toThrow('Open the mail window');
+        await expect(f.call(IPC.mailUndo, ui.contents, 'owner', undo)).resolves.toEqual({
+            status: 'changed',
+        });
+        expect(f.change).toHaveBeenCalledTimes(2);
         await expect(move()).rejects.toThrow('Refresh mail');
     });
     it('blocks mail during privacy mode even if it is enabled', () => {

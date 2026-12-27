@@ -93,9 +93,10 @@ export function registerMail(deps: Dependencies) {
         });
     }
     deps.handle(IPC.openMail, () => open());
-    deps.handle(IPC.mailChange, (e, account, id, action, folder) =>
-        sessionFor(e.sender).change(account, id, action, folder),
+    deps.handle(IPC.mailChange, (e, account, ids, action, folder) =>
+        sessionFor(e.sender).change(account, ids, action, folder),
     );
+    deps.handle(IPC.mailUndo, (e, account, token) => sessionFor(e.sender).undo(account, token));
     deps.handle(IPC.mailFolders, (e, account) => sessionFor(e.sender).folders(account));
     deps.handle(IPC.mailList, (e, account, folder, query, cursor) =>
         sessionFor(e.sender).list(account, folder, query, cursor),

@@ -87,18 +87,19 @@ export class MailService {
                 (client) => expandedMessage(client, id),
                 (box) => box.message(id),
             ),
-        change: async (ref, edit, check) => {
+        change: async (refs, edit, check) => {
             const guard = this.desktopGuard(check);
             guard();
-            if (this.runtime.demo) return this.demoMailbox().change(ref.id, edit);
+            if (this.runtime.demo)
+                return refs.map((ref) => this.demoMailbox().change(ref.id, edit));
             return this.request(async (client) => {
                 guard();
                 if (edit.action === 'move') {
-                    const [result] = await client.moveItems([ref], edit.folder);
-                    return result?.ok ? result.ref : undefined;
+                    const results = await client.moveItems(refs, edit.folder);
+                    return results.map((result) => (result.ok ? result.ref : undefined));
                 }
-                const [updated] = await client.updateItems([ref], mailMark(edit.action));
-                return updated?.id === ref.id ? updated : undefined;
+                const updated = await client.updateItems(refs, mailMark(edit.action));
+                return refs.map((ref) => updated.find((item) => item.id === ref.id));
             }, guard);
         },
         attachment: async (id, check) => {

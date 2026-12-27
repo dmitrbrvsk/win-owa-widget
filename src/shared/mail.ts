@@ -55,7 +55,8 @@ export type MailSendResult = { status: 'sent' | 'cancelled' | 'uncertain' };
 export type MailMark = 'read' | 'unread' | 'flag' | 'unflag';
 export type MailEdit = { action: MailMark } | { action: 'move'; folder: string };
 export type MailAction = MailEdit['action'];
-export type MailChangeResult = { status: 'changed' | 'cancelled' | 'uncertain' };
+/** `undo` accompanies a confirmed move that can be taken back. */
+export type MailChangeResult = { status: 'changed'; undo?: string } | { status: 'uncertain' };
 export interface MailFolderView {
     exchangeId?: string;
     id: string;
@@ -67,14 +68,25 @@ export interface MailThreadView {
     incomplete?: boolean;
 }
 
+export function isInFolder(
+    { parentFolderId }: Pick<MailMessage, 'parentFolderId'>,
+    folder: MailFolderView,
+) {
+    return (
+        parentFolderId !== undefined &&
+        (parentFolderId === folder.id || parentFolderId === folder.exchangeId)
+    );
+}
+
 export function canMoveTo(folder: MailFolderView, parent?: string) {
-    return !!folder.name && folder.id !== parent && (!parent || folder.exchangeId !== parent);
+    return !!folder.name && !isInFolder({ parentFolderId: parent }, folder);
 }
 
 export interface MailApi {
+    mailUndo(account: string, token: string): Promise<MailChangeResult>;
     mailChange(
         account: string,
-        message: string,
+        messages: string[],
         action: MailAction,
         folder?: string,
     ): Promise<MailChangeResult>;
@@ -94,6 +106,7 @@ export interface MailApi {
 }
 export const MAIL_IPC = {
     mailChange: 'owa:mailChange',
+    mailUndo: 'owa:mailUndo',
     mailFolders: 'owa:mailFolders',
     mailList: 'owa:mailList',
     mailThread: 'owa:mailThread',

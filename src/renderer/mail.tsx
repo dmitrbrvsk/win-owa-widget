@@ -133,11 +133,10 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
         try {
             const result = await api.mailChange(
                 account,
-                id,
+                [id],
                 edit.action,
                 edit.action === 'move' ? edit.folder : undefined,
             );
-            if (result.status === 'cancelled') return;
             if (result.status === 'uncertain') {
                 reset();
                 setError(

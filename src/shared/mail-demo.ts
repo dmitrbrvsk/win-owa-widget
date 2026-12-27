@@ -65,6 +65,7 @@ export class DemoMailbox {
             { id: 'inbox', name: 'Входящие' },
             { id: 'sentitems', name: 'Отправленные' },
             { id: 'archive', name: 'Архив' },
+            { id: 'deleteditems', name: 'Удаленные' },
         ].map((f) => ({
             ...f,
             unread: this.all.filter((m) => m.parentFolderId === f.id && !m.isRead).length,
