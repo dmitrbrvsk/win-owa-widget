@@ -13,6 +13,7 @@ import { type CreateMeetingPrefill, type Snapshot } from '../shared/types';
 import { api } from './api';
 import { emptyForm, type Form, formFromPrefill } from './create-form-state';
 import { ipcMessage } from './hooks';
+import { holdUnload } from './unsaved-input';
 import { confirmDiscard, DraftContext, draftOwner, sameOwner } from './window-drafts';
 
 export function useMeetingDraft(
@@ -45,7 +46,9 @@ export function useMeetingDraft(
         updateForm(update);
     }
     useLayoutEffect(() => {
-        drafts?.saveMeeting(snap, !pristine.current && active ? form : undefined);
+        const unsaved = !pristine.current && active;
+        drafts?.saveMeeting(snap, unsaved ? form : undefined);
+        return unsaved ? holdUnload() : undefined;
     }, [drafts, form, active, snap]);
 
     const apply = useEffectEvent((p: CreateMeetingPrefill, pushed: boolean) => {

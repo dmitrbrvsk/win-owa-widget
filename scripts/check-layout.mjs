@@ -8,9 +8,9 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
-async function screen(hash, width, height, ready) {
+async function screen(hash, width, height, ready, search = 'lang=en') {
     const win = new electron.BrowserWindow({ width, height, useContentSize: true, show: false });
-    await win.loadFile(path.resolve('dist/browser-demo/index.html'), { hash, search: 'lang=en' });
+    await win.loadFile(path.resolve('dist/browser-demo/index.html'), { hash, search });
     const read = (expression) => win.webContents.executeJavaScript(expression);
     const deadline = Date.now() + 8000;
     // eslint-disable-next-line no-await-in-loop -- Poll until the lazy route mounts.
@@ -66,6 +66,42 @@ async function description(width) {
     await check();
 }
 
+async function popup() {
+    const read = await screen('/popup', 400, 660, '.popup-scroll .invites-head');
+    const [left, right] = await read(`{
+        const card = document.querySelector('.popup-scroll > .invites').getBoundingClientRect();
+        [Math.round(card.left), Math.round(innerWidth - card.right)];
+    }`);
+    assert.equal(right, left, 'Popup cards should have equal side margins');
+    // A clipped title must not share the line of a narrow card with the time.
+    const squeezed = await read(`[...document.querySelectorAll('.timeline-meeting-inline')]
+        .filter((card) => {
+            const title = card.querySelector('.t');
+            return card.offsetWidth <= 180 && title.scrollWidth > title.clientWidth
+                && card.querySelector('.m').offsetWidth > 0;
+        })
+        .map((card) => card.querySelector('.t').textContent)`);
+    assert.deepEqual(squeezed, [], 'Narrow meetings should give their line to the title');
+    await read("document.querySelector('.invites-head[aria-expanded=false]').click()");
+    const clipped = await read(`[...document.querySelectorAll('.invite-item .when')]
+        .filter((when) => when.scrollWidth > when.clientWidth).length`);
+    assert.equal(clipped, 0, 'Invitation dates should not be cut off');
+}
+
+async function welcome() {
+    const read = await screen('/welcome', 604, 521, '.wc-foot', 'lang=ru&firstRun=1');
+    for (let step = 1; step <= 5; step += 1) {
+        // eslint-disable-next-line no-await-in-loop -- Walk the steps one by one.
+        const offset = await read(`{
+            const dots = document.querySelector('.wc-dots').getBoundingClientRect();
+            Math.round((dots.left + dots.right) / 2 - innerWidth / 2);
+        }`);
+        assert(Math.abs(offset) <= 1, `Welcome dots are ${offset}px off centre on step ${step}`);
+        // eslint-disable-next-line no-await-in-loop -- Walk the steps one by one.
+        await read(`document.querySelector('.wc-foot .btn.primary').click()`);
+    }
+}
+
 if (process.versions.electron) {
     void electron.app
         .whenReady()
@@ -74,6 +110,8 @@ if (process.versions.electron) {
             await availability(760, 488, 2);
             await description(600);
             await description(500);
+            await popup();
+            await welcome();
             electron.app.exit(0);
         })
         .catch((error) => {

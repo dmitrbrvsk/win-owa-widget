@@ -20,9 +20,9 @@ it.each(['restored', 'unavailable'] as const)(
 
         // Act
         const warnings = document.querySelectorAll('.msg.bad').length;
-        await press('input[type=checkbox]');
+        await press('[role=switch]');
         await typeText(element<HTMLInputElement>('input[type=number]'), '12');
-        await press('input[type=checkbox]', 1);
+        await press('[role=switch]', 1);
         await press('details input[type=checkbox]');
         await typeText(
             element<HTMLInputElement>('input[placeholder="company.ru, example.org"]'),

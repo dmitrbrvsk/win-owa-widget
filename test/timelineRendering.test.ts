@@ -168,11 +168,11 @@ describe('rendered timeline bounds', () => {
             /class="timeline-meeting-main timeline-meeting-inline"[^>]*><span class="m tnum">09:00[^<]*09:20<\/span><span class="t nowrap">SECRET Meeting 0000/,
         );
         expect(rendered.tallGrid).toContain('height:62px');
-        expect(rendered.tallGrid).toMatch(/class="t timeline-meeting-wrap">SECRET Meeting 0000/);
+        expect(rendered.tallGrid).toMatch(/class="t clamp-2">SECRET Meeting 0000/);
         expect(rendered.tallGrid).toContain('title="SECRET Meeting 0000"');
         expect(count(rendered.mixedGrid, /class="blk compact"/g)).toBe(2);
         expect(count(rendered.mixedGrid, /timeline-meeting-inline/g)).toBe(1);
-        expect(count(rendered.mixedGrid, /timeline-meeting-wrap/g)).toBe(1);
+        expect(count(rendered.mixedGrid, /clamp-2/g)).toBe(1);
         expect(rendered.dense).not.toContain('timeline-meeting-main');
     });
 

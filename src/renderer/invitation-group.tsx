@@ -123,11 +123,11 @@ export function PopupInvitations({
                             onClick={() => setOpen(e)}
                             {...meetingMenuProps(e.id)}
                         >
+                            <span className='grow nowrap'>{displayTitle(e)}</span>
+                            {index.overlaps(e) && <span className='tag-warn'>{t.conflictTag}</span>}
                             <span className='when tnum nowrap'>
                                 {shortDay(e.start, lang)}, {hm(e.start, lang)}
                             </span>
-                            <span className='grow nowrap'>{displayTitle(e)}</span>
-                            {index.overlaps(e) && <span className='tag-warn'>{t.conflictTag}</span>}
                         </button>
                     )}
                 </InvitationGroup>

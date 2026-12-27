@@ -90,7 +90,7 @@ export function PlaceChips({
     return (
         <div className='form-row tight'>
             <span className='form-label hint'>{t.frequentLabel}</span>
-            <div className='quick-chips'>
+            <div className='quick-chips places'>
                 {places.slice(0, MAX_PLACE_CHIPS).map((p) => (
                     <button
                         key={p}

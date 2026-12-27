@@ -5,6 +5,7 @@ import { runtime } from './app-runtime';
 import { snapshot } from './app-snapshot';
 import { appWindows, windowAccounts } from './app-windows';
 import { hidePopup, showPopup } from './popup-window';
+import { guardUnsavedInput } from './unsaved-input';
 import {
     createAvailability,
     createCalendarWindow,
@@ -48,6 +49,7 @@ export function openSettings() {
         return;
     }
     appWindows.settingsWin = createSettings(runtime.service.settings.theme);
+    guardUnsavedInput(appWindows.settingsWin);
     if (runtime.accounts?.primaryId)
         windowAccounts.set(appWindows.settingsWin.webContents, { id: runtime.accounts.primaryId });
     appWindows.settingsWin.on('closed', () => {
@@ -104,6 +106,9 @@ export function openCreateMeeting(
     appWindows.pendingPrefill = prefill ?? null;
     const editor = createMeetingWindow(runtime.service.settings.theme);
     appWindows.createWin = editor;
+    guardUnsavedInput(editor, () => {
+        appWindows.closingEditor = undefined; // the other account's draft is not waiting any more
+    });
     if (accountId) windowAccounts.set(editor.webContents, { id: accountId });
     editor.once('closed', () => {
         if (appWindows.createWin !== editor) return;

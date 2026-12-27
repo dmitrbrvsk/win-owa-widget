@@ -139,9 +139,7 @@ export async function bootWidget(
         show() {
             this.visible = true;
         }
-        showInactive() {
-            this.visible = true;
-        }
+        showInactive = () => this.show();
         hide() {
             this.visible = false;
         }
@@ -152,6 +150,7 @@ export async function bootWidget(
             this.webContents.emit('destroyed');
             this.emit('closed');
         }
+        destroy = () => WindowMock.prototype.close.call(this);
     }
     const tray = Object.assign(new EventEmitter(), {
         setContextMenu: vi.fn(),

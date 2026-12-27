@@ -33,8 +33,9 @@
 }
 
 .file-marker {
+    display: inline-flex;
     margin-right: 4px;
-    vertical-align: middle;
+    vertical-align: -1px;
 }
 
 .meeting-files img {
@@ -180,10 +181,10 @@
 }
 
 .invitation-series > summary {
-    padding: 8px 10px;
+    --chevron-end: 13px;
+    padding: 8px 32px 8px 10px;
     overflow-wrap: anywhere;
     border-top: 1px solid var(--line);
-    cursor: pointer;
 }
 
 .invitation-series > summary:hover {

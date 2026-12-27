@@ -97,7 +97,7 @@ function PreparationContext({
     const agenda = details?.bodyText ?? event.bodyPreview ?? '';
     const tasks = data.extras.tasks.filter((task) => !task.done);
     return (
-        <div>
+        <div className='preparation-context'>
             <h3>{ru ? 'Повестка' : 'Agenda'}</h3>
             <p className='preparation-text'>
                 {agenda || (ru ? 'Повестка не заполнена' : 'No agenda yet')}

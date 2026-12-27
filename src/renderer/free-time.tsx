@@ -28,13 +28,14 @@ export function useFreeTime(
     day: Date,
     workday: Workday,
     now: Date,
-): { free: Span[]; stretch?: Span } {
+): { free?: Span[]; stretch?: Span } {
     // Recomputed once a minute at most: the clock moves the start of today's first window.
     const minute = Math.floor(now.getTime() / 60_000);
     const dayKey = day.getTime();
     const { startHour, endHour } = workday;
     return useMemo(() => {
-        if (!enabled) return { free: [] };
+        // No list at all, not an empty one: "none left" is an answer, and nobody asked for it.
+        if (!enabled) return {};
         const at = new Date(minute * 60_000);
         const d = new Date(dayKey);
         const work = { startHour, endHour };
@@ -51,16 +52,16 @@ export function DayFree({
     t,
     lang,
 }: {
-    free: Span[];
+    free?: Span[];
     stretch?: Span;
     isToday: boolean;
     workdayOver: boolean;
     t: Dict;
     lang: Lang;
 }) {
-    const showNext = isToday && !workdayOver;
+    const showNext = !!free && isToday && !workdayOver;
     if (!stretch && !showNext) return null;
-    const next = free[0];
+    const next = free?.[0];
     return (
         <div className='dayfree'>
             {stretch && (
