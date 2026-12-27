@@ -50,6 +50,7 @@ export async function renderThreads(
         mailChange: vi.fn(async () => ({ status: 'changed', undo: 'token' })),
         mailUndo: vi.fn(async () => ({ status: 'changed' })),
         mailSeen: vi.fn(async () => {}),
+        mailAutoReply: vi.fn(async () => ({ state: 'off', message: '', external: false })),
     });
     await render(createElement(Mail, { snap }));
 }

@@ -7,6 +7,7 @@ import { AccountPicker } from './account-controls';
 import { api } from './api';
 import { ipcMessage } from './hooks';
 import { Icon } from './icons';
+import { AutoReplyButton } from './mail-auto-reply';
 import { CLASSIC_FOLDER } from './use-mail-list';
 
 const filterNames: Record<MailFilter, [string, string]> = {
@@ -141,6 +142,11 @@ export function MailToolbar({
                     />
                 )}
                 <div className='mail-actions'>
+                    <AutoReplyButton
+                        key={snap.participantGroups.account}
+                        account={snap.participantGroups.account}
+                        en={en}
+                    />
                     <button
                         type='button'
                         className='btn'

@@ -69,6 +69,8 @@ Review the dates, message and covering colleague in the vacation planner. Select
 
 Once you see **Reply scheduled**, edit or cancel it in OWA. Changing fields in the planner does not update Exchange. If the connection drops, check the current status in OWA before retrying. Demo mode leaves Exchange settings unchanged.
 
+If the mail window is enabled, its **Auto-reply** button shows whether the mailbox answers by itself and can turn that off; change the text or the period in OWA.
+
 ### Create a meeting from text
 
 Press **Ctrl+K** in the full calendar, type “Lunch every weekday at 13:00” or “Обед каждый будний день в 13:00” and select **Create from text…**. Check the title, date, duration and guests. If several colleagues match a name, choose the correct address.

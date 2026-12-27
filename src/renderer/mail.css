@@ -155,6 +155,7 @@
     flex: 1 1 320px;
     gap: 6px;
     align-items: center;
+    min-width: 0;
     max-width: 620px;
 }
 
@@ -370,6 +371,16 @@
 .mail-tools [aria-pressed='true'] svg,
 .mail-flag svg {
     fill: currentcolor;
+}
+
+.mail-auto-reply-on {
+    border-color: var(--warn);
+}
+
+.mail-auto-reply-text {
+    max-height: 200px;
+    overflow: auto;
+    white-space: pre-wrap;
 }
 
 .mail-add-bcc {

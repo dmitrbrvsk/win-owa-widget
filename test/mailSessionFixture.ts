@@ -38,6 +38,8 @@ export function fixture() {
         mailMessage: vi.fn(async () => message),
         original: vi.fn(async () => source),
         sendMail: vi.fn(async () => {}),
+        autoReply: vi.fn(),
+        disableAutoReply: vi.fn(),
     };
     const confirm = vi.fn<(context: { key: string }, delivery: OutgoingDraft) => Promise<boolean>>(
         async () => true,

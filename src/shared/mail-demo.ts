@@ -1,3 +1,4 @@
+import { type AutoReply } from './auto-reply';
 import {
     canMoveTo,
     MAIL_PAGE_SIZE,
@@ -22,6 +23,11 @@ export const DEMO_ADDRESS = 'you@example.com';
 
 /** Fictional fixtures shared by the explicit browser and Electron demo modes only. */
 export class DemoMailbox {
+    private reply: AutoReply = {
+        state: 'on',
+        message: 'Я в отпуске, отвечу после возвращения.',
+        external: false,
+    };
     private readonly notes = 'Повестка встречи\n1. Итоги недели\n2. Следующие задачи';
     private readonly messages: MailMessage[] = [
         {
@@ -149,6 +155,14 @@ export class DemoMailbox {
             });
         }
         return { messages: messages.filter(MATCHES[filter]) };
+    }
+
+    autoReply(): AutoReply {
+        return { ...this.reply };
+    }
+
+    disableAutoReply() {
+        this.reply = { ...this.reply, state: 'off' };
     }
 
     thread(id: string): MailThreadView {

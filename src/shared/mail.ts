@@ -1,3 +1,4 @@
+import { type AutoReply } from './auto-reply';
 import { type FileAction, type FileResult, type MeetingFile } from './calendar-types';
 import { dedupeEmails } from './email';
 import {
@@ -164,6 +165,10 @@ export interface MailApi {
     mailFindTime(account: string, message: string): Promise<void>;
     /** Asks to open a link of a letter in the browser; the main process shows the whole address. */
     mailOpenLink(url: string): Promise<void>;
+    /** The automatic reply of the mailbox. */
+    mailAutoReply(account: string): Promise<AutoReply>;
+    /** Asks to turn it off; resolves to false when the person says no. */
+    mailAutoReplyOff(account: string): Promise<boolean>;
     /** A background check found something: read what is shown again. */
     onMailChanged(callback: (accountId?: string) => void): () => void;
     mailInbox(account: string, offset: number): Promise<MailPage>;
@@ -184,6 +189,8 @@ export const MAIL_IPC = {
     mailUnread: 'owa:mailUnread',
     mailFindTime: 'owa:mailFindTime',
     mailOpenLink: 'owa:mailOpenLink',
+    mailAutoReply: 'owa:mailAutoReply',
+    mailAutoReplyOff: 'owa:mailAutoReplyOff',
     mailChanged: 'owa:mailChanged',
     mailInbox: 'owa:mailInbox',
     mailMessage: 'owa:mailMessage',

@@ -14,7 +14,7 @@ import { MailUndo } from '../shared/mail-undo';
 
 import { WHOLE_MAILBOX } from './owa/mail-payloads';
 import { type RequestGate } from './limits';
-import { type MailContext } from './mail-backend';
+import { type MailContext, type MailJob } from './mail-backend';
 import { changeMessages, type ChangeRequest, undoMove } from './mail-changes';
 import { type MailDraft as OutgoingDraft } from './mail-confirm';
 import { mailFailure } from './mail-failure';
@@ -244,6 +244,19 @@ export class MailSession {
                 action,
                 fileId,
             );
+        } finally {
+            release();
+        }
+    }
+
+    /** Work on the mailbox itself rather than on a letter, under the limit of its kind. */
+    async mailbox<T>(account: unknown, limit: 'reads' | 'changes', job: MailJob<T>) {
+        const ctx = this.context(account);
+        const release = this.limits[limit].enter();
+        try {
+            const result = await job(ctx);
+            ctx.check();
+            return result;
         } finally {
             release();
         }

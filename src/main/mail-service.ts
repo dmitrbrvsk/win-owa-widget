@@ -139,5 +139,19 @@ export class MailService {
                 (d) => d.message(id),
             ),
         sendMail: (mail, check) => this.send(mail, this.desktopGuard(check)),
+        autoReply: () =>
+            this.readDesktop(
+                (c) => c.autoReply(),
+                (d) => d.autoReply(),
+            ),
+        disableAutoReply: async (check) => {
+            const guard = this.desktopGuard(check);
+            guard();
+            if (this.runtime.demo) return this.demoMailbox().disableAutoReply();
+            await this.request((client) => {
+                guard();
+                return client.disableAutoReply(guard);
+            }, guard);
+        },
     };
 }

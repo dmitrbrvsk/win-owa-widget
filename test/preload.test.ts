@@ -94,6 +94,8 @@ const groups = [
         'openMail',
         'mailTarget',
         'mailOpenLink',
+        'mailAutoReply',
+        'mailAutoReplyOff',
         'mailFolders',
         'getNote',
         'dismissChanges',

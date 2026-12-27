@@ -79,6 +79,14 @@ export function mailMock(
             // eslint-disable-next-line no-alert -- The browser demo has no native dialog.
             if (window.confirm(url)) window.open(url, '_blank', 'noopener');
         },
+        mailAutoReply: async (account) => check(account).autoReply(),
+        mailAutoReplyOff: async (account) => {
+            const mail = check(account);
+            // eslint-disable-next-line no-alert -- The browser demo has no native dialog.
+            if (!window.confirm('Выключить автоответ? / Turn off automatic replies?')) return false;
+            mail.disableAutoReply();
+            return true;
+        },
         getFindTime: async () => findTime,
         // The demo window reads the pending request when it opens.
         onFindTime: () => () => {},

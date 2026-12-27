@@ -7,6 +7,7 @@ import { type AppSettings, IPC } from '../shared/types';
 import { mailIdentity } from './mcp/account-identity';
 import { chooseAttachmentPath } from './attachment-dialog';
 import { type CalendarService } from './calendar-service';
+import { turnOffAutoReply } from './mail-auto-reply';
 import { confirmMail } from './mail-confirm';
 import { createMailLimits } from './mail-limits';
 import { createLinkOpener } from './mail-link';
@@ -182,6 +183,16 @@ export function registerMail(deps: Dependencies) {
         sessionFor(e.sender);
         return openLink(url);
     });
+    deps.handle(IPC.mailAutoReply, (e, account) =>
+        sessionFor(e.sender).mailbox(account, 'reads', (ctx) => ctx.backend.autoReply()),
+    );
+    deps.handle(IPC.mailAutoReplyOff, (e, account) =>
+        sessionFor(e.sender).mailbox(account, 'changes', (ctx) =>
+            turnOffAutoReply(ctx, deps.settings().language === 'en', (page) =>
+                deps.confirm(page, window),
+            ),
+        ),
+    );
     deps.handle(IPC.mailSend, (e, account, draft) => sessionFor(e.sender).send(account, draft));
     return {
         open,

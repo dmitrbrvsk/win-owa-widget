@@ -1,4 +1,5 @@
 // What the mail window's session needs from a mailbox.
+import { type AutoReply } from '../shared/auto-reply';
 import {
     type MailEdit,
     type MailFilter,
@@ -24,6 +25,8 @@ export interface MailBackend {
     mailMessage: (id: string) => Promise<MailMessage>;
     original(id: string): Promise<MessageHandle>;
     sendMail: (input: OutgoingDraft, beforeSend: () => void) => Promise<void>;
+    autoReply: () => Promise<AutoReply>;
+    disableAutoReply: (beforeWrite: () => void) => Promise<void>;
 }
 export interface MailContext {
     key: string;
@@ -31,3 +34,5 @@ export interface MailContext {
     backend: MailBackend;
     check: () => void;
 }
+/** Work done with the mailbox of one request. */
+export type MailJob<T> = (ctx: MailContext) => Promise<T>;

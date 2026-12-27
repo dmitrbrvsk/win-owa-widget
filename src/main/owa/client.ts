@@ -42,7 +42,7 @@ import { type OwaClientOptions } from './owa-session';
 import { OwaTransport } from './owa-transport';
 import { type OrgHierarchy, type PersonProfile } from './people';
 import { windowsTimezoneId } from './timezone';
-import { scheduleReply } from './vacation-reply';
+import { disableAutoReply, readAutoReply, scheduleReply } from './vacation-reply';
 
 export { type OwaClientOptions } from './owa-session';
 
@@ -66,6 +66,9 @@ export class OwaClient {
         return {
             ...createMailClient(this.transport.mailTransport(check)),
             ...createInboxReader(this.transport),
+            autoReply: async () => readAutoReply(this.transport, (await this.ownAddress()) ?? ''),
+            disableAutoReply: async (guard: () => void) =>
+                disableAutoReply(this.transport, (await this.ownAddress()) ?? '', guard),
         };
     }
     get base() {

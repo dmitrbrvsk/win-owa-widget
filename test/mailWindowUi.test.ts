@@ -21,6 +21,7 @@ const api = vi.hoisted(() => ({
 vi.mock('../src/renderer/api', () => ({
     api: Object.assign(api, {
         mailTarget: async () => null,
+        mailAutoReply: async () => ({ state: 'off', message: '', external: false }),
         onMailTarget: () => () => {},
         onMailChanged: () => () => {},
     }),
