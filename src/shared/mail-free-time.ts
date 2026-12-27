@@ -27,6 +27,7 @@ export function insertOwnLines(body: string, text: string, at: number) {
     const head = before && !before.endsWith('\n') ? `${before}\n` : before;
     const tail = after.startsWith('\n') ? after : `\n${after}`;
     const result = `${head}${text}${tail}`;
-    if (result.length > MAIL_BODY_LIMIT) return undefined;
-    return { body: result, caret: head.length + text.length + 1 };
+    return result.length > MAIL_BODY_LIMIT
+        ? undefined
+        : { body: result, caret: head.length + text.length + 1 };
 }

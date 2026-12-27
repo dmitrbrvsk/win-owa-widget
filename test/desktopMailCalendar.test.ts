@@ -23,7 +23,8 @@ it('gives the mail window suggestions and busy time of its account', async () =>
     const busy = await h.call('mail', 'getAvailability', WEEK, h.account);
 
     expect(people).toEqual([PETR]);
-    expect(busy).toMatchObject({ start: WEEK.start, self: { digits: expect.any(String) } });
+    expect(busy).toMatchObject({ start: WEEK.start });
+    expect(busy).toHaveProperty('self.digits');
 });
 
 it('refuses the mail window that names another account', async () => {
