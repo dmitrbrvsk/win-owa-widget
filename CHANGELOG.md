@@ -8,6 +8,8 @@
 
 ## [Не выпущено]
 
+## [1.18.0] — 2026-12-27
+
 ### Изменено
 
 - Всплывающее окно: расписание дня видно сразу. Приглашения, избранное, коллеги, сводка и Focus Time свернуты в строку карточек, Focus Time появляется только при свободном окне.
@@ -409,7 +411,8 @@
 - Знакомство при первом запуске, светлая и темная темы, русский и английский интерфейс.
 - Подтверждение результата RSVP и защита от автоматической повторной отправки при неопределенном результате создания встречи.
 
-[Не выпущено]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.17.0...master
+[Не выпущено]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.18.0...master
+[1.18.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.18.0
 [1.17.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.17.0
 [1.16.1]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.16.1
 [1.16.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.16.0
