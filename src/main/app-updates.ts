@@ -1,6 +1,7 @@
 import { dict, type Lang } from '../shared/i18n-common';
 import { canPostponeUpdate, UpdateFailure, updatePreferences } from '../shared/update-notice';
 
+import { appWindows } from './app-windows';
 import { createElectronUpdaterInstaller, isInstalledWindowsCopy } from './electron-updater-driver';
 import { SoftwareUpdater } from './software-update';
 import { dismissToastGroup, showToast } from './toasts';
@@ -134,6 +135,8 @@ export function createAppUpdates({
                 () => notifications.settleCheck(),
             );
             ensureCurrent();
+            // Approved and checked: the installer would not wait for a question about unsaved input.
+            for (const editor of [appWindows.settingsWin, appWindows.createWin]) editor?.destroy();
             software.install(version);
         },
         stop() {

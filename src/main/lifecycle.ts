@@ -80,7 +80,7 @@ export function connectCalendar(lifecycle: CalendarAccounts | CalendarService) {
                 !win.isDestroyed() &&
                 (!id || windowAccounts.get(win.webContents)?.id === id)
             )
-                win.close();
+                win.destroy(); // not close(): nothing of the former identity may ask to stay
         }
         clearOpenableLinks();
         if (!id) runtime.reminders?.reset();

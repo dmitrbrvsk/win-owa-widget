@@ -6,6 +6,7 @@ import { type Snapshot } from '../shared/types';
 import { AccountPicker } from './account-controls';
 import { api } from './api';
 import { ipcMessage, useI18n } from './hooks';
+import { useUnsavedInput } from './unsaved-input';
 
 export function AccountManagement({ snap }: { snap: Snapshot }) {
     const { lang } = useI18n(snap);
@@ -131,9 +132,12 @@ function AddAccountForm({
     const en = lang === 'en';
     const name = en ? 'Account name' : 'Название аккаунта';
     const add = en ? 'Add account' : 'Добавить аккаунт';
+    const [typed, setTyped] = useState(false);
+    useUnsavedInput(typed);
     return (
         <form
             className='account-fields'
+            onChange={() => setTyped(true)}
             onSubmit={(event) => {
                 event.preventDefault();
                 const fields = new FormData(event.currentTarget);
@@ -204,6 +208,8 @@ function AccountAppearance({
 }) {
     const [label, setLabel] = useState(account.label);
     const [color, setColor] = useState(account.color);
+    const changed = label !== account.label || color !== account.color;
+    useUnsavedInput(changed);
     return (
         <form
             className='account-actions account-appearance'
@@ -234,7 +240,7 @@ function AccountAppearance({
                 data-setting={labels.save}
                 className='btn'
                 type='submit'
-                disabled={disabled || (label === account.label && color === account.color)}
+                disabled={disabled || !changed}
             >
                 {labels.save}
             </button>

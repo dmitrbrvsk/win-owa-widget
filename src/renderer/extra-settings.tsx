@@ -13,6 +13,7 @@ import { api, isBrowserDemo } from './api';
 import { ipcMessage, useI18n } from './hooks';
 import { CheckControls } from './invitation-review';
 import { NumberField } from './number-field';
+import { useUnsavedInput } from './unsaved-input';
 
 const tr = (lang: Lang, ru: string, en: string) => (lang === 'ru' ? ru : en);
 
@@ -20,6 +21,8 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
     const { lang } = useI18n(snap);
     const [changes, setChanges] = useState<Partial<ExtraPreferences>>({});
     const prefs = { ...(snap.extraPreferences ?? DEFAULT_PREFERENCES), ...changes };
+    const changed = !!Object.keys(changes).length;
+    useUnsavedInput(changed);
     const [history, setHistory] = useState<ExtraHistory[] | null>(null);
     const [historyRequest, setHistoryRequest] = useState(0);
     const [message, setMessage] = useState('');
@@ -42,7 +45,7 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
         };
     }, [account, demoLocale, historyRequest]);
     const save = async () => {
-        if (!Object.keys(changes).length) return;
+        if (!changed) return;
         setBusy(true);
         try {
             await api.saveExtraPreferences(account, changes);
@@ -177,7 +180,7 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                 <button
                     className='btn'
                     type='button'
-                    disabled={busy || !Object.keys(changes).length}
+                    disabled={busy || !changed}
                     onClick={() => {
                         void save();
                     }}
