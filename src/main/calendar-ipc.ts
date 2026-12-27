@@ -1,4 +1,4 @@
-import { BrowserWindow, clipboard, dialog } from 'electron';
+import { BrowserWindow, clipboard } from 'electron';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import { agendaText } from '../shared/agenda';
@@ -9,7 +9,8 @@ import { parseClipboardText, parseId, parseRsvpAction, parseUrlArg } from '../sh
 import { openExternal } from './app-actions';
 import { runtime } from './app-runtime';
 import { allowLink, openableLinks, snapshot } from './app-snapshot';
-import { appWindows, withWindowDialog } from './app-windows';
+import { appWindows } from './app-windows';
+import { chooseAttachmentPath } from './attachment-dialog';
 import { eventTarget, syncCalendars } from './calendar-context';
 import { demoAttachments } from './demo';
 import { handle } from './ipc-handlers';
@@ -74,20 +75,8 @@ export function registerCalendarIpc() {
                                       demoAttachments.find((f) => f.id === attachment)!.text,
                                   ),
                               )
-                            : calendar.withMail((mail) => mail.attachment(attachment), check),
-                    choose: (name) =>
-                        withWindowDialog(parent, async () => {
-                            if (name) {
-                                const result = await dialog.showSaveDialog(parent, {
-                                    defaultPath: name,
-                                });
-                                return result.canceled ? undefined : result.filePath;
-                            }
-                            const result = await dialog.showOpenDialog(parent, {
-                                properties: ['openDirectory', 'createDirectory'],
-                            });
-                            return result.canceled ? undefined : result.filePaths[0];
-                        }),
+                            : calendar.mail.run((mail) => mail.attachment(attachment), check),
+                    choose: (name) => chooseAttachmentPath(parent, name),
                 },
                 action,
                 fileId,

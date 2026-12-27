@@ -84,3 +84,16 @@ it('jumps to a section from the list at the top', async () => {
     expect(Array.from(links, (e) => e.textContent)).toEqual(headings);
     expect(document.activeElement?.textContent).toBe(headings.at(-1));
 });
+
+it('finds the mail options by search', async () => {
+    // Arrange
+    await settings();
+    await press('[role=switch][aria-label="Enable mail"]');
+
+    // Act
+    await typeText(element<HTMLInputElement>('[aria-label="Search settings"]'), 'mail read');
+
+    // Assert
+    expect(element('.settings-matches').textContent).toContain('Mark as read when opened');
+    expect(element('[aria-labelledby=mail-title]').textContent).toContain('Enable mail');
+});

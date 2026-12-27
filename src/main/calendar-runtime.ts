@@ -199,7 +199,7 @@ export class CalendarRuntime {
         }
     }
 
-    /** Mail for MCP. A failure before `call` starts is marked: the server has not seen the request. */
+    /** Mail for the inbox and MCP. A failure before `call` starts is marked: the server has not seen the request. */
     async requestMail<T>(call: (client: OwaClient) => Promise<T>, confirmed: boolean): Promise<T> {
         const { generation } = this;
         let started = false;

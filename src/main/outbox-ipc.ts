@@ -6,10 +6,7 @@ import { type Delivery, dueTime, type Letter, parseLetter } from '../shared/outb
 import { oneLine } from '../shared/text';
 import { type CalendarEvent, IPC } from '../shared/types';
 
-import { mailDialogs } from './mcp/mail-confirm';
-import { notSubmitted } from './mcp/mail-errors';
-import { OwaError } from './owa/errors';
-import { MailSendRejected } from './owa/mail-send-soap';
+import { mailIdentity } from './mcp/account-identity';
 import { uiLang } from './app-actions';
 import { runtime } from './app-runtime';
 import { appWindows } from './app-windows';
@@ -17,6 +14,8 @@ import { calendarEvents, eventTarget } from './calendar-context';
 import { type CalendarService } from './calendar-service';
 import { handle } from './ipc-handlers';
 import { RequestGate } from './limits';
+import { confirmMail } from './mail-confirm';
+import { mailFailure } from './mail-failure';
 import { askNative } from './meeting-dialogs';
 import { NotSent } from './not-sent';
 import { Outbox } from './outbox';
@@ -58,46 +57,30 @@ function boxFor(id: string) {
 async function confirm(calendar: CalendarService, letter: Letter, when: string, check: () => void) {
     const release = approvals.enter();
     try {
-        const { serverUrl, username, useWindowsAuth } = calendar.settings.account;
-        const identity = calendar.demo
-            ? 'DEMO'
-            : [useWindowsAuth ? 'Windows SSO' : username, serverUrl].join(' · ');
-        for (const page of mailDialogs({ ...letter, kind: 'new' }, !ru(), identity)) {
-            check();
-            // eslint-disable-next-line no-await-in-loop -- All pages must be reviewed in order.
-            const response = await askNative({ ...page, message: `${page.message}\n${when}` });
-            check();
-            if (response !== 1) return false;
-        }
-        return true;
+        const identity = calendar.demo ? 'DEMO' : mailIdentity(calendar.settings.account);
+        return await confirmMail(
+            { ...letter, kind: 'new' },
+            !ru(),
+            identity,
+            check,
+            async (page) =>
+                (await askNative({ ...page, message: `${page.message}\n${when}` })) === 1,
+        );
     } finally {
         release();
     }
 }
 
-/** Asked only about requests that certainly never reached the mailbox. */
-function temporary(error: unknown) {
-    return (
-        error instanceof OwaError &&
-        !(error instanceof MailSendRejected) &&
-        (error.kind === 'network' ||
-            error.status === 429 ||
-            error.status === 503 ||
-            error.retryAt !== undefined)
-    );
-}
-
 async function deliver(calendar: CalendarService, letter: Letter, guard: () => void) {
-    guard();
-    if (calendar.demo) return;
     try {
-        await calendar.withMail((mail) => mail.send({ ...letter, kind: 'new' }), guard);
+        await calendar.mail.send({ ...letter, kind: 'new' }, guard);
     } catch (error) {
         if (error instanceof NotSent) throw error;
-        if (error instanceof MailSendRejected || notSubmitted(error))
+        const failure = mailFailure(error);
+        if (failure !== 'uncertain')
             throw new NotSent(
                 ru() ? 'Письмо не отправлено' : 'Message not sent',
-                temporary(error) ? 'offline' : undefined,
+                failure === 'offline' ? 'offline' : undefined,
             );
         throw new Error(
             ru()

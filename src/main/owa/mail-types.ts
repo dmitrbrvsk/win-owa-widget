@@ -1,4 +1,6 @@
-// Mail models shared by the Exchange mail layer and the MCP mail tools. Pure data, no I/O.
+import { type MailItemRef } from '../../shared/mail-fields';
+
+export type { MailItemRef } from '../../shared/mail-fields';
 export interface MailFolder {
     id: string;
     /** Well-known name: inbox, drafts, sentitems, deleteditems, junkemail, archive. */
@@ -12,11 +14,6 @@ export interface MailFolder {
 export interface MailAddress {
     name: string;
     email?: string;
-}
-
-export interface MailItemRef {
-    id: string;
-    changeKey?: string;
 }
 
 export interface MailAttachmentInfo {

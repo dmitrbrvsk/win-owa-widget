@@ -11,8 +11,9 @@ import { EventOptionsHint, EventTimeFacts } from './event-time-facts';
 import { eventColor, joinHost } from './hooks';
 import { Icon } from './icons';
 import { InvitationImpact } from './invitation-impact';
+import { linkify } from './linkify';
 import { MeetingActions } from './meeting-actions';
-import { linkify, MeetingDescription } from './meeting-description';
+import { MeetingDescription } from './meeting-description';
 import { MeetingExtrasPanel } from './meeting-extras';
 import { MeetingFiles } from './meeting-files';
 import { meetingMenuProps } from './meeting-menu';
@@ -20,6 +21,7 @@ import { MeetingNote } from './meeting-note';
 import { MeetingPreparation } from './meeting-preparation';
 import { SeriesConflicts } from './series-conflicts';
 import { type Props, useEventDetail } from './use-event-detail';
+import { WriteParticipants } from './write-participants';
 
 export function Detail(props: Props) {
     return <EventDetail key={props.event.id} {...props} />;
@@ -163,6 +165,13 @@ function EventDetail(props: Props) {
                 {/* What the person came for comes first: the answer and what helps to give it. */}
                 <ConflictNote event={event} events={events} t={t} lang={lang} toast={toast} />
                 <MeetingActions {...meetingActions} />
+                <WriteParticipants
+                    snap={props.snap}
+                    event={event}
+                    details={details}
+                    ru={lang === 'ru'}
+                    toast={toast}
+                />
                 {props.snap && props.now && !meetingActions.series && (
                     <InvitationImpact
                         event={event}

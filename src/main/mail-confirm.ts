@@ -1,15 +1,27 @@
-import { oneLine } from '../../shared/text';
-import { type OutgoingMail } from '../owa/mail-send-soap';
+import { type MailAction } from '../shared/mail';
+import { type OutgoingMail } from '../shared/mail-fields';
+import { oneLine } from '../shared/text';
 
-import { pagedDialogs } from './dialog-pages';
-import { type MessageHandle } from './mail-handles';
+import { pagedDialogs } from './mcp/dialog-pages';
+
+export interface MailOriginal {
+    sender: string;
+    replyTo: string[];
+    subject: string;
+    recipients: string[];
+    incomplete: boolean;
+    received?: string;
+    excerpt: string;
+    files: string[];
+    fileCount: number;
+}
 
 export interface MailDraft extends OutgoingMail {
-    original?: MessageHandle;
+    original?: MailOriginal;
 }
 
 export interface MailChange {
-    action: 'read' | 'unread' | 'flag' | 'unflag' | 'move';
+    action: MailAction;
     topics: string[];
     count: number;
     destination?: string;
@@ -67,11 +79,15 @@ function description(change: MailChange | MailDraft, en: boolean) {
     }
     const everyone = en ? 'original To and Cc' : 'получатели и копия исходного письма';
     const to = change.to.join(', ') || `${change.original?.replyTo.join(', ')} + ${everyone}`;
-    const cc = change.cc.length ? `\n${en ? 'Cc' : 'Копия'}: ${change.cc.join(', ')}` : '';
+    const copyLine = (label: string, people: string[] = []) =>
+        people.length ? `\n${label}: ${people.join(', ')}` : '';
+    const copies =
+        copyLine(en ? 'Cc' : 'Копия', change.cc) +
+        copyLine(en ? 'Bcc' : 'Скрытая копия', change.bcc);
     return {
         prompt: sendPrompts[change.kind][en ? 1 : 0],
         approve: en ? 'Send' : 'Отправить',
-        detail: `${originalDetails(change, en)}${en ? 'To' : 'Кому'}: ${to}${cc}\n${en ? 'Subject' : 'Тема'}: ${change.subject}\n\n${change.body}`,
+        detail: `${originalDetails(change, en)}${en ? 'To' : 'Кому'}: ${to}${copies}\n${en ? 'Subject' : 'Тема'}: ${change.subject}\n\n${change.body}`,
     };
 }
 
@@ -85,4 +101,22 @@ export function mailDialogs(change: MailChange | MailDraft, en: boolean, account
         buttons: [en ? 'Cancel' : 'Отмена', approve],
         en,
     });
+}
+
+/** Only the last page offers Send. A stale account or revoked access invalidates consent. */
+export async function confirmMail(
+    change: MailChange | MailDraft,
+    english: boolean,
+    identity: string,
+    check: () => void,
+    ask: (page: Electron.MessageBoxOptions) => Promise<boolean>,
+): Promise<boolean> {
+    for (const page of mailDialogs(change, english, identity)) {
+        check();
+        // eslint-disable-next-line no-await-in-loop -- Pages must be reviewed in order.
+        const approved = await ask(page);
+        if (!approved) return false;
+        check();
+    }
+    return true;
 }

@@ -20,12 +20,11 @@ const env = vi.hoisted(() => {
         sync: { phase: 'ok' },
         accountRevision: 1,
         demo: false,
-        withMail: async (
-            call: (client: { send: typeof send }) => Promise<void>,
-            guard: () => void,
-        ) => {
-            guard();
-            await call({ send });
+        mail: {
+            send: async (letter: unknown, guard: () => void) => {
+                guard();
+                await send(letter);
+            },
         },
     };
     const handlers = new Map<string, (...args: unknown[]) => unknown>();
@@ -161,7 +160,7 @@ it('accepts a single native click only for the advertised organizer and fixed fi
 it('pauses a scheduled letter if privacy starts while it waits for the mail connection', async () => {
     const context = { sender: env.sender };
     await env.handlers.get(IPC.queueLetter)!(context, 'work', payload);
-    vi.spyOn(env.calendar, 'withMail').mockImplementationOnce(async (_call, guard) => {
+    vi.spyOn(env.calendar.mail, 'send').mockImplementationOnce(async (_call, guard) => {
         env.calendar.settings.privacyMode = true;
         guard();
     });

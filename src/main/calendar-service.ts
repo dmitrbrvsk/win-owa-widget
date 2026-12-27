@@ -23,7 +23,6 @@ import {
 } from '../shared/types';
 
 import { type MeetingField } from './owa/ews-meeting';
-import { type MailClient } from './owa/mail-client';
 import { type OrgHierarchy, type PersonProfile } from './owa/people';
 import { CalendarDiagnostics } from './calendar-diagnostics';
 import { CalendarMeetings } from './calendar-meetings';
@@ -32,6 +31,7 @@ import { CalendarQueries } from './calendar-queries';
 import { type CalendarProfileStorage, CalendarRuntime } from './calendar-runtime';
 import { CalendarSettings } from './calendar-settings';
 import { type CertificateApproval } from './certificate-consent';
+import { MailService } from './mail-service';
 
 export { STALE_MEETING_MESSAGE } from './cancelled-meetings';
 
@@ -39,6 +39,7 @@ export { type CalendarProfileStorage } from './calendar-runtime';
 
 // eslint-disable-next-line unicorn/prefer-event-target -- Electron integrations and existing listeners use named EventEmitter events with multiple payload arguments.
 export class CalendarService extends EventEmitter {
+    readonly mail: MailService;
     private readonly runtime: CalendarRuntime;
     private readonly meetings: CalendarMeetings;
     private readonly preferences: CalendarPreferences;
@@ -51,6 +52,7 @@ export class CalendarService extends EventEmitter {
         this.runtime = new CalendarRuntime(demo, isOnline, profile, (event, ...args) =>
             this.emit(event, ...args),
         );
+        this.mail = new MailService(this.runtime);
         this.meetings = new CalendarMeetings(this.runtime);
         this.preferences = new CalendarPreferences(this.runtime);
         this.directory = new CalendarQueries(this.runtime);
@@ -190,10 +192,6 @@ export class CalendarService extends EventEmitter {
     }
     personProfile(email: string): Promise<PersonProfile | undefined> {
         return this.directory.personProfile(email);
-    }
-    /** `check` accompanies only a change the person has confirmed; it runs right before the request. */
-    withMail<T>(call: (mail: MailClient) => Promise<T>, check?: () => void): Promise<T> {
-        return this.runtime.requestMail((client) => call(client.mail(check)), check !== undefined);
     }
     scheduleVacationReply(
         address: string,

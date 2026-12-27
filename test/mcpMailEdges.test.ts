@@ -73,7 +73,7 @@ it('surfaces a direct Exchange error instead of returning an empty inbox', async
     service.mockResolvedValueOnce(
         response({ Body: { ResponseClass: 'Error', ResponseCode: 'ErrorAccessDenied' } }),
     );
-    await expect(client.conversations('inbox', undefined, false, 10)).rejects.toMatchObject({
+    await expect(client.conversations('inbox', undefined, 'all', 10)).rejects.toMatchObject({
         kind: 'server',
     });
 });

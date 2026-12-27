@@ -20,6 +20,28 @@ const api: OwaApi = {
         ipcRenderer.invoke(IPC.openColleagueRoom, account, email, url),
     openPreparationLink: (account, id, url) =>
         ipcRenderer.invoke(IPC.openPreparationLink, account, id, url),
+    openMail: (target) => ipcRenderer.invoke(IPC.openMail, target),
+    mailTarget: (account) => ipcRenderer.invoke(IPC.mailTarget, account),
+    onMailTarget: (cb) => subscribe(IPC.mailTargeted, () => cb()),
+    mailUnread: () => ipcRenderer.invoke(IPC.mailUnread),
+    mailFindTime: (account, message) => ipcRenderer.invoke(IPC.mailFindTime, account, message),
+    mailOpenLink: (url) => ipcRenderer.invoke(IPC.mailOpenLink, url),
+    mailAutoReply: (account) => ipcRenderer.invoke(IPC.mailAutoReply, account),
+    mailAutoReplyOff: (account) => ipcRenderer.invoke(IPC.mailAutoReplyOff, account),
+    onMailChanged: (cb) => subscribe<string | undefined>(IPC.mailChanged, (id) => cb(id)),
+    mailChange: (account, messages, action, folder) =>
+        ipcRenderer.invoke(IPC.mailChange, account, messages, action, folder),
+    mailUndo: (account, token) => ipcRenderer.invoke(IPC.mailUndo, account, token),
+    mailSeen: (account, messages) => ipcRenderer.invoke(IPC.mailSeen, account, messages),
+    mailFolders: (account) => ipcRenderer.invoke(IPC.mailFolders, account),
+    mailList: (account, folder, query, cursor, filter) =>
+        ipcRenderer.invoke(IPC.mailList, account, folder, query, cursor, filter),
+    mailThread: (account, id) => ipcRenderer.invoke(IPC.mailThread, account, id),
+    mailFiles: (account, message, action, file) =>
+        ipcRenderer.invoke(IPC.mailFiles, account, message, action, file),
+    mailInbox: (account, offset) => ipcRenderer.invoke(IPC.mailInbox, account, offset),
+    mailMessage: (account, id) => ipcRenderer.invoke(IPC.mailMessage, account, id),
+    mailSend: (account, draft) => ipcRenderer.invoke(IPC.mailSend, account, draft),
     getMeetingTemplates: (account) => ipcRenderer.invoke(IPC.getMeetingTemplates, account),
     saveMeetingTemplate: (account, input) =>
         ipcRenderer.invoke(IPC.saveMeetingTemplate, account, input),
@@ -72,6 +94,8 @@ const api: OwaApi = {
     openSettings: () => ipcRenderer.invoke(IPC.openSettings),
     openAvailability: () => ipcRenderer.invoke(IPC.openAvailability),
     openCalendar: (selection) => ipcRenderer.invoke(IPC.openCalendar, selection),
+    getFindTime: () => ipcRenderer.invoke(IPC.getFindTime),
+    onFindTime: (cb) => subscribe(IPC.findTime, cb),
     getCalendarSelection: () => ipcRenderer.invoke(IPC.getCalendarSelection),
     onCalendarSelection: (cb) => subscribe(IPC.calendarSelection, cb),
     getAvailability: (r, source) => ipcRenderer.invoke(IPC.getAvailability, r, source),

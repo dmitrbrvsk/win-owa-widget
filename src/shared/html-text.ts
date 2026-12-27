@@ -1,4 +1,6 @@
 // Plain text from an HTML message body. Decode only bounded entity names and numeric references.
+import { isHttpLink, linksInText, safeUrl } from './meeting-url';
+
 const ENTITIES: Record<string, string> = {
     amp: '&',
     lt: '<',
@@ -53,11 +55,65 @@ export function tagEnd(html: string, start: number) {
     return -1;
 }
 
-/** Converts cleaned HTML to readable plain text; strips scripts, styles and comments. */
-export function htmlToText(html: string): string {
-    let out = '';
+/** What a tag leaves in the text: a line break, or a tab that keeps the cells of a row together. */
+function separator(name: string, tag: string) {
+    if (BLOCK.has(name)) return '\n';
+    return tag === '/td' || tag === '/th' ? '\t' : '';
+}
+
+/** The web address of an opening `<a>` tag, or nothing for other kinds of links. */
+function webAddress(tag: string) {
+    const href = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(tag);
+    const raw = decodeEntities(href?.[1] ?? href?.[2] ?? href?.[3] ?? '').trim();
+    return isHttpLink(raw.toLowerCase()) ? safeUrl(raw) : null;
+}
+
+/** What to write for the text of a link, so that where it leads is not lost. */
+function linkText(href: string, label: string) {
+    const shown = label.trim();
+    // A link around a picture alone says nothing.
+    if (!shown) return label;
+    if (safeUrl(shown) !== href) return `${label} <${href}>`;
+    // The text is the address itself: it stays unless only a part of it would be clickable.
+    return linksInText(shown)[0] === href ? label : `<${href}>`;
+}
+
+/**
+ * Follows the `<a>` tags and writes the addresses, `budget` characters of them at most. Only the
+ * pieces of one link are ever joined: joining the whole text for each would take a hostile letter
+ * minutes to read.
+ */
+function linkAddresses(budget: number) {
+    let open: { href: string; from: number } | undefined;
+    let room = budget;
+    return (source: string, parts: string[]) => {
+        if (!source.startsWith('/')) {
+            const href = webAddress(source);
+            open = href ? { href, from: parts.length } : undefined;
+            return;
+        }
+        if (!open) return;
+        const { href, from } = open;
+        open = undefined;
+        const label = parts.slice(from).join('');
+        const written = linkText(href, label);
+        const cost = written.length - label.length;
+        if (cost > room) return;
+        room -= cost;
+        parts.length = from;
+        parts.push(written);
+    };
+}
+
+/**
+ * Converts cleaned HTML to readable plain text; strips scripts, styles and comments.
+ * A `linkBudget` writes the address behind the text of a link after it, in angle brackets.
+ */
+export function htmlToText(html: string, { linkBudget = 0 } = {}): string {
+    const parts: string[] = [];
     let i = 0;
     let pre = 0;
+    const address = linkBudget > 0 ? linkAddresses(linkBudget) : undefined;
     while (i < html.length) {
         const ch = html[i];
         if (ch !== '<') {
@@ -65,7 +121,7 @@ export function htmlToText(html: string): string {
             const end = next === -1 ? html.length : next;
             // Outside <pre> a tab or a line break in the source is only a space.
             const raw = html.slice(i, end);
-            out += decodeEntities(pre > 0 ? raw : raw.replaceAll(/[\t\r\n]+/g, ' '));
+            parts.push(decodeEntities(pre > 0 ? raw : raw.replaceAll(/[\t\r\n]+/g, ' ')));
             i = end;
             continue;
         }
@@ -76,10 +132,8 @@ export function htmlToText(html: string): string {
         }
         const close = tagEnd(html, i);
         if (close === -1) break;
-        const tag = html
-            .slice(i + 1, close)
-            .trim()
-            .toLowerCase();
+        const source = html.slice(i + 1, close).trim();
+        const tag = source.toLowerCase();
         const name = tag.replace(/^\//, '').split(/[\s/]/, 1)[0] ?? '';
         if (name === 'script' || name === 'style') {
             const closing = name === 'script' ? /<\/script\s*>/gi : /<\/style\s*>/gi;
@@ -88,12 +142,13 @@ export function htmlToText(html: string): string {
             continue;
         }
         if (name === 'pre') pre = Math.max(0, pre + (tag.startsWith('/') ? -1 : 1));
-        if (BLOCK.has(name)) out += '\n';
-        // Cells of one row stay on one line.
-        if (tag === '/td' || tag === '/th') out += '\t';
+        parts.push(separator(name, tag));
+        // The tag as written: its address must keep its case.
+        if (name === 'a') address?.(source, parts);
         i = close + 1;
     }
-    return out
+    return parts
+        .join('')
         .split('\n')
         .map((line) =>
             line

@@ -1,8 +1,9 @@
 // Dependencies of the MCP mail tools: all Exchange work is injected, tools stay testable.
+import { type OutgoingMail } from '../../shared/mail-fields';
+import { type MailChange, type MailDraft } from '../mail-confirm';
 import { type MoveOutcome } from '../owa/mail-parsers';
 import { type MailField } from '../owa/mail-payloads';
 import { type SearchQueryInput } from '../owa/mail-search-payloads';
-import { type OutgoingMail } from '../owa/mail-send-soap';
 import {
     type MailConversationPage,
     type MailFolder,
@@ -11,8 +12,6 @@ import {
     type MailSearchPage,
     type MailThread,
 } from '../owa/mail-types';
-
-import { type MailChange, type MailDraft } from './mail-confirm';
 
 export interface MailSearchResult {
     page: MailSearchPage;
@@ -62,5 +61,9 @@ export interface MailToolDeps {
         accountId: string | undefined,
         check: () => void,
     ) => Promise<void>;
-    send: (outgoing: OutgoingMail, accountId?: string, check?: () => void) => Promise<void>;
+    send: (
+        outgoing: OutgoingMail,
+        accountId: string | undefined,
+        check: () => void,
+    ) => Promise<void>;
 }

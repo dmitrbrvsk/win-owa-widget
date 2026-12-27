@@ -16,6 +16,24 @@ export function MeetingFiles({
     files: MeetingFile[];
     lang: Lang;
 }) {
+    return (
+        <AttachmentList
+            files={files}
+            lang={lang}
+            load={(action, file) => api.meetingFiles(id, action, file)}
+        />
+    );
+}
+
+export function AttachmentList({
+    files,
+    lang,
+    load,
+}: {
+    files: MeetingFile[];
+    lang: Lang;
+    load: (action: FileAction, file?: string) => Promise<FileResult>;
+}) {
     const ru = lang === 'ru';
     const [busy, setBusy] = useState(false);
     const [status, setStatus] = useState('');
@@ -29,7 +47,7 @@ export function MeetingFiles({
         setStatus('');
         setBusy(true);
         try {
-            const result = await api.meetingFiles(id, action, file?.id);
+            const result = await load(action, file?.id);
             if (action === 'preview' && file) {
                 setPreview({ ...result, id: file.id });
                 if (result.text === undefined && !result.image)

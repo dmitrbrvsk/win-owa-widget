@@ -28,6 +28,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
     ...DEFAULT_POPUP_TOOLBAR,
     welcomeDone: false,
     privacyMode: false,
+    mailEnabled: false,
+    mailMarkRead: true,
+    mailNotify: true,
+    mailTray: true,
+    mailSignature: '',
     hotkeys: { ...DEFAULT_HOTKEYS },
     showFreeTime: true,
 };

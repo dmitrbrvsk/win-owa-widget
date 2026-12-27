@@ -7,6 +7,7 @@ import { type Snapshot } from '../shared/types';
 import { AccountPicker } from './account-controls';
 import { Alert } from './alert';
 import { Grid, Legend, optionText } from './availability-table';
+import { FindTimeNote } from './find-time-note';
 import { Icon } from './icons';
 import { ParticipantGroups } from './participant-groups';
 import { PeopleField } from './people-field';
@@ -46,6 +47,7 @@ export function Availability({ snap }: { snap: Snapshot }) {
     const {
         t,
         attendees,
+        letter,
         setDuration,
         setWeek,
         openWeek,
@@ -114,6 +116,7 @@ export function Availability({ snap }: { snap: Snapshot }) {
                 </div>
                 <AccountPicker snap={snap} />
                 <p className='sec'>{t.availLead}</p>
+                {letter && <FindTimeNote request={letter} en={lang === 'en'} />}
             </header>
 
             {/* A failed request means the grid below is not the truth: say so at the top, not under the grid. */}

@@ -28,6 +28,8 @@ export interface Snapshot {
     taskbarLight: boolean;
     /** The meetings the person has written a note on (the notes themselves are asked for one at a time). */
     noteIds: string[];
+    /** Unread mail of the shown accounts; the letters themselves never travel with the snapshot. */
+    mailUnread?: number;
     /** Legacy notes without an account owner are preserved and never opened automatically. */
     hasUnassignedNotes?: boolean;
     accountRecovery?: 'available' | 'retry';

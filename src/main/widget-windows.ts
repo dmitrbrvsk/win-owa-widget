@@ -1,3 +1,4 @@
+import { type FindTimeRequest } from '../shared/find-time';
 import { type CalendarSelection, type CreateMeetingPrefill, IPC } from '../shared/types';
 
 import { DEMO } from './app-environment';
@@ -131,20 +132,40 @@ export function openCreateMeeting(
 
 // ---------- Free time search ----------
 
-export function openAvailability() {
+/** `request` fills the search with the people of a letter; an open window starts over with them. */
+export function openAvailability(
+    request?: FindTimeRequest,
+    accountId = runtime.accounts?.primaryId,
+) {
     hidePopup();
-    if (appWindows.availabilityWin && !appWindows.availabilityWin.isDestroyed()) {
-        appWindows.availabilityWin.show();
-        appWindows.availabilityWin.focus();
-        return;
+    const pending = request ? { accountId, request } : null;
+    const current = appWindows.availabilityWin;
+    if (current && !current.isDestroyed()) {
+        const moved =
+            request &&
+            runtime.accounts &&
+            windowAccounts.get(current.webContents)?.id !== accountId;
+        if (!moved) {
+            if (request) {
+                appWindows.pendingFindTime = pending;
+                current.webContents.send(IPC.findTime, request);
+            }
+            current.show();
+            current.focus();
+            return;
+        }
+        // A search for another account starts in its own window, never in this renderer.
+        current.destroy();
     }
-    appWindows.availabilityWin = createAvailability(runtime.service.settings.theme);
-    if (runtime.accounts?.primaryId)
-        windowAccounts.set(appWindows.availabilityWin.webContents, {
-            id: runtime.accounts.primaryId,
-        });
-    appWindows.availabilityWin.on('closed', () => {
+    const created = createAvailability(runtime.service.settings.theme);
+    appWindows.availabilityWin = created;
+    if (accountId) windowAccounts.set(created.webContents, { id: accountId });
+    // Set last: a window destroyed just above clears it on closing.
+    appWindows.pendingFindTime = pending;
+    created.on('closed', () => {
+        if (appWindows.availabilityWin !== created) return;
         appWindows.availabilityWin = undefined;
+        appWindows.pendingFindTime = null;
     });
 }
 

@@ -4,6 +4,7 @@ import { api } from './api';
 import { ConnectionSettings } from './connection-settings';
 import { ExtraSettings } from './extra-settings';
 import { CheckControls } from './invitation-review';
+import { MailPreferences } from './mail-preferences';
 import { Preferences } from './preferences';
 import { PrivacyLink } from './privacy-choices';
 import { SettingsNav } from './settings-nav';
@@ -52,6 +53,12 @@ export function Settings({ snap }: { snap: Snapshot }) {
 
             <ConnectionSettings {...connectionSettings} />
             <Preferences {...preferences} />
+
+            <MailPreferences
+                settings={s}
+                en={lang === 'en'}
+                onChange={(patch) => setS({ ...s, ...patch })}
+            />
 
             <h2
                 id='appearance-title'

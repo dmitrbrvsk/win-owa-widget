@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dedupeEmails, isEmail, parseAddressList } from '../src/shared/email';
+import { dedupeEmails, isEmail, parseAddressList, unsendablePart } from '../src/shared/email';
 import { parseIsoInstant } from '../src/shared/validate';
 
 import { time } from './createFixtures';
@@ -133,6 +133,23 @@ describe('pasted address lists', () => {
         const many = Array.from({ length: 5000 }, (_, i) => `u${i}@example.com`).join(',');
         expect(parseAddressList(many).addresses.length).toBeLessThanOrEqual(1000);
     });
+});
+
+describe('what a send would lose', () => {
+    it.each([
+        ['petrov a@x.ru', 'petrov'],
+        ['petrov, a@x.ru', 'petrov'],
+        ['Ivan <i@x.ru>, petrov', 'petrov'],
+        ['bad@ a@x.ru', 'bad@'],
+        ['ivan', 'ivan'],
+    ])('names the piece of "%s"', (text, piece) => expect(unsendablePart(text)).toBe(piece));
+
+    it.each([
+        '',
+        'a@x.ru - b@x.ru',
+        'Иван Иванов <ivan@x.ru>; "Петров, Пётр" <petr@x.ru>; (anna@x.ru)',
+        'Иванов, Иван <ivan@x.ru>',
+    ])('loses nothing in "%s"', (text) => expect(unsendablePart(text)).toBeUndefined());
 });
 
 describe('ISO instants', () => {

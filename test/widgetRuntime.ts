@@ -26,7 +26,6 @@ interface MenuItem {
     enabled?: boolean;
     click?: () => void;
 }
-
 export async function bootWidget(
     demo = true,
     locale = 'en',

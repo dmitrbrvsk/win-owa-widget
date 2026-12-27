@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { colleagueSlot, type DirectoryCard } from '../shared/colleague-card';
 import { type Colleague } from '../shared/colleagues';
 import { hm, shortDay } from '../shared/format';
+import { mailAvailable } from '../shared/mail-target';
 import { type AvailabilityResult, type Snapshot } from '../shared/types';
 
 import { api } from './api';
@@ -48,6 +49,20 @@ export function ColleagueCard({ snap, p, now, status, availability, close }: Pro
             .openCreateMeeting({ ...time, attendees: [p.email] })
             .catch((e) => setError(ipcMessage(e)));
     };
+    const mail = mailAvailable(snap.settings);
+    // With mail on, the letter is written in the mail window; otherwise it goes to the outbox here.
+    const write = () => {
+        if (!mail) {
+            setWriting(!writing);
+            return;
+        }
+        void api
+            .openMail({
+                accountId: snap.primaryAccountId,
+                compose: { to: [p.email], cc: [], subject: '' },
+            })
+            .catch((e) => setError(ipcMessage(e)));
+    };
     return (
         <ScheduleDialog title={p.name || p.email} close={finish}>
             <div className='workday-form'>
@@ -69,11 +84,7 @@ export function ColleagueCard({ snap, p, now, status, availability, close }: Pro
                     <button className='btn primary compact' type='button' onClick={draft}>
                         {ru ? 'Назначить встречу' : 'Schedule meeting'}
                     </button>
-                    <button
-                        className='btn compact'
-                        type='button'
-                        onClick={() => setWriting(!writing)}
-                    >
+                    <button className='btn compact' type='button' onClick={write}>
                         {ru ? 'Написать' : 'Write'}
                     </button>
                     {p.room && (
@@ -91,14 +102,16 @@ export function ColleagueCard({ snap, p, now, status, availability, close }: Pro
                     )}
                 </div>
                 {error && <div role='alert'>{error}</div>}
-                <div hidden={!writing}>
-                    <Letter
-                        setDirty={setMailDirty}
-                        ru={ru}
-                        email={p.email}
-                        account={snap.primaryAccountId ?? 'demo'}
-                    />
-                </div>
+                {!mail && (
+                    <div hidden={!writing}>
+                        <Letter
+                            setDirty={setMailDirty}
+                            ru={ru}
+                            email={p.email}
+                            account={snap.primaryAccountId ?? 'demo'}
+                        />
+                    </div>
+                )}
                 <PersonalNote {...{ owner, email: p.email, ru, setDirty }} />
                 <ColleagueHistory {...{ snap, now, ru, email: p.email }} />
             </div>

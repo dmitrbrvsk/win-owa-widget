@@ -9,6 +9,12 @@ import { connectedSettings } from './connectedSettings';
 
 export const t = dict('en');
 
+/** What the address fields ask for: nobody is known and the directory finds no one. */
+export const noDirectory = {
+    getFrequent: async () => ({ people: [], places: [] }),
+    resolvePeople: async () => [],
+};
+
 export const meeting: CalendarEvent = {
     id: 'review',
     accountId: 'work',

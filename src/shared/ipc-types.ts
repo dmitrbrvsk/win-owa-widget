@@ -17,8 +17,10 @@ import {
     type StatsRequest,
 } from './calendar-types';
 import { type DirectoryCard } from './colleague-card';
+import { type FindTimeRequest } from './find-time';
 import { type FrequentApi } from './frequent';
 import { type HotkeyApi } from './hotkeys';
+import { MAIL_IPC, type MailApi } from './mail';
 import { type McpApi } from './mcp';
 import { type ExtrasApi } from './meeting-extras';
 import { type TemplateApi } from './meeting-templates';
@@ -53,6 +55,7 @@ export interface OwaApi
         ScheduleApi,
         CalendarPlanningApi,
         ExtrasApi,
+        MailApi,
         McpApi,
         AccountRecoveryApi,
         HotkeyApi,
@@ -114,6 +117,9 @@ export interface OwaApi
     openAvailability(): Promise<void>;
     openCalendar(selection?: CalendarSelection): Promise<void>;
     getCalendarSelection(): Promise<CalendarSelection | null>;
+    /** What a letter asked the free time search for, on the account it was asked on. */
+    getFindTime(): Promise<FindTimeRequest | null>;
+    onFindTime(cb: (request: FindTimeRequest) => void): () => void;
     onCalendarSelection(cb: (selection: CalendarSelection) => void): () => void;
     /** Free/busy of the given people for one window (at most 14 days), plus the user's own mailbox when the server tells. */
     getAvailability(request: AvailabilityRequest, source?: string): Promise<AvailabilityResult>;
@@ -157,6 +163,7 @@ export interface OwaApi
 }
 
 export const IPC = {
+    ...MAIL_IPC,
     conference: 'owa:conference',
     alternativeTimes: 'owa:alternativeTimes',
     watchSlots: 'owa:watchSlots',
@@ -212,6 +219,8 @@ export const IPC = {
     openSettings: 'owa:openSettings',
     openAvailability: 'owa:openAvailability',
     openCalendar: 'owa:openCalendar',
+    getFindTime: 'owa:getFindTime',
+    findTime: 'owa:findTime',
     getCalendarSelection: 'owa:getCalendarSelection',
     calendarSelection: 'owa:calendarSelection',
     getAvailability: 'owa:getAvailability',

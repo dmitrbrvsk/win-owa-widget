@@ -42,8 +42,9 @@ export function useSmartAttendees(t: Dict, changed: () => void) {
         }));
         changed();
     }
-    function apply(groupEmails: string[]) {
-        setLists({ required: dedupeEmails(groupEmails).slice(0, MAX_PEOPLE), optional: [] });
+    /** Starts over with these people: what was added or half typed before goes away. */
+    function load(next: AttendeeLists) {
+        setLists(next);
         setDrafts({ required: '', optional: '' });
         setNames({});
         changed();
@@ -55,7 +56,9 @@ export function useSmartAttendees(t: Dict, changed: () => void) {
         emails,
         taken,
         hasDraft,
-        apply,
+        apply: (group: string[]) =>
+            load({ required: dedupeEmails(group).slice(0, MAX_PEOPLE), optional: [] }),
+        load,
         addPeople,
         remove,
         setDraft: (role: AttendeeRole, value: string) =>

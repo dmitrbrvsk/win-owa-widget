@@ -207,3 +207,13 @@ it('trusting a certificate changes only the account that presented it', async ()
     expect(a.settings.account.trustedCertFingerprint).toBeUndefined();
     expect(b.settings.account.trustedCertFingerprint).toBe(certificate.fingerprint);
 });
+
+it('says which account has synced', async () => {
+    const registry = openRegistry();
+    const a = registry.add(draft('A'));
+    const synced = vi.fn();
+    registry.on('synced', synced);
+    registry.start();
+    await registry.syncNow('manual');
+    expect(synced).toHaveBeenCalledWith(a);
+});

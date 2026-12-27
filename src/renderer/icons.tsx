@@ -90,6 +90,17 @@ const P: Record<string, React.ReactNode> = {
             <path d='M6.5 20.5V13M11.5 20.5V8M16.5 20.5v-5.5' />
         </React.Fragment>
     ),
+    inbox: (
+        <React.Fragment>
+            <path d='M3 13 6 5h12l3 8v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z' />
+            <path d='M3 13h5l2 3h4l2-3h5' />
+        </React.Fragment>
+    ),
+    flag: <path d='M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0' />,
+    trash: <path d='M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3' />,
+    reply: <path d='M9 7 4 12l5 5m-5-5h9a7 7 0 0 1 7 7' />,
+    'reply-all': <path d='m7 7-5 5 5 5m5-10-5 5 5 5m-5-5h8a7 7 0 0 1 7 7' />,
+    forward: <path d='m15 7 5 5-5 5m5-5h-9a7 7 0 0 0-7 7' />,
     mail: (
         <React.Fragment>
             <rect x='3' y='5.5' width='18' height='13' rx='2' />

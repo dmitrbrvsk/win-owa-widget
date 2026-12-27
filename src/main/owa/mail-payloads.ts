@@ -1,4 +1,6 @@
 // OWA service.svc request bodies for folders, lists, reading, marks and moves. Pure builders.
+import { type MailFilter, type MailMark } from '../../shared/mail';
+
 import { type MailItemRef } from './mail-types';
 import { header } from './payloads';
 
@@ -105,10 +107,17 @@ function descending(fields: string[]) {
     }));
 }
 
+const VIEW_FILTERS: Record<MailFilter, string> = {
+    all: 'All',
+    unread: 'Unread',
+    attachments: 'HasAttachment',
+    flagged: 'Flagged',
+};
+
 export function findConversationPayload(
     folder: string | undefined,
     cursor: string | undefined,
-    unreadOnly: boolean,
+    filter: MailFilter,
     count: number,
     timeZoneId: string,
 ) {
@@ -131,7 +140,7 @@ export function findConversationPayload(
             Paging: cursor
                 ? seekPaging(cursor, 'ConversationInstanceKey', count)
                 : firstPage(count),
-            ViewFilter: unreadOnly ? 'Unread' : 'All',
+            ViewFilter: VIEW_FILTERS[filter],
             FocusedViewFilter: -1,
             SortOrder: descending([
                 'ConversationLastDeliveryOrRenewTime',
@@ -154,7 +163,7 @@ const READING_SHAPE = {
     FilterInlineSafetyTips: true,
     MaximumBodySize: 2_097_152,
     MaximumRecipientsToReturn: 20,
-    AdditionalProperties: [propertyUri('ReplyTo')],
+    AdditionalProperties: ['ReplyTo', 'IsRead', 'Flag', 'ParentFolderId'].map(propertyUri),
     CssScopeClassName: 'rps_owaw',
 };
 
@@ -213,6 +222,12 @@ export function getItemPayload(ref: MailItemRef, timeZoneId: string) {
 }
 
 export type MailField = 'IsRead' | 'Flag';
+
+export function mailMark(action: MailMark) {
+    return action === 'read' || action === 'unread'
+        ? { field: 'IsRead' as const, isRead: action === 'read' }
+        : { field: 'Flag' as const, flagged: action === 'flag' };
+}
 
 export function updateItemsPayload(
     targets: MailItemRef[],

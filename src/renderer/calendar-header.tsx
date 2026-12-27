@@ -7,6 +7,7 @@ import { api } from './api';
 import { CalendarScale } from './calendar-scale';
 import { ipcMessage } from './hooks';
 import { Icon } from './icons';
+import { MailButton } from './mail-button';
 import { CalendarSearch } from './meeting-search';
 import { OutboxButton } from './outbox';
 import { type useCalendar } from './use-calendar';
@@ -110,6 +111,7 @@ export function CalendarHeader({
                     >
                         <Icon name='lock' />
                     </button>
+                    <MailButton snap={snap} />
                     <button
                         type='button'
                         className='icon-btn'

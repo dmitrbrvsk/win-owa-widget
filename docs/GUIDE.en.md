@@ -69,6 +69,8 @@ Review the dates, message and covering colleague in the vacation planner. Select
 
 Once you see **Reply scheduled**, edit or cancel it in OWA. Changing fields in the planner does not update Exchange. If the connection drops, check the current status in OWA before retrying. Demo mode leaves Exchange settings unchanged.
 
+If the mail window is enabled, its **Auto-reply** button shows whether the mailbox answers by itself and can turn that off; change the text or the period in OWA.
+
 ### Create a meeting from text
 
 Press **Ctrl+K** in the full calendar, type “Lunch every weekday at 13:00” or “Обед каждый будний день в 13:00” and select **Create from text…**. Check the title, date, duration and guests. If several colleagues match a name, choose the correct address.
@@ -227,7 +229,7 @@ How this works and its limits:
 <details>
 <summary><b>What is this, and how does it differ from Outlook?</b></summary>
 
-A small app in the Windows notification area: it shows meetings from your Exchange server through OWA, reminds you about them, joins calls with one click, answers invitations, creates meetings and finds free time. The full calendar lets you compose email and choose when to send it.
+A small app in the Windows notification area: it shows meetings from your Exchange server through OWA, reminds you about them, joins calls with one click, answers invitations, creates meetings and finds free time. The full calendar lets you compose email and choose when to send it. To read and reply to messages, enable the [experimental inbox](MAIL.en.md) in Settings.
 </details>
 
 <details>

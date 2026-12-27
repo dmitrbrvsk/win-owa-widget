@@ -55,8 +55,16 @@ it('minifies shipped Node bundles and emits only local external source maps', ()
         expect(map.sourcesContent.length).toBe(map.sources.length);
     }
     // Main includes parse5, named entities, the meeting tools, the outbox and four MCP tools.
-    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(960_000);
-    expect(Buffer.byteLength(read('preload/index.js'))).toBeLessThan(10_500);
+    // Desktop folders, conversation/search pages, attachments and four IPC calls add
+    // ~6 KB in main and ~350 bytes in preload on top of the original EWS inbox.
+    // Per-message marks, moves, native consent and the mutable demo add another ~3 KB.
+    // Bulk actions, undo, replies to everyone and forwarding of the mail window add ~4 KB.
+    // The background mail check, its notifications and the tray block add ~6 KB.
+    // The free time search opened from a letter adds ~200 bytes of channels in preload.
+    // Meeting from a letter, writing from the calendar, list filters, links and the signature add
+    // a few KB to main.
+    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(1_000_000);
+    expect(Buffer.byteLength(read('preload/index.js'))).toBeLessThan(11_500);
     // SDK 2.6, OpenTelemetry and 33 tool schemas (~539 KB).
     expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(540_000);
 });
@@ -120,6 +128,7 @@ it('loads each screen through a flat JavaScript route chunk and keeps entry code
     const dynamicChunks = chunks(renderer).filter((chunk) => chunk.isDynamicEntry);
     for (const name of [
         'popup',
+        'mail',
         'calendar',
         'settings',
         'welcome',

@@ -32,7 +32,10 @@ const subscriptions = {
     onReminder: 'reminder',
     onPopupShown: 'popupShown',
     onOpenEvent: 'openEvent',
+    onMailChanged: 'mailChanged',
+    onMailTarget: 'mailTargeted',
     onCreatePrefill: 'createPrefill',
+    onFindTime: 'findTime',
 } as const satisfies Partial<Record<keyof OwaApi, keyof typeof IPC>>;
 
 type Request = Exclude<keyof OwaApi, keyof typeof subscriptions | 'resizePopup'>;
@@ -52,8 +55,10 @@ const groups = [
         'openSettings',
         'openAvailability',
         'getCalendarSelection',
+        'getFindTime',
         'openChanges',
         'openStats',
+        'mailUnread',
         'closeWindow',
         'quit',
         'getReminder',
@@ -86,6 +91,12 @@ const groups = [
         'meetingMenu',
         'forgetCertificate',
         'listLetters',
+        'openMail',
+        'mailTarget',
+        'mailOpenLink',
+        'mailAutoReply',
+        'mailAutoReplyOff',
+        'mailFolders',
         'getNote',
         'dismissChanges',
         'openCalendar',
@@ -98,6 +109,13 @@ const groups = [
         'pauseHotkeys',
     ],
     [
+        'mailThread',
+        'mailFindTime',
+        'mailUndo',
+        'mailSeen',
+        'mailInbox',
+        'mailMessage',
+        'mailSend',
         'deleteCancelled',
         'conference',
         'watchSlots',
@@ -137,7 +155,8 @@ const groups = [
         'openPreparationLink',
         'renameAccount',
     ],
-    ['saveMeetingExtras'],
+    ['saveMeetingExtras', 'mailFiles', 'mailChange'],
+    ['mailList'],
 ] satisfies Request[][];
 
 it('exposes only the named widget API and accounts for every IPC channel', () => {
@@ -203,7 +222,7 @@ it.each(Object.entries(subscriptions))(
         stop();
         // Assert
         expect(first.mock.calls).toEqual([
-            name === 'paletteRequested' || name === 'popupShown' ? [] : [payload],
+            ['paletteRequested', 'popupShown', 'mailTargeted'].includes(name) ? [] : [payload],
         ]);
 
         expect(second).toHaveBeenCalledTimes(2);

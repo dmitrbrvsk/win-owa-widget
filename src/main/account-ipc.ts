@@ -86,6 +86,7 @@ export function registerAccountIpc() {
                 appWindows.createWin,
                 appWindows.availabilityWin,
                 appWindows.statsWin,
+                appWindows.mail?.window,
                 appWindows.calendarWin,
             ].includes(win) ||
             (win === appWindows.createWin && appWindows.pendingPrefill?.editId)

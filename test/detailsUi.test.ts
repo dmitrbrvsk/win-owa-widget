@@ -39,6 +39,26 @@ it.each([
     expect(next.events.find((e) => e.id === event.id)?.responseType).toBe(expected);
 });
 
+it('writes to the people of a meeting when mail is on', async () => {
+    const { snap, api } = await demo('lang=en&mail=1');
+    const open = vi.spyOn(api, 'openMail').mockResolvedValue();
+    await render(h(Calendar, { snap }));
+    await press('.timeline-meeting-main', 1);
+    await tick();
+
+    await click('Write to participants');
+
+    const letter = open.mock.calls[0][0]?.compose;
+    expect(letter?.subject).toContain('Design review');
+    expect(letter?.to.length).toBeGreaterThan(0);
+});
+
+it('offers no letter while mail is off', async () => {
+    await review();
+
+    expect(document.body.textContent).not.toContain('Write to participants');
+});
+
 it('asks a second time before it declines, and forgets an unconfirmed press', async () => {
     // Arrange
     const { api } = await review();

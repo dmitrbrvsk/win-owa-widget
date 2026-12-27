@@ -1,12 +1,13 @@
 // Mail MCP write tools: marks, moves, flags, attachment download and sending (confirmed natively).
 import { checkKeys, optionalBoolean, optionalString, stringList } from '../../shared/mcp-args';
 import { McpToolError } from '../../shared/mcp-errors';
-import { MailSendRejected } from '../owa/mail-send-soap';
+import { type MailChange } from '../mail-confirm';
+import { mailFailure, notSubmitted } from '../mail-failure';
+import { mailMark } from '../owa/mail-payloads';
 import { type MailItemRef } from '../owa/mail-types';
 
-import { type MailChange } from './mail-confirm';
 import { outgoingOf } from './mail-draft';
-import { mailToolError, notSubmitted } from './mail-errors';
+import { mailToolError } from './mail-errors';
 import { type MailHandles } from './mail-handles';
 import { type MailToolDeps } from './mail-tool-types';
 import { chooseAccount, requireCapability } from './tool-common';
@@ -126,7 +127,8 @@ export class MailActionTools {
         try {
             return await this.apply(action, refs, destination?.id, accountId, check);
         } catch (error) {
-            if (notSubmitted(error)) throw mailToolError(error, 'No messages changed. ');
+            if (error instanceof McpToolError || notSubmitted(error))
+                throw mailToolError(error, 'No messages changed. ');
             throw new McpToolError(
                 'unavailable',
                 'Change unconfirmed. Check the messages before retrying.',
@@ -141,19 +143,13 @@ export class MailActionTools {
         accountId: string | undefined,
         check: () => void,
     ) {
-        if (folderId) {
+        if (action === 'move') {
+            if (!folderId) throw new McpToolError('invalid_argument', 'Missing destination.');
             const outcomes = await this.deps.moveItems(refs, folderId, accountId, check);
             const moved = outcomes.filter((o) => o.ok).length;
             return { moved, failed: refs.length - moved };
         }
-        const updated = await this.deps.updateItems(
-            refs,
-            action === 'read' || action === 'unread'
-                ? { field: 'IsRead', isRead: action === 'read' }
-                : { field: 'Flag', flagged: action === 'flag' },
-            accountId,
-            check,
-        );
+        const updated = await this.deps.updateItems(refs, mailMark(action), accountId, check);
         this.handles.updateRefs(accountId, updated);
         return { updated: updated.length, requested: refs.length };
     }
@@ -203,12 +199,14 @@ export class MailActionTools {
         try {
             await this.deps.send(payload, accountId, check);
         } catch (error) {
-            if (error instanceof MailSendRejected)
+            const failure = mailFailure(error);
+            if (failure === 'rejected')
                 throw new McpToolError(
                     'send_rejected',
                     'Exchange rejected the email. Review the recipients and message.',
                 );
-            if (notSubmitted(error)) throw mailToolError(error, 'Email not sent. ');
+            if (error instanceof McpToolError || failure !== 'uncertain')
+                throw mailToolError(error, 'Email not sent. ');
             throw new McpToolError(
                 'unavailable',
                 'Send unconfirmed. Check Sent Items before retrying.',

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { dedupeEmails, emailKey, parseAddressList } from '../shared/email';
+import { dedupeEmails, emailKey, parseAddressList, unsendablePart } from '../shared/email';
 import { mergePeople } from '../shared/frequent';
 import { invitationChecks } from '../shared/invitation-checks';
 import { localPeople, type Slot, slotMinutes, slotRange } from '../shared/meeting-form';
@@ -125,10 +125,9 @@ export function useCreate(snap: Snapshot) {
         const bad: typeof problems = {};
         for (const kind of ['required', 'optional'] as const) {
             const draft = kind === 'required' ? form.draftRequired : form.draftOptional;
-            const parsed = parseAddressList(draft);
-            if (parsed.invalid.length || (!parsed.addresses.length && parsed.hadText))
-                bad[kind] = t.peopleBadAddress(parsed.invalid[0] ?? draft.trim().slice(0, 60));
-            lists[kind] = dedupeEmails([...lists[kind], ...parsed.addresses]);
+            const lost = unsendablePart(draft);
+            if (lost !== undefined) bad[kind] = t.peopleBadAddress(lost);
+            lists[kind] = dedupeEmails([...lists[kind], ...parseAddressList(draft).addresses]);
         }
         if (bad.required || bad.optional)
             return { error: bad.required ?? bad.optional, problems: bad };

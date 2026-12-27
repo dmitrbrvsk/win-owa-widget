@@ -4,23 +4,16 @@ import { randomUUID } from 'node:crypto';
 
 import { type ParsedPeriod } from '../../shared/mcp-args';
 import { McpToolError } from '../../shared/mcp-errors';
+import { type MailOriginal } from '../mail-confirm';
 import { folderTarget, SYSTEM_FOLDERS, WHOLE_MAILBOX } from '../owa/mail-payloads';
 import { type SearchQueryInput } from '../owa/mail-search-payloads';
 import { type MailConversation, type MailFolder, type MailItemRef } from '../owa/mail-types';
 
-export interface MessageHandle {
+export interface MessageHandle extends MailOriginal {
     ref: MailItemRef;
-    sender: string;
-    replyTo: string[];
-    subject: string;
-    recipients: string[];
-    incomplete: boolean;
     conversationId?: string;
-    received?: string;
-    excerpt: string;
-    files: string[];
-    fileCount: number;
     hasFiles?: boolean;
+    filesIncomplete?: boolean;
     attachmentList: string;
     bodyHash: string;
 }

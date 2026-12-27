@@ -35,6 +35,7 @@ import {
     navigateDemo as go,
 } from './browser-demo-state';
 import { demoOutbox } from './demo-outbox';
+import { demoUnread, mailMock } from './mail-mock';
 import { mockMcpApi } from './mcp-mock';
 import { connectPagesDemo, postPagesDemo } from './pages-demo-bridge';
 import { mockPlanningApi } from './planning-mock';
@@ -48,7 +49,6 @@ export function mockApi(): OwaApi {
     const params = new URLSearchParams(location.search);
     let snap = initialSnapshot(params);
     const owner = () => participantGroupAccount(snap.settings.account);
-    const fixtureEvents = snap.events;
     const lang = () => resolveLang(snap.settings.language);
     const {
         reviewEventId,
@@ -61,7 +61,7 @@ export function mockApi(): OwaApi {
         displayTemplates,
         detailsFor,
         storeMeetingChanges,
-    } = createDemoFixtures(fixtureEvents, snap.participantGroups.account, lang);
+    } = createDemoFixtures(snap.events, snap.participantGroups.account, lang);
 
     const preferences = new Map<string, ExtraPreferences>();
     const groups = new ParticipantGroupBook();
@@ -91,6 +91,7 @@ export function mockApi(): OwaApi {
         ),
         extraPreferences: snap.settings.privacyMode ? undefined : preferences.get(owner()),
         noteIds: snap.settings.privacyMode ? [] : snap.noteIds,
+        mailUnread: snap.settings.privacyMode ? 0 : demoUnread,
         participantGroups: {
             account: owner(),
             groups: snap.settings.privacyMode ? [] : groups.list(owner()),
@@ -122,6 +123,7 @@ export function mockApi(): OwaApi {
         }),
         ...mockAccountsApi,
         ...mockScheduling(() => snap, showDraft),
+        ...mailMock(() => snap),
         getMeetingExtras: async (a, id) => {
             const key = templateAccount(a) + id;
             return displayExtras(key, extras.get(key) ?? EMPTY_MEETING);
