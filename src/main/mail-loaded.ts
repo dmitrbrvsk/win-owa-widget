@@ -1,4 +1,4 @@
-import { type MailMessage } from '../shared/mail';
+import { MAIL_STALE, type MailMessage } from '../shared/mail';
 import { type MailItemRef } from '../shared/mail-fields';
 
 /** What a write needs to know about a message, taken from the server's answer. */
@@ -32,8 +32,7 @@ export class LoadedMessages {
 
     require(id: string) {
         const item = this.items.get(id);
-        if (!item || item.until <= Date.now())
-            throw new Error('Обновите список писем / Refresh mail');
+        if (!item || item.until <= Date.now()) throw new Error(MAIL_STALE);
         return item;
     }
 

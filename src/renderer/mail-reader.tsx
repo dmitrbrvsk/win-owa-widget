@@ -4,13 +4,14 @@ import { type MailMessage, type MailReplyKind } from '../shared/mail';
 
 import { api } from './api';
 import { ipcMessage } from './hooks';
+import { Icon } from './icons';
 import { MailActions, type MailControls } from './mail-actions';
 import { AttachmentList } from './meeting-files';
 
-const replies: Array<[MailReplyKind, string, string]> = [
-    ['reply', 'Ответить', 'Reply'],
-    ['reply_all', 'Ответить всем', 'Reply all'],
-    ['forward', 'Переслать', 'Forward'],
+const replies: Array<[MailReplyKind, string, string, string]> = [
+    ['reply', 'reply', 'Ответить', 'Reply'],
+    ['reply_all', 'reply-all', 'Ответить всем', 'Reply all'],
+    ['forward', 'forward', 'Переслать', 'Forward'],
 ];
 
 export function MailReader({
@@ -19,6 +20,7 @@ export function MailReader({
     en,
     controls,
     classic,
+    collapsed,
     onReply,
 }: {
     message: MailMessage;
@@ -27,12 +29,18 @@ export function MailReader({
     controls: MailControls;
     /** The one-message-at-a-time view can only answer the sender. */
     classic: boolean;
+    /** Older messages of a conversation start as one line. */
+    collapsed: boolean;
     onReply: (kind: MailReplyKind, message: MailMessage) => void;
 }) {
+    const [open, setOpen] = useState(!collapsed);
     const [expanded, setExpanded] = useState<MailMessage>();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
-    const message = expanded ?? initial;
+    // The marks follow the list even after the full message was loaded on request.
+    const message = expanded
+        ? { ...expanded, isRead: initial.isRead, isFlagged: initial.isFlagged }
+        : initial;
     async function expand() {
         setBusy(true);
         setError('');
@@ -44,6 +52,7 @@ export function MailReader({
             setBusy(false);
         }
     }
+    if (!open) return <Collapsed message={message} en={en} onOpen={() => setOpen(true)} />;
     return (
         <article>
             <h2>{message.subject || (en ? '(No subject)' : '(Без темы)')}</h2>
@@ -53,7 +62,7 @@ export function MailReader({
                     <div className='mail-replies'>
                         {replies
                             .slice(0, classic ? 1 : replies.length)
-                            .map(([kind, ru, english]) => (
+                            .map(([kind, icon, ru, english]) => (
                                 <button
                                     key={kind}
                                     type='button'
@@ -61,13 +70,14 @@ export function MailReader({
                                     disabled={controls.pending}
                                     onClick={() => onReply(kind, message)}
                                 >
+                                    <Icon name={icon} size={14} />
                                     {en ? english : ru}
                                 </button>
                             ))}
                     </div>
                 )}
             </div>
-            <MailActions message={message} controls={controls} en={en} busy={busy} />
+            <MailActions messages={[message]} controls={controls} en={en} busy={busy} />
             {!!message.attachments?.length && (
                 <AttachmentList
                     files={message.attachments}
@@ -107,6 +117,32 @@ export function MailReader({
     );
 }
 
+function senderName({ from }: MailMessage, en: boolean) {
+    return from.name || from.address || (en ? 'Unknown sender' : 'Неизвестный отправитель');
+}
+
+function received({ received: date }: MailMessage, en: boolean) {
+    return date && new Date(date).toLocaleString(en ? 'en-GB' : 'ru-RU');
+}
+
+function Collapsed({
+    message,
+    en,
+    onOpen,
+}: {
+    message: MailMessage;
+    en: boolean;
+    onOpen: () => void;
+}) {
+    return (
+        <button type='button' className='mail-collapsed' onClick={onOpen}>
+            <strong>{senderName(message, en)}</strong>
+            <span className='mail-preview'>{message.body.split('\n', 1)[0]}</span>
+            <small>{received(message, en)}</small>
+        </button>
+    );
+}
+
 function isPartial(message: MailMessage) {
     return (
         message.attachmentsIncomplete ||
@@ -118,18 +154,11 @@ function isPartial(message: MailMessage) {
 function Sender({ message, en }: { message: MailMessage; en: boolean }) {
     return (
         <div>
-            <strong>
-                {message.from.name ||
-                    message.from.address ||
-                    (en ? 'Unknown sender' : 'Неизвестный отправитель')}
-            </strong>
+            <strong>{senderName(message, en)}</strong>
             {message.from.address && message.from.name !== message.from.address && (
                 <span> &lt;{message.from.address}&gt;</span>
             )}
-            <p className='hint'>
-                {message.received &&
-                    new Date(message.received).toLocaleString(en ? 'en-GB' : 'ru-RU')}
-            </p>
+            <p className='hint'>{received(message, en)}</p>
         </div>
     );
 }

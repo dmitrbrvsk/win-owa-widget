@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { type MailEdit, type MailFolderView, type MailThreadView } from '../shared/mail';
+import { isInFolder, type MailEdit, type MailFolderView, type MailMessage } from '../shared/mail';
 import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
@@ -8,9 +8,13 @@ import { ipcMessage, useI18n } from './hooks';
 import { type Compose, MailComposer } from './mail-composer';
 import { MailFolders } from './mail-folders';
 import { MailList } from './mail-list';
+import { MailNotices } from './mail-notices';
+import { applyToThread, rowEdit } from './mail-rows';
 import { Thread } from './mail-thread';
 import { MailToolbar } from './mail-toolbar';
-import { CLASSIC_FOLDER, useMailList } from './use-mail-list';
+import { useMailActions } from './use-mail-actions';
+import { useMailList } from './use-mail-list';
+import { useMailThread, useReadOnOpen } from './use-mail-thread';
 
 import './mail.css';
 
@@ -25,6 +29,7 @@ function sentNotice(demo: boolean, en: boolean) {
 }
 function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
     const { account } = snap.participantGroups;
+    const { mailMarkRead } = snap.settings;
 
     const [folders, setFolders] = useState<MailFolderView[]>([]);
     const [folder, setFolder] = useState('inbox');
@@ -34,15 +39,53 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
     const [notice, setNotice] = useState('');
     const [error, setError] = useState('');
     const [compose, setCompose] = useState<Compose>();
-    const [detail, setDetail] = useState<{ key: string; items?: MailThreadView; error?: string }>();
-    const [pending, setPending] = useState(false);
-    const classic = folder === CLASSIC_FOLDER;
-    const scope = all && query ? 'msgfolderroot' : folder;
+    const [counted, recount] = useState(0);
+    const everywhere = all && !!query;
+    const scope = everywhere ? 'msgfolderroot' : folder;
     const list = useMailList(account, scope, query);
-    const detailKey = JSON.stringify([scope, query, list.rev, selected]);
-    const thread = detail?.key === detailKey ? detail : undefined;
-    const locked = !!compose || pending;
     const listed = list.rows.some((row) => row.id === selected) ? selected : '';
+    const opened = useMailThread(account, listed, list);
+    const view = folders.find((f) => f.id === scope) ?? { id: scope, name: '', unread: 0 };
+    const inView = (message: MailMessage) =>
+        everywhere || list.classic || isInFolder(message, view);
+    const messages = opened.thread?.messages ?? [];
+    const conversation = everywhere || list.classic ? [] : messages.filter(inView);
+
+    function show(ids: string[], edit: MailEdit) {
+        const row = rowEdit(applyToThread(messages, ids, edit).filter(inView), edit);
+        if (row) list.patch(listed, row);
+        opened.patch(ids, edit);
+        recount((value) => value + 1);
+    }
+    const keepUnread = useReadOnOpen(account, opened, mailMarkRead, (ids) =>
+        show(ids, { action: 'read' }),
+    );
+    const clearSelection = () => {
+        select('');
+        setError('');
+        setNotice('');
+    };
+    const reset = () => {
+        clearSelection();
+        list.reload();
+    };
+    const actions = useMailActions(account, {
+        en,
+        folders,
+        revive: async () => {
+            await list.refresh();
+            await opened.read();
+        },
+        onChanged: (change) => {
+            if (change) show(change.ids, change.edit);
+            else reset();
+        },
+    });
+    const locked = !!compose || actions.pending;
+    const startOver = () => {
+        actions.dismiss();
+        clearSelection();
+    };
     useEffect(() => {
         let alive = true;
         void Promise.resolve().then(async () => {
@@ -57,67 +100,8 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
         return () => {
             alive = false;
         };
-    }, [account, list.rev]);
-    useEffect(() => {
-        if (!listed) return;
-        let alive = true;
-        const load = classic
-            ? api.mailMessage(account, selected).then((m) => ({ messages: [m] }))
-            : api.mailThread(account, selected);
-        void load
-            .then((items) => {
-                if (alive) setDetail({ key: detailKey, items });
-            })
-            .catch((e) => {
-                if (alive) setDetail({ key: detailKey, error: ipcMessage(e) });
-            });
-        return () => {
-            alive = false;
-        };
-    }, [account, detailKey, classic, selected, listed]);
-    const clearSelection = () => {
-        select('');
-        setDetail(undefined);
-        setError('');
-        setNotice('');
-    };
-    const reset = () => {
-        clearSelection();
-        list.reload();
-    };
-    async function change(id: string, edit: MailEdit) {
-        if (locked) return;
-        setPending(true);
-        setError('');
-        setNotice('');
-        try {
-            const result = await api.mailChange(
-                account,
-                [id],
-                edit.action,
-                edit.action === 'move' ? edit.folder : undefined,
-            );
-            if (result.status === 'uncertain') {
-                reset();
-                setError(
-                    en
-                        ? 'Change not confirmed. Check the message before retrying.'
-                        : 'Изменение не подтверждено. Проверьте письмо перед повторной попыткой.',
-                );
-            } else if (edit.action === 'move') {
-                const destination = folders.find((f) => f.id === edit.folder)?.name;
-                reset();
-                setNotice((en ? 'Message moved to ' : 'Письмо перемещено в ') + destination);
-            } else {
-                // Keep the current search. Reload the selected message only after the list.
-                list.reload();
-            }
-        } catch (e) {
-            setError(ipcMessage(e));
-        } finally {
-            setPending(false);
-        }
-    }
+    }, [account, list.rev, counted]);
+
     return (
         <main className='mail-view'>
             <MailToolbar
@@ -127,34 +111,28 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                 loading={list.loading}
                 folder={folder}
                 all={all}
-                onQuery={(text, everywhere) => {
-                    setAll(everywhere);
+                onQuery={(text, inAll) => {
+                    setAll(inAll);
                     setQuery(text);
-                    clearSelection();
+                    startOver();
                 }}
-                onRefresh={reset}
+                onRefresh={() => {
+                    actions.dismiss();
+                    reset();
+                }}
                 onNew={() => {
                     setNotice('');
                     setCompose({ kind: 'new' });
                 }}
             />
-            {snap.demo && (
-                <p className='mail-demo'>
-                    {en
-                        ? 'Demo · Fictional mail. Nothing is sent.'
-                        : 'Демо · Вымышленные письма. Отправка отключена.'}
-                </p>
-            )}
-            {notice && (
-                <p className='msg ok' role='status'>
-                    {notice}
-                </p>
-            )}
-            {error && (
-                <p className='msg bad' role='alert'>
-                    {error}
-                </p>
-            )}
+            <MailNotices
+                demo={snap.demo}
+                en={en}
+                notice={actions.notice || notice}
+                error={actions.error || error}
+                undo={actions.canUndo ? actions.undo : undefined}
+                busy={locked}
+            />
             <div className='mail-columns'>
                 <MailFolders
                     folders={folders}
@@ -165,7 +143,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                         setAll(false);
                         setFolder(id);
                         setQuery('');
-                        clearSelection();
+                        startOver();
                     }}
                 />
                 <MailList
@@ -178,7 +156,6 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                     selected={selected}
                     disabled={locked}
                     onSelect={(id) => {
-                        if (id !== selected) setDetail(undefined);
                         select(id);
                         setNotice('');
                         setError('');
@@ -186,7 +163,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                     onMore={list.loadMore}
                 />
                 <section
-                    key={detailKey}
+                    key={opened.key}
                     className='mail-reader'
                     aria-label={en ? 'Message' : 'Письмо'}
                 >
@@ -198,6 +175,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                             onClose={() => setCompose(undefined)}
                             onSent={() => {
                                 setCompose(undefined);
+                                actions.dismiss();
                                 reset();
                                 setNotice(sentNotice(snap.demo, en));
                             }}
@@ -207,9 +185,19 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                             account={account}
                             en={en}
                             selected={listed}
-                            thread={thread}
-                            controls={{ folders, pending, change }}
-                            classic={classic}
+                            thread={opened.thread}
+                            error={opened.error}
+                            conversation={conversation}
+                            markRead={mailMarkRead}
+                            controls={{
+                                folders,
+                                pending: actions.pending,
+                                change: (ids, edit) => {
+                                    keepUnread();
+                                    return actions.change(ids, edit);
+                                },
+                            }}
+                            classic={list.classic}
                             onReply={(kind, source) => setCompose({ kind, source })}
                         />
                     )}

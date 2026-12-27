@@ -84,7 +84,8 @@ it('renders a conversation and ties preview and save to the selected message', a
     await render(createElement(Mail, { snap }));
     // Act
     await openRow(0);
-    expect(document.querySelectorAll('.mail-reader article')).toHaveLength(2);
+    expect(document.querySelectorAll('.mail-reader article')).toHaveLength(1);
+    expect(document.querySelectorAll('.mail-collapsed')).toHaveLength(1);
     await openRow(1);
     expect(files).not.toHaveBeenCalled();
     await click('Preview Повестка.txt');
@@ -153,7 +154,7 @@ it('toggles read status and flags for a single message without losing the search
     await click('Remove flag');
     expect(rows()[0].querySelector('.mail-flag')).toBeNull();
     expect(document.querySelector<HTMLInputElement>('input[type=search]')!.value).toBe('Иван');
-    expect(document.querySelectorAll('article')).toHaveLength(2);
+    expect(document.querySelectorAll('article')).toHaveLength(1);
     expect(change.mock.calls).toEqual(
         ['read', 'unread', 'flag', 'unflag'].map((action) => [
             'work',
@@ -170,6 +171,7 @@ it('excludes the actual message folder and moves without a confirmation', async 
     vi.stubGlobal('confirm', confirm);
     await render(createElement(Mail, { snap }));
     await openRow(0);
+    await act(async () => document.querySelector<HTMLButtonElement>('.mail-collapsed')!.click());
     const [inbox, sent] = document.querySelectorAll<HTMLSelectElement>('.mail-tools select');
     expect(inbox.querySelector('option[value=inbox]')).toBeNull();
     expect(sent.querySelector('option[value=sentitems]')).toBeNull();

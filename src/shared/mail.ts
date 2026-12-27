@@ -10,6 +10,8 @@ import {
 
 export { MAIL_BODY_LIMIT } from './mail-fields';
 export const MAIL_PAGE_SIZE = 25;
+/** The main process no longer knows a listed item; the window lists again and retries. */
+export const MAIL_STALE = 'Обновите список писем / Refresh mail';
 export interface MailAddress {
     name: string;
     address: string;

@@ -5,37 +5,44 @@ import { Icon } from './icons';
 export interface MailControls {
     folders: MailFolderView[];
     pending: boolean;
-    change: (id: string, edit: MailEdit) => Promise<void>;
+    change: (ids: string[], edit: MailEdit) => unknown;
 }
 
+/** The same buttons for one message and for the messages of a conversation. */
 export function MailActions({
-    message,
+    messages,
     en,
     controls,
     busy,
 }: {
-    message: MailMessage;
+    messages: MailMessage[];
     en: boolean;
     controls: MailControls;
     busy: boolean;
 }) {
-    const { id, isRead, isFlagged, parentFolderId } = message;
-    const destinations = controls.folders.filter((f) => canMoveTo(f, parentFolderId));
+    const ids = messages.map((message) => message.id);
+    const isRead = messages.every((message) => message.isRead);
+    const isFlagged = messages.some((message) => message.isFlagged);
+    const destinations = controls.folders.filter((folder) =>
+        messages.every((message) => canMoveTo(folder, message.parentFolderId)),
+    );
+    const trash = destinations.find((folder) => folder.id === 'deleteditems');
     const readLabel = en ? 'Mark as read' : 'Отметить прочитанным';
     const unreadLabel = en ? 'Mark as unread' : 'Отметить непрочитанным';
     const setFlag = en ? 'Flag' : 'Поставить флаг';
     const removeFlag = en ? 'Remove flag' : 'Снять флаг';
     const move = en ? 'Move to…' : 'Переместить в…';
     const disabled = controls.pending || busy;
+    const change = (edit: MailEdit) => {
+        void controls.change(ids, edit);
+    };
     return (
         <div className='mail-tools'>
             <button
                 type='button'
                 className='btn compact'
                 disabled={disabled}
-                onClick={() => {
-                    void controls.change(id, { action: isRead ? 'unread' : 'read' });
-                }}
+                onClick={() => change({ action: isRead ? 'unread' : 'read' })}
             >
                 {isRead ? unreadLabel : readLabel}
             </button>
@@ -43,10 +50,8 @@ export function MailActions({
                 type='button'
                 className='btn compact'
                 disabled={disabled}
-                aria-pressed={!!isFlagged}
-                onClick={() => {
-                    void controls.change(id, { action: isFlagged ? 'unflag' : 'flag' });
-                }}
+                aria-pressed={isFlagged}
+                onClick={() => change({ action: isFlagged ? 'unflag' : 'flag' })}
             >
                 <Icon name='flag' size={14} />
                 {isFlagged ? removeFlag : setFlag}
@@ -56,9 +61,7 @@ export function MailActions({
                 aria-label={move}
                 value=''
                 disabled={disabled || !destinations.length}
-                onChange={(e) => {
-                    void controls.change(id, { action: 'move', folder: e.target.value });
-                }}
+                onChange={(e) => change({ action: 'move', folder: e.target.value })}
             >
                 <option value='' disabled>
                     {move}
@@ -69,6 +72,17 @@ export function MailActions({
                     </option>
                 ))}
             </select>
+            {trash && (
+                <button
+                    type='button'
+                    className='btn compact'
+                    disabled={disabled}
+                    onClick={() => change({ action: 'move', folder: trash.id })}
+                >
+                    <Icon name='trash' size={14} />
+                    {en ? 'Delete' : 'Удалить'}
+                </button>
+            )}
         </div>
     );
 }

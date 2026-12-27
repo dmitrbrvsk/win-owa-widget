@@ -1,4 +1,9 @@
-import { type MailEdit, type MailFolderView, type MailSummary } from '../shared/mail';
+import {
+    type MailEdit,
+    type MailFolderView,
+    type MailMessage,
+    type MailSummary,
+} from '../shared/mail';
 
 const SYSTEM_ORDER = ['inbox', 'drafts', 'sentitems', 'archive', 'junkemail', 'deleteditems'];
 
@@ -11,12 +16,39 @@ export function orderFolders(folders: MailFolderView[]): MailFolderView[] {
     return folders.toSorted((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }
 
+function marked(edit: Exclude<MailEdit, { action: 'move' }>) {
+    return edit.action === 'read' || edit.action === 'unread'
+        ? { isRead: edit.action === 'read' }
+        : { isFlagged: edit.action === 'flag' };
+}
+
 /** The list as it looks after a confirmed change, without asking the server again. */
 export function applyEdit(rows: MailSummary[], id: string, edit: MailEdit): MailSummary[] {
     if (edit.action === 'move') return rows.filter((row) => row.id !== id);
-    const patch =
-        edit.action === 'read' || edit.action === 'unread'
-            ? { isRead: edit.action === 'read' }
-            : { isFlagged: edit.action === 'flag' };
-    return rows.map((row) => (row.id === id ? { ...row, ...patch } : row));
+    return rows.map((row) => (row.id === id ? { ...row, ...marked(edit) } : row));
+}
+
+/** A moved message got a new Exchange id, so it leaves the opened conversation. */
+export function applyToThread(
+    messages: MailMessage[],
+    ids: string[],
+    edit: MailEdit,
+): MailMessage[] {
+    if (edit.action === 'move') return messages.filter((message) => !ids.includes(message.id));
+    return messages.map((message) =>
+        ids.includes(message.id) ? { ...message, ...marked(edit) } : message,
+    );
+}
+
+/** What a change of some messages means for their row, given those left in the view. */
+export function rowEdit(left: MailMessage[], edit: MailEdit): MailEdit | undefined {
+    switch (edit.action) {
+        case 'move':
+            return left.length ? undefined : edit;
+        case 'read':
+        case 'unread':
+            return { action: left.every((message) => message.isRead) ? 'read' : 'unread' };
+        default:
+            return { action: left.some((message) => message.isFlagged) ? 'flag' : 'unflag' };
+    }
 }

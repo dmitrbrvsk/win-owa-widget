@@ -1,4 +1,5 @@
 import {
+    MAIL_STALE,
     type MailChangeResult,
     type MailEdit,
     type MailFolderView,
@@ -184,8 +185,7 @@ export class MailSession {
         const ctx = this.context(account);
         const id = mailId(raw);
         const thread = this.threads.get(id);
-        if (!thread || thread.until <= Date.now())
-            throw new Error('Обновите список писем / Refresh mail');
+        if (!thread || thread.until <= Date.now()) throw new Error(MAIL_STALE);
         return this.read(
             ctx,
             () => ctx.backend.thread(id, thread.deleted),

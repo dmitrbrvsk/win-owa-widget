@@ -31,7 +31,17 @@ export function useMailList(account: string, scope: string, query: string) {
     const [state, setState] = useState(() => blank(key));
     const current = state.key === key ? state : blank(key);
     const fetching = useRef('');
+    const classic = scope === CLASSIC_FOLDER;
 
+    const fetchPage = useCallback(
+        async (from?: string | number) => {
+            const page: MailPage = classic
+                ? await api.mailInbox(account, Number(from ?? 0))
+                : await api.mailList(account, scope, query, from as string | undefined);
+            return { page, next: page.cursor ?? page.nextOffset };
+        },
+        [account, classic, scope, query],
+    );
     const load = useCallback(
         async (from: ListState) => {
             if (fetching.current === from.key) return;
@@ -40,40 +50,43 @@ export function useMailList(account: string, scope: string, query: string) {
             const settle = (result: ListState) =>
                 setState((old) => (old.key === from.key ? result : old));
             try {
-                const page =
-                    scope === CLASSIC_FOLDER
-                        ? await api.mailInbox(account, Number(from.next ?? 0))
-                        : await api.mailList(
-                              account,
-                              scope,
-                              query,
-                              from.next as string | undefined,
-                          );
-                settle({
-                    key: from.key,
-                    rows: appended(from.rows, page),
-                    next: page.cursor ?? page.nextOffset,
-                    loading: false,
-                    error: '',
-                });
+                const { page, next } = await fetchPage(from.next);
+                const rows = appended(from.rows, page);
+                settle({ key: from.key, rows, next, loading: false, error: '' });
             } catch (e) {
                 settle({ ...from, loading: false, error: ipcMessage(e) });
             } finally {
                 if (fetching.current === from.key) fetching.current = '';
             }
         },
-        [account, scope, query],
+        [fetchPage],
     );
     useEffect(() => {
         void Promise.resolve().then(() => load(blank(key)));
     }, [key, load]);
 
+    /** Reads again as many pages as are shown, keeping the scroll position. */
+    async function refresh() {
+        let rows: MailSummary[] = [];
+        let next: ListState['next'];
+        do {
+            // eslint-disable-next-line no-await-in-loop -- Each page needs the cursor of the last.
+            const fetched = await fetchPage(next);
+            rows = appended(rows, fetched.page);
+            next = fetched.next;
+        } while (next !== undefined && rows.length < current.rows.length);
+        setState((old) => (old.key === current.key ? { ...old, rows, next } : old));
+    }
+
     return {
+        key,
+        classic,
         rows: current.rows,
         loading: current.loading,
         error: current.error,
         hasMore: current.next !== undefined,
         rev,
+        refresh,
         loadMore: () => {
             if (!current.loading && current.next !== undefined) void load(current);
         },
