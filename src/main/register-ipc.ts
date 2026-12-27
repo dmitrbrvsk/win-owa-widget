@@ -4,7 +4,7 @@ import { registerAccountIpc } from './account-ipc';
 import { openExternal, uiLang } from './app-actions';
 import { runtime } from './app-runtime';
 import { createAppUpdates, createWindowsInstaller } from './app-updates';
-import { appWindows } from './app-windows';
+import { appWindows, windowAccounts } from './app-windows';
 import { broadcast } from './broadcast';
 import {
     calendarContext,
@@ -21,6 +21,7 @@ import { registerEditIpc } from './edit-ipc';
 import { registerEditorIpc } from './editor-ipc';
 import { checkFocusAvailability } from './focus-availability';
 import { handle } from './ipc-handlers';
+import { registerMail } from './mail-ipc';
 import { askNative, confirmChange } from './meeting-dialogs';
 import { MeetingGate } from './meeting-gate';
 import { registerNotesIpc } from './notes-ipc';
@@ -47,6 +48,20 @@ export function registerIpc(): MeetingGate {
         changed: broadcast,
         openFailed: showPopup,
         installer,
+    });
+    appWindows.mail = registerMail({
+        settings: () => runtime.service.settings,
+        context: calendarContext,
+        bind: (sender) => {
+            if (runtime.accounts?.primaryId)
+                windowAccounts.set(sender, { id: runtime.accounts.primaryId });
+        },
+        label: (id) =>
+            id && runtime.accounts
+                ? runtime.accounts.profile(id).label
+                : runtime.service.settings.account.serverUrl,
+        confirm: askNative,
+        handle,
     });
     registerVacationIpc();
     registerColleagueIpc();

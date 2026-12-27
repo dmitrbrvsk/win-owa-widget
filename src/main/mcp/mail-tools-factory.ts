@@ -2,10 +2,10 @@
 import { McpToolError } from '../../shared/mcp-errors';
 import { type CalendarAccounts } from '../calendar-accounts';
 import { type CalendarService } from '../calendar-service';
-import { type MailClient } from '../owa/mail-client';
+import { confirmMail } from '../mail-confirm';
+import { type MailOperations } from '../mail-service';
 
 import { accountIdentity } from './account-identity';
-import { mailDialogs } from './mail-confirm';
 import { type MailToolDeps } from './mail-tool-types';
 import { type Toolbox } from './toolbox';
 import { MailTools } from './tools-mail';
@@ -26,15 +26,16 @@ export function createMailToolbox(options: MailFactoryOptions): Toolbox {
         const primary = accounts.primaryId;
         return primary ? accounts.calendar(primary) : undefined;
     };
-    const run = <T>(
-        accountId: string | undefined,
-        call: (mail: MailClient) => Promise<T>,
-        check?: () => void,
-    ) => {
+    const requireCalendar = (accountId?: string) => {
         const calendar = calendarFor(accountId);
         if (!calendar) throw new McpToolError('not_found', 'Account not available.');
-        return calendar.withMail(call, check);
+        return calendar;
     };
+    const run = <T>(
+        accountId: string | undefined,
+        call: (mail: MailOperations) => Promise<T>,
+        check?: () => void,
+    ) => requireCalendar(accountId).mail.run(call, check);
     const deps: MailToolDeps = {
         ownEmail: async (accountId) => calendarFor(accountId)?.ownAddress(),
         folders: (accountId) => run(accountId, (mail) => mail.folders()),
@@ -53,20 +54,20 @@ export function createMailToolbox(options: MailFactoryOptions): Toolbox {
             run(accountId, (mail) => mail.endSearch(sessionId)),
         attachment: (id, accountId) => run(accountId, (mail) => mail.attachment(id)),
         approve: async (change, accountId, check) => {
-            const calendar = calendarFor(accountId);
-            if (!calendar) throw new McpToolError('not_found', 'Account not available.');
+            const calendar = requireCalendar(accountId);
+            if (calendar.demo && !('action' in change))
+                throw new McpToolError('unavailable', 'Sending email is unavailable in demo mode.');
             const revision = calendar.accountRevision;
             const identity = accountIdentity(calendar, accounts, accountId);
-            for (const page of mailDialogs(change, options.english(), identity)) {
+            const guard = () => {
                 check();
-                // eslint-disable-next-line no-await-in-loop -- The final action requires review of all preceding pages.
-                if (!(await confirm(page)))
-                    throw new McpToolError('cancelled', 'The user cancelled the mail operation.');
                 if (calendar !== calendarFor(accountId) || calendar.accountRevision !== revision)
                     throw new McpToolError('unavailable', 'Account changed during confirmation.');
-            }
+            };
+            if (!(await confirmMail(change, options.english(), identity, guard, confirm)))
+                throw new McpToolError('cancelled', 'The user cancelled the mail operation.');
         },
-        send: (outgoing, accountId, check) => run(accountId, (mail) => mail.send(outgoing), check),
+        send: (outgoing, accountId, check) => requireCalendar(accountId).mail.send(outgoing, check),
     };
     return new MailTools(deps);
 }

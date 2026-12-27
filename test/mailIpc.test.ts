@@ -1,0 +1,149 @@
+import { type IpcMainInvokeEvent } from 'electron';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { type CalendarService } from '../src/main/calendar-service';
+import { registerMail } from '../src/main/mail-ipc';
+import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
+import { DemoMailbox } from '../src/shared/mail-demo';
+import { IPC } from '../src/shared/types';
+
+const ui = vi.hoisted(() => ({
+    closed: undefined as (() => void) | undefined,
+    contents: { isDestroyed: () => false },
+    window: {
+        isDestroyed: () => false,
+        isMinimized: () => false,
+        restore: vi.fn(),
+        show: vi.fn(),
+        focus: vi.fn(),
+        close: vi.fn(),
+        once: vi.fn(),
+        webContents: {},
+    },
+}));
+vi.mock('electron', () => ({
+    BrowserWindow: {
+        fromWebContents: (sender: unknown) => (sender === ui.contents ? ui.window : undefined),
+    },
+}));
+vi.mock('../src/main/windows', () => ({ createMailWindow: vi.fn(() => ui.window) }));
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    ui.closed = undefined;
+    ui.window.webContents = ui.contents;
+    ui.window.once.mockImplementation((name: string, callback: () => void) => {
+        if (name === 'closed') ui.closed = callback;
+    });
+    ui.window.close.mockImplementation(() => ui.closed?.());
+});
+
+describe('mail IPC is gated independently of calendar access', () => {
+    function setup(enabled = false) {
+        const settings = { ...DEFAULT_SETTINGS, mailEnabled: enabled };
+        const demo = new DemoMailbox();
+        const inbox = vi.fn(async () => demo.inbox(0));
+        type Handler = (event: IpcMainInvokeEvent, ...args: unknown[]) => unknown;
+        const sendMail = vi.fn();
+        const change = vi.fn(async () => ({ id: 'moved' }));
+        const confirm = vi.fn<(page: Electron.MessageBoxOptions) => Promise<number>>(async () => 1);
+        const handlers = new Map<string, Handler>();
+        const controller = registerMail({
+            settings: () => settings,
+            context: () => ({
+                calendar: {
+                    accountRevision: 0,
+                    settings,
+                    mail: {
+                        desktop: {
+                            mailInbox: inbox,
+                            mailMessage: (id: string) => demo.message(id),
+                            folders: () => demo.folders(),
+                            change,
+                            sendMail,
+                        },
+                    },
+                    participantGroupState: () => ({ account: 'owner' }),
+                } as unknown as CalendarService,
+                check: () => {},
+            }),
+            bind: () => {},
+            label: () => 'Work',
+            confirm,
+            handle: (name, handler) => {
+                handlers.set(name, handler as Handler);
+            },
+        });
+        const call = (name: string, sender: unknown = ui.contents, ...args: unknown[]) =>
+            handlers.get(name)!({ sender } as IpcMainInvokeEvent, ...args);
+        return { settings, inbox, controller, call, confirm, sendMail, change };
+    }
+    it('does not open a window or query any email while off', () => {
+        const f = setup();
+        expect(() => f.call(IPC.openMail)).toThrow();
+        expect(() => f.call(IPC.mailInbox, ui.contents, 'owner', 0)).toThrow();
+        expect(() => f.call(IPC.mailMessage, ui.contents, 'owner', 'arbitrary')).toThrow();
+        expect(() => f.call(IPC.mailSend, ui.contents, 'owner', {})).toThrow();
+        expect(f.inbox).not.toHaveBeenCalled();
+    });
+    it('allows the mail window only and closes it when disabled', async () => {
+        const f = setup(true);
+        f.call(IPC.openMail);
+        expect(() => f.call(IPC.mailInbox, { isDestroyed: () => false }, 'owner', 0)).toThrow(
+            'Open the mail window',
+        );
+        await f.call(IPC.mailInbox, ui.contents, 'owner', 0);
+        expect(f.inbox).toHaveBeenCalledOnce();
+        f.settings.mailEnabled = false;
+        f.controller.invalidate();
+        expect(ui.window.close).toHaveBeenCalledOnce();
+        expect(() => f.call(IPC.mailInbox, ui.contents, 'owner', 0)).toThrow();
+    });
+    it('reviews the entire desktop draft and cancels before the final send', async () => {
+        const f = setup(true);
+        f.settings.language = 'en';
+        f.call(IPC.openMail);
+        const draft = {
+            kind: 'new',
+            to: ['user@example.com'],
+            subject: 'Test',
+            body: `${'a'.repeat(2100)}THE END`,
+        };
+        f.confirm.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+        await expect(f.call(IPC.mailSend, ui.contents, 'owner', draft)).resolves.toEqual({
+            status: 'cancelled',
+        });
+        expect(f.confirm.mock.calls[0][0].buttons).toEqual(['Cancel', 'Next']);
+        expect(f.confirm.mock.calls[1][0].detail).toContain('THE END');
+        expect(f.sendMail).not.toHaveBeenCalled();
+    });
+    it('confirms just the opened message and a known destination in the mail window', async () => {
+        const f = setup(true);
+        f.settings.language = 'en';
+        f.call(IPC.openMail);
+        const args = ['owner', 'demo-mail-1', 'move', 'archive'];
+        const move = () => f.call(IPC.mailChange, ui.contents, ...args);
+        expect(() => f.call(IPC.mailChange, {}, ...args)).toThrow('Open the mail window');
+        await f.call(IPC.mailFolders, ui.contents, 'owner');
+        await f.call(IPC.mailInbox, ui.contents, 'owner', 0);
+        await expect(move()).rejects.toThrow('Open the message');
+        await f.call(IPC.mailMessage, ui.contents, 'owner', 'demo-mail-1');
+        f.confirm.mockResolvedValueOnce(0);
+        await expect(move()).resolves.toEqual({ status: 'cancelled' });
+        expect(f.change).not.toHaveBeenCalled();
+        const [prompt] = f.confirm.mock.calls[0];
+        expect(prompt.message).toContain('Work');
+        expect(prompt.detail).toContain('Move to: Архив');
+        expect(prompt.detail).toContain('i.ivanov@example.com');
+        await expect(move()).resolves.toEqual({ status: 'changed' });
+        expect(f.change).toHaveBeenCalledOnce();
+        await expect(move()).rejects.toThrow('Refresh mail');
+    });
+    it('blocks mail during privacy mode even if it is enabled', () => {
+        const f = setup(true);
+        f.settings.privacyMode = true;
+        expect(() => f.call(IPC.openMail)).toThrow();
+        expect(() => f.call(IPC.mailInbox, ui.contents, 'owner', 0)).toThrow();
+        expect(f.inbox).not.toHaveBeenCalled();
+    });
+});

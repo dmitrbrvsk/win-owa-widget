@@ -1,0 +1,153 @@
+import { type FileAction, type FileResult, type MeetingFile } from './calendar-types';
+import {
+    mailBody,
+    mailRecipients,
+    mailSubject,
+    type OutgoingMail,
+    validMailText,
+} from './mail-fields';
+
+export { MAIL_BODY_LIMIT } from './mail-fields';
+export const MAIL_PAGE_SIZE = 25;
+export interface MailAddress {
+    name: string;
+    address: string;
+}
+export interface MailSummary {
+    id: string;
+    changeKey: string;
+    subject: string;
+    from: MailAddress;
+    received: string;
+    isRead: boolean;
+    isFlagged?: boolean;
+    hasAttachments: boolean;
+    count?: number;
+    preview?: string;
+}
+export interface MailMessage extends MailSummary {
+    body: string;
+    to: MailAddress[];
+    replyTo: MailAddress[];
+    replyToIncomplete?: boolean;
+    attachments?: MeetingFile[];
+    attachmentsIncomplete?: boolean;
+    truncated?: boolean;
+    canExpand?: boolean;
+    isDraft?: boolean;
+    parentFolderId?: string;
+}
+export interface MailPage {
+    messages: MailSummary[];
+    nextOffset?: number;
+    cursor?: string;
+}
+export type MailDraft =
+    | { kind: 'new'; to: string[]; subject: string; body: string }
+    | { kind: 'reply'; replyToId: string; body: string };
+/** Built by the main process. Reply recipients and references never come from the renderer. */
+export interface MailDelivery extends OutgoingMail {
+    kind: 'new' | 'reply';
+    bodyType: 'Text';
+    reference?: { id: string; changeKey: string };
+}
+export type MailSendResult = { status: 'sent' | 'cancelled' | 'uncertain' };
+export type MailMark = 'read' | 'unread' | 'flag' | 'unflag';
+export type MailEdit = { action: MailMark } | { action: 'move'; folder: string };
+export type MailAction = MailEdit['action'];
+export type MailChangeResult = { status: 'changed' | 'cancelled' | 'uncertain' };
+export interface MailFolderView {
+    exchangeId?: string;
+    id: string;
+    name: string;
+    unread: number;
+}
+export interface MailThreadView {
+    messages: MailMessage[];
+    incomplete?: boolean;
+}
+
+export function canMoveTo(folder: MailFolderView, parent?: string) {
+    return !!folder.name && folder.id !== parent && (!parent || folder.exchangeId !== parent);
+}
+
+export interface MailApi {
+    mailChange(
+        account: string,
+        message: string,
+        action: MailAction,
+        folder?: string,
+    ): Promise<MailChangeResult>;
+    mailFolders(account: string): Promise<MailFolderView[]>;
+    mailList(account: string, folder: string, query: string, cursor?: string): Promise<MailPage>;
+    mailThread(account: string, id: string): Promise<MailThreadView>;
+    mailFiles(
+        account: string,
+        message: string,
+        action: FileAction,
+        file?: string,
+    ): Promise<FileResult>;
+    openMail(): Promise<void>;
+    mailInbox(account: string, offset: number): Promise<MailPage>;
+    mailMessage(account: string, id: string): Promise<MailMessage>;
+    mailSend(account: string, draft: MailDraft): Promise<MailSendResult>;
+}
+export const MAIL_IPC = {
+    mailChange: 'owa:mailChange',
+    mailFolders: 'owa:mailFolders',
+    mailList: 'owa:mailList',
+    mailThread: 'owa:mailThread',
+    mailFiles: 'owa:mailFiles',
+    openMail: 'owa:openMail',
+    mailInbox: 'owa:mailInbox',
+    mailMessage: 'owa:mailMessage',
+    mailSend: 'owa:mailSend',
+} as const;
+
+export function mailId(raw: unknown): string {
+    if (
+        typeof raw !== 'string' ||
+        raw.length > 2048 ||
+        !raw.trim() ||
+        /[\t\r\n]/.test(raw) ||
+        !validMailText(raw)
+    )
+        throw new Error('Invalid mail id');
+    return raw.trim();
+}
+export function mailOffset(raw: unknown): number {
+    if (!Number.isInteger(raw) || (raw as number) < 0 || (raw as number) > 10_000)
+        throw new Error('Недопустимая страница / Invalid page');
+    return raw as number;
+}
+export function parseMailDraft(raw: unknown): MailDraft {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+        throw new Error('Invalid mail draft');
+    const r = raw as Record<string, unknown>;
+    const body = mailBody(r.body);
+    if (r.kind === 'reply') return { kind: 'reply', replyToId: mailId(r.replyToId), body };
+    if (r.kind !== 'new') throw new Error('Invalid mail draft');
+    const { to } = mailRecipients(r.to, [], 20);
+    return { kind: 'new', to, subject: mailSubject(r.subject, 200), body };
+}
+export function replyDelivery(message: MailMessage, body: string): MailDelivery {
+    if (message.replyToIncomplete)
+        throw new Error('Не удалось проверить адреса ответа / Cannot verify reply addresses');
+    const to = message.replyTo.length
+        ? message.replyTo.map((p) => p.address)
+        : [message.from.address];
+    const draft = parseMailDraft({
+        kind: 'new',
+        to,
+        subject: `Re: ${message.subject || '(без темы)'}`.slice(0, 200),
+        body,
+    });
+    if (draft.kind !== 'new') throw new Error('Invalid reply');
+    return {
+        ...draft,
+        kind: 'reply',
+        cc: [],
+        bodyType: 'Text',
+        reference: { id: mailId(message.id), changeKey: mailId(message.changeKey) },
+    };
+}

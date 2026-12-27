@@ -227,7 +227,7 @@ How this works and its limits:
 <details>
 <summary><b>What is this, and how does it differ from Outlook?</b></summary>
 
-A small app in the Windows notification area: it shows meetings from your Exchange server through OWA, reminds you about them, joins calls with one click, answers invitations, creates meetings and finds free time. The full calendar lets you compose email and choose when to send it.
+A small app in the Windows notification area: it shows meetings from your Exchange server through OWA, reminds you about them, joins calls with one click, answers invitations, creates meetings and finds free time. The full calendar lets you compose email and choose when to send it. To read and reply to messages, enable the [experimental inbox](MAIL.en.md) in Settings.
 </details>
 
 <details>

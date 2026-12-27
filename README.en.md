@@ -30,7 +30,7 @@
   <img src="docs/media/hero.png" width="1200" alt="OWA Widget: the schedule, next meeting and Join button in light and dark themes">
 </p>
 
-OWA Widget lives in the Windows notification area. Check what is next, reply to an invitation or find a shared time with colleagues in a compact tray popup. In the full calendar, select the envelope to [write an email, schedule delivery or undo sending](docs/GUIDE.en.md#outbox).
+OWA Widget lives in the Windows notification area. Check what is next, reply to an invitation or find a shared time with colleagues in a compact tray popup. In the full calendar, select the envelope to [write an email, schedule delivery or undo sending](docs/GUIDE.en.md#outbox). To read and reply to messages, enable the [experimental inbox](docs/MAIL.en.md) in Settings.
 
 ## The calendar in action
 

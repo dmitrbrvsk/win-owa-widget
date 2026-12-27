@@ -19,10 +19,17 @@ function fixture() {
     const confirm = vi.fn<(dialog: Electron.MessageBoxOptions) => Promise<boolean>>(
         async () => true,
     );
+    const client = mail as unknown as MailClient;
     const service = {
         accountRevision: 1,
         settings: { account: { username: 'my mailbox' } },
-        withMail: (call: (client: MailClient) => unknown) => call(mail as unknown as MailClient),
+        mail: {
+            run: (call: (client: MailClient) => unknown) => call(client),
+            send: (payload: Parameters<MailClient['send']>[0], check: () => void) => {
+                check();
+                return client.send(payload);
+            },
+        },
     };
     const tools = createMailToolbox({
         service: service as unknown as CalendarService,

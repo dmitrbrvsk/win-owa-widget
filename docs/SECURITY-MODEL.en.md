@@ -126,3 +126,15 @@ After an authentication error, clearing the cache, recreating the client or perf
 All windows use the internal `owa-widget://app/index.html` scheme; no local HTTP server or Windows link registration is created. The scheme is available only inside the app and serves a single HTML page and bundled JS/CSS from the renderer directory. Other files, hosts, write methods, external initiators, links outside the directory and source maps are rejected. Extra `file://` privileges are disabled with the `grantFileProtocolExtraPrivileges: false` fuse; IPC from file URLs is no longer accepted. CSP, sandboxing and context isolation remain in place; CSP bypass and service workers are not allowed.
 
 The packaged CI build must not merely start: it must confirm that the interface loaded with styles and a working preload bridge. Its ready message contains only a constant technical marker, without calendar contents.
+
+## Optional mail module
+
+The mail window is off by default. [MCP mail access](MCP.en.md#mail) is configured separately. Disabling the mail window or turning on privacy mode does not revoke MCP permissions. Disabling it or enabling privacy mode blocks mail IPC in the main process, closes the mail window and discards late results. Only the dedicated mail window receives mail data, after selected-account and revision checks.
+
+Lists and search results are paged. The main process binds pages to their folder and query and restricts conversation and message IDs to recent results for the selected mailbox. It converts OWA HTML to text. EWS requests plain text directly. React displays text without active links or external resources. Message contents and drafts are not written to disk, included in calendar snapshots or passed from the mail window to MCP.
+
+The main process uses the opened message ID and version for read status and flag updates. Moves target one message and a destination from the loaded folder list. The native dialog identifies the account, message and any destination. Access is checked again after confirmation. A lost response never triggers an automatic retry.
+
+File downloads require a user action and attachment IDs from an opened message. Previews stay in memory. A native dialog selects the destination for one file or all files of a message. The app rechecks access after selection. Each file is limited to 25 MiB.
+
+Mail sending has separate limits (one operation at a time, 20 requests and 100 recipients per hour) and native consent displaying the account, recipients, subject and full body. Replies reference the original email and derive recipients from a fresh server read. Uncertain sends are never automatically repeated. [Scope and Exchange verification](MAIL.en.md).

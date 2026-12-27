@@ -63,7 +63,7 @@ it('queues parallel mail requests instead of refusing the fourth', async () => {
     const gates = Array.from({ length: 4 }, () => Promise.withResolvers<number>());
     let started = 0;
     const calls = gates.map((gate) =>
-        service.withMail(() => {
+        service.mail.run(() => {
             started += 1;
             return gate.promise;
         }),
@@ -84,7 +84,7 @@ it('never spends the budget of meeting cards and answers on mail', async () => {
     };
     const enter = vi.spyOn(runtime.requestGate, 'enter');
 
-    await service.withMail(() => Promise.resolve('read'));
+    await service.mail.run(() => Promise.resolve('read'));
 
     expect(enter).not.toHaveBeenCalled();
 });
@@ -101,9 +101,9 @@ it('refuses reads over the budget but lets a confirmed change through', async ()
 it('drops queued mail when the account changes before its turn', async () => {
     const service = calendar();
     const gate = Promise.withResolvers<string>();
-    const busy = Array.from({ length: 3 }, () => service.withMail(() => gate.promise));
+    const busy = Array.from({ length: 3 }, () => service.mail.run(() => gate.promise));
     const late = vi.fn(() => Promise.resolve('late'));
-    const queued = service.withMail(late);
+    const queued = service.mail.run(late);
 
     service.stop();
     gate.resolve('done');

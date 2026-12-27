@@ -1,6 +1,7 @@
 // EWS SOAP for sending mail: a new message, reply, reply-all or forward, sent and saved to Sent Items.
+import { type OutgoingMail } from '../../shared/mail-fields';
+
 import { OwaError } from './errors';
-import { type MailItemRef } from './mail-types';
 import { escapeXml, soapEnvelope } from './payloads';
 import { xmlAttr, xmlTokens } from './xml';
 
@@ -25,34 +26,32 @@ const REPLY_ELEMENT: Record<OutgoingMail['kind'], string> = {
     forward: 'ForwardItem',
 };
 
-export interface OutgoingMail {
-    kind: 'new' | 'reply' | 'reply_all' | 'forward';
-    reference?: MailItemRef;
-    to: string[];
-    cc: string[];
-    subject: string;
-    body: string;
-}
-
 export function createMessageSoap(outgoing: OutgoingMail): string {
-    const html = plainTextToHtml(outgoing.body).replaceAll(']]>', ']] >');
+    const plain = outgoing.bodyType === 'Text';
+    const bodyType = plain ? 'Text' : 'HTML';
+    const body = plain ? escapeXml(outgoing.body) : `<![CDATA[${plainTextToHtml(outgoing.body)}]]>`;
     const subject = outgoing.subject.trim();
     const subjectXml = subject ? `<t:Subject>${escapeXml(subject)}</t:Subject>` : '';
     const people =
         recipientsXml('ToRecipients', outgoing.to) + recipientsXml('CcRecipients', outgoing.cc);
     const ref = outgoing.reference;
     let item: string;
-    if (outgoing.kind === 'new' || !ref) {
-        item = `<t:Message>${subjectXml}<t:Body BodyType="HTML"><![CDATA[${html}]]></t:Body>${people}</t:Message>`;
+    if (outgoing.kind === 'new') {
+        item = `<t:Message>${subjectXml}<t:Body BodyType="${bodyType}">${body}</t:Body>${people}</t:Message>`;
     } else {
+        if (!ref?.id) throw new Error('Missing original message');
         const element = REPLY_ELEMENT[outgoing.kind];
         const changeKey = ref.changeKey ? ` ChangeKey="${escapeXml(ref.changeKey)}"` : '';
-        item = `<t:${element}>${subjectXml}${people}<t:ReferenceItemId Id="${escapeXml(ref.id)}"${changeKey}/><t:NewBodyContent BodyType="HTML"><![CDATA[${html}]]></t:NewBodyContent></t:${element}>`;
+        item = `<t:${element}>${subjectXml}${people}<t:ReferenceItemId Id="${escapeXml(ref.id)}"${changeKey}/><t:NewBodyContent BodyType="${bodyType}">${body}</t:NewBodyContent></t:${element}>`;
     }
-    return soapEnvelope(`<m:CreateItem MessageDisposition="SendAndSaveCopy">
+    return soapEnvelope(
+        `<m:CreateItem MessageDisposition="SendAndSaveCopy">
       <m:SavedItemFolderId><t:DistinguishedFolderId Id="sentitems"/></m:SavedItemFolderId>
       <m:Items>${item}</m:Items>
-    </m:CreateItem>`);
+    </m:CreateItem>`,
+        '',
+        plain ? 'Exchange2010_SP2' : 'Exchange2013_SP1',
+    );
 }
 
 export class MailSendRejected extends OwaError {}

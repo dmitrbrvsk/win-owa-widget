@@ -81,6 +81,7 @@ export interface AppSettings extends PopupToolbarSettings {
     /** The short tour has been seen (or skipped): it opens by itself only once. */
     welcomeDone: boolean;
     privacyMode: boolean;
+    mailEnabled: boolean;
     /** System-wide key combinations ('' = off): join the current meeting, open the widget, new meeting. */
     hotkeys: Hotkeys;
     /** Free windows and long runs of meetings on the day view. */

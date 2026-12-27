@@ -20,6 +20,18 @@ const api: OwaApi = {
         ipcRenderer.invoke(IPC.openColleagueRoom, account, email, url),
     openPreparationLink: (account, id, url) =>
         ipcRenderer.invoke(IPC.openPreparationLink, account, id, url),
+    openMail: () => ipcRenderer.invoke(IPC.openMail),
+    mailChange: (account, message, action, folder) =>
+        ipcRenderer.invoke(IPC.mailChange, account, message, action, folder),
+    mailFolders: (account) => ipcRenderer.invoke(IPC.mailFolders, account),
+    mailList: (account, folder, query, cursor) =>
+        ipcRenderer.invoke(IPC.mailList, account, folder, query, cursor),
+    mailThread: (account, id) => ipcRenderer.invoke(IPC.mailThread, account, id),
+    mailFiles: (account, message, action, file) =>
+        ipcRenderer.invoke(IPC.mailFiles, account, message, action, file),
+    mailInbox: (account, offset) => ipcRenderer.invoke(IPC.mailInbox, account, offset),
+    mailMessage: (account, id) => ipcRenderer.invoke(IPC.mailMessage, account, id),
+    mailSend: (account, draft) => ipcRenderer.invoke(IPC.mailSend, account, draft),
     getMeetingTemplates: (account) => ipcRenderer.invoke(IPC.getMeetingTemplates, account),
     saveMeetingTemplate: (account, input) =>
         ipcRenderer.invoke(IPC.saveMeetingTemplate, account, input),

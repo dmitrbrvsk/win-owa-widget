@@ -54,6 +54,7 @@ const groups = [
         'getCalendarSelection',
         'openChanges',
         'openStats',
+        'openMail',
         'closeWindow',
         'quit',
         'getReminder',
@@ -86,6 +87,7 @@ const groups = [
         'meetingMenu',
         'forgetCertificate',
         'listLetters',
+        'mailFolders',
         'getNote',
         'dismissChanges',
         'openCalendar',
@@ -98,6 +100,10 @@ const groups = [
         'pauseHotkeys',
     ],
     [
+        'mailThread',
+        'mailInbox',
+        'mailMessage',
+        'mailSend',
         'deleteCancelled',
         'conference',
         'watchSlots',
@@ -137,7 +143,7 @@ const groups = [
         'openPreparationLink',
         'renameAccount',
     ],
-    ['saveMeetingExtras'],
+    ['saveMeetingExtras', 'mailList', 'mailFiles', 'mailChange'],
 ] satisfies Request[][];
 
 it('exposes only the named widget API and accounts for every IPC channel', () => {

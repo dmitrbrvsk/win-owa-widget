@@ -1,12 +1,8 @@
-import { dedupeEmails, isEmail, parseAddressList } from './email';
-import { hasHiddenChars } from './text';
+import { parseAddressList } from './email';
+import { type Letter, mailBody, mailRecipients, mailSubject } from './mail-fields';
 
-export interface Letter {
-    to: string[];
-    cc: string[];
-    subject: string;
-    body: string;
-}
+export type { Letter } from './mail-fields';
+
 export interface Delivery extends Letter {
     undo: 10 | 20 | 30;
     at?: number;
@@ -41,35 +37,10 @@ export function readRecipients(text: string) {
     return { addresses, invalid };
 }
 
-function recipients(raw: unknown) {
-    if (!Array.isArray(raw) || raw.length > 100 || !raw.every(isEmail))
-        throw new Error('Invalid recipients');
-    return dedupeEmails(raw);
-}
-
 export function parseLetter(input: unknown): Letter {
     if (!input || typeof input !== 'object') throw new Error('Invalid message');
     const { to, cc, subject, body } = input as Letter;
-    const addresses = recipients(to);
-    const copies = dedupeEmails([...addresses, ...recipients(cc)]).slice(addresses.length);
-    if (!addresses.length || addresses.length + copies.length > 100)
-        throw new Error('Invalid recipient count');
-    if (
-        typeof subject !== 'string' ||
-        subject.length > 255 ||
-        !subject.trim() ||
-        /[\r\n]/.test(subject) ||
-        hasHiddenChars(subject)
-    )
-        throw new Error('Invalid subject');
-    if (typeof body !== 'string' || body.length > 20_000 || !body.trim() || hasHiddenChars(body))
-        throw new Error('Invalid message body');
-    return {
-        to: addresses,
-        cc: copies,
-        subject: subject.trim(),
-        body: body.replaceAll(/\r\n?/g, '\n'),
-    };
+    return { ...mailRecipients(to, cc), subject: mailSubject(subject), body: mailBody(body) };
 }
 
 export function dueTime(input: Delivery, now: number) {

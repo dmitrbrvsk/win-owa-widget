@@ -85,7 +85,7 @@ it('counts distinct original addresses, the sender and extra Cc together', async
 it('shows login and server for accounts with the same display name', async () => {
     const ctx = context();
     ctx.view.allowedAccounts = new Set(['a', 'b']);
-    const calendar = (id: string) => ({
+    const createCalendar = (id: string) => ({
         accountRevision: 1,
         settings: {
             account: {
@@ -94,16 +94,17 @@ it('shows login and server for accounts with the same display name', async () =>
             },
         },
     });
+    const calendars = new Map(['a', 'b'].map((id) => [id, createCalendar(id)]));
     const accounts = {
-        has: () => true,
-        calendar,
+        has: (id: string) => calendars.has(id),
+        calendar: (id: string) => calendars.get(id),
         summaries: () => ['a', 'b'].map((id) => ({ id, label: 'Work' })),
     };
     const confirm = vi.fn<(dialog: Electron.MessageBoxOptions) => Promise<boolean>>(
         async () => false,
     );
     const tools = createMailToolbox({
-        service: calendar('a') as CalendarService,
+        service: calendars.get('a') as CalendarService,
         accounts: accounts as unknown as CalendarAccounts,
         confirm,
         english: () => true,

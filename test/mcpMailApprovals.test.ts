@@ -23,7 +23,16 @@ it('shows and addresses the same explicit Reply-To mailboxes rather than the Fro
 
     expect(result.sent).toBe(true);
     expect(fake.service.mock.calls.at(-1)?.[1]).toMatchObject({
-        Body: { ItemShape: { AdditionalProperties: [{ FieldURI: 'ReplyTo' }] } },
+        Body: {
+            ItemShape: {
+                AdditionalProperties: [
+                    { FieldURI: 'ReplyTo' },
+                    { FieldURI: 'IsRead' },
+                    { FieldURI: 'Flag' },
+                    { FieldURI: 'ParentFolderId' },
+                ],
+            },
+        },
     });
     expect(confirm.mock.calls[0][0].detail).toContain('Кому: help@example.test, team@example.test');
     const xml = fake.ewsSend.mock.calls[0][0];

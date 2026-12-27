@@ -55,8 +55,11 @@ it('minifies shipped Node bundles and emits only local external source maps', ()
         expect(map.sourcesContent.length).toBe(map.sources.length);
     }
     // Main includes parse5, named entities, the meeting tools, the outbox and four MCP tools.
-    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(956_000);
-    expect(Buffer.byteLength(read('preload/index.js'))).toBeLessThan(10_500);
+    // Desktop folders, conversation/search pages, attachments and four IPC calls add
+    // ~6 KB in main and ~350 bytes in preload on top of the original EWS inbox.
+    // Per-message marks, moves, native consent and the mutable demo add another ~3 KB.
+    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(978_000);
+    expect(Buffer.byteLength(read('preload/index.js'))).toBeLessThan(11_000);
     // SDK 2.6, OpenTelemetry and 33 tool schemas (~539 KB).
     expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(540_000);
 });
@@ -120,6 +123,7 @@ it('loads each screen through a flat JavaScript route chunk and keeps entry code
     const dynamicChunks = chunks(renderer).filter((chunk) => chunk.isDynamicEntry);
     for (const name of [
         'popup',
+        'mail',
         'calendar',
         'settings',
         'welcome',

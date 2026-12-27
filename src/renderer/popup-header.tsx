@@ -6,6 +6,7 @@ import { dayTitle } from '../shared/format';
 import { AccountFilters } from './account-controls';
 import { api } from './api';
 import { Icon } from './icons';
+import { MailButton } from './mail-button';
 import { SearchBox } from './meeting-search';
 import { type usePopup } from './use-popup';
 
@@ -123,6 +124,7 @@ export function PopupHeader({
                         void api.openStats();
                     }}
                 />
+                <MailButton snap={snap} />
                 <button
                     type='button'
                     className='icon-btn'

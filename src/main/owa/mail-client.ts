@@ -2,6 +2,8 @@
 // One `MailClient` binds the transport; the individual operations stay pure functions over it.
 import { randomUUID } from 'node:crypto';
 
+import { type OutgoingMail } from '../../shared/mail-fields';
+
 import { jsonObject } from './bounded-json';
 import { OwaError } from './errors';
 import { parseOwaJson } from './json';
@@ -35,12 +37,7 @@ import {
     type SearchQueryInput,
     startSearchPayload,
 } from './mail-search-payloads';
-import {
-    createMessageSoap,
-    MailSendRejected,
-    type OutgoingMail,
-    sendResult,
-} from './mail-send-soap';
+import { createMessageSoap, MailSendRejected, sendResult } from './mail-send-soap';
 import { isAttachmentLogin, type MailTransport } from './mail-transport';
 import {
     type MailConversationPage,

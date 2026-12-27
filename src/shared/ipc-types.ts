@@ -19,6 +19,7 @@ import {
 import { type DirectoryCard } from './colleague-card';
 import { type FrequentApi } from './frequent';
 import { type HotkeyApi } from './hotkeys';
+import { MAIL_IPC, type MailApi } from './mail';
 import { type McpApi } from './mcp';
 import { type ExtrasApi } from './meeting-extras';
 import { type TemplateApi } from './meeting-templates';
@@ -53,6 +54,7 @@ export interface OwaApi
         ScheduleApi,
         CalendarPlanningApi,
         ExtrasApi,
+        MailApi,
         McpApi,
         AccountRecoveryApi,
         HotkeyApi,
@@ -157,6 +159,7 @@ export interface OwaApi
 }
 
 export const IPC = {
+    ...MAIL_IPC,
     conference: 'owa:conference',
     alternativeTimes: 'owa:alternativeTimes',
     watchSlots: 'owa:watchSlots',

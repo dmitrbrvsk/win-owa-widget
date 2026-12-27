@@ -3,6 +3,7 @@ import { type AppSettings, type Snapshot } from '../shared/types';
 import { api } from './api';
 import { ConnectionSettings } from './connection-settings';
 import { ExtraSettings } from './extra-settings';
+import { MailPreferences } from './mail-preferences';
 import { Preferences } from './preferences';
 import { PrivacyLink } from './privacy-choices';
 import { SettingsSearch } from './settings-search';
@@ -34,6 +35,12 @@ export function Settings({ snap }: { snap: Snapshot }) {
 
             <ConnectionSettings {...connectionSettings} />
             <Preferences {...preferences} />
+
+            <MailPreferences
+                enabled={s.mailEnabled}
+                en={lang === 'en'}
+                onChange={(v) => setS({ ...s, mailEnabled: v })}
+            />
 
             <h2
                 id='appearance-title'

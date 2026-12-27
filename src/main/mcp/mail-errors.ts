@@ -1,7 +1,6 @@
 // Mail failures in words an MCP client can act on. Never forwards the server's own text.
 import { type McpErrorCode, McpToolError } from '../../shared/mcp-errors';
 import { isUnsent, OwaError } from '../owa/errors';
-import { deliveryUncertain } from '../owa/ews-responses';
 import { MailNotFound } from '../owa/mail-client';
 import { OwaResponseLimitError } from '../owa/response-limit';
 
@@ -41,15 +40,4 @@ function describe(error: unknown): [McpErrorCode, string] | undefined {
 export function mailToolError(error: unknown, prefix = ''): unknown {
     const known = describe(error);
     return known ? new McpToolError(known[0], prefix + known[1]) : error;
-}
-
-/** True only when Exchange certainly did not act on the request, so repeating it is safe. */
-export function notSubmitted(error: unknown): boolean {
-    if (isUnsent(error) || error instanceof McpToolError) return true;
-    if (!(error instanceof OwaError)) return false;
-    return (
-        error.kind === 'auth' ||
-        error.kind === 'certificate' ||
-        (error.kind === 'network' && !deliveryUncertain(error))
-    );
 }

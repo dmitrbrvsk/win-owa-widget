@@ -7,6 +7,7 @@ import { oneLine } from '../shared/text';
 
 import { openExternal, uiLang } from './app-actions';
 import { runtime } from './app-runtime';
+import { appWindows } from './app-windows';
 import { calendarEvents, calendarRevision, syncCalendars } from './calendar-context';
 import { openPalette, showPopup } from './popup-window';
 import { quickCopy } from './scheduling';
@@ -102,6 +103,14 @@ export function updateTrayMenu() {
                 },
             },
             { label: `${t.statsTitle}…`, click: openStats },
+            ...(runtime.service.settings.mailEnabled && !runtime.service.settings.privacyMode
+                ? [
+                      {
+                          label: uiLang() === 'ru' ? 'Почта…' : 'Mail…',
+                          click: () => appWindows.mail?.open(),
+                      },
+                  ]
+                : []),
             { type: 'separator' as const },
             {
                 label: t.privacyTitle,

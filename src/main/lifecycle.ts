@@ -74,6 +74,7 @@ export function connectCalendar(lifecycle: CalendarAccounts | CalendarService) {
             appWindows.createWin,
             appWindows.availabilityWin,
             appWindows.statsWin,
+            appWindows.mail?.window,
         ]) {
             if (
                 win &&
@@ -97,6 +98,7 @@ export function connectCalendar(lifecycle: CalendarAccounts | CalendarService) {
     readTaskbarTheme();
     nativeTheme.on('updated', readTaskbarTheme);
     lifecycle.on('settings', (prev: AppSettings, next: AppSettings) => {
+        if (!next.mailEnabled || next.privacyMode) appWindows.mail?.invalidate();
         if (next.privacyMode || !next.notifyChanges) resetChanges();
         if (!prev.privacyMode && next.privacyMode) {
             watches.clear();

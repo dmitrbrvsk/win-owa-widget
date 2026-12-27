@@ -38,6 +38,28 @@ export function backgroundColor(theme: ThemePref) {
     return dark ? '#202020' : '#f3f3f3';
 }
 
+/** A resizable menu-less window that appears once its content is ready. */
+function createFormWindow(
+    theme: ThemePref,
+    route: string,
+    options: Pick<
+        Electron.BrowserWindowConstructorOptions,
+        'width' | 'height' | 'minWidth' | 'minHeight' | 'title'
+    >,
+): BrowserWindow {
+    const win = new BrowserWindow({
+        ...options,
+        show: false,
+        autoHideMenuBar: true,
+        backgroundColor: backgroundColor(theme),
+        webPreferences: webPreferences(),
+    });
+    win.setMenu(null);
+    load(win, route);
+    win.once('ready-to-show', () => win.show());
+    return win;
+}
+
 export function createPopup(size: PopupSize, theme: ThemePref): BrowserWindow {
     const { width, height } = POPUP_SIZES[size];
     const win = new BrowserWindow({
@@ -106,42 +128,24 @@ export function positionPopup(win: BrowserWindow, trayBounds: Rectangle | undefi
     win.setPosition(x, y, false);
 }
 
-export function createSettings(theme: ThemePref): BrowserWindow {
-    const win = new BrowserWindow({
+export const createSettings = (theme: ThemePref) =>
+    createFormWindow(theme, 'settings', {
         width: 600,
         height: 720,
         minWidth: 520,
         minHeight: 560,
-        show: false,
         title: 'OWA Widget — настройки',
-        autoHideMenuBar: true,
-        backgroundColor: backgroundColor(theme),
-        webPreferences: webPreferences(),
     });
-    win.setMenu(null);
-    load(win, 'settings');
-    win.once('ready-to-show', () => win.show());
-    return win;
-}
 
 /** The "Create meeting" window: a normal window like the settings, with the same hardening. */
-export function createMeetingWindow(theme: ThemePref): BrowserWindow {
-    const win = new BrowserWindow({
+export const createMeetingWindow = (theme: ThemePref) =>
+    createFormWindow(theme, 'create', {
         width: 600,
         height: 780,
         minWidth: 500,
         minHeight: 620,
-        show: false,
         title: 'OWA Widget — создать встречу',
-        autoHideMenuBar: true,
-        backgroundColor: backgroundColor(theme),
-        webPreferences: webPreferences(),
     });
-    win.setMenu(null);
-    load(win, 'create');
-    win.once('ready-to-show', () => win.show());
-    return win;
-}
 
 /** A normal Windows calendar window, initially maximized and freely resizable afterwards. */
 export function createCalendarWindow(theme: ThemePref): BrowserWindow {
@@ -166,42 +170,33 @@ export function createCalendarWindow(theme: ThemePref): BrowserWindow {
 }
 
 /** The free time search: a resizable window with the week grid; same hardening as the settings window. */
-export function createAvailability(theme: ThemePref): BrowserWindow {
-    const win = new BrowserWindow({
+export const createAvailability = (theme: ThemePref) =>
+    createFormWindow(theme, 'availability', {
         width: 1180,
         height: 740,
         minWidth: 760,
         minHeight: 520,
-        show: false,
         title: 'OWA Widget — поиск свободного времени',
-        autoHideMenuBar: true,
-        backgroundColor: backgroundColor(theme),
-        webPreferences: webPreferences(),
     });
-    win.setMenu(null);
-    load(win, 'availability');
-    win.once('ready-to-show', () => win.show());
-    return win;
-}
+
+export const createMailWindow = (theme: ThemePref) =>
+    createFormWindow(theme, 'mail', {
+        width: 1180,
+        height: 800,
+        minWidth: 820,
+        minHeight: 600,
+        title: 'OWA Widget — почта',
+    });
 
 /** Meeting statistics: a resizable window with the day chart and the breakdowns; same hardening as the settings. */
-export function createStats(theme: ThemePref): BrowserWindow {
-    const win = new BrowserWindow({
+export const createStats = (theme: ThemePref) =>
+    createFormWindow(theme, 'stats', {
         width: 980,
         height: 760,
         minWidth: 680,
         minHeight: 520,
-        show: false,
         title: 'OWA Widget — статистика встреч',
-        autoHideMenuBar: true,
-        backgroundColor: backgroundColor(theme),
-        webPreferences: webPreferences(),
     });
-    win.setMenu(null);
-    load(win, 'stats');
-    win.once('ready-to-show', () => win.show());
-    return win;
-}
 
 /** The short tour on the first run: one fixed-size window, centred, with no menu. */
 export function createWelcome(theme: ThemePref): BrowserWindow {

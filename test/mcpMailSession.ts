@@ -36,7 +36,13 @@ export async function setup(calendar?: CalendarService) {
     const service = {
         settings: { account: { username: 'me@example.test' } },
         accountRevision: 1,
-        withMail: (run: (mail: MailClient) => unknown) => run(fake.client),
+        mail: {
+            run: (invoke: (client: MailClient) => unknown) => invoke(fake.client),
+            send: (payload: Parameters<MailClient['send']>[0], check: () => void) => {
+                check();
+                return fake.client.send(payload);
+            },
+        },
     } as unknown as CalendarService;
     const options = {
         service: calendar ?? service,

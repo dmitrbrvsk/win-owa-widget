@@ -1,4 +1,6 @@
 // OWA service.svc request bodies for folders, lists, reading, marks and moves. Pure builders.
+import { type MailMark } from '../../shared/mail';
+
 import { type MailItemRef } from './mail-types';
 import { header } from './payloads';
 
@@ -154,7 +156,7 @@ const READING_SHAPE = {
     FilterInlineSafetyTips: true,
     MaximumBodySize: 2_097_152,
     MaximumRecipientsToReturn: 20,
-    AdditionalProperties: [propertyUri('ReplyTo')],
+    AdditionalProperties: ['ReplyTo', 'IsRead', 'Flag', 'ParentFolderId'].map(propertyUri),
     CssScopeClassName: 'rps_owaw',
 };
 
@@ -213,6 +215,12 @@ export function getItemPayload(ref: MailItemRef, timeZoneId: string) {
 }
 
 export type MailField = 'IsRead' | 'Flag';
+
+export function mailMark(action: MailMark) {
+    return action === 'read' || action === 'unread'
+        ? { field: 'IsRead' as const, isRead: action === 'read' }
+        : { field: 'Flag' as const, flagged: action === 'flag' };
+}
 
 export function updateItemsPayload(
     targets: MailItemRef[],

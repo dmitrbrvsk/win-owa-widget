@@ -2,6 +2,7 @@ import { type BrowserWindow } from 'electron';
 
 import { type CalendarSelection, type CreateMeetingPrefill } from '../shared/types';
 
+import { type registerMail } from './mail-ipc';
 import { type ReminderWindow } from './reminder-window';
 
 class WindowState {
@@ -26,6 +27,8 @@ class WindowState {
     changesWin: BrowserWindow | undefined;
 
     statsWin: BrowserWindow | undefined;
+
+    mail: ReturnType<typeof registerMail> | undefined;
 
     welcomeWin: BrowserWindow | undefined;
 

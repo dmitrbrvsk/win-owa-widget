@@ -21,6 +21,7 @@ const Settings = lazy(() => import('./settings').then((m) => ({ default: m.Setti
 const Welcome = lazy(() => import('./welcome').then((m) => ({ default: m.Welcome })));
 const Reminder = lazy(() => import('./reminder').then((m) => ({ default: m.Reminder })));
 const Create = lazy(() => import('./create').then((m) => ({ default: m.Create })));
+const Mail = lazy(() => import('./mail').then((m) => ({ default: m.Mail })));
 const Availability = lazy(() =>
     import('./availability').then((m) => ({ default: m.Availability })),
 );
@@ -95,6 +96,7 @@ function ConnectedApp() {
         changes: Changes,
         mini: MiniWidget,
         calendar: Calendar,
+        mail: Mail,
         settings: Settings,
         welcome: Welcome,
         reminder: Reminder,

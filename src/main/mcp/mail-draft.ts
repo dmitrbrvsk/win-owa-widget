@@ -1,9 +1,9 @@
 import { isEmail, normalizeEmail } from '../../shared/email';
+import { MAIL_BODY_LIMIT, mailBody, mailRecipients, mailSubject } from '../../shared/mail-fields';
 import { optionalString, stringList } from '../../shared/mcp-args';
 import { McpToolError } from '../../shared/mcp-errors';
-import { hasHiddenChars } from '../../shared/text';
+import { type MailDraft } from '../mail-confirm';
 
-import { type MailDraft } from './mail-confirm';
 import { type MailHandles, type MessageHandle } from './mail-handles';
 import { messageHandle } from './mail-messages';
 import { type MailToolDeps } from './mail-tool-types';
@@ -18,18 +18,9 @@ function normalizeBody(text: string): string {
         .trim();
 }
 
-function normalizeAddresses(list: readonly string[], field: string): string[] {
-    const out: string[] = [];
-    for (const address of list) {
-        if (!isEmail(address))
-            throw new McpToolError('invalid_argument', `Invalid email address in ${field}`);
-        if (!out.includes(normalizeEmail(address))) out.push(normalizeEmail(address));
-    }
-    return out;
-}
-
 function recipients(args: Record<string, unknown>, kind: string, original: MailDraft['original']) {
-    const to = normalizeAddresses(stringList(args, 'to', 100), 'to');
+    let to = stringList(args, 'to', 100);
+    const cc = stringList(args, 'cc', 100);
     if (!to.length && original && (kind === 'reply' || kind === 'reply_all')) {
         if (kind === 'reply_all' && original.incomplete)
             throw new McpToolError(
@@ -39,17 +30,14 @@ function recipients(args: Record<string, unknown>, kind: string, original: MailD
         const targets = original.replyTo;
         if (!targets.length || targets.length > 100 || !targets.every(isEmail))
             throw new McpToolError('unavailable', 'Cannot verify the reply addresses.');
-        // ReplyAllToItem also includes the original To/Cc and excludes the mailbox owner.
-        if (kind === 'reply') to.push(...normalizeAddresses(targets, 'to'));
+        if (kind === 'reply') to = targets;
+        else if (
+            new Set([...targets, ...original.recipients, ...cc].map(normalizeEmail)).size > 100
+        )
+            throw new McpToolError('invalid_argument', 'Too many recipients');
     }
-    const cc = normalizeAddresses(stringList(args, 'cc', 100), 'cc').filter(
-        (address) => !to.includes(address),
-    );
-    const automatic = original && kind === 'reply_all' && !to.length;
-    const all = automatic ? [...original.replyTo, ...original.recipients, ...cc] : [...to, ...cc];
-    if (new Set(all.map(normalizeEmail)).size > 100)
-        throw new McpToolError('invalid_argument', 'Too many recipients');
-    return { to, cc };
+    const people = mailRecipients(to, cc, 100, kind !== 'reply_all');
+    return { to: people.to.map(normalizeEmail), cc: people.cc.map(normalizeEmail) };
 }
 
 async function refresh(
@@ -89,6 +77,15 @@ function effectiveKind(kind: string, to: readonly string[]) {
     return (kind === 'reply_all' && to.length ? 'reply' : kind) as MailDraft['kind'];
 }
 
+function validated<T>(parse: () => T): T {
+    try {
+        return parse();
+    } catch (error) {
+        if (error instanceof McpToolError) throw error;
+        throw new McpToolError('invalid_argument', 'Invalid subject, body or recipients.');
+    }
+}
+
 export async function outgoingOf(
     args: Record<string, unknown>,
     handles: MailHandles,
@@ -98,12 +95,12 @@ export async function outgoingOf(
     const kindRaw = optionalString(args, 'kind', 20);
     if (!kindRaw || !KINDS.has(kindRaw))
         throw new McpToolError('invalid_argument', 'kind must be new, reply, reply_all or forward');
-    const rawSubject = optionalString(args, 'subject', 300) ?? '';
-    const subject = rawSubject.trim();
-    if (rawSubject.length > 255)
-        throw new McpToolError('invalid_argument', 'subject is limited to 255 characters');
-    const body = normalizeBody(optionalString(args, 'body', 20_000) ?? '');
-    if (!body) throw new McpToolError('invalid_argument', 'body is required');
+    const subject = validated(() =>
+        mailSubject(optionalString(args, 'subject', 300) ?? '', 255, kindRaw === 'new'),
+    );
+    const body = validated(() =>
+        mailBody(normalizeBody(optionalString(args, 'body', MAIL_BODY_LIMIT) ?? '')),
+    );
     const source = optionalString(args, 'message_id', 300);
     if (kindRaw !== 'new' && !source)
         throw new McpToolError('invalid_argument', 'message_id is required for reply and forward');
@@ -111,13 +108,7 @@ export async function outgoingOf(
         kindRaw === 'new'
             ? undefined
             : await refresh(handles.get(accountId, 'message', source), read, kindRaw, accountId);
-    const { to, cc } = recipients(args, kindRaw, original);
-    if (hasHiddenChars(subject) || hasHiddenChars(body) || /[\r\n]/.test(subject))
-        throw new McpToolError('invalid_argument', 'Invalid control characters in email.');
-    if (kindRaw === 'new' && !subject)
-        throw new McpToolError('invalid_argument', 'subject is required for a new message');
-    if (!to.length && (kindRaw === 'new' || kindRaw === 'forward'))
-        throw new McpToolError('invalid_argument', 'to is required');
+    const { to, cc } = validated(() => recipients(args, kindRaw, original));
     return {
         kind: effectiveKind(kindRaw, to),
         original,

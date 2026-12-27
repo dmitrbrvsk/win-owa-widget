@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Experimental Exchange mail supports folders, folder and mailbox search, conversation threads, attachment preview and saving, replies to individual messages and new messages with a Sent Items copy.
+- In the mail window, mark individual messages read or unread, set or clear flags and move messages between folders.
+- The mail window is disabled by default and explicitly enabled in Settings. Disabling hides its entry points, closes its window and blocks new requests from that window. Privacy mode closes the mail window. MCP permissions are independent.
+- Native send confirmation with recipients. Uncertain delivery instructs the user to check Sent Items in OWA; sending is never retried automatically.
+
 ### Fixed
 
 - `Esc` in a text field of the meeting card, or in a dialog over it, no longer closes the card and discards the typed reply.

@@ -18,6 +18,7 @@ import {
 import { fetchAvailability } from './availability-request';
 import { removeCancelled, respondToEvent } from './calendar-actions';
 import { CalendarReader } from './calendar-reader';
+import { createInboxReader } from './ews-mail-transport';
 import {
     cancelMeetingSoap,
     CREATE_ITEM_ACTION,
@@ -35,7 +36,7 @@ import {
     updateMeetingSoap,
 } from './ews-meeting';
 import { OwaError } from './http';
-import { createMailClient, type MailClient } from './mail-client';
+import { createMailClient } from './mail-client';
 import { calendarItemSoap, GET_ITEM_ACTION, verifiedCalendarItem } from './occurrence';
 import { type OwaClientOptions } from './owa-session';
 import { OwaTransport } from './owa-transport';
@@ -61,8 +62,11 @@ export class OwaClient {
     ) {
         return scheduleReply(this.transport, address, reply, check);
     }
-    mail(check?: () => void): MailClient {
-        return createMailClient(this.transport.mailTransport(check));
+    mail(check?: () => void) {
+        return {
+            ...createMailClient(this.transport.mailTransport(check)),
+            ...createInboxReader(this.transport),
+        };
     }
     get base() {
         return this.transport.base;
