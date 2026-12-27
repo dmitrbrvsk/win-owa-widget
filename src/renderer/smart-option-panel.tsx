@@ -25,6 +25,7 @@ interface Props {
     formatOption: (o: SmartTimeOption) => string;
     onPick: (start: number) => void;
     onCreate: () => void;
+    onNextWeek: () => void;
 }
 
 export function SmartOptionPanel({
@@ -43,6 +44,7 @@ export function SmartOptionPanel({
     formatOption,
     onPick,
     onCreate,
+    onNextWeek,
 }: Props) {
     const l = smartLabels(lang);
     return (
@@ -54,6 +56,9 @@ export function SmartOptionPanel({
                     <div className='av-empty'>
                         <div>{t.availNoBest}</div>
                         <div className='hint sec'>{l.noOptions}</div>
+                        <button type='button' className='btn compact' onClick={onNextWeek}>
+                            {t.availNextWeek}
+                        </button>
                     </div>
                 ) : (
                     <ol className='av-opts'>

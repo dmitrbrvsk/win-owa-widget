@@ -46,7 +46,8 @@ it('drops open editors only when an approved update is really about to restart t
     // Arrange
     const f = fixture();
     const destroy = vi.fn(() => expect(f.started).toEqual([]));
-    appWindows.createWin = { destroy } as unknown as typeof appWindows.createWin;
+    const held = ['settingsWin', 'createWin', 'calendarWin', 'popup'] as const;
+    for (const name of held) appWindows[name] = { destroy } as never;
     await f.invoke(IPC.checkForUpdates);
     await f.invoke(IPC.downloadUpdate, '1.13.0');
     feed.id = 2;
@@ -56,10 +57,10 @@ it('drops open editors only when an approved update is really about to restart t
     const whenRefused = destroy.mock.calls.length;
     await f.invoke(IPC.downloadUpdate, '1.13.0');
     await f.invoke(IPC.installUpdate, '1.13.0');
-    appWindows.createWin = undefined;
+    for (const name of held) appWindows[name] = undefined;
 
     // Assert
-    expect([whenRefused, destroy.mock.calls.length, f.started]).toEqual([0, 1, [2]]);
+    expect([whenRefused, destroy.mock.calls.length, f.started]).toEqual([0, held.length, [2]]);
 });
 it('keeps an explicitly started download visible after turning off scheduled notifications', async () => {
     const f = fixture();

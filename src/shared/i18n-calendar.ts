@@ -1,3 +1,4 @@
+import { type ResponseType } from './calendar-types';
 import { plural } from './i18n-plural';
 
 export const ruCalendar = {
@@ -12,6 +13,14 @@ export const ruCalendar = {
     nextDay: 'Следующий день',
     backToToday: 'Вернуться к сегодня',
     invitations: 'Новые приглашения',
+    invitationsShort: 'Приглашения',
+    responseName: {
+        accepted: 'Принято',
+        tentative: 'Под вопросом',
+        declined: 'Отклонено',
+        organizer: 'Организатор',
+        notResponded: 'Нет ответа',
+    } as Record<ResponseType, string>,
     inMinutes: (m: string) => `через ${m}`,
     startsNow: 'начинается',
     goingOn: (m: string) => `идёт, ещё ${m}`,
@@ -77,7 +86,7 @@ export const ruCalendar = {
     // reminder
     reminderTitle: (m: number) => (m <= 0 ? 'Встреча начинается' : `Встреча через ${m} мин`),
     reminderMany: (n: number) => `${n} ${plural(n, 'встреча', 'встречи', 'встреч')}`,
-    snooze: 'Напомнить через 5 минут',
+    snooze: (m: number) => `Напомнить через ${m} ${plural(m, 'минуту', 'минуты', 'минут')}`,
     dismiss: 'Закрыть',
     // settings
 };
@@ -94,6 +103,14 @@ export const enCalendar: typeof ruCalendar = {
     nextDay: 'Next day',
     backToToday: 'Back to today',
     invitations: 'New invitations',
+    invitationsShort: 'Invites',
+    responseName: {
+        accepted: 'Accepted',
+        tentative: 'Tentative',
+        declined: 'Declined',
+        organizer: 'Organizer',
+        notResponded: 'No response',
+    },
     inMinutes: (m) => `in ${m}`,
     startsNow: 'starting',
     goingOn: (m) => `in progress, ${m} left`,
@@ -153,6 +170,6 @@ export const enCalendar: typeof ruCalendar = {
     trayInvites: (n) => `${n} new ${n === 1 ? 'invitation' : 'invitations'}`,
     reminderTitle: (m) => (m <= 0 ? 'Meeting is starting' : `Meeting in ${m} min`),
     reminderMany: (n) => `${n} meetings`,
-    snooze: 'Remind me in 5 minutes',
+    snooze: (m) => `Remind me in ${m} ${m === 1 ? 'minute' : 'minutes'}`,
     dismiss: 'Dismiss',
 };

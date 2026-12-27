@@ -73,7 +73,7 @@ it.each(['en', 'ru'])('opens the selected reminder in the calendar in %s', async
     await render(h(Reminder, { snap }));
 
     // Act
-    await press('.stack > button:first-of-type', 1);
+    await press('.stack > button:not(.primary)', 1);
     const selected = await api.getCalendarSelection();
 
     // Assert
@@ -92,7 +92,7 @@ it('passes the join URL to Electron and supports snooze, dismiss and Escape', as
 
     // Act
     await press('.item .primary');
-    await click(t.snooze);
+    await click(t.snooze(5));
     await click(t.dismiss);
     await key(window, 'Escape');
 
@@ -101,6 +101,32 @@ it('passes the join URL to Electron and supports snooze, dismiss and Escape', as
     expect(snooze).toHaveBeenCalledExactlyOnceWith(5);
     expect(close).toHaveBeenCalledTimes(3);
 });
+
+it.each([
+    [12, 5],
+    [3, 2],
+    [1, 1],
+    [-2, 5],
+])(
+    'offers joining first and, %s minutes before the start, a %s minute snooze',
+    async (before, expected) => {
+        // Arrange
+        const { snap, api } = await demo();
+        const payload = await api.getReminder();
+        const start = Date.parse(payload!.events[0].start);
+        vi.setSystemTime(start - before * 60_000);
+        const snooze = vi.spyOn(api, 'snoozeReminder');
+        await render(h(Reminder, { snap }));
+
+        // Act
+        const first = element('.reminder .item button').className;
+        await click(t.snooze(expected));
+
+        // Assert
+        expect(first).toContain('join-btn');
+        expect(snooze).toHaveBeenCalledExactlyOnceWith(expected);
+    },
+);
 
 it('redacts private details across day changes and reports a failed unlock', async () => {
     // Arrange

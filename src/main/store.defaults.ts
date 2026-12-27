@@ -12,7 +12,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
         hasPassword: false,
     },
     syncIntervalMinutes: 5,
-    reminderMinutes: 1,
+    reminderMinutes: 5,
     workdayStartHour: 8,
     workdayEndHour: 20,
     notifyChanges: true,

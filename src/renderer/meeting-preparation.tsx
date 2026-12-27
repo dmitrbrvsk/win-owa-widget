@@ -8,6 +8,7 @@ import { type CalendarEvent, type EventDetails } from '../shared/types';
 
 import { api } from './api';
 import { ipcMessage } from './hooks';
+import { useUnsavedInput } from './unsaved-input';
 
 interface Props {
     event: CalendarEvent;
@@ -18,7 +19,7 @@ interface Props {
 
 export function MeetingPreparation({ event, account, details, lang }: Props) {
     const ru = lang === 'ru';
-    const [open, setOpen] = useState(event.important === true);
+    const [open, setOpen] = useState(false);
     const [data, setData] = useState<PreparationData | null>(null);
     const [revision, setRevision] = useState(0);
     const [error, setError] = useState('');
@@ -56,14 +57,7 @@ export function MeetingPreparation({ event, account, details, lang }: Props) {
                     >
                         {ru ? 'Обновить подготовку' : 'Refresh preparation'}
                     </button>
-                    {data && (
-                        <PreparationContext
-                            data={data}
-                            event={event}
-                            details={details}
-                            lang={lang}
-                        />
-                    )}
+                    {data && <PreparationContext data={data} event={event} lang={lang} />}
                     {data && (
                         <PreparationLinks
                             data={data.extras}
@@ -90,18 +84,12 @@ export function MeetingPreparation({ event, account, details, lang }: Props) {
 function PreparationContext({
     data,
     event,
-    details,
     lang,
-}: Omit<Props, 'account'> & { data: PreparationData }) {
+}: Pick<Props, 'event' | 'lang'> & { data: PreparationData }) {
     const ru = lang === 'ru';
-    const agenda = details?.bodyText ?? event.bodyPreview ?? '';
     const tasks = data.extras.tasks.filter((task) => !task.done);
     return (
         <div className='preparation-context'>
-            <h3>{ru ? 'Повестка' : 'Agenda'}</h3>
-            <p className='preparation-text'>
-                {agenda || (ru ? 'Повестка не заполнена' : 'No agenda yet')}
-            </p>
             {data.note && (
                 <div>
                     <h3>{ru ? 'Мои заметки' : 'My notes'}</h3>
@@ -165,6 +153,7 @@ function PreparationLinks({
     const [title, setTitle] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    useUnsavedInput(!!url.trim() || !!title.trim());
     const pinned = data.links ?? [];
     const saveLinks = async (links: NonNullable<MeetingExtras['links']>) => {
         setBusy(true);

@@ -182,11 +182,12 @@ export function FavoriteColleagues({ snap }: { snap: Snapshot }) {
                 type='button'
                 className='invites-head'
                 aria-label={label}
+                title={label}
                 aria-expanded={open}
                 onClick={() => setOpen(!open)}
             >
                 <Icon name='people' size={16} color='var(--accent)' />
-                <span className='grow'>{label}</span>
+                <span className={open ? 'grow' : 'sr-only'}>{label}</span>
                 {!!count && <span className='sec tnum'>{count}</span>}
                 <Icon name={open ? 'chevU' : 'chevD'} size={14} />
             </button>

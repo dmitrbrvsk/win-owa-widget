@@ -1,7 +1,5 @@
 // Free time search: who is free, tentative, busy or away across a week, and the best times for a meeting.
-import { weekStart } from '../shared/availability';
-import { localDateText } from '../shared/format';
-import { type Lang } from '../shared/i18n';
+import { dateRange } from '../shared/format';
 import { DEFAULT_SMART_PREFERENCES } from '../shared/smart-availability';
 import { type Snapshot } from '../shared/types';
 
@@ -19,14 +17,6 @@ import { useAvailability } from './use-availability';
 import { WatchPanel } from './watch-panel';
 
 /** "5–11 окт 2026" */
-function weekLabel(start: Date, lang: Lang): string {
-    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
-    const month = (d: Date) => localDateText(d, lang, 'monthShort').replace('.', '');
-    return start.getMonth() === end.getMonth()
-        ? `${start.getDate()}–${end.getDate()} ${month(end)} ${end.getFullYear()}`
-        : `${start.getDate()} ${month(start)} – ${end.getDate()} ${month(end)} ${end.getFullYear()}`;
-}
-
 function Toggle({
     checked,
     onChange,
@@ -57,6 +47,7 @@ export function Availability({ snap }: { snap: Snapshot }) {
         attendees,
         setDuration,
         setWeek,
+        openWeek,
         setPrefs,
         accountsKey,
         lang,
@@ -97,7 +88,7 @@ export function Availability({ snap }: { snap: Snapshot }) {
                         pick={(list) => {
                             attendees.apply(list);
                             setDuration(30);
-                            setWeek(weekStart(new Date()));
+                            setWeek(openWeek());
                             setPrefs({ ...DEFAULT_SMART_PREFERENCES, strictRequired: true });
                         }}
                     />
@@ -203,7 +194,13 @@ export function Availability({ snap }: { snap: Snapshot }) {
                 >
                     <Icon name='chevL' size={16} />
                 </button>
-                <div className='av-week tnum'>{weekLabel(week, lang)}</div>
+                <div className='av-week tnum'>
+                    {dateRange(
+                        week,
+                        new Date(week.getFullYear(), week.getMonth(), week.getDate() + 6),
+                        lang,
+                    )}
+                </div>
                 <button
                     type='button'
                     className='icon-btn'
@@ -272,6 +269,7 @@ export function Availability({ snap }: { snap: Snapshot }) {
                     hasDraft={attendees.hasDraft}
                     createError={createError}
                     preferred={prefs.preferredTime}
+                    onNextWeek={() => shiftWeek(1)}
                     names={names}
                     formatOption={(o) => optionText(o, lang)}
                     onPick={setPickedStart}

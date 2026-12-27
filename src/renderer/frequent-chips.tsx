@@ -53,6 +53,8 @@ export function PeopleChips({
 }) {
     const shown = people.filter((p) => !taken.has(emailKey(p.email))).slice(0, MAX_PEOPLE_CHIPS);
     if (!shown.length) return null;
+    // Two colleagues may share a name; the address then has to be visible, not only in the tooltip.
+    const namesake = (p: PersonSuggestion) => people.some((o) => o !== p && o.name === p.name);
     return (
         <div className='form-row tight'>
             <span className='form-label hint'>{t.frequentLabel}</span>
@@ -67,7 +69,9 @@ export function PeopleChips({
                         onClick={() => onAdd(p)}
                     >
                         <Icon name='plus' size={12} />
-                        <span className='nowrap'>{p.name}</span>
+                        <span className='nowrap'>
+                            {namesake(p) ? `${p.name} · ${p.email}` : p.name}
+                        </span>
                     </button>
                 ))}
             </div>

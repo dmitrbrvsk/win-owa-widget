@@ -1,5 +1,6 @@
 export const insightLabels = {
     ru: {
+        title: 'Аналитика встреч',
         csvSaved: 'CSV сохранен',
         exportCsv: 'Экспорт CSV',
         planned:
@@ -9,7 +10,6 @@ export const insightLabels = {
         previous: 'Было',
         pp: 'п.п.',
         meetings: 'Встречи',
-        minutes: 'мин',
         compareFailed: 'Сравнение недоступно',
         compareLoading: 'Загрузка предыдущего периода…',
         heatmap: 'Тепловая карта загруженности',
@@ -31,6 +31,7 @@ export const insightLabels = {
             'Будни по рабочим часам из настроек. Дни с событиями на весь день исключены из оценки окон: их занятость неизвестна.',
     },
     en: {
+        title: 'Meeting Insights',
         csvSaved: 'CSV saved',
         exportCsv: 'Export CSV',
         planned:
@@ -40,7 +41,6 @@ export const insightLabels = {
         previous: 'Previous',
         pp: 'pp',
         meetings: 'Meetings',
-        minutes: 'min',
         compareFailed: 'Comparison unavailable',
         compareLoading: 'Loading previous period…',
         heatmap: 'Occupancy heatmap',

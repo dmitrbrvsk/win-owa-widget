@@ -63,7 +63,7 @@ it('requires a nonblank comment and blocks a second reply during confirmation', 
         comment: 'On leave',
     });
     expect(earlyClose).toBe(0);
-    expect(toast).toHaveBeenCalledWith(t.replySent);
+    expect(toast).toHaveBeenCalledWith(t.replySent, 'done');
     expect(onClose).toHaveBeenCalledTimes(1);
 });
 
@@ -80,7 +80,7 @@ it('keeps the draft after cancellation and a failed retry', async () => {
     await click(t.replySend);
 
     // Assert
-    expect(toast).toHaveBeenCalledWith(t.replyNotSent);
+    expect(toast).toHaveBeenCalledWith(t.replyNotSent, 'done');
     expect(toast).toHaveBeenLastCalledWith(`${t.replyFailed}: Offline`);
     expect(send.disabled).toBe(false);
     expect(comment.value).toBe('See you');

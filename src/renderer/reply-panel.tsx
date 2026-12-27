@@ -14,6 +14,8 @@ import { ConflictNote } from './conflict-note';
 import { ipcMessage, useNow } from './hooks';
 import { Icon } from './icons';
 import { TimeRangeFields } from './time-range-fields';
+import { type ShowToast } from './toast';
+import { useUnsavedInput } from './unsaved-input';
 
 export type ReplyMode = 'comment' | 'propose';
 
@@ -25,7 +27,7 @@ interface Props {
     t: Dict;
     lang: Lang;
     onClose: () => void;
-    toast: (msg: string) => void;
+    toast: ShowToast;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -69,6 +71,7 @@ export function ReplyPanel({ series, event, events, mode, t, lang, onClose, toas
     const [from, setFrom] = useState(timeValue(first));
     const [to, setTo] = useState(timeValue(last));
     const [busy, setBusy] = useState(false);
+    useUnsavedInput(!!comment.trim());
 
     const start = propose ? parseLocal(date, from) : null;
     const end = propose ? parseLocal(date, to) : null;
@@ -93,9 +96,9 @@ export function ReplyPanel({ series, event, events, mode, t, lang, onClose, toas
         try {
             const res = await api.replyToMeeting(input);
             if (res.status === 'replied') {
-                toast(t.replySent);
+                toast(t.replySent, 'done');
                 onClose();
-            } else toast(t.replyNotSent);
+            } else toast(t.replyNotSent, 'done');
         } catch (e) {
             toast(`${t.replyFailed}: ${ipcMessage(e)}`);
         } finally {

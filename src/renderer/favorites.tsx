@@ -20,8 +20,11 @@ export function Favorites({
         .toSorted((a, b) => a.start.localeCompare(b.start));
     if (!favorites.length) return null;
     return (
-        <div className='extra-panel'>
-            <div className='section-title'>★ {lang === 'ru' ? 'Избранное' : 'Favorites'}</div>
+        <details className='productivity-card favorites-card'>
+            <summary>
+                ★ <span className='sr-only'>{lang === 'ru' ? 'Избранное' : 'Favorites'}</span>{' '}
+                <span className='sec tnum'>{favorites.length}</span>
+            </summary>
             {favorites.map((e) => (
                 <button
                     className='btn extra-favorite'
@@ -38,6 +41,6 @@ export function Favorites({
                     · {e.title}
                 </button>
             ))}
-        </div>
+        </details>
     );
 }

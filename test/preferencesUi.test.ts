@@ -193,9 +193,9 @@ it('uses the standard numeric fields for all three smart reminder settings', asy
     );
 
     // Assert
-    expect(hidden).not.toContain('disables rule');
-    expect(shown).toContain('disables rule');
-    expect(Array.from(fields, (field) => field.labels?.[0]?.textContent)).toEqual([
+    expect(hidden).not.toContain('Important takes precedence');
+    expect(shown).toContain('Important takes precedence');
+    expect(Array.from(fields, (field) => field.getAttribute('aria-label'))).toEqual([
         'Normal',
         'Important',
         'Recurring',
@@ -210,7 +210,7 @@ it('applies the notification profile and loads notification history', async () =
     // Act
     await choose('#notification-profile', 'presentation');
     await press('[role=switch][aria-label="Smart reminders"]');
-    await click('Apply');
+    await click(t.save);
     await click('Notification history');
     await tick();
 

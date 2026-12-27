@@ -3,7 +3,6 @@ import { MAX_OCCURRENCES } from '../shared/validate';
 
 import { REPEATS } from './create-form-state';
 import { CreateTimeFields } from './create-time-fields';
-import { MeetingOptionsFields } from './meeting-options-fields';
 import { NumberField } from './number-field';
 import { type useCreate } from './use-create';
 
@@ -16,7 +15,6 @@ export function TimeAndRecurrence({
 }: ReturnType<typeof useCreate>['timeAndRecurrence']) {
     return (
         <>
-            <MeetingOptionsFields value={form} date={form.slot.date} lang={lang} onChange={patch} />
             <CreateTimeFields form={form} t={t} lang={lang} onSlot={patchSlot} onChange={patch} />
             {/* A series is only offered for a new meeting: changing one occurrence of an existing series
               is a different request, and offering it here would promise something the window cannot do. */}

@@ -13,8 +13,6 @@ export const ruSettings = {
         http: 'Нужен адрес с https:// — пароль не отправляется по незащищённому соединению',
         bare: 'Укажите полное имя сервера, например mail.company.ru',
     } as Record<string, string>,
-    saveServer: 'Сохранить адрес',
-    serverSaved: 'Адрес сохранён, календарь обновляется',
     passwordDropped:
         'Сохранённый пароль относился к прежнему серверу и удалён — введите пароль для этого сервера.',
     credentialsHint:
@@ -91,8 +89,6 @@ export const enSettings: typeof ruSettings = {
         http: 'The address must use https:// — the password is never sent over a cleartext connection',
         bare: 'Enter the full server name, for example mail.company.com',
     },
-    saveServer: 'Save address',
-    serverSaved: 'Address saved, refreshing the calendar',
     passwordDropped:
         'The saved password belonged to the previous server and was removed — enter the password for this one.',
     credentialsHint:

@@ -19,13 +19,14 @@ export function OutboxButton({ snap, ru }: { snap: Snapshot; ru: boolean }) {
         <>
             <button
                 type='button'
-                className='icon-btn'
+                className='btn compact'
                 title={title}
                 aria-label={title}
                 disabled={!snap.demo && !snap.primaryAccountId}
                 onClick={() => select(snap.demo ? 'demo' : (snap.primaryAccountId ?? ''))}
             >
-                <Icon name='mail' />
+                <Icon name='mail' size={14} />
+                {ru ? ' Письмо' : ' Compose'}
             </button>
             {sender && (
                 <Compose

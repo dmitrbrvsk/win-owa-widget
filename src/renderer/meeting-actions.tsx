@@ -4,7 +4,7 @@ import { isEffectivelyCancelled } from '../shared/events';
 import { type ResponseType, type RsvpAction } from '../shared/types';
 
 import { api } from './api';
-import { ipcMessage } from './hooks';
+import { ipcMessage, useConfirmPress } from './hooks';
 import { Icon } from './icons';
 import { LateNotice } from './late-notice';
 import { ReplyPanel } from './reply-panel';
@@ -102,19 +102,25 @@ export function MeetingActions({
     setReply,
     events,
 }: ActionProps) {
-    const respBtn = (action: RsvpAction, label: string, state: ResponseType) => (
-        <button
-            type='button'
-            className={`btn${event.responseType === state ? ' on' : ''}`}
-            disabled={busy || !!reply}
-            onClick={() => {
-                void respond(action);
-            }}
-        >
-            {event.responseType === state && <Icon name='check' size={14} />}
-            {label}
-        </button>
-    );
+    const { armed, confirmed } = useConfirmPress();
+    // A refusal reaches the organizer at once and cannot be taken back, so it asks twice.
+    const declineKey = series ? 'series' : 'occurrence';
+    const respBtn = (action: RsvpAction, label: string, state: ResponseType) => {
+        const sure = action === 'decline' && armed === declineKey;
+        return (
+            <button
+                type='button'
+                className={`btn${event.responseType === state ? ' on' : ''}${sure ? ' danger' : ''}`}
+                disabled={busy || !!reply}
+                onClick={() => {
+                    if (action !== 'decline' || confirmed(declineKey)) void respond(action);
+                }}
+            >
+                {event.responseType === state && <Icon name='check' size={14} />}
+                {sure ? t.declineSure : label}
+            </button>
+        );
+    };
 
     return (
         <>

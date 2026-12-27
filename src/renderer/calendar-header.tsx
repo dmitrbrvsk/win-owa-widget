@@ -1,6 +1,6 @@
 import { calendarDateValue, dateOfCalendarDay } from '../shared/calendar';
-import { startOfDay } from '../shared/events';
-import { dayTitle } from '../shared/format';
+import { relevantTimed, startOfDay } from '../shared/events';
+import { dateRange, dayTitle } from '../shared/format';
 import { calendarDayLoaded, moveCalendar, overviewDays } from '../shared/productivity';
 
 import { api } from './api';
@@ -149,7 +149,11 @@ export function CalendarHeader({
                                 month: 'long',
                                 year: 'numeric',
                             })
-                          : `${overviewDays(day, 'week')[0].toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB')} – ${overviewDays(day, 'week')[6].toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB')}`}
+                          : dateRange(
+                                overviewDays(day, 'week')[0],
+                                overviewDays(day, 'week')[6],
+                                lang,
+                            )}
                 </h2>
                 <div className='calendar-modes' role='group' aria-label={t.calendarTitle}>
                     {(['day', 'week', 'month'] as const).map((value) => (
@@ -195,7 +199,7 @@ export function CalendarHeader({
                 {mode === 'day' && (
                     <span className='hint calendar-count'>
                         {calendarDayLoaded(day, snap)
-                            ? t.calendarDayCount(dayEvents.length)
+                            ? t.calendarDayCount(relevantTimed(dayEvents).length)
                             : lang === 'ru'
                               ? 'Нет данных'
                               : 'Not loaded'}

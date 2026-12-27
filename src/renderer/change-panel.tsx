@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { useMemo, useState } from 'react';
 
 import { currentChanges } from '../shared/change-center';
@@ -61,15 +62,22 @@ export function ChangePanel({ snap }: { snap: Snapshot }) {
                 </p>
             )}
             {rows.length === 0 ? (
-                <p role='status'>
-                    {hidden
-                        ? ru
-                            ? 'Обновляем список изменений…'
-                            : 'Refreshing changes…'
-                        : ru
-                          ? 'Нет новых изменений'
-                          : 'No new changes'}
-                </p>
+                <React.Fragment>
+                    <p role='status'>
+                        {hidden
+                            ? ru
+                                ? 'Обновляем список изменений…'
+                                : 'Refreshing changes…'
+                            : ru
+                              ? 'Нет новых изменений'
+                              : 'No new changes'}
+                    </p>
+                    <p className='hint'>
+                        {ru
+                            ? 'Здесь появятся новые приглашения и встречи, которые перенесли или отменили.'
+                            : 'New invitations and meetings that were moved or cancelled will appear here.'}
+                    </p>
+                </React.Fragment>
             ) : (
                 <button
                     type='button'

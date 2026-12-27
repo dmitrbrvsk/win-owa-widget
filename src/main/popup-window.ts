@@ -10,6 +10,7 @@ import { calendarEvents, calendarRevision, syncCalendars } from './calendar-cont
 import { describeError, log } from './log';
 import { SlidingWindow } from './meeting-gate';
 import { afterRendererReady } from './renderer-ready';
+import { guardUnsavedInput } from './unsaved-input';
 import { createPopup, positionPopup } from './windows';
 
 /** A menu that never reports closing must not keep the popup from ever hiding again. */
@@ -21,6 +22,8 @@ export function ensurePopup(): BrowserWindow {
         runtime.service.settings.popupSize,
         runtime.service.settings.theme,
     );
+    // The idle release must not take typed text with it: the page holds the unload and the window stays.
+    guardUnsavedInput(appWindows.popup, { shouldAsk: () => runtime.quitting });
     appWindows.popup.on('blur', () => {
         if (appWindows.popupDialogs || appWindows.popup?.webContents.isDevToolsOpened()) return;
         if (
