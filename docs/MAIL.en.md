@@ -20,7 +20,7 @@ To disable mail, turn off the setting and save. Its window closes and its in-mem
 - Up to 20 recent messages per thread. If Exchange returns only a snippet or omits attachment details, select **Load message and attachments**. Use OWA for partial conversations and attached messages.
 - Preview text files (first 256 KiB) and PNG, JPEG, GIF or WebP images. Other files can be saved. **Save all** saves the files of one message to a selected folder. The limit is 25 MiB per file.
 - The previous list remains available as **Inbox · individual messages (EWS)** in the folder menu. Choose a regular folder for search and attachments.
-- Plain-text reading up to 20,000 characters, with no HTML rendering or external images.
+- Plain-text reading up to 20,000 characters, with no HTML rendering or external images. Links in the text can be opened: the app first shows the whole address in a native dialog. An address hidden behind words is written next to them in angle brackets.
 - A conversation left open for more than a second is marked as read. Turn this off with **Mark as read when opened** in the Mail settings.
 - Reply to the sender and **Reply all**, linked to the original message. The main process re-reads the message and derives the reply address from ReplyTo or From. A reply to your own message from Sent Items goes to its recipients. Exchange adds the other recipients of a reply to everyone. If the app cannot verify all of them, Reply all is refused.
 - Forward a message to the addresses you enter, with a copy if needed, with or without your own text. Exchange adds the original message and its attachments.

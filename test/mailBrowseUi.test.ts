@@ -5,6 +5,7 @@ import { expect, it, vi } from 'vitest';
 import { Mail } from '../src/renderer/mail';
 import { mailMock } from '../src/renderer/mail-mock';
 import { type MailApi, type MailThreadView } from '../src/shared/mail';
+import { DemoMailbox } from '../src/shared/mail-demo';
 
 import { button, click, noDirectory, render, snapshot, typeText } from './uiWidget';
 
@@ -252,6 +253,22 @@ it('asks for a meeting with the people of the opened letter', async () => {
     await openRow(0);
     await click('Meeting');
     expect(find).toHaveBeenCalledExactlyOnceWith('work', 'demo-mail-1');
+});
+
+it('asks the main process to open a link of the letter', async () => {
+    const snap = setup();
+    const open = vi.spyOn(api, 'mailOpenLink').mockResolvedValue();
+    vi.spyOn(api, 'mailThread').mockResolvedValue({
+        messages: [
+            { ...new DemoMailbox().message('demo-mail-1'), body: 'See https://x.com/a now' },
+        ],
+    });
+    await render(createElement(Mail, { snap }));
+    await openRow(0);
+
+    await act(async () => document.querySelector<HTMLAnchorElement>('.mail-body a')!.click());
+
+    expect(open).toHaveBeenCalledExactlyOnceWith('https://x.com/a');
 });
 
 it('forwards to the typed recipients and shows everyone a reply reaches', async () => {

@@ -129,7 +129,7 @@ export function detectPlatform(url: string): MeetingPlatform {
  * into something clickable, and the main process remembers exactly the same ones as the links it
  * handed out, so the two cannot disagree about what is a link.
  */
-const linkPattern = () => /(https?:\/\/[^\s<>"')]+)/g;
+const linkPattern = () => /(https?:\/\/[^\s<>"')]+(?<![.,;:!?]))/g;
 
 /** The text split into alternating plain parts and links (`isHttpLink` tells them apart). */
 export function splitByLinks(text: string): string[] {

@@ -6,6 +6,7 @@ import { type MailMessage, type MailReplyKind } from '../shared/mail';
 import { api } from './api';
 import { ipcMessage } from './hooks';
 import { Icon } from './icons';
+import { linkify } from './linkify';
 import { MailActions, type MailControls } from './mail-actions';
 import { AttachmentList } from './meeting-files';
 
@@ -116,7 +117,13 @@ export function MailReader({
                 )
             )}
             <div className='mail-body'>
-                {message.body || (en ? '(Empty message)' : '(Нет текста)')}
+                {message.body
+                    ? linkify(message.body, (url) => {
+                          void api.mailOpenLink(url).catch((e) => setError(ipcMessage(e)));
+                      })
+                    : en
+                      ? '(Empty message)'
+                      : '(Нет текста)'}
             </div>
         </article>
     );

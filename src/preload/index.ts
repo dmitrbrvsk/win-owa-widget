@@ -25,6 +25,7 @@ const api: OwaApi = {
     onMailTarget: (cb) => subscribe(IPC.mailTargeted, () => cb()),
     mailUnread: () => ipcRenderer.invoke(IPC.mailUnread),
     mailFindTime: (account, message) => ipcRenderer.invoke(IPC.mailFindTime, account, message),
+    mailOpenLink: (url) => ipcRenderer.invoke(IPC.mailOpenLink, url),
     onMailChanged: (cb) => subscribe<string | undefined>(IPC.mailChanged, (id) => cb(id)),
     mailChange: (account, messages, action, folder) =>
         ipcRenderer.invoke(IPC.mailChange, account, messages, action, folder),

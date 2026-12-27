@@ -93,6 +93,7 @@ const groups = [
         'listLetters',
         'openMail',
         'mailTarget',
+        'mailOpenLink',
         'mailFolders',
         'getNote',
         'dismissChanges',

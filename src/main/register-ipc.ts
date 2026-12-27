@@ -67,6 +67,7 @@ export function registerIpc(): MeetingGate {
         confirm: askNative,
         popup: () => appWindows.popup,
         watch: () => runtime.mailWatch,
+        openExternal,
         findTime: async (sender, mail) => {
             const { calendar, check, id } = calendarContext(sender);
             const own = await calendar.ownAddress();

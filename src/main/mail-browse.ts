@@ -92,7 +92,7 @@ export async function inboxCheck(client: MailOperations): Promise<MailCheck> {
 const address = (a?: MailAddress) => ({ name: a?.name ?? '', address: a?.email ?? '' });
 
 function toMessage(item: Item): MailMessage {
-    const body = item.bodyHtml ? htmlToText(item.bodyHtml) : item.preview;
+    const body = item.bodyHtml ? htmlToText(item.bodyHtml, { links: true }) : item.preview;
     const files = item.attachments.filter((file) => !file.isItemAttachment);
     return {
         id: item.ref.id,

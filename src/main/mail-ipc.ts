@@ -9,6 +9,7 @@ import { chooseAttachmentPath } from './attachment-dialog';
 import { type CalendarService } from './calendar-service';
 import { confirmMail } from './mail-confirm';
 import { createMailLimits } from './mail-limits';
+import { createLinkOpener } from './mail-link';
 import { assertDesktopMail } from './mail-service';
 import { MailSession } from './mail-session';
 import { type MailWatch } from './mail-watch';
@@ -24,6 +25,7 @@ interface Dependencies {
     popup(): BrowserWindow | undefined;
     watch(): MailWatch | undefined;
     findTime(sender: WebContents, mail: MailEnvelope): Promise<void>;
+    openExternal(url: string): Promise<void>;
     handle<A extends unknown[]>(
         channel: string,
         fn: (e: IpcMainInvokeEvent, ...args: A) => unknown,
@@ -85,6 +87,12 @@ export function registerMail(deps: Dependencies) {
         }
         return session;
     };
+    const openLink = createLinkOpener({
+        confirm: (page) => deps.confirm(page, window),
+        open: (url) => deps.openExternal(url),
+        check: permitted,
+        en: () => deps.settings().language === 'en',
+    });
     const found = ({ accountId, conversation }: MailTarget) =>
         !!conversation && !!deps.watch()?.has(accountId, conversation);
     function open(target?: MailTarget) {
@@ -169,6 +177,11 @@ export function registerMail(deps: Dependencies) {
     deps.handle(IPC.mailFindTime, (e, account, id) =>
         deps.findTime(e.sender, sessionFor(e.sender).envelope(account, id)),
     );
+    deps.handle(IPC.mailOpenLink, (e, url) => {
+        // Only the mail window has letters, so only it may ask.
+        sessionFor(e.sender);
+        return openLink(url);
+    });
     deps.handle(IPC.mailSend, (e, account, draft) => sessionFor(e.sender).send(account, draft));
     return {
         open,

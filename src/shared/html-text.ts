@@ -1,4 +1,6 @@
 // Plain text from an HTML message body. Decode only bounded entity names and numeric references.
+import { isHttpLink, safeUrl } from './meeting-url';
+
 const ENTITIES: Record<string, string> = {
     amp: '&',
     lt: '<',
@@ -53,11 +55,44 @@ export function tagEnd(html: string, start: number) {
     return -1;
 }
 
-/** Converts cleaned HTML to readable plain text; strips scripts, styles and comments. */
-export function htmlToText(html: string): string {
+/** What a tag leaves in the text: a line break, or a tab that keeps the cells of a row together. */
+function separator(name: string, tag: string) {
+    if (BLOCK.has(name)) return '\n';
+    return tag === '/td' || tag === '/th' ? '\t' : '';
+}
+
+/** The web address of an opening `<a>` tag, or nothing for other kinds of links. */
+function webAddress(tag: string) {
+    const href = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(tag);
+    const raw = decodeEntities(href?.[1] ?? href?.[2] ?? href?.[3] ?? '').trim();
+    return isHttpLink(raw.toLowerCase()) ? safeUrl(raw) : null;
+}
+
+/** Follows the `<a>` tags and tells what to add after a link so that where it leads is not lost. */
+function linkAddresses() {
+    let open: { href: string | null; from: number } | undefined;
+    return (source: string, out: string) => {
+        if (!source.startsWith('/')) {
+            open = { href: webAddress(source), from: out.length };
+            return '';
+        }
+        const { href, from } = open ?? { href: null, from: 0 };
+        open = undefined;
+        const shown = out.slice(from).trim();
+        // A link around a picture alone says nothing; one that shows its address says it all.
+        return href && shown && safeUrl(shown) !== href ? ` <${href}>` : '';
+    };
+}
+
+/**
+ * Converts cleaned HTML to readable plain text; strips scripts, styles and comments.
+ * With `links` the address behind the text of a link is written after it.
+ */
+export function htmlToText(html: string, { links = false } = {}): string {
     let out = '';
     let i = 0;
     let pre = 0;
+    const address = linkAddresses();
     while (i < html.length) {
         const ch = html[i];
         if (ch !== '<') {
@@ -76,10 +111,8 @@ export function htmlToText(html: string): string {
         }
         const close = tagEnd(html, i);
         if (close === -1) break;
-        const tag = html
-            .slice(i + 1, close)
-            .trim()
-            .toLowerCase();
+        const source = html.slice(i + 1, close).trim();
+        const tag = source.toLowerCase();
         const name = tag.replace(/^\//, '').split(/[\s/]/, 1)[0] ?? '';
         if (name === 'script' || name === 'style') {
             const closing = name === 'script' ? /<\/script\s*>/gi : /<\/style\s*>/gi;
@@ -88,9 +121,9 @@ export function htmlToText(html: string): string {
             continue;
         }
         if (name === 'pre') pre = Math.max(0, pre + (tag.startsWith('/') ? -1 : 1));
-        if (BLOCK.has(name)) out += '\n';
-        // Cells of one row stay on one line.
-        if (tag === '/td' || tag === '/th') out += '\t';
+        out += separator(name, tag);
+        // The tag as written: its address must keep its case.
+        if (links && name === 'a') out += address(source, out);
         i = close + 1;
     }
     return out

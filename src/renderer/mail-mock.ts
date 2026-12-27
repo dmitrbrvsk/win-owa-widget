@@ -75,6 +75,10 @@ export function mailMock(
             findTime = findTimeRequest(check(account).message(mailId(message)), DEMO_ADDRESS);
             location.hash = '#/availability';
         },
+        mailOpenLink: async (url) => {
+            // eslint-disable-next-line no-alert -- The browser demo has no native dialog.
+            if (window.confirm(url)) window.open(url, '_blank', 'noopener');
+        },
         getFindTime: async () => findTime,
         // The demo window reads the pending request when it opens.
         onFindTime: () => () => {},

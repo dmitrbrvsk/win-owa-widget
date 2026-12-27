@@ -152,6 +152,8 @@ export interface MailApi {
     mailUnread(): Promise<MailUnreadItem[]>;
     /** Opens the free time search with the people of a letter the window has loaded. */
     mailFindTime(account: string, message: string): Promise<void>;
+    /** Asks to open a link of a letter in the browser; the main process shows the whole address. */
+    mailOpenLink(url: string): Promise<void>;
     /** A background check found something: read what is shown again. */
     onMailChanged(callback: (accountId?: string) => void): () => void;
     mailInbox(account: string, offset: number): Promise<MailPage>;
@@ -171,6 +173,7 @@ export const MAIL_IPC = {
     mailTargeted: 'owa:mailTargeted',
     mailUnread: 'owa:mailUnread',
     mailFindTime: 'owa:mailFindTime',
+    mailOpenLink: 'owa:mailOpenLink',
     mailChanged: 'owa:mailChanged',
     mailInbox: 'owa:mailInbox',
     mailMessage: 'owa:mailMessage',

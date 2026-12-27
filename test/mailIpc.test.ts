@@ -88,6 +88,7 @@ describe('mail IPC is gated independently of calendar access', () => {
             }),
             bind,
             findTime,
+            openExternal: vi.fn(),
             label: () => 'Work',
             confirm,
             popup: () => ui.popup as unknown as BrowserWindow,
