@@ -1,123 +1,12 @@
-import { type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { type CalendarService } from '../src/main/calendar-service';
-import { registerMail } from '../src/main/mail-ipc';
-import { type MailWatch } from '../src/main/mail-watch';
-import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
 import { MAIL_STALE } from '../src/shared/mail';
 import { DemoMailbox } from '../src/shared/mail-demo';
 import { IPC } from '../src/shared/types';
 
-const ui = vi.hoisted(() => ({
-    closed: undefined as (() => void) | undefined,
-    contents: {
-        isDestroyed: () => false,
-    },
-    popup: {},
-    popupContents: {},
-    window: {
-        isDestroyed: () => false,
-        isMinimized: () => false,
-        restore: vi.fn(),
-        show: vi.fn(),
-        focus: vi.fn(),
-        destroy: vi.fn(),
-        once: vi.fn(),
-        webContents: {},
-    },
-}));
-vi.mock('electron', () => ({
-    BrowserWindow: {
-        fromWebContents: (sender: unknown) =>
-            new Map<unknown, unknown>([
-                [ui.contents, ui.window],
-                [ui.popupContents, ui.popup],
-            ]).get(sender) ?? null,
-    },
-}));
-vi.mock('../src/main/windows', () => ({ createMailWindow: vi.fn(() => ui.window) }));
-vi.mock('../src/main/unsaved-input', () => ({ guardUnsavedInput: vi.fn() }));
-
-beforeEach(() => {
-    vi.clearAllMocks();
-    ui.closed = undefined;
-    ui.window.webContents = ui.contents;
-    ui.window.once.mockImplementation((name: string, callback: () => void) => {
-        if (name === 'closed') ui.closed = callback;
-    });
-    ui.window.destroy.mockImplementation(() => ui.closed?.());
-});
+import { setup, ui } from './mailIpcFixture';
 
 describe('mail IPC is gated independently of calendar access', () => {
-    function setup(enabled = false) {
-        const settings = { ...DEFAULT_SETTINGS, mailEnabled: enabled };
-        const demo = new DemoMailbox();
-        const inbox = vi.fn(async () => demo.inbox(0));
-        type Handler = (event: IpcMainInvokeEvent, ...args: unknown[]) => unknown;
-        const sendMail = vi.fn();
-        const bind = vi.fn();
-        const findTime = vi.fn(async () => {});
-        const check = vi.fn(async () => {});
-        const thread = vi.fn(async () => ({ messages: [] }));
-        const change = vi.fn(async (refs: Array<{ id: string }>) =>
-            refs.map(({ id }) => ({ id: `${id}-moved` })),
-        );
-        const confirm = vi.fn<(page: Electron.MessageBoxOptions) => Promise<number>>(async () => 1);
-        const handlers = new Map<string, Handler>();
-        const controller = registerMail({
-            settings: () => settings,
-            context: () => ({
-                calendar: {
-                    accountRevision: 0,
-                    settings,
-                    mail: {
-                        desktop: {
-                            mailInbox: inbox,
-                            mailMessage: (id: string) => demo.message(id),
-                            folders: () => demo.folders(),
-                            change,
-                            sendMail,
-                            thread,
-                        },
-                    },
-                    participantGroupState: () => ({ account: 'owner' }),
-                } as unknown as CalendarService,
-                check: () => {},
-                id: 'acc',
-            }),
-            bind,
-            findTime,
-            openExternal: vi.fn(),
-            label: () => 'Work',
-            confirm,
-            popup: () => ui.popup as unknown as BrowserWindow,
-            watch: () =>
-                ({
-                    check,
-                    items: () => [{ id: 'unread' }],
-                    has: (_account: string, id: string) => id === 'unread',
-                }) as unknown as MailWatch,
-            handle: (name, handler) => {
-                handlers.set(name, handler as Handler);
-            },
-        });
-        const call = (name: string, sender: unknown = ui.contents, ...args: unknown[]) =>
-            handlers.get(name)!({ sender } as IpcMainInvokeEvent, ...args);
-        return {
-            settings,
-            inbox,
-            findTime,
-            controller,
-            call,
-            confirm,
-            sendMail,
-            change,
-            bind,
-            thread,
-            check,
-        };
-    }
     it('does not open a window or query any email while off', () => {
         const f = setup();
         expect(() => f.call(IPC.openMail)).toThrow();
@@ -262,5 +151,33 @@ describe('mail IPC is gated independently of calendar access', () => {
 
         expect(f.call(IPC.mailTarget, ui.contents, 'owner')).toEqual({ compose });
         expect(f.call(IPC.mailTarget, ui.contents, 'owner')).toBeNull();
+    });
+
+    it('reads the automatic reply for the window and turns it off only after a yes', async () => {
+        const f = setup(true);
+        f.call(IPC.openMail);
+        const read = () => f.call(IPC.mailAutoReply, ui.contents, 'owner');
+        const off = () => f.call(IPC.mailAutoReplyOff, ui.contents, 'owner');
+
+        await expect(read()).resolves.toMatchObject({ state: 'on', message: 'Away' });
+        f.confirm.mockResolvedValueOnce(0);
+        await expect(off()).resolves.toBe(false);
+        expect(f.disableAutoReply).not.toHaveBeenCalled();
+
+        await expect(off()).resolves.toBe(true);
+        expect(f.disableAutoReply).toHaveBeenCalledOnce();
+    });
+    it('opens a link of a letter for the mail window only, after a yes', async () => {
+        const f = setup(true);
+        f.call(IPC.openMail);
+        const url = 'https://example.org/report';
+
+        expect(() => f.call(IPC.mailOpenLink, { isDestroyed: () => false }, url)).toThrow(
+            'Open the mail window',
+        );
+        await f.call(IPC.mailOpenLink, ui.contents, url);
+
+        expect(f.confirm).toHaveBeenCalledOnce();
+        expect(f.openExternal).toHaveBeenCalledExactlyOnceWith(url);
     });
 });

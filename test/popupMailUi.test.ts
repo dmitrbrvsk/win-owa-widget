@@ -33,8 +33,8 @@ function mailSnapshot(patch: Partial<Snapshot['settings']> = {}, mailUnread = 7)
     Object.assign(snap.settings, { mailEnabled: true, ...patch });
     return { ...snap, mailUnread };
 }
-const show = (snap: Snapshot) =>
-    render(createElement(PopupMail, { snap, lang: 'ru', onError: () => {} }));
+const show = (snap: Snapshot, onError: (message: string) => void = () => {}) =>
+    render(createElement(PopupMail, { snap, lang: 'ru', onError }));
 const rows = () => document.querySelectorAll('.popup-mail-row');
 
 beforeEach(() => {
@@ -72,6 +72,26 @@ it('opens the clicked letter', async () => {
         accountId: undefined,
         conversation: 'a',
     });
+});
+
+it('shows no letters when the list cannot be read', async () => {
+    api.mailUnread.mockRejectedValue(new Error('Offline'));
+    await show(mailSnapshot());
+
+    await click('Почта 7');
+
+    expect(rows()).toHaveLength(0);
+});
+
+it('says why a letter did not open', async () => {
+    api.openMail.mockRejectedValue(new Error('Window failed'));
+    const onError = vi.fn();
+    await show(mailSnapshot(), onError);
+    await click('Почта 7');
+
+    await act(async () => (rows()[0] as HTMLButtonElement).click());
+
+    expect(onError).toHaveBeenCalledExactlyOnceWith('Window failed');
 });
 
 it.each([

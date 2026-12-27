@@ -57,3 +57,44 @@ it('says so when the state cannot be read', async () => {
 
     expect(document.querySelector('[role=alert]')!.textContent).toBe('No access');
 });
+
+it('shows the period of a scheduled reply', async () => {
+    api.mailAutoReply = vi.fn().mockResolvedValue({
+        state: 'scheduled',
+        start: '2027-01-04T06:00:00Z',
+        end: '2027-01-11T06:00:00Z',
+        message: 'On leave',
+        external: false,
+    });
+    await render(h(AutoReplyButton, { account: 'work', en: true }));
+
+    await click('Auto-reply scheduled');
+
+    expect(dialog()).toMatch(/4 Jan 2027.*11 Jan 2027/);
+    expect(dialog()).not.toContain('outside the organisation');
+});
+
+it.each([
+    ['the confirmation is declined', async () => false, undefined],
+    [
+        'Exchange refuses',
+        async () => {
+            throw new Error('Not confirmed');
+        },
+        'Not confirmed',
+    ],
+])('keeps the reply on when %s', async (_name, turnOff, problem) => {
+    api.mailAutoReply = vi
+        .fn()
+        .mockResolvedValue({ state: 'on', message: 'On leave', external: false });
+    api.mailAutoReplyOff = vi.fn(turnOff);
+    await render(h(AutoReplyButton, { account: 'work', en: true }));
+    await click('Auto-reply is on');
+
+    await click('Turn off');
+
+    expect(button('Auto-reply is on')).toBeDefined();
+    expect(button('Turn off').disabled).toBe(false);
+    expect(document.querySelector('[role=alert]')?.textContent).toBe(problem);
+    expect(api.mailAutoReply).toHaveBeenCalledTimes(2);
+});

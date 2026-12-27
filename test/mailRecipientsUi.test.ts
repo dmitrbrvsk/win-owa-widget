@@ -162,3 +162,19 @@ it('says how many people one letter may reach', async () => {
     expect(api.mailSend).not.toHaveBeenCalled();
     expect(problem()).toBe('No more than 20 recipients');
 });
+
+it.each([
+    [false, 1],
+    [true, 0],
+])('asks before closing a draft that has only a recipient (answer %s)', async (answer, left) => {
+    await setup();
+    await click('New email');
+    await typeText(inputs()[0], 'a@example.com');
+    const confirm = vi.fn(() => answer);
+    vi.stubGlobal('confirm', confirm);
+
+    await click('Close draft');
+
+    expect(confirm).toHaveBeenCalledExactlyOnceWith('Discard the unsent draft?');
+    expect(document.querySelectorAll('.mail-compose')).toHaveLength(left);
+});

@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
     mailSend: vi.fn(),
     openMail: vi.fn(),
     openSettings: vi.fn(),
+    openCalendar: vi.fn(),
 }));
 vi.mock('../src/renderer/api', () => ({
     api: Object.assign(api, {
@@ -245,4 +246,14 @@ it('offers no reply for a draft', async () => {
     await act(async () => document.querySelector<HTMLButtonElement>('.mail-row')!.click());
     expect(document.querySelector('article')).not.toBeNull();
     expect(document.querySelectorAll('article .mail-sender button')).toHaveLength(0);
+});
+
+it('opens the calendar from the mail window and says why it did not', async () => {
+    await openInbox();
+    api.openCalendar.mockRejectedValue(new Error('No window'));
+
+    await click('Calendar');
+
+    expect(api.openCalendar).toHaveBeenCalledOnce();
+    expect(document.querySelector('[role=alert]')?.textContent).toBe('No window');
 });

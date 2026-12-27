@@ -145,3 +145,16 @@ it('reads only the folder chosen last while another is still loading', async () 
     await act(async () => answers[1]({ messages: [row('1', 'Latest')] }));
     expect(rowSubjects()).toEqual(['Latest']);
 });
+
+it('names a letter without a sender or a subject and shows its flag', async () => {
+    const snap = setup();
+    vi.spyOn(api, 'mailList').mockResolvedValue({
+        messages: [{ ...row('1', ''), from: { name: '', address: '' }, isFlagged: true }],
+    });
+
+    await render(createElement(Mail, { snap }));
+
+    expect(rowSubjects()).toEqual(['(Без темы)']);
+    expect(document.querySelector('.mail-row')!.textContent).toContain('Неизвестный отправитель');
+    expect(document.querySelector('.mail-row .mail-flag')?.ariaLabel).toBe('С флагом');
+});

@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 import { Mail } from '../src/renderer/mail';
 import { mailMock } from '../src/renderer/mail-mock';
 import { SLOT_MINUTES } from '../src/shared/availability';
-import { type MailApi } from '../src/shared/mail';
+import { MAIL_BODY_LIMIT, type MailApi } from '../src/shared/mail';
 import { type AvailabilityRequest, type AvailabilityResult } from '../src/shared/types';
 
 import { click, noDirectory, render, snapshot, typeText } from './uiWidget';
@@ -97,4 +97,15 @@ it('leaves the letter alone when the server has no answer for the mailbox', asyn
 
     expect(letter().value).toBe('');
     expect(alertText()).toBe('Could not read your calendar');
+});
+
+it('leaves a full letter alone and says it is too long', async () => {
+    await compose(async (request) => busyTime(request, '0'));
+    const full = 'a'.repeat(MAIL_BODY_LIMIT);
+    await typeText(letter(), full);
+
+    await click('Insert free time');
+
+    expect(letter().value).toBe(full);
+    expect(alertText()).toBe('The letter is too long.');
 });
