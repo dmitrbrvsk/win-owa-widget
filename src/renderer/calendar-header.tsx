@@ -25,7 +25,7 @@ export function CalendarHeader({
     setAdvancedOpen,
     lang,
     setPalette,
-    setMessage,
+    toast,
     chooseDay,
     day,
     mode,
@@ -36,6 +36,7 @@ export function CalendarHeader({
     setScale,
     dayEvents,
 }: ReturnType<typeof useCalendar>['calendarHeader']) {
+    const week = overviewDays(day, 'week');
     return (
         <>
             <header className='calendar-toolbar'>
@@ -81,7 +82,7 @@ export function CalendarHeader({
                         type='button'
                         className='btn primary'
                         onClick={() => {
-                            void api.openCreateMeeting().catch((e) => setMessage(ipcMessage(e)));
+                            void api.openCreateMeeting().catch((e) => toast(ipcMessage(e)));
                         }}
                     >
                         <Icon name='plus' />
@@ -93,7 +94,7 @@ export function CalendarHeader({
                         title={t.findTime}
                         aria-label={t.findTime}
                         onClick={() => {
-                            void api.openAvailability().catch((e) => setMessage(ipcMessage(e)));
+                            void api.openAvailability().catch((e) => toast(ipcMessage(e)));
                         }}
                     >
                         <Icon name='findTime' />
@@ -104,7 +105,7 @@ export function CalendarHeader({
                         title={t.privacyOn}
                         aria-label={t.privacyOn}
                         onClick={() => {
-                            void api.setPrivacyMode(true).catch((e) => setMessage(ipcMessage(e)));
+                            void api.setPrivacyMode(true).catch((e) => toast(ipcMessage(e)));
                         }}
                     >
                         <Icon name='lock' />
@@ -115,7 +116,7 @@ export function CalendarHeader({
                         title={t.settings}
                         aria-label={t.settings}
                         onClick={() => {
-                            void api.openSettings().catch((e) => setMessage(ipcMessage(e)));
+                            void api.openSettings().catch((e) => toast(ipcMessage(e)));
                         }}
                     >
                         <Icon name='gear' />
@@ -149,11 +150,7 @@ export function CalendarHeader({
                                 month: 'long',
                                 year: 'numeric',
                             })
-                          : dateRange(
-                                overviewDays(day, 'week')[0],
-                                overviewDays(day, 'week')[6],
-                                lang,
-                            )}
+                          : dateRange(week[0], week[6], lang)}
                 </h2>
                 <div className='calendar-modes' role='group' aria-label={t.calendarTitle}>
                     {(['day', 'week', 'month'] as const).map((value) => (

@@ -17,6 +17,8 @@ import { playReminderSound } from './reminder-sound';
 // until it is replaced or the reminder window closes.
 let heard = new Set<string>();
 
+const SNOOZE_MINUTES = 5;
+
 function syncReminderSound(
     payload: ReminderPayload | null | undefined,
     events: CalendarEvent[],
@@ -89,7 +91,8 @@ export function Reminder({ snap }: { snap: Snapshot }) {
     if (!payload || !first) return null;
     const until = minutesBetween(now, new Date(first.start));
     // A snooze must not outlast the wait: remind again a minute before the start, not after it.
-    const snoozeMinutes = until <= 0 || until > 5 ? 5 : Math.max(1, until - 1);
+    const snoozeMinutes =
+        until <= 0 || until > SNOOZE_MINUTES ? SNOOZE_MINUTES : Math.max(1, until - 1);
     const join = (e: CalendarEvent) => {
         const url = joinUrlForActions(e);
         if (url) void api.openUrl(url).then(() => api.closeWindow());

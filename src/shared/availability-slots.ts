@@ -1,3 +1,4 @@
+import { addDays } from './events';
 import { type AvailabilityStatus } from './types';
 
 export const SLOT_MINUTES = 30;
@@ -64,10 +65,9 @@ export function weekStart(d: Date): Date {
  */
 export function firstOpenWeek(now: Date, workdayEndHour: number): Date {
     const monday = weekStart(now);
-    const [year, month, date] = [monday.getFullYear(), monday.getMonth(), monday.getDate()];
-    return now < new Date(year, month, date + 4, workdayEndHour)
-        ? monday
-        : new Date(year, month, date + 7);
+    const lastDayEnds = addDays(monday, 4);
+    lastDayEnds.setHours(workdayEndHour);
+    return now < lastDayEnds ? monday : addDays(monday, 7);
 }
 
 /** The week as a request window: Monday 00:00 up to the next Monday 00:00 (a DST week is 167 or 169 hours long). */
