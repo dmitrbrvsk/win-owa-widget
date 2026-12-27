@@ -479,10 +479,6 @@ svg.ico {
     padding: 8px 9px;
 }
 
-.popup-scroll > .extra-panel > .section-title {
-    margin: 0 0 4px;
-}
-
 /* The secondary cards share a folded row, so the day keeps the height; an open one takes its own line. */
 .popup-scroll > .popup-tools {
     display: flex;
@@ -3517,31 +3513,6 @@ details.productivity-card[open] {
     gap: 8px;
 }
 
-.calendar-schedule .briefing-card[open] .briefing-summary-totals {
-    display: none;
-}
-
-.calendar-schedule .briefing-metrics,
-.calendar-schedule .briefing-details {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
-}
-
-.calendar-schedule .briefing-metrics span {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 5px;
-}
-
-.calendar-schedule .briefing-metrics strong {
-    font-size: 13px;
-}
-
-.calendar-schedule .briefing-details {
-    font-size: 12px;
-}
-
 .briefing-details:empty {
     display: none;
 }
@@ -4122,10 +4093,6 @@ details.productivity-card[open] {
 
 .extra-panel > .setting-row {
     padding-inline: 0;
-}
-
-.extra-panel > .productivity-card {
-    margin: var(--card-gap) 0;
 }
 
 .reminder-settings > .setting-row ~ .setting-row {

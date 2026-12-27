@@ -7,10 +7,10 @@ import { Icon } from './icons';
 
 export function CalendarFooter({
     snap,
-    setMessage,
+    toast,
 }: {
     snap: Snapshot;
-    setMessage: (message: string) => void;
+    toast: (message: string) => void;
 }) {
     const { t } = useI18n(snap);
     return (
@@ -35,7 +35,7 @@ export function CalendarFooter({
                 aria-label={t.refresh}
                 disabled={snap.sync.phase === 'syncing'}
                 onClick={() => {
-                    void api.syncNow().catch((e) => setMessage(ipcMessage(e)));
+                    void api.syncNow().catch((e) => toast(ipcMessage(e)));
                 }}
             >
                 <Icon name='refresh' />

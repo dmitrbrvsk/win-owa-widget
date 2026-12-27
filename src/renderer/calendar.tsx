@@ -41,7 +41,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
         day,
         dayEvents,
         today,
-        setMessage,
+        toast,
         allDay,
         selectedId,
         freeTime,
@@ -166,19 +166,14 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                                 lang={lang}
                                 onClose={() => setCard(null)}
                                 onJoin={join}
-                                toast={setMessage}
+                                toast={toast}
                             />
                         ) : (
                             // With no meeting chosen the panel carries the day, not the schedule beside it.
                             <div className='calendar-day-panel scroll'>
                                 {today && <DailyBriefing snap={snap} now={now} />}
                                 {loaded && (
-                                    <FocusTime
-                                        snap={snap}
-                                        day={day}
-                                        now={now}
-                                        onError={setMessage}
-                                    />
+                                    <FocusTime snap={snap} day={day} now={now} onError={toast} />
                                 )}
                                 <div className='calendar-placeholder'>
                                     <Icon name='calendar' size={40} />
@@ -204,18 +199,18 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                     }}
                 />
             )}
-            <CalendarFooter snap={snap} setMessage={setMessage} />
+            <CalendarFooter snap={snap} toast={toast} />
             {planning.dialogs}
             {palette && (
                 <CommandPalette
                     snap={snap}
                     now={now}
                     onClose={() => setPalette(false)}
-                    onError={setMessage}
+                    onError={toast}
                     onEvent={open}
                 />
             )}
-            <Toast message={message} toast={setMessage} t={t} />
+            <Toast message={message} toast={toast} t={t} />
         </main>
     );
 }

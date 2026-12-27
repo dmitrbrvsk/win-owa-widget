@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 
 import { Create } from '../src/renderer/create';
 
-import { demo, element } from './demoScreen';
+import { demo, element, press, tick } from './demoScreen';
 import { render } from './uiWidget';
 
 vi.mock('../src/renderer/api', () => ({
@@ -33,4 +33,22 @@ it('keeps the all-day switch with the time and the rare options folded after the
         (node) => node.id || node.className,
     );
     expect(order).toEqual(['cm-location', 'create-more']);
+});
+
+it('keeps the rare options open when a change in them is undone', async () => {
+    // Arrange
+    const { snap } = await demo();
+    await render(h(Create, { snap }));
+    await press('.create-more summary');
+    await tick();
+    const opened = element<HTMLDetailsElement>('.create-more').open;
+
+    // Act
+    await press('.create-more input[type=checkbox]');
+    await tick();
+    await press('.create-more input[type=checkbox]');
+    await tick();
+
+    // Assert
+    expect([opened, element<HTMLDetailsElement>('.create-more').open]).toEqual([true, true]);
 });

@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react';
+
 import { type Lang } from '../shared/i18n';
 import { SHOW_AS, type ShowAs, showAsLabel } from '../shared/meeting-options';
 
@@ -19,9 +21,14 @@ export function MeetingOptionsFields({
     lang: Lang;
     onChange: (patch: Partial<Options>) => void;
 }) {
+    const more = useRef<HTMLDetailsElement>(null);
+    // Rarely changed, so folded; opened when the meeting differs from the usual, never closed for them.
+    const unusual = value.showAs !== 'busy' || value.isPrivate;
+    useLayoutEffect(() => {
+        if (unusual && more.current) more.current.open = true;
+    }, [unusual]);
     return (
-        // Rarely changed, so folded; opened when the meeting already differs from the usual.
-        <details className='create-more' open={value.showAs !== 'busy' || value.isPrivate}>
+        <details ref={more} className='create-more'>
             <summary>
                 {lang === 'ru'
                     ? 'Тип события, занятость, приватность'
