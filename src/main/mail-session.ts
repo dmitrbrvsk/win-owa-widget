@@ -42,6 +42,8 @@ export interface MailContext {
     backend: MailBackend;
     check: () => void;
 }
+/** How many conversations and page cursors of a scrolled list stay usable. */
+const SEEN_LIMIT = 500;
 export function createMailLimits() {
     return {
         reads: new RequestGate(3, 60, 60_000),
@@ -163,7 +165,7 @@ export class MailSession {
             () => ctx.backend.list(folder, text, cursor),
             (page) => {
                 if (page.cursor) this.cursors.add(key(page.cursor));
-                while (this.cursors.size > 200)
+                while (this.cursors.size > SEEN_LIMIT)
                     this.cursors.delete(this.cursors.values().next().value!);
                 for (const item of page.messages) {
                     this.threads.delete(item.id);
@@ -172,7 +174,7 @@ export class MailSession {
                         deleted: folder === 'deleteditems' || folder === WHOLE_MAILBOX,
                     });
                 }
-                while (this.threads.size > 200)
+                while (this.threads.size > SEEN_LIMIT)
                     this.threads.delete(this.threads.keys().next().value!);
             },
         );

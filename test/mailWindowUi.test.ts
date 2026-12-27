@@ -125,7 +125,7 @@ it('clears the error when opening mail succeeds on retry', async () => {
     expect(document.querySelector('[role=alert]')).toBeNull();
 });
 
-it('recovers from an inbox failure and navigates an empty page using the server offset', async () => {
+it('recovers from an inbox failure and continues an empty page from the server offset', async () => {
     // Arrange
     const snap = snapshot();
     snap.settings.mailEnabled = true;
@@ -135,17 +135,15 @@ it('recovers from an inbox failure and navigates an empty page using the server 
     api.mailInbox
         .mockRejectedValueOnce(new Error('Offline'))
         .mockResolvedValueOnce({ ...inbox.inbox(0), nextOffset: 32 })
-        .mockResolvedValueOnce(inbox.inbox(32))
-        .mockResolvedValueOnce(inbox.inbox(0));
+        .mockResolvedValueOnce(inbox.inbox(32));
     await render(createElement(Mail, { snap }));
     await individualMessages();
 
     // Act
     const failure = document.querySelector('[role=alert]')?.textContent;
     await click('Обновить');
-    await click('Дальше');
-    const empty = document.querySelector('.mail-list')?.textContent;
-    await click('Назад');
+    await click('Показать ещё');
+    const list = document.querySelector('.mail-list')?.textContent;
 
     // Assert
     expect(failure).toBe('Offline');
@@ -153,11 +151,9 @@ it('recovers from an inbox failure and navigates an empty page using the server 
         ['work', 0],
         ['work', 0],
         ['work', 32],
-        ['work', 0],
     ]);
-    expect(empty).toContain('На этой странице нет писем');
-    expect(button('Назад').disabled).toBe(true);
-    expect(document.body.textContent).toContain('Вложения');
+    expect(list).toContain('Вложения');
+    expect(() => button('Показать ещё')).toThrow();
     expect(document.body.textContent).toContain('Демо');
 });
 

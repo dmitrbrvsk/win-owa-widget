@@ -49,18 +49,23 @@ export function MailReader({
             <h2>{message.subject || (en ? '(No subject)' : '(Без темы)')}</h2>
             <div className='mail-sender'>
                 <Sender message={message} en={en} />
-                {!message.isDraft &&
-                    replies.slice(0, classic ? 1 : replies.length).map(([kind, ru, english]) => (
-                        <button
-                            key={kind}
-                            type='button'
-                            className='btn'
-                            disabled={controls.pending}
-                            onClick={() => onReply(kind, message)}
-                        >
-                            {en ? english : ru}
-                        </button>
-                    ))}
+                {!message.isDraft && (
+                    <div className='mail-replies'>
+                        {replies
+                            .slice(0, classic ? 1 : replies.length)
+                            .map(([kind, ru, english]) => (
+                                <button
+                                    key={kind}
+                                    type='button'
+                                    className='btn compact'
+                                    disabled={controls.pending}
+                                    onClick={() => onReply(kind, message)}
+                                >
+                                    {en ? english : ru}
+                                </button>
+                            ))}
+                    </div>
+                )}
             </div>
             <MailActions message={message} controls={controls} en={en} busy={busy} />
             {!!message.attachments?.length && (

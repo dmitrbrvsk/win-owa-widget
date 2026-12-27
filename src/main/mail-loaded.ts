@@ -27,7 +27,7 @@ export class LoadedMessages {
     remember(id: string, message?: MailMessage) {
         this.items.delete(id);
         this.items.set(id, loadedMessage(message));
-        while (this.items.size > 150) this.items.delete(this.items.keys().next().value!);
+        while (this.items.size > 500) this.items.delete(this.items.keys().next().value!);
     }
 
     require(id: string) {

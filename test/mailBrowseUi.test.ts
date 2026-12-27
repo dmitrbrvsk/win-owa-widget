@@ -58,7 +58,7 @@ it('searches the selected folder and the mailbox and clears results on folder ch
     expect(rows()).toHaveLength(2);
 });
 
-it('navigates opaque page cursors and resets pagination when clearing a search', async () => {
+it('starts the list over when a search is cleared', async () => {
     // Arrange
     const snap = setup();
     const list = vi.spyOn(api, 'mailList');
@@ -68,13 +68,12 @@ it('navigates opaque page cursors and resets pagination when clearing a search',
     // Act
     await typeText(input, 'team');
     await click('Search');
-    await click('Next');
-    await click('Previous');
+    await click('Show more');
     await typeText(input, '');
     // Assert
     expect(list).toHaveBeenCalledWith('work', 'inbox', 'team', 'next-page');
     expect(list).toHaveBeenLastCalledWith('work', 'inbox', '', undefined);
-    expect(button('Previous').disabled).toBe(true);
+    expect(() => button('Show more')).toThrow();
     expect(rows()).toHaveLength(2);
 });
 

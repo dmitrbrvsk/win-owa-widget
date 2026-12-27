@@ -1,112 +1,125 @@
-import { type MailPage } from '../shared/mail';
+import { type MailSummary } from '../shared/mail';
 
 import { Icon } from './icons';
 
+const NEAR_END_PX = 200;
+
 export function MailList({
-    page,
-    searching,
+    rows,
+    loading,
     error,
+    hasMore,
+    searching,
     selected,
     disabled,
     en,
-    canBack,
     onSelect,
-    onPrevious,
-    onNext,
+    onMore,
 }: {
-    searching: boolean;
-    page: MailPage | null;
+    rows: MailSummary[];
+    loading: boolean;
     error: string;
+    hasMore: boolean;
+    searching: boolean;
     selected: string;
     disabled: boolean;
     en: boolean;
-    canBack: boolean;
     onSelect: (id: string) => void;
-    onPrevious: () => void;
-    onNext: () => void;
+    onMore: () => void;
 }) {
-    const date = (value: string) =>
-        value
-            ? new Date(value).toLocaleString(en ? 'en-GB' : 'ru-RU', {
-                  day: 'numeric',
-                  month: 'short',
-                  hour: '2-digit',
-                  minute: '2-digit',
-              })
-            : '';
+    const nothing = searching
+        ? en
+            ? 'No matches.'
+            : 'Ничего не найдено.'
+        : en
+          ? 'No email messages.'
+          : 'Писем нет.';
     return (
-        <section className='mail-list' aria-label={en ? 'Conversations' : 'Переписки'}>
-            {error ? (
+        <section
+            className='mail-list'
+            aria-label={en ? 'Conversations' : 'Переписки'}
+            onScroll={({ currentTarget: list }) => {
+                const left = list.scrollHeight - list.scrollTop - list.clientHeight;
+                // After a failure only the button retries, not every movement of the list.
+                if (!error && left < NEAR_END_PX) onMore();
+            }}
+        >
+            {rows.map((row) => (
+                <MailRow
+                    key={row.id}
+                    row={row}
+                    selected={selected === row.id}
+                    disabled={disabled}
+                    en={en}
+                    onSelect={onSelect}
+                />
+            ))}
+            {!rows.length && !loading && !error && <p>{nothing}</p>}
+            {loading && <p role='status'>{en ? 'Loading…' : 'Загрузка…'}</p>}
+            {error && (
                 <p className='msg bad' role='alert'>
                     {error}
                 </p>
-            ) : page ? (
-                page.messages.length ? (
-                    page.messages.map((item) => (
-                        <button
-                            type='button'
-                            key={item.id}
-                            className={`mail-row${selected === item.id ? ' selected' : ''}${item.isRead ? '' : ' unread'}`}
-                            aria-pressed={selected === item.id}
-                            disabled={disabled}
-                            onClick={() => onSelect(item.id)}
-                        >
-                            <span className='mail-from'>
-                                {item.isFlagged && (
-                                    <span
-                                        className='mail-flag'
-                                        role='img'
-                                        aria-label={en ? 'Flagged' : 'С флагом'}
-                                    >
-                                        <Icon name='flag' size={14} />
-                                    </span>
-                                )}
-                                {item.from.name ||
-                                    item.from.address ||
-                                    (en ? 'Unknown sender' : 'Неизвестный отправитель')}
-                            </span>
-                            <strong>{item.subject || (en ? '(No subject)' : '(Без темы)')}</strong>
-                            {item.preview && <span className='mail-preview'>{item.preview}</span>}
-                            <small>
-                                {item.count && item.count > 1 ? `× ${item.count} · ` : ''}
-                                {date(item.received)}{' '}
-                                {item.hasAttachments ? (en ? ' · Attachments' : ' · Вложения') : ''}{' '}
-                                {!item.isRead && (en ? ' · Unread' : ' · Не прочитано')}
-                            </small>
-                        </button>
-                    ))
-                ) : (
-                    <p>
-                        {searching
-                            ? en
-                                ? 'No matches.'
-                                : 'Ничего не найдено.'
-                            : en
-                              ? 'No email messages on this page.'
-                              : 'На этой странице нет писем.'}
-                    </p>
-                )
-            ) : (
-                <p role='status'>{en ? 'Loading…' : 'Загрузка…'}</p>
             )}
-            <nav className='mail-actions' aria-label={en ? 'Pages' : 'Страницы'}>
-                <button
-                    type='button'
-                    className='btn'
-                    disabled={disabled || !canBack}
-                    onClick={onPrevious}
-                >
-                    {en ? 'Previous' : 'Назад'}
+            {hasMore && !loading && (
+                <button type='button' className='btn' disabled={disabled} onClick={onMore}>
+                    {en ? 'Show more' : 'Показать ещё'}
                 </button>
-                <button
-                    type='button'
-                    className='btn'
-                    disabled={disabled || (!page?.nextOffset && !page?.cursor)}
-                    onClick={onNext}
-                >
-                    {en ? 'Next' : 'Дальше'}
-                </button>
-            </nav>
+            )}
         </section>
+    );
+}
+
+function formatDate(value: string, en: boolean) {
+    return value
+        ? new Date(value).toLocaleString(en ? 'en-GB' : 'ru-RU', {
+              day: 'numeric',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+          })
+        : '';
+}
+
+function MailRow({
+    row,
+    selected,
+    disabled,
+    en,
+    onSelect,
+}: {
+    row: MailSummary;
+    selected: boolean;
+    disabled: boolean;
+    en: boolean;
+    onSelect: (id: string) => void;
+}) {
+    return (
+        <button
+            type='button'
+            className={`mail-row${selected ? ' selected' : ''}${row.isRead ? '' : ' unread'}`}
+            aria-pressed={selected}
+            disabled={disabled}
+            onClick={() => onSelect(row.id)}
+        >
+            <span className='mail-from'>
+                {row.isFlagged && (
+                    <span className='mail-flag' role='img' aria-label={en ? 'Flagged' : 'С флагом'}>
+                        <Icon name='flag' size={14} />
+                    </span>
+                )}
+                {row.from.name ||
+                    row.from.address ||
+                    (en ? 'Unknown sender' : 'Неизвестный отправитель')}
+            </span>
+            <strong>{row.subject || (en ? '(No subject)' : '(Без темы)')}</strong>
+            {row.preview && <span className='mail-preview'>{row.preview}</span>}
+            <small>
+                {row.count && row.count > 1 ? `× ${row.count} · ` : ''}
+                {formatDate(row.received, en)}{' '}
+                {row.hasAttachments ? (en ? ' · Attachments' : ' · Вложения') : ''}{' '}
+                {!row.isRead && (en ? ' · Unread' : ' · Не прочитано')}
+            </small>
+        </button>
     );
 }
