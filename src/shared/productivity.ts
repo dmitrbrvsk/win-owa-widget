@@ -53,17 +53,24 @@ export function calendarDayLoaded(day: Date, { accounts, sync, demo }: Snapshot)
         : dateIsLoaded(day, sync, demo);
 }
 
-export function dayBriefing(events: CalendarEvent[], day: Date, workday: Workday, now: Date) {
-    const today = eventsOnDay(events, day);
-    const timed = relevantTimed(today).toSorted(
+/** Meetings are counted among the `shown` ones; time is free only if it is free in `all`. */
+export function dayBriefing(
+    shown: CalendarEvent[],
+    day: Date,
+    workday: Workday,
+    now: Date,
+    all = shown,
+) {
+    const timed = relevantTimed(eventsOnDay(shown, day)).toSorted(
         (a, b) => Date.parse(a.start) - Date.parse(b.start),
     );
     const work = workdaySpan(day, workday);
-    const busy = busySpans(today, day).reduce(
-        (sum, span) =>
-            sum + Math.max(0, Math.min(span.end, work.end) - Math.max(span.start, work.start)),
-        0,
-    );
+    const busyWithinWork = (events: CalendarEvent[]) =>
+        busySpans(eventsOnDay(events, day), day).reduce(
+            (sum, span) =>
+                sum + Math.max(0, Math.min(span.end, work.end) - Math.max(span.start, work.start)),
+            0,
+        );
     let overlaps = 0;
     let previousEnd = -Infinity;
     for (const event of timed) {
@@ -72,12 +79,15 @@ export function dayBriefing(events: CalendarEvent[], day: Date, workday: Workday
     }
     return {
         count: timed.length,
-        busyMinutes: Math.round(busy / 60_000),
-        freeMinutes: Math.max(0, Math.round((work.end - work.start - busy) / 60_000)),
+        busyMinutes: Math.round(busyWithinWork(shown) / 60_000),
+        freeMinutes: Math.max(
+            0,
+            Math.round((work.end - work.start - busyWithinWork(all)) / 60_000),
+        ),
         first: timed[0],
         overlaps,
-        pending: pendingInvitations(events, now).length,
-        nextFree: freeWindows(events, day, workday, now)[0],
+        pending: pendingInvitations(shown, now).length,
+        nextFree: freeWindows(all, day, workday, now)[0],
     };
 }
 

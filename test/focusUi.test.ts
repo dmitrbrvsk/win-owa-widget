@@ -88,3 +88,15 @@ it('does not propose the same focus blocks again after saving', async () => {
     expect(save.mock.calls[0][0].slots).toHaveLength(4);
     expect(next).not.toBe(proposed);
 });
+
+it('writes the planned week like the other windows do', async () => {
+    // Arrange
+    const { snap } = await demo();
+    const now = new Date(2027, 0, 11, 9);
+
+    // Act
+    await render(h(WeeklyFocus, { snap, day: now, now, onClose: vi.fn(), onReplace: vi.fn() }));
+
+    // Assert
+    expect(element('dialog p').textContent).toContain('11–17 Jan 2027');
+});

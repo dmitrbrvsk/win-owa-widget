@@ -20,6 +20,7 @@ import { useFreeTime } from './free-time';
 import { useI18n, useNow } from './hooks';
 import { isTextEntry } from './text-entry';
 import { useToast } from './toast';
+import { hasUnsavedInput } from './unsaved-input';
 
 export function usePopup(snap: Snapshot) {
     const now = useNow(15_000);
@@ -49,25 +50,30 @@ export function usePopup(snap: Snapshot) {
         setActiveHit(0);
     }, []);
 
-    // Reopened from the tray: jump back to today, close any open card and the search.
+    // The popup hides on any click elsewhere, so a card with something unfinished in it must survive.
+    const closeFinishedCard = useCallback(() => {
+        if (!hasUnsavedInput()) setOpen(null);
+    }, []);
+
+    // Reopened from the tray: jump back to today, close the card and the search.
     useEffect(
         () =>
             api.onPopupShown(() => {
                 setDay(startOfDay(new Date()));
-                setOpen(null);
+                closeFinishedCard();
                 closeSearch();
             }),
-        [closeSearch],
+        [closeFinishedCard, closeSearch],
     );
 
     useEffect(
         () =>
             api.onPaletteRequested(() => {
-                setOpen(null);
+                closeFinishedCard();
                 closeSearch();
                 setPalette(true);
             }),
-        [closeSearch],
+        [closeFinishedCard, closeSearch],
     );
 
     // Shows one meeting: its day, and its card on top.

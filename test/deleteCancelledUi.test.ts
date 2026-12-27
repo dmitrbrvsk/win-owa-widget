@@ -62,3 +62,20 @@ it('dismisses the removed meeting in a single-calendar popup without a registry'
     await tick();
     expect(document.querySelector('.detail')).toBeNull();
 });
+
+it.each([
+    [0, true],
+    [1, false],
+])(
+    'lets the removal report go by itself only when nothing failed (%i failed)',
+    async (failed, gone) => {
+        const { api, snap } = await demo();
+        vi.spyOn(api, 'deleteCancelled').mockResolvedValue({ removed: 1, failed });
+        await render(h(Popup, { snap }));
+        await press('.blk.cancelled .timeline-meeting-main');
+        await tick();
+        await click('Remove from calendar');
+        await tick(3000);
+        expect(document.querySelector('.toast') === null).toBe(gone);
+    },
+);

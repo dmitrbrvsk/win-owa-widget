@@ -39,6 +39,7 @@ function RemoveCancelled({
                         (result.failed
                             ? (ru ? ' · Не удалось — ' : ' · Failed — ') + result.failed
                             : ''),
+                    result.failed ? undefined : 'done',
                 );
         } catch (error) {
             toast(ipcMessage(error));
