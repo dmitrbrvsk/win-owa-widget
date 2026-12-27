@@ -1,5 +1,5 @@
 // Who a letter typed in the mail window goes to: the chips of "To" and "Cc" and the text still typed.
-import { dedupeEmails, emailKey, parseAddressList } from './email';
+import { dedupeEmails, emailKey, parseAddressList, unsendablePart } from './email';
 import { MAIL_WINDOW_RECIPIENTS } from './mail-fields';
 
 export type RecipientBox = 'to' | 'cc';
@@ -40,10 +40,9 @@ export function finishRecipients({ to, cc, toDraft, ccDraft }: Recipients): Fini
         [to, toDraft],
         [cc, ccDraft],
     ] as const) {
-        const { addresses, invalid, hadText } = parseAddressList(draft);
-        if (invalid.length || (hadText && !addresses.length))
-            return { invalid: invalid[0] ?? draft.trim().slice(0, 60) };
-        lists.push(dedupeEmails([...chips, ...addresses]));
+        const lost = unsendablePart(draft);
+        if (lost !== undefined) return { invalid: lost };
+        lists.push(dedupeEmails([...chips, ...parseAddressList(draft).addresses]));
     }
     const [direct, copied] = lists;
     const copies = dedupeEmails([...direct, ...copied]).slice(direct.length);

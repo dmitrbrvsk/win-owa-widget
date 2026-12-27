@@ -119,6 +119,19 @@ it('keeps the letter when the text is not an address', async () => {
     expect(alertText()).toContain('ivan');
 });
 
+it('keeps a name typed before an address, also after leaving the field', async () => {
+    await compose([]);
+    await act(async () => field('To').focus());
+    await typeText(field('To'), 'petrov a@example.com');
+    await act(async () => field('To').blur());
+    await fillLetter();
+    await click('Send');
+
+    expect(api.mailSend).not.toHaveBeenCalled();
+    expect(field('To').value).toBe('petrov');
+    expect(alertText()).toContain('petrov');
+});
+
 it('refuses a 21st address', async () => {
     await compose();
     const list = Array.from({ length: 21 }, (_, i) => `a${i}@example.com`).join(',');

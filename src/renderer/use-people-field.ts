@@ -1,6 +1,6 @@
 import { type ClipboardEvent, type KeyboardEvent, useId, useRef, useState } from 'react';
 
-import { emailKey, isEmail, parseAddressList } from '../shared/email';
+import { emailKey, isEmail, parseAddressList, unclaimedWords } from '../shared/email';
 import { type Dict } from '../shared/i18n';
 import { type PersonSuggestion } from '../shared/types';
 
@@ -74,8 +74,8 @@ export function usePeopleField({
     }
 
     /**
-     * Turns text into chips and returns what stays in the field: the pieces that look like an address
-     * but are not one, or the text unchanged when nothing in it can be read as an address.
+     * Turns text into chips and returns what stays in the field: the pieces sending would lose, or
+     * the text unchanged when nothing in it can be read as an address.
      */
     function commit(text: string, how: 'enter' | 'quiet'): string {
         const parsed = parseAddressList(text);
@@ -86,9 +86,13 @@ export function usePeopleField({
                 return text.trim();
             }
         }
-        if (parsed.invalid.length) {
-            setError(t.peopleBadAddress(parsed.invalid[0]));
-            return parsed.invalid.join(', ');
+        // Without an address the words may be a name still being typed: they are judged below.
+        const lost = parsed.addresses.length
+            ? [...parsed.invalid, ...unclaimedWords(text)]
+            : parsed.invalid;
+        if (lost.length) {
+            setError(t.peopleBadAddress(lost[0]));
+            return lost.join(', ');
         }
         if (!parsed.addresses.length) {
             // Words that are not an address are left alone while typing, and reported on Enter.

@@ -99,6 +99,30 @@ export function parseAddressList(text: string): ParsedAddresses {
     return { addresses: dedupeEmails(addresses), invalid, hadText };
 }
 
+/**
+ * Words no address claims. A name is claimed only by an `<address>` after it in the same `;` or line
+ * separated part, so `petrov a@x.ru` leaves `petrov` over.
+ */
+export function unclaimedWords(text: string): string[] {
+    return text
+        .slice(0, MAX_PASTE)
+        .split(/[;\n\r]/)
+        .flatMap((part) => {
+            const tail = part.slice(part.lastIndexOf('>') + 1);
+            return tail.includes('<') ? [] : tail.split(SEPARATORS);
+        })
+        .map(stripEdges)
+        .filter((word) => !word.includes('@') && /[\p{L}\p{N}]/u.test(word));
+}
+
+/** The first piece of a typed list that sending would lose, if any. */
+export function unsendablePart(text: string): string | undefined {
+    const { addresses, invalid, hadText } = parseAddressList(text);
+    if (invalid.length) return invalid[0];
+    if (addresses.length) return unclaimedWords(text)[0];
+    return hadText ? text.trim().slice(0, 60) : undefined;
+}
+
 // ---------- For callers that want the list in one spelling, with a cap ----------
 
 /** Trimmed and lower case: the one spelling used to compare addresses and to send them. */

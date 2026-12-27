@@ -130,3 +130,13 @@ it('keeps unsaved meeting edits when declining a new time or duplicate', async (
     expect(title.value).toBe('Duplicate');
     expect(confirm).toHaveBeenCalledTimes(2);
 });
+
+it('does not create a meeting that would lose a name typed before an address', async () => {
+    api.getCreatePrefill.mockResolvedValue({ title: 'Review' });
+    await render(createElement(Create, { snap: snapshot() }));
+    const required = document.querySelector<HTMLInputElement>('[role=combobox]')!;
+    await typeText(required, 'petrov bob@example.com');
+    await key(required, 'Enter', true);
+
+    expect(document.body.textContent).toContain(t.peopleBadAddress('petrov'));
+});
