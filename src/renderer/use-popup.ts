@@ -52,15 +52,17 @@ export function usePopup(snap: Snapshot) {
 
     // The popup hides on any click elsewhere, so a card with something unfinished in it must survive.
     const closeFinishedCard = useCallback(() => {
-        if (!hasUnsavedInput()) setOpen(null);
+        if (hasUnsavedInput()) return false;
+        setOpen(null);
+        return true;
     }, []);
 
-    // Reopened from the tray: jump back to today, close the card and the search.
+    // Reopened from the tray: close the search and the card and jump back to today.
+    // An unfinished card stays, and so does the day behind it.
     useEffect(
         () =>
             api.onPopupShown(() => {
-                setDay(startOfDay(new Date()));
-                closeFinishedCard();
+                if (closeFinishedCard()) setDay(startOfDay(new Date()));
                 closeSearch();
             }),
         [closeFinishedCard, closeSearch],

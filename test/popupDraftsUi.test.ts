@@ -120,3 +120,26 @@ it('closes a card with nothing unfinished when the popup is opened again', async
     // Assert
     expect(document.querySelector('.detail')).toBeNull();
 });
+
+it('keeps the day of a card with unfinished input when the popup is opened again', async () => {
+    // Arrange
+    const { api, snap } = await demo();
+    let bringBack = () => {};
+    vi.spyOn(api, 'onPopupShown').mockImplementation((listener: () => void) => {
+        bringBack = listener;
+        return () => {};
+    });
+    const openCalendar = vi.spyOn(api, 'openCalendar').mockResolvedValue();
+    await render(h(Popup, { snap }));
+    await press(`button[title="${t.nextDay}"]`);
+    await press('.timeline-meeting-main');
+    await tick();
+    await typeText(element<HTMLInputElement>('input[aria-label="New task"]'), 'Send the notes');
+
+    // Act
+    await act(async () => bringBack());
+    await press('.detail button[aria-label="Expand calendar"]');
+
+    // Assert
+    expect(openCalendar.mock.calls[0][0]).toMatchObject({ day: '2027-01-12' });
+});
