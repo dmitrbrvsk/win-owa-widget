@@ -131,9 +131,16 @@ export function Welcome({ snap }: { snap: Snapshot }) {
             </div>
 
             <div className='wc-foot'>
-                <button type='button' className='btn compact' onClick={() => finish(false)}>
-                    {t.welcomeSkip}
-                </button>
+                <div className='action-row'>
+                    <button type='button' className='btn compact' onClick={() => finish(false)}>
+                        {t.welcomeSkip}
+                    </button>
+                    {at > 0 && (
+                        <button type='button' className='btn compact' onClick={() => setAt(at - 1)}>
+                            {t.welcomeBack}
+                        </button>
+                    )}
+                </div>
                 <div
                     className='wc-dots'
                     role='group'
@@ -150,33 +157,26 @@ export function Welcome({ snap }: { snap: Snapshot }) {
                         />
                     ))}
                 </div>
-                <div className='row' style={{ gap: 8 }}>
-                    {at > 0 && (
-                        <button type='button' className='btn compact' onClick={() => setAt(at - 1)}>
-                            {t.welcomeBack}
-                        </button>
-                    )}
-                    {last ? (
-                        <button
-                            type='button'
-                            className='btn primary'
-                            disabled={busy}
-                            onClick={() => finish(true)}
-                        >
-                            {first
-                                ? lang === 'ru'
-                                    ? 'Сохранить и продолжить'
-                                    : 'Save and continue'
-                                : needsSetup
-                                  ? t.welcomeToSettings
-                                  : t.welcomeDone}
-                        </button>
-                    ) : (
-                        <button type='button' className='btn primary' onClick={() => setAt(at + 1)}>
-                            {t.welcomeNext}
-                        </button>
-                    )}
-                </div>
+                {last ? (
+                    <button
+                        type='button'
+                        className='btn primary'
+                        disabled={busy}
+                        onClick={() => finish(true)}
+                    >
+                        {first
+                            ? lang === 'ru'
+                                ? 'Сохранить и продолжить'
+                                : 'Save and continue'
+                            : needsSetup
+                              ? t.welcomeToSettings
+                              : t.welcomeDone}
+                    </button>
+                ) : (
+                    <button type='button' className='btn primary' onClick={() => setAt(at + 1)}>
+                        {t.welcomeNext}
+                    </button>
+                )}
             </div>
         </div>
     );

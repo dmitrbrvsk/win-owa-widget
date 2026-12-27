@@ -55,6 +55,19 @@ it('copies the URL and meeting summary, then opens the meeting link', async () =
     expect(open).toHaveBeenCalledWith(copy.mock.calls[0][0]);
 });
 
+it('puts the recurrence mark on its own line, without a separator', async () => {
+    // Arrange
+    const { snap } = await demo();
+    await render(h(Calendar, { snap }));
+
+    // Act
+    await press('.timeline-meeting-main');
+    await tick();
+
+    // Assert
+    expect(element('.facts .recurrence').textContent.trim()).toBe(t.recurring);
+});
+
 it('persists and removes a pinned preparation link', async () => {
     // Arrange
     const { api, event, account } = await review();

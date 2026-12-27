@@ -121,7 +121,7 @@ export function TimelineMeeting({
                 title={dense ? e.accountLabel : [title, e.accountLabel].filter(Boolean).join(' · ')}
             >
                 {inline && <span className='m tnum'>{when}</span>}
-                <span className={wrap ? 't timeline-meeting-wrap' : 't nowrap'}>
+                <span className={wrap ? 't clamp-2' : 't nowrap'}>
                     <FileMarker show={e.hasAttachments} label={t.attachments} />
                     {title}
                     {noted.has(e.id) && (

@@ -47,6 +47,20 @@ it.each(['network', 'auth', 'certificate', 'notConfigured', 'syncing'] as const)
     },
 );
 
+it.each(['', 'error=network&'])(
+    'keeps the expand button next to the privacy lock (%s)',
+    async (query) => {
+        // Arrange
+        const { snap } = await demo(`${query}lang=en`);
+
+        // Act
+        await render(h(Popup, { snap }));
+
+        // Assert
+        expect(element('.foot button', 1).getAttribute('aria-label')).toBe(t.calendarExpand);
+    },
+);
+
 it('routes native popup, palette and open-event notifications', async () => {
     // Arrange
     const { snap, api } = await demo();

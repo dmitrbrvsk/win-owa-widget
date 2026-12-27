@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The Join items in the tray menu appear and disappear with the meeting times, without waiting for a sync.
 - With “Free windows and back-to-back meetings” off, the widget no longer says that no free windows are left.
 - The new meeting and settings windows ask before closing with unsaved input.
+- Layout fixes: narrow meetings in the day and week views show their title, invitation dates and the connection error are no longer cut off, and margins, section headers and reminder settings are aligned.
 
 ## [1.17.0] — 2026-12-26
 

@@ -31,6 +31,19 @@ export function PopupFooter({
             >
                 <Icon name='lock' size={14} />
             </button>
+            <button
+                type='button'
+                className='icon-btn small'
+                title={t.calendarExpand}
+                aria-label={t.calendarExpand}
+                onClick={() => {
+                    void api
+                        .openCalendar({ day: calendarDateValue(day) })
+                        .catch((e) => setToastMsg(ipcMessage(e)));
+                }}
+            >
+                <Icon name='expand' size={14} />
+            </button>
             <CacheWriteWarning sync={sync} t={t} compact={true} />
             {sync.phase === 'syncing' && (
                 <React.Fragment>
@@ -55,7 +68,7 @@ export function PopupFooter({
             {sync.phase === 'error' && (
                 <React.Fragment>
                     <Icon name={sync.errorKind === 'network' ? 'wifiOff' : 'warning'} size={14} />
-                    <span className='grow nowrap' title={sync.error}>
+                    <span className='grow clamp-2' title={sync.error}>
                         {sync.error}
                     </span>
                     {sync.errorKind === 'certificate' && sync.untrustedCert ? (
@@ -96,19 +109,6 @@ export function PopupFooter({
                     )}
                 </React.Fragment>
             )}
-            <button
-                type='button'
-                className='icon-btn small'
-                title={t.calendarExpand}
-                aria-label={t.calendarExpand}
-                onClick={() => {
-                    void api
-                        .openCalendar({ day: calendarDateValue(day) })
-                        .catch((e) => setToastMsg(ipcMessage(e)));
-                }}
-            >
-                <Icon name='expand' size={14} />
-            </button>
             {(sync.phase === 'ok' || sync.phase === 'idle') && (
                 <React.Fragment>
                     <span className='grow'>
