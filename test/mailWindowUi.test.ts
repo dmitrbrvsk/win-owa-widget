@@ -69,7 +69,7 @@ it('blocks repeat sends after uncertain delivery and clears the draft on account
 
     // Act
     await click('New email');
-    const [to, subject] = document.querySelectorAll<HTMLInputElement>('.mail-compose input');
+    const [to, , subject] = document.querySelectorAll<HTMLInputElement>('.mail-compose input');
     await typeText(to, 'a@example.com, b@example.com');
     await typeText(subject, 'Review');
     await typeText(document.querySelector('textarea')!, 'Discuss');
@@ -206,7 +206,7 @@ it('keeps the draft on send failure and clears it on explicit close', async () =
     api.mailSend.mockRejectedValueOnce(new Error('Offline'));
     await render(createElement(Mail, { snap }));
     await click('Написать');
-    const [to, subject] = document.querySelectorAll<HTMLInputElement>('.mail-compose input');
+    const [to, , subject] = document.querySelectorAll<HTMLInputElement>('.mail-compose input');
     await typeText(to, 'a@example.com');
     await typeText(subject, 'Тема');
     await typeText(document.querySelector('textarea')!, 'Текст');

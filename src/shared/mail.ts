@@ -49,10 +49,10 @@ export interface MailPage {
     cursor?: string;
 }
 export type MailDraft =
-    | { kind: 'new'; to: string[]; subject: string; body: string }
+    | { kind: 'new'; to: string[]; cc?: string[]; subject: string; body: string }
     | { kind: 'reply'; replyToId: string; body: string }
     | { kind: 'reply_all'; replyToId: string; body: string }
-    | { kind: 'forward'; replyToId: string; to: string[]; body: string };
+    | { kind: 'forward'; replyToId: string; to: string[]; cc?: string[]; body: string };
 export type MailReplyKind = Exclude<MailDraft['kind'], 'new'>;
 /** Drafts whose original the main process reads in full before asking to send. */
 export type MailFollowUpDraft = Extract<MailDraft, { kind: 'reply_all' | 'forward' }>;
@@ -156,10 +156,10 @@ export function parseMailDraft(raw: unknown): MailDraft {
     if (r.kind === 'reply' || r.kind === 'reply_all')
         return { kind: r.kind, replyToId: mailId(r.replyToId), body };
     if (r.kind !== 'new' && r.kind !== 'forward') throw new Error('Invalid mail draft');
-    const { to } = mailRecipients(r.to, [], 20);
+    const { to, cc } = mailRecipients(r.to, r.cc ?? [], 20);
     return r.kind === 'forward'
-        ? { kind: 'forward', replyToId: mailId(r.replyToId), to, body }
-        : { kind: 'new', to, subject: mailSubject(r.subject, 200), body };
+        ? { kind: 'forward', replyToId: mailId(r.replyToId), to, cc, body }
+        : { kind: 'new', to, cc, subject: mailSubject(r.subject, 200), body };
 }
 /** A letter kept in Sent Items is the user's own: an answer to it goes where it went. */
 export function isOwnLetter(

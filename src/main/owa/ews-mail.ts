@@ -106,11 +106,11 @@ function address(node?: Node): MailAddress {
         address: isEmail(email) ? email : '',
     };
 }
+const RECIPIENT_LIMIT = 20;
+const mailboxes = (node?: Node) => node?.children.filter((n) => n.name === 'Mailbox') ?? [];
 function addresses(node?: Node): MailAddress[] {
-    if (!node) return [];
-    return node.children
-        .filter((n) => n.name === 'Mailbox')
-        .slice(0, 20)
+    return mailboxes(node)
+        .slice(0, RECIPIENT_LIMIT)
         .map((n) => address({ name: '', attrs: '', value: '', children: [n] }));
 }
 // PidTagFlagStatus allows the Exchange 2010 inbox to read the follow-up flag.
@@ -165,14 +165,18 @@ export function parseMessage(xml: string, expectedId: string): MailMessage {
     const reply = child(node, 'ReplyTo');
     const incomplete =
         reply &&
-        (reply.children.length > 20 ||
+        (reply.children.length > RECIPIENT_LIMIT ||
             !reply.children.length ||
             reply.children.some((part) => part.name !== 'Mailbox'));
+    const to = child(node, 'ToRecipients');
+    const cc = child(node, 'CcRecipients');
+    const cut = [to, cc].some((list) => mailboxes(list).length > RECIPIENT_LIMIT);
     return {
         ...item,
         body: body?.value ?? '',
-        to: addresses(child(node, 'ToRecipients')),
-        cc: addresses(child(node, 'CcRecipients')),
+        to: addresses(to),
+        cc: addresses(cc),
+        ...(cut ? { recipientsIncomplete: true } : {}),
         replyTo: addresses(reply),
         ...(incomplete ? { replyToIncomplete: true } : {}),
     };

@@ -28,17 +28,19 @@ const titles = {
 
 interface Fields {
     to: string;
+    cc: string;
     subject: string;
     body: string;
 }
 
-function draftOf({ kind, source }: Compose, { to, subject, body }: Fields): MailDraft {
-    const recipients = to.split(/[,;\s]+/).filter(Boolean);
-    if (kind === 'new') return { kind, to: recipients, subject, body };
+const addressesIn = (field: string) => field.split(/[,;\s]+/).filter(Boolean);
+
+function draftOf({ kind, source }: Compose, { to, cc, subject, body }: Fields): MailDraft {
+    const copies = addressesIn(cc);
+    const people = { to: addressesIn(to), ...(copies.length > 0 && { cc: copies }) };
+    if (kind === 'new') return { kind, ...people, subject, body };
     const replyToId = source!.id;
-    return kind === 'forward'
-        ? { kind, replyToId, to: recipients, body }
-        : { kind, replyToId, body };
+    return kind === 'forward' ? { kind, replyToId, ...people, body } : { kind, replyToId, body };
 }
 
 export function MailComposer({
@@ -54,12 +56,12 @@ export function MailComposer({
     onClose: () => void;
     onSent: () => void;
 }) {
-    const [fields, setFields] = useState<Fields>({ to: '', subject: '', body: '' });
+    const [fields, setFields] = useState<Fields>({ to: '', cc: '', subject: '', body: '' });
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [uncertain, setUncertain] = useState(false);
     const set = (patch: Partial<Fields>) => setFields((old) => ({ ...old, ...patch }));
-    const typed = !!(fields.to + fields.subject + fields.body).trim();
+    const typed = !!Object.values(fields).join('').trim();
     useUnsavedInput(typed);
     const close = () => {
         const question = en ? 'Discard the unsent draft?' : 'Удалить неотправленный черновик?';
@@ -144,19 +146,25 @@ function Envelope({
     return (
         <Fragment>
             {typed ? (
-                <label>
-                    {en
-                        ? 'To (email addresses separated by commas)'
-                        : 'Кому (адреса через запятую)'}
-                    <input
-                        className='field'
+                <Fragment>
+                    <AddressField
+                        label={
+                            en
+                                ? 'To (email addresses separated by commas)'
+                                : 'Кому (адреса через запятую)'
+                        }
                         value={fields.to}
-                        maxLength={5200}
                         required={true}
                         disabled={disabled}
-                        onChange={(e) => onChange({ to: e.target.value })}
+                        onChange={(to) => onChange({ to })}
                     />
-                </label>
+                    <AddressField
+                        label={en ? 'Cc' : 'Копия'}
+                        value={fields.cc}
+                        disabled={disabled}
+                        onChange={(cc) => onChange({ cc })}
+                    />
+                </Fragment>
             ) : (
                 <p>
                     {en ? 'To:' : 'Кому:'}{' '}
@@ -188,6 +196,34 @@ function Envelope({
                 <p>{source!.subject}</p>
             )}
         </Fragment>
+    );
+}
+
+function AddressField({
+    label,
+    value,
+    required = false,
+    disabled,
+    onChange,
+}: {
+    label: string;
+    value: string;
+    required?: boolean;
+    disabled: boolean;
+    onChange: (value: string) => void;
+}) {
+    return (
+        <label>
+            {label}
+            <input
+                className='field'
+                value={value}
+                maxLength={5200}
+                required={required}
+                disabled={disabled}
+                onChange={(e) => onChange(e.target.value)}
+            />
+        </label>
     );
 }
 

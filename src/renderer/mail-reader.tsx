@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 
 import { type FileAction } from '../shared/calendar-types';
 import { type MailMessage, type MailReplyKind } from '../shared/mail';
@@ -167,6 +167,34 @@ function Sender({ message, en }: { message: MailMessage; en: boolean }) {
                 <span> &lt;{message.from.address}&gt;</span>
             )}
             <p className='hint'>{received(message, en)}</p>
+            <Recipients message={message} en={en} />
         </div>
+    );
+}
+
+function Recipients({ message, en }: { message: MailMessage; en: boolean }) {
+    const lines = [
+        { label: en ? 'To' : 'Кому', people: message.to },
+        { label: en ? 'Cc' : 'Копия', people: message.cc },
+    ];
+    return (
+        <Fragment>
+            {lines
+                .filter(({ people }) => people.length > 0)
+                .map(({ label, people }) => (
+                    <p
+                        key={label}
+                        className='hint'
+                        title={people.map((person) => person.address).join(', ')}
+                    >
+                        {label}: {people.map((person) => person.name || person.address).join(', ')}
+                    </p>
+                ))}
+            {message.recipientsIncomplete && (
+                <p className='hint'>
+                    {en ? 'Not all recipients are shown' : 'Показаны не все получатели'}
+                </p>
+            )}
+        </Fragment>
     );
 }

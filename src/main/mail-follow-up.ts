@@ -26,7 +26,7 @@ export function followUp(draft: MailFollowUpDraft, source: MessageHandle): Outgo
     return {
         kind: draft.kind,
         to: forward ? draft.to : [],
-        cc: [],
+        cc: forward ? (draft.cc ?? []) : [],
         subject: answerSubject(forward ? 'Fw' : 'Re', source.subject),
         body: draft.body,
         bodyType: 'Text',
@@ -41,15 +41,15 @@ export async function composeMail(
     draft: MailDraft,
     own: boolean,
 ): Promise<OutgoingDraft> {
-    if (draft.kind === 'new') return { ...draft, cc: [], bodyType: 'Text' };
+    if (draft.kind === 'new') return { ...draft, cc: draft.cc ?? [], bodyType: 'Text' };
     if (draft.kind === 'reply')
         return replyDelivery(await backend.mailMessage(draft.replyToId), draft.body, own);
     return followUp(draft, await backend.original(draft.replyToId));
 }
 
 /** How many people receive the letter; a reply to everyone names none of them itself. */
-export function addresseeCount({ kind, to, original }: OutgoingDraft): number {
-    if (kind !== 'reply_all' || !original) return to.length;
+export function addresseeCount({ kind, to, cc, original }: OutgoingDraft): number {
+    if (kind !== 'reply_all' || !original) return to.length + cc.length;
     return new Set([...original.replyTo, ...original.recipients].map(normalizeEmail)).size;
 }
 

@@ -20,6 +20,7 @@ function demoDelivery(mail: DemoMailbox, draft: MailDraft) {
     const forward = draft.kind === 'forward';
     return {
         to: forward ? draft.to : replyAllAddresses(source),
+        cc: forward ? draft.cc : [],
         subject: `${forward ? 'Fw' : 'Re'}: ${source.subject}`,
         body: draft.body,
     };
@@ -88,10 +89,11 @@ export function mailMock(snapshot: () => Snapshot): MailApi {
             const mail = check(account);
             const draft = parseMailDraft(input);
             const delivery = demoDelivery(mail, draft);
+            const recipients = [...delivery.to, ...(delivery.cc ?? [])];
 
             // eslint-disable-next-line no-alert -- Explicit browser demo has no Electron native dialog.
             const allowed = window.confirm(
-                `Демо / Demo\n\n${delivery.to.join(', ')}\n${delivery.subject}\n\n${delivery.body}\n\nНичего не отправляется / Nothing is sent`,
+                `Демо / Demo\n\n${recipients.join(', ')}\n${delivery.subject}\n\n${delivery.body}\n\nНичего не отправляется / Nothing is sent`,
             );
             if (!allowed) return { status: 'cancelled' };
             return { status: 'sent' };

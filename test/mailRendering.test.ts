@@ -22,7 +22,7 @@ it('hides mail until opted in and renders hostile email as inert text', async ()
         const hidden = render(createElement(MailButton, { snap: { ...snap, settings: { ...snap.settings, mailEnabled: true, privacyMode: true } } }));
         const body = render(createElement(MailReader, { en: true, account: 'work', controls: { folders: [], pending: false, change() {} }, onReply() {}, message: {
             subject: '<script>alert(1)</script>', from: { name: 'Test', address: 'test@example.com' },
-            body: '<img src="https://evil.example/track" onerror="alert(1)">', received: '',
+            body: '<img src="https://evil.example/track" onerror="alert(1)">', received: '', to: [], cc: [],
         } }));
         console.log(JSON.stringify({ disabled, disabledRoute, enabled, hidden, body }));
     `,
