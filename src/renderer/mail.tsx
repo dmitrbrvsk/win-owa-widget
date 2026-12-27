@@ -82,7 +82,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
     }
     useMailNews(snap.selectedAccountId, () => {
         // The open conversation stays readable even if new mail pushes it off the loaded rows.
-        pin(selected);
+        pin(listed);
         recount((value) => value + 1);
         return list.refresh();
     });

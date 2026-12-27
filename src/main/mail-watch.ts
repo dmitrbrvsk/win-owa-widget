@@ -31,23 +31,39 @@ const signature = ({ unread, items }: MailCheck) =>
 /** Unread mail of every account, kept in memory only. */
 export class MailWatch {
     private readonly seen = new Map<string, Seen>();
-    private readonly running = new Set<string>();
+    /** Accounts being checked; true once another check was asked for meanwhile. */
+    private readonly running = new Map<string, boolean>();
 
     constructor(private readonly deps: Dependencies) {}
 
     async check(accountId?: string): Promise<void> {
         const key = accountId ?? '';
+        if (this.running.has(key)) {
+            // The running check may have read the mailbox before what this one is asked for.
+            this.running.set(key, true);
+            return;
+        }
+        let answered: boolean;
+        do {
+            this.running.set(key, false);
+            // eslint-disable-next-line no-await-in-loop -- The repeat must follow the first read.
+            answered = await this.read(accountId);
+            // A failing mailbox is left for the next sync.
+        } while (answered && this.running.get(key));
+        this.running.delete(key);
+    }
+
+    private async read(accountId?: string): Promise<boolean> {
         const account = this.find(accountId);
-        if (!account || !this.deps.enabled() || this.running.has(key)) return;
-        this.running.add(key);
+        if (!account || !this.deps.enabled()) return false;
         try {
             const answer = await account.mail.check();
             if (this.deps.enabled() && this.find(accountId)) this.apply(account, answer);
+            return true;
         } catch (e) {
             // A missing or failing mailbox must not disturb the calendar.
             log.warn(`mail: check failed: ${describeError(e)}`);
-        } finally {
-            this.running.delete(key);
+            return false;
         }
     }
 

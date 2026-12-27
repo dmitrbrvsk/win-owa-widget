@@ -92,3 +92,12 @@ it('closes a conversation opened from outside once it is deleted', async () => {
     await click('Delete');
     expect(document.querySelector('.mail-empty')).not.toBeNull();
 });
+
+it('does not bring a deleted conversation back when news arrive', async () => {
+    await setup(null);
+    await open('first');
+    await click('Delete');
+    api.mailList.mockResolvedValue({ messages: [] });
+    await act(async () => changed('work'));
+    expect(document.querySelector('.mail-empty')).not.toBeNull();
+});

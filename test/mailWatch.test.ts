@@ -66,6 +66,14 @@ describe('the background mail check', () => {
         expect(changed).toHaveBeenCalledTimes(1);
     });
 
+    it('checks once more when asked while a check is running', async () => {
+        const first = watch.check('a');
+        answer = [];
+        await Promise.all([first, watch.check('a'), watch.check('a')]);
+        expect(check).toHaveBeenCalledTimes(2);
+        expect(watch.unread()).toBe(0);
+    });
+
     it('drops an answer that arrives after privacy was enabled', async () => {
         check.mockImplementationOnce(async () => {
             enabled = false;
