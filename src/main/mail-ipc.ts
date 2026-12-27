@@ -1,6 +1,6 @@
 import { BrowserWindow, type IpcMainInvokeEvent, type WebContents } from 'electron';
 
-import { type MailTarget, parseMailTarget } from '../shared/mail';
+import { type MailEnvelope, type MailTarget, parseMailTarget } from '../shared/mail';
 import { type AppSettings, IPC } from '../shared/types';
 
 import { mailIdentity } from './mcp/account-identity';
@@ -22,6 +22,7 @@ interface Dependencies {
     confirm(options: Electron.MessageBoxOptions, parent?: BrowserWindow): Promise<number>;
     popup(): BrowserWindow | undefined;
     watch(): MailWatch | undefined;
+    findTime(sender: WebContents, mail: MailEnvelope): Promise<void>;
     handle<A extends unknown[]>(
         channel: string,
         fn: (e: IpcMainInvokeEvent, ...args: A) => unknown,
@@ -163,6 +164,9 @@ export function registerMail(deps: Dependencies) {
     });
     deps.handle(IPC.mailInbox, (e, account, offset) => sessionFor(e.sender).inbox(account, offset));
     deps.handle(IPC.mailMessage, (e, account, id) => sessionFor(e.sender).message(account, id));
+    deps.handle(IPC.mailFindTime, (e, account, id) =>
+        deps.findTime(e.sender, sessionFor(e.sender).envelope(account, id)),
+    );
     deps.handle(IPC.mailSend, (e, account, draft) => sessionFor(e.sender).send(account, draft));
     return {
         open,

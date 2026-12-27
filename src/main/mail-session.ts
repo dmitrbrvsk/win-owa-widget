@@ -2,22 +2,18 @@ import {
     isOwnLetter,
     MAIL_STALE,
     type MailChangeResult,
-    type MailEdit,
     type MailFolderView,
     mailId,
-    type MailMessage,
     mailOffset,
-    type MailPage,
     type MailSendResult,
-    type MailThreadView,
     parseMailDraft,
 } from '../shared/mail';
-import { type MailItemRef, validMailText } from '../shared/mail-fields';
-import { type ChangedRefs, MailUndo } from '../shared/mail-undo';
+import { validMailText } from '../shared/mail-fields';
+import { MailUndo } from '../shared/mail-undo';
 
-import { type MessageHandle } from './mcp/mail-handles';
 import { WHOLE_MAILBOX } from './owa/mail-payloads';
 import { type RequestGate } from './limits';
+import { type MailContext } from './mail-backend';
 import { changeMessages, type ChangeRequest, undoMove } from './mail-changes';
 import { type MailDraft as OutgoingDraft } from './mail-confirm';
 import { mailFailure } from './mail-failure';
@@ -26,24 +22,6 @@ import { createMailLimits } from './mail-limits';
 import { LoadedMessages, SEEN_LIMIT } from './mail-loaded';
 import { handleMeetingFiles } from './meeting-files';
 
-export interface MailBackend {
-    change(refs: MailItemRef[], edit: MailEdit, check: () => void): Promise<ChangedRefs>;
-    folders(): Promise<MailFolderView[]>;
-    list(folder: string, query: string, cursor?: string): Promise<MailPage>;
-    thread(id: string, includeDeleted: boolean): Promise<MailThreadView>;
-    expand(id: string): Promise<MailMessage>;
-    attachment(id: string, check: () => void): Promise<Buffer>;
-    mailInbox: (offset: number) => Promise<MailPage>;
-    mailMessage: (id: string) => Promise<MailMessage>;
-    original(id: string): Promise<MessageHandle>;
-    sendMail: (input: OutgoingDraft, beforeSend: () => void) => Promise<void>;
-}
-export interface MailContext {
-    key: string;
-    label: string;
-    backend: MailBackend;
-    check: () => void;
-}
 /** One window, one selected mailbox. Only explicit attachment saves write files. Mail stays out of snapshots. */
 export class MailSession {
     private epoch = 0;
@@ -125,6 +103,12 @@ export class MailSession {
                 this.loaded.remember(id, message);
             },
         );
+    }
+
+    /** Who a loaded letter is from and to, for what the window asks to be done with them. */
+    envelope(account: unknown, rawId: unknown) {
+        this.context(account);
+        return this.loaded.envelope(mailId(rawId));
     }
 
     async folders(account: unknown) {

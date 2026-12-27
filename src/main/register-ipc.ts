@@ -1,5 +1,7 @@
 import { app, BrowserWindow } from 'electron';
 
+import { findTimeRequest } from '../shared/find-time';
+
 import { registerAccountIpc } from './account-ipc';
 import { openExternal, uiLang } from './app-actions';
 import { runtime } from './app-runtime';
@@ -33,6 +35,7 @@ import { registerScheduleIpc } from './schedule-ipc';
 import { registerSettingsIpc } from './settings-ipc';
 import { registerUpdateIpc } from './update-ipc';
 import { registerVacationIpc } from './vacation-ipc';
+import { openAvailability } from './widget-windows';
 import { registerWindowIpc } from './window-ipc';
 
 /** Returns the gate of all calendar writes: MCP goes through the same one as the windows. */
@@ -64,6 +67,12 @@ export function registerIpc(): MeetingGate {
         confirm: askNative,
         popup: () => appWindows.popup,
         watch: () => runtime.mailWatch,
+        findTime: async (sender, mail) => {
+            const { calendar, check, id } = calendarContext(sender);
+            const own = await calendar.ownAddress();
+            check();
+            openAvailability(findTimeRequest(mail, own), id);
+        },
         handle,
     });
     registerVacationIpc();

@@ -1,5 +1,6 @@
 import { type BrowserWindow } from 'electron';
 
+import { type FindTimeRequest } from '../shared/find-time';
 import { type CalendarSelection, type CreateMeetingPrefill } from '../shared/types';
 
 import { type registerMail } from './mail-ipc';
@@ -18,6 +19,8 @@ class WindowState {
 
     /** What the "Create meeting" window was last asked to start with; it asks for it when it opens. */
     pendingPrefill: CreateMeetingPrefill | null = null;
+    /** The people of a letter for the free time search, bound to the account of that letter. */
+    pendingFindTime: { accountId?: string; request: FindTimeRequest } | null = null;
 
     /** While the previous editor is closing, only the last requested draft is kept. */
     closingEditor: { next?: { prefill: CreateMeetingPrefill; accountId?: string } } | undefined;
@@ -62,6 +65,8 @@ export function forgetDrafts(accountId?: string) {
     const { createWin, closingEditor } = appWindows;
     if (!accountId || (createWin && windowAccounts.get(createWin.webContents)?.id === accountId))
         appWindows.pendingPrefill = null;
+    if (!accountId || appWindows.pendingFindTime?.accountId === accountId)
+        appWindows.pendingFindTime = null;
     if (closingEditor && (!accountId || closingEditor.next?.accountId === accountId))
         closingEditor.next = undefined;
 }

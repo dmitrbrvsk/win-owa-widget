@@ -7,7 +7,7 @@ import { parseAvailabilityRequest, parseStatsRequest } from '../shared/validate'
 import { uiLang } from './app-actions';
 import { DEMO } from './app-environment';
 import { runtime } from './app-runtime';
-import { appWindows } from './app-windows';
+import { appWindows, windowAccounts } from './app-windows';
 import { calendarContext, calendarEvents, calendarRevision, extrasOwner } from './calendar-context';
 import { conferenceCommand } from './conference-settings';
 import { exportStats } from './export-stats';
@@ -64,7 +64,7 @@ export function registerScheduleIpc() {
                         ? runtime.accounts.availability(calendar, req)
                         : calendar.availability(req),
                 draft: (input) => openCreateMeeting(input, id),
-                show: openAvailability,
+                show: () => openAvailability(),
             },
             action,
         );
@@ -79,6 +79,12 @@ export function registerScheduleIpc() {
         openCalendar(selection);
     });
     handle(IPC.getCalendarSelection, () => appWindows.pendingCalendarSelection);
+    handle(IPC.getFindTime, (e) => {
+        const { availabilityWin, pendingFindTime } = appWindows;
+        if (availabilityWin?.webContents !== e.sender || !pendingFindTime) return null;
+        const { accountId, request } = pendingFindTime;
+        return accountId === windowAccounts.get(e.sender)?.id ? request : null;
+    });
     // Validated here, whatever the page sent: at most 20 plain addresses, a window of at most 14 days.
     handle(IPC.getAvailability, async (e, raw, source) => {
         if (runtime.service.settings.privacyMode)

@@ -219,10 +219,19 @@ it('offers reply to everyone and forward, but only reply in the classic view', a
     const snap = setup();
     await render(createElement(Mail, { snap }));
     await openRow(0);
-    expect(replyButtons()).toEqual(['Reply', 'Reply all', 'Forward']);
+    expect(replyButtons()).toEqual(['Reply', 'Reply all', 'Forward', 'Meeting']);
     await folder(':ews');
     await openRow(0);
     expect(replyButtons()).toEqual(['Reply']);
+});
+
+it('asks for a meeting with the people of the opened letter', async () => {
+    const snap = setup();
+    const find = vi.spyOn(api, 'mailFindTime').mockResolvedValue();
+    await render(createElement(Mail, { snap }));
+    await openRow(0);
+    await click('Meeting');
+    expect(find).toHaveBeenCalledExactlyOnceWith('work', 'demo-mail-1');
 });
 
 it('forwards to the typed recipients and shows everyone a reply reaches', async () => {

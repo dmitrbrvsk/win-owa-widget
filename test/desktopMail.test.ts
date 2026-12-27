@@ -57,3 +57,19 @@ it('asks before closing a mail window that holds an unsent draft', async () => {
     win.webContents.emit('will-prevent-unload', event);
     expect(event.preventDefault).toHaveBeenCalledOnce();
 });
+
+it('opens the free time search with the people of a letter until privacy mode', async () => {
+    const { h } = await openMailWindow();
+    const { account } = (await h.snap('mail')).participantGroups;
+    const page = (await h.call('mail', 'mailInbox', account, 0)) as MailPage;
+    await h.call('mail', 'mailMessage', account, page.messages[0].id);
+
+    await h.call('mail', 'mailFindTime', account, page.messages[0].id);
+    const opened = await h.call('availability', 'getFindTime');
+    await h.call('popup', 'setPrivacyMode', true);
+    await h.call('popup', 'setPrivacyMode', false);
+    await h.call('popup', 'openAvailability');
+
+    expect(opened).toHaveProperty('title', page.messages[0].subject);
+    expect(await h.call('availability', 'getFindTime')).toBeNull();
+});

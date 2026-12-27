@@ -7,6 +7,7 @@ import { type OwaClient } from './owa/client';
 import { type MailClient } from './owa/mail-client';
 import { mailMark } from './owa/mail-payloads';
 import { type CalendarRuntime } from './calendar-runtime';
+import { type MailBackend } from './mail-backend';
 import {
     conversation,
     conversationList,
@@ -16,7 +17,6 @@ import {
     originalMessage,
 } from './mail-browse';
 import { demoOriginal } from './mail-follow-up';
-import { type MailBackend } from './mail-session';
 
 export type MailOperations = Omit<MailClient, 'send'>;
 

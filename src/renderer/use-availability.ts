@@ -15,6 +15,7 @@ import { api, isBrowserDemo } from './api';
 import { useAvailabilityGrid } from './availability-grid';
 import { ipcMessage, useI18n, useNow } from './hooks';
 import { smartLabels } from './smart-availability-controls';
+import { useFindTimeRequest } from './use-find-time-request';
 import { useSmartAttendees } from './use-smart-attendees';
 
 export function useAvailability(snap: Snapshot) {
@@ -49,6 +50,7 @@ export function useAvailability(snap: Snapshot) {
         setPickedStart(null);
         setCreateError(null);
     });
+    const letter = useFindTimeRequest(attendees.load);
     const emailsKey = attendees.emails.map(emailKey).toSorted().join(',');
     const accountsKey = snap.accounts?.map((account) => account.id).join(',');
     type CalendarRequest = AvailabilityRequest & { source?: string; accountsKey?: string };
@@ -159,7 +161,12 @@ export function useAvailability(snap: Snapshot) {
         setCreateError(null);
         try {
             await api.openCreateMeeting(
-                smartMeetingPrefill(selected, attendees.lists.required, attendees.lists.optional),
+                smartMeetingPrefill(
+                    selected,
+                    attendees.lists.required,
+                    attendees.lists.optional,
+                    letter?.title,
+                ),
             );
         } catch (e) {
             setCreateError(`${t.availCreateFailed}: ${ipcMessage(e)}`);
@@ -173,6 +180,7 @@ export function useAvailability(snap: Snapshot) {
     return {
         t,
         attendees,
+        letter,
         setDuration,
         setWeek,
         openWeek,

@@ -8,6 +8,9 @@ import {
     type MailThreadView,
 } from './mail';
 
+/** Whose mailbox the demo is. */
+export const DEMO_ADDRESS = 'you@example.com';
+
 /** Fictional fixtures shared by the explicit browser and Electron demo modes only. */
 export class DemoMailbox {
     private readonly notes = 'Повестка встречи\n1. Итоги недели\n2. Следующие задачи';
@@ -21,7 +24,7 @@ export class DemoMailbox {
             received: new Date().toISOString(),
             isRead: false,
             hasAttachments: false,
-            to: [{ name: 'Вы', address: 'you@example.com' }],
+            to: [{ name: 'Вы', address: DEMO_ADDRESS }],
             cc: [],
             replyTo: [],
             body: 'Коллеги, привет!\n\nПосмотрите повестку перед встречей:\n1. Итоги недели\n2. Следующие задачи\n\nЧто еще стоит обсудить?\n\nИван',
@@ -55,7 +58,7 @@ export class DemoMailbox {
         parentFolderId: 'sentitems',
         changeKey: 'demo-key-3',
         isRead: true,
-        from: { name: 'Вы', address: 'you@example.com' },
+        from: { name: 'Вы', address: DEMO_ADDRESS },
         to: [this.messages[0].from],
         received: new Date(Date.now() - 7_200_000).toISOString(),
         body: 'Иван, пришлите, пожалуйста, материалы к встрече команды.',

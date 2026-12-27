@@ -8,9 +8,9 @@ import {
 import { type MailItemRef } from '../shared/mail-fields';
 import { type ChangedRefs, type MailUndo, type Moved } from '../shared/mail-undo';
 
+import { type MailContext } from './mail-backend';
 import { notSubmitted } from './mail-failure';
 import { type LoadedMessages } from './mail-loaded';
-import { type MailContext } from './mail-session';
 
 const CHANGE_LIMIT = 50;
 

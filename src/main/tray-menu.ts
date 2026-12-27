@@ -91,7 +91,7 @@ export function updateTrayMenu() {
                     void syncCalendars('manual');
                 },
             },
-            { label: `${t.findTime}…`, click: openAvailability },
+            { label: `${t.findTime}…`, click: () => openAvailability() },
             {
                 label:
                     uiLang() === 'ru'

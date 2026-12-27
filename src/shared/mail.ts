@@ -96,6 +96,12 @@ export interface MailThreadView {
     incomplete?: boolean;
 }
 
+/** The addressing of a letter, without its content. */
+export type MailEnvelope = Pick<
+    MailMessage,
+    'subject' | 'from' | 'to' | 'cc' | 'recipientsIncomplete'
+>;
+
 export function isInFolder(
     { parentFolderId }: Pick<MailMessage, 'parentFolderId'>,
     folder: MailFolderView,
@@ -138,6 +144,8 @@ export interface MailApi {
     onMailTarget(callback: () => void): () => void;
     /** The latest unread letters, for the tray popup only. */
     mailUnread(): Promise<MailUnreadItem[]>;
+    /** Opens the free time search with the people of a letter the window has loaded. */
+    mailFindTime(account: string, message: string): Promise<void>;
     /** A background check found something: read what is shown again. */
     onMailChanged(callback: (accountId?: string) => void): () => void;
     mailInbox(account: string, offset: number): Promise<MailPage>;
@@ -156,6 +164,7 @@ export const MAIL_IPC = {
     mailTarget: 'owa:mailTarget',
     mailTargeted: 'owa:mailTargeted',
     mailUnread: 'owa:mailUnread',
+    mailFindTime: 'owa:mailFindTime',
     mailChanged: 'owa:mailChanged',
     mailInbox: 'owa:mailInbox',
     mailMessage: 'owa:mailMessage',

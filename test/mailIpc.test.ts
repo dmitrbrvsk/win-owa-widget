@@ -5,6 +5,7 @@ import { type CalendarService } from '../src/main/calendar-service';
 import { registerMail } from '../src/main/mail-ipc';
 import { type MailWatch } from '../src/main/mail-watch';
 import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
+import { MAIL_STALE } from '../src/shared/mail';
 import { DemoMailbox } from '../src/shared/mail-demo';
 import { IPC } from '../src/shared/types';
 
@@ -56,6 +57,7 @@ describe('mail IPC is gated independently of calendar access', () => {
         type Handler = (event: IpcMainInvokeEvent, ...args: unknown[]) => unknown;
         const sendMail = vi.fn();
         const bind = vi.fn();
+        const findTime = vi.fn(async () => {});
         const check = vi.fn(async () => {});
         const thread = vi.fn(async () => ({ messages: [] }));
         const change = vi.fn(async (refs: Array<{ id: string }>) =>
@@ -85,6 +87,7 @@ describe('mail IPC is gated independently of calendar access', () => {
                 id: 'acc',
             }),
             bind,
+            findTime,
             label: () => 'Work',
             confirm,
             popup: () => ui.popup as unknown as BrowserWindow,
@@ -103,6 +106,7 @@ describe('mail IPC is gated independently of calendar access', () => {
         return {
             settings,
             inbox,
+            findTime,
             controller,
             call,
             confirm,
@@ -218,5 +222,34 @@ describe('mail IPC is gated independently of calendar access', () => {
         expect(() => f.call(IPC.openMail)).toThrow();
         expect(() => f.call(IPC.mailInbox, ui.contents, 'owner', 0)).toThrow();
         expect(f.inbox).not.toHaveBeenCalled();
+    });
+
+    it('builds a meeting from the letter the main process loaded', async () => {
+        const { call, findTime } = setup(true);
+        call(IPC.openMail);
+        await call(IPC.mailInbox, ui.contents, 'owner', 0);
+        await call(IPC.mailMessage, ui.contents, 'owner', 'demo-mail-1');
+
+        await call(IPC.mailFindTime, ui.contents, 'owner', 'demo-mail-1');
+
+        const { subject, from, to, cc } = new DemoMailbox().message('demo-mail-1');
+        expect(findTime).toHaveBeenCalledExactlyOnceWith(
+            ui.contents,
+            expect.objectContaining({ subject, from, to, cc }),
+        );
+    });
+
+    it('builds no meeting from a letter that was not opened, or for another window', async () => {
+        const { call, findTime } = setup(true);
+        call(IPC.openMail);
+        await call(IPC.mailInbox, ui.contents, 'owner', 0);
+
+        expect(() => call(IPC.mailFindTime, ui.contents, 'owner', 'demo-mail-1')).toThrow(
+            MAIL_STALE,
+        );
+        expect(() => call(IPC.mailFindTime, ui.popupContents, 'owner', 'demo-mail-1')).toThrow(
+            'Open the mail window',
+        );
+        expect(findTime).not.toHaveBeenCalled();
     });
 });

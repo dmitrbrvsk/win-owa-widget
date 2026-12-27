@@ -1,7 +1,8 @@
 import { vi } from 'vitest';
 
+import { type MailBackend } from '../src/main/mail-backend';
 import { type MailDraft as OutgoingDraft } from '../src/main/mail-confirm';
-import { type MailBackend, MailSession } from '../src/main/mail-session';
+import { MailSession } from '../src/main/mail-session';
 import { type MessageHandle } from '../src/main/mcp/mail-handles';
 import { DemoMailbox } from '../src/shared/mail-demo';
 

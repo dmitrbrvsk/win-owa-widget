@@ -204,6 +204,7 @@ export function smartMeetingPrefill(
     option: SmartTimeOption,
     required: readonly string[],
     optional: readonly string[],
+    title?: string,
 ): CreateMeetingPrefill {
     const attendees = dedupeEmails(required);
     const requiredKeys = new Set(attendees.map(emailKey));
@@ -212,6 +213,7 @@ export function smartMeetingPrefill(
         end: new Date(option.end).toISOString(),
         attendees,
         optional: dedupeEmails(optional).filter((email) => !requiredKeys.has(emailKey(email))),
+        ...(title && { title }),
     };
 }
 

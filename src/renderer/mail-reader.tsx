@@ -53,17 +53,20 @@ export function MailReader({
             return api.mailFiles(account, initial.id, action, file);
         });
     }
-    async function expand() {
+    async function attempt(action: () => Promise<void>) {
         setBusy(true);
         setError('');
         try {
-            setExpanded(await controls.fresh(load));
+            await action();
         } catch (e) {
             setError(ipcMessage(e));
         } finally {
             setBusy(false);
         }
     }
+    const expand = () => attempt(async () => setExpanded(await controls.fresh(load)));
+    const findTime = () =>
+        attempt(() => controls.fresh(() => api.mailFindTime(account, initial.id)));
     if (!open) return <Collapsed message={message} en={en} onOpen={() => setOpen(true)} />;
     return (
         <article>
@@ -71,22 +74,16 @@ export function MailReader({
             <div className='mail-sender'>
                 <Sender message={message} en={en} />
                 {!message.isDraft && (
-                    <div className='mail-replies'>
-                        {replies
-                            .slice(0, classic ? 1 : replies.length)
-                            .map(([kind, icon, ru, english]) => (
-                                <button
-                                    key={kind}
-                                    type='button'
-                                    className='btn compact'
-                                    disabled={controls.pending}
-                                    onClick={() => onReply(kind, message)}
-                                >
-                                    <Icon name={icon} size={14} />
-                                    {en ? english : ru}
-                                </button>
-                            ))}
-                    </div>
+                    <Replies
+                        en={en}
+                        classic={classic}
+                        busy={busy}
+                        pending={controls.pending}
+                        onReply={(kind) => onReply(kind, message)}
+                        onMeeting={() => {
+                            void findTime();
+                        }}
+                    />
                 )}
             </div>
             <MailActions messages={[message]} controls={controls} en={en} busy={busy} />
@@ -122,6 +119,51 @@ export function MailReader({
                 {message.body || (en ? '(Empty message)' : '(Нет текста)')}
             </div>
         </article>
+    );
+}
+
+/** Answering the letter, and finding a time to meet its people. */
+function Replies({
+    en,
+    classic,
+    busy,
+    pending,
+    onReply,
+    onMeeting,
+}: {
+    en: boolean;
+    classic: boolean;
+    busy: boolean;
+    pending: boolean;
+    onReply: (kind: MailReplyKind) => void;
+    onMeeting: () => void;
+}) {
+    return (
+        <div className='mail-replies'>
+            {replies.slice(0, classic ? 1 : replies.length).map(([kind, icon, ru, english]) => (
+                <button
+                    key={kind}
+                    type='button'
+                    className='btn compact'
+                    disabled={pending}
+                    onClick={() => onReply(kind)}
+                >
+                    <Icon name={icon} size={14} />
+                    {en ? english : ru}
+                </button>
+            ))}
+            {!classic && (
+                <button
+                    type='button'
+                    className='btn compact'
+                    disabled={busy || pending}
+                    onClick={onMeeting}
+                >
+                    <Icon name='calendar' size={14} />
+                    {en ? 'Meeting' : 'Встреча'}
+                </button>
+            )}
+        </div>
     );
 }
 

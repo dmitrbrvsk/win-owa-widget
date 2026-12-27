@@ -9,8 +9,8 @@ import {
 } from '../shared/mail';
 
 import { type MessageHandle } from './mcp/mail-handles';
+import { type MailBackend } from './mail-backend';
 import { type MailDraft as OutgoingDraft } from './mail-confirm';
-import { type MailBackend } from './mail-session';
 
 /** Exchange fills in the recipients of a reply to everyone, so they must be fully known. */
 function assertEveryoneKnown({ incomplete, recipients, replyTo }: MessageHandle) {

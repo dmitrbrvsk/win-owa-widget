@@ -1,4 +1,4 @@
-import { MAIL_STALE, type MailMessage } from '../shared/mail';
+import { MAIL_STALE, type MailEnvelope, type MailMessage } from '../shared/mail';
 import { type MailItemRef } from '../shared/mail-fields';
 
 /** What a write needs to know about a message, taken from the server's answer. */
@@ -11,11 +11,16 @@ function changeTarget({ id, changeKey, parentFolderId }: MailMessage): ChangeTar
     return { ref: { id, changeKey: changeKey || undefined }, parent: parentFolderId };
 }
 
+function envelopeOf({ subject, from, to, cc, recipientsIncomplete }: MailMessage): MailEnvelope {
+    return { subject, from, to, cc, recipientsIncomplete };
+}
+
 function loadedMessage(message?: MailMessage) {
     return {
         until: Date.now() + 300_000,
         files: message?.attachments ?? [],
         canExpand: !!message?.canExpand,
+        envelope: message && envelopeOf(message),
         target: message && changeTarget(message),
     };
 }
@@ -44,6 +49,13 @@ export class LoadedMessages {
         const item = this.known(id);
         if (item.until <= Date.now()) throw new Error(MAIL_STALE);
         return item;
+    }
+
+    /** Only of a letter whose content the window was shown. */
+    envelope(id: string) {
+        const { envelope } = this.require(id);
+        if (!envelope) throw new Error(MAIL_STALE);
+        return envelope;
     }
 
     peek(id: string) {

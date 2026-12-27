@@ -35,6 +35,7 @@ const subscriptions = {
     onMailChanged: 'mailChanged',
     onMailTarget: 'mailTargeted',
     onCreatePrefill: 'createPrefill',
+    onFindTime: 'findTime',
 } as const satisfies Partial<Record<keyof OwaApi, keyof typeof IPC>>;
 
 type Request = Exclude<keyof OwaApi, keyof typeof subscriptions | 'resizePopup'>;
@@ -54,6 +55,7 @@ const groups = [
         'openSettings',
         'openAvailability',
         'getCalendarSelection',
+        'getFindTime',
         'openChanges',
         'openStats',
         'mailUnread',
@@ -105,6 +107,7 @@ const groups = [
     ],
     [
         'mailThread',
+        'mailFindTime',
         'mailUndo',
         'mailSeen',
         'mailInbox',

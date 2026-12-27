@@ -24,6 +24,7 @@ const api: OwaApi = {
     mailTarget: (account) => ipcRenderer.invoke(IPC.mailTarget, account),
     onMailTarget: (cb) => subscribe(IPC.mailTargeted, () => cb()),
     mailUnread: () => ipcRenderer.invoke(IPC.mailUnread),
+    mailFindTime: (account, message) => ipcRenderer.invoke(IPC.mailFindTime, account, message),
     onMailChanged: (cb) => subscribe<string | undefined>(IPC.mailChanged, (id) => cb(id)),
     mailChange: (account, messages, action, folder) =>
         ipcRenderer.invoke(IPC.mailChange, account, messages, action, folder),
@@ -90,6 +91,8 @@ const api: OwaApi = {
     openSettings: () => ipcRenderer.invoke(IPC.openSettings),
     openAvailability: () => ipcRenderer.invoke(IPC.openAvailability),
     openCalendar: (selection) => ipcRenderer.invoke(IPC.openCalendar, selection),
+    getFindTime: () => ipcRenderer.invoke(IPC.getFindTime),
+    onFindTime: (cb) => subscribe(IPC.findTime, cb),
     getCalendarSelection: () => ipcRenderer.invoke(IPC.getCalendarSelection),
     onCalendarSelection: (cb) => subscribe(IPC.calendarSelection, cb),
     getAvailability: (r, source) => ipcRenderer.invoke(IPC.getAvailability, r, source),

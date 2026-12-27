@@ -1,3 +1,4 @@
+import { type FindTimeRequest, findTimeRequest } from '../shared/find-time';
 import {
     type MailApi,
     type MailDraft,
@@ -9,9 +10,9 @@ import {
     replyAllAddresses,
     replyDelivery,
 } from '../shared/mail';
-import { DemoMailbox } from '../shared/mail-demo';
+import { DEMO_ADDRESS, DemoMailbox } from '../shared/mail-demo';
 import { MailUndo } from '../shared/mail-undo';
-import { type Snapshot } from '../shared/types';
+import { type OwaApi, type Snapshot } from '../shared/types';
 
 /** What the demo confirmation shows: recipients and subject of each kind of letter. */
 function demoDelivery(mail: DemoMailbox, draft: MailDraft) {
@@ -31,9 +32,12 @@ function demoDelivery(mail: DemoMailbox, draft: MailDraft) {
 export const demoUnread = new DemoMailbox().unread().unread;
 
 /** Explicit browser demo only. Never provides a fallback for a broken Electron bridge. */
-export function mailMock(snapshot: () => Snapshot): MailApi {
+export function mailMock(
+    snapshot: () => Snapshot,
+): MailApi & Pick<OwaApi, 'getFindTime' | 'onFindTime'> {
     const mailboxes = new Map<string, DemoMailbox>();
     let pending: MailTarget | undefined;
+    let findTime: FindTimeRequest | null = null;
     const undos = new WeakMap<DemoMailbox, MailUndo>();
     const undoOf = (box: DemoMailbox) => {
         const undo = undos.get(box) ?? new MailUndo();
@@ -67,6 +71,13 @@ export function mailMock(snapshot: () => Snapshot): MailApi {
         // The demo window reads the pending target when it opens.
         onMailTarget: () => () => {},
         mailUnread: async () => check().unread().items,
+        mailFindTime: async (account, message) => {
+            findTime = findTimeRequest(check(account).message(mailId(message)), DEMO_ADDRESS);
+            location.hash = '#/availability';
+        },
+        getFindTime: async () => findTime,
+        // The demo window reads the pending request when it opens.
+        onFindTime: () => () => {},
         // Demo mail only changes through the windows themselves.
         onMailChanged: () => () => {},
         mailChange: async (account, ids, action, folder) => {
