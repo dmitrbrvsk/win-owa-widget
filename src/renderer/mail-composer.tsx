@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 
 import { type Dict } from '../shared/i18n';
 import {
@@ -9,6 +9,7 @@ import {
     replyAllAddresses,
 } from '../shared/mail';
 import { MAIL_WINDOW_RECIPIENTS } from '../shared/mail-fields';
+import { insertOwnLines } from '../shared/mail-free-time';
 import {
     type FinishedRecipients,
     finishRecipients,
@@ -19,6 +20,7 @@ import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
 import { ipcMessage, useI18n } from './hooks';
+import { FreeTimeButton } from './mail-free-time';
 import { MailRecipients } from './mail-recipients';
 import { useUnsavedInput } from './unsaved-input';
 
@@ -90,6 +92,7 @@ export function MailComposer({
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [uncertain, setUncertain] = useState(false);
+    const editor = useRef<HTMLTextAreaElement>(null);
     const set = (patch: Partial<Fields>) => setFields((old) => ({ ...old, ...patch }));
     const { to, cc, toDraft, ccDraft } = fields.recipients;
     const typed = !![to, cc, toDraft, ccDraft, fields.subject, fields.body].join('').trim();
@@ -99,6 +102,15 @@ export function MailComposer({
         // eslint-disable-next-line no-alert -- A native question, like the one before sending.
         if (!typed || window.confirm(question)) onClose();
     };
+    /** Reads the field itself: the letter may have changed while the text was on its way. */
+    function insert(text: string) {
+        const field = editor.current;
+        if (!field || field.disabled) return;
+        const body = insertOwnLines(field.value, text, field.selectionStart);
+        if (body === undefined)
+            setError(en ? 'The letter is too long.' : 'Письмо получается слишком длинным.');
+        else set({ body });
+    }
     async function send() {
         const people = isAddressed(compose.kind) ? finishRecipients(fields.recipients) : NOBODY;
         if (!('to' in people)) {
@@ -140,6 +152,7 @@ export function MailComposer({
             <label>
                 {en ? 'Message' : 'Текст письма'}
                 <textarea
+                    ref={editor}
                     className='field mail-editor'
                     value={fields.body}
                     maxLength={MAIL_BODY_LIMIT}
@@ -148,6 +161,13 @@ export function MailComposer({
                     onChange={(e) => set({ body: e.target.value })}
                 />
             </label>
+            <FreeTimeButton
+                snap={snap}
+                en={en}
+                disabled={busy || uncertain}
+                onText={insert}
+                onError={setError}
+            />
             {error && (
                 <p className='msg bad' role='alert'>
                     {error}
