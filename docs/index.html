@@ -794,11 +794,12 @@ SOFTWARE.
     const previewImage = previewLink.querySelector('img');
 
     function syncPreview() {
-      const { lang, dataset: { theme } } = document.documentElement;
-      const view = previewOptions.querySelector(':checked').value;
-      const english = lang === 'en';
+      const view = previewOptions.querySelector('[value="invitation"]:checked') ? 'invitation' : 'calendar';
+      const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+      const english = document.documentElement.lang === 'en';
       const path = './media/pages-overview-' + view + '-' + theme + (english ? '-en' : '') + '.jpg';
-      previewLink.href = previewImage.src = path;
+      previewLink.href = path;
+      previewImage.src = path;
       previewImage.alt = view === 'calendar'
         ? (english ? 'Schedule with the daily briefing and Focus Time' : 'Расписание со сводкой дня и Focus Time')
         : (english ? 'Invitation with a conflict and workload before and after acceptance' : 'Приглашение с пересечением и оценкой загрузки до и после принятия');
