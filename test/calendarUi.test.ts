@@ -105,6 +105,41 @@ it('syncs a selected meeting with the day view and closes details with Escape', 
     expect(element<HTMLInputElement>('.calendar-date').value).toBe('2027-01-15');
 });
 
+it.each([
+    ['the reply comment', t.replyWithComment, '.reply-text'],
+    ['the command palette', t.hotkeyPalette, '.command-palette input'],
+])('leaves the meeting card open when Escape belongs to %s', async (_, opener, field) => {
+    // Arrange
+    const { snap, api } = await demo();
+    const event = snap.events.find((e) => !e.isOrganizer && !e.isCancelled && !e.isAllDay)!;
+    await render(h(Calendar, { snap }));
+    await act(async () => api.openCalendar({ eventId: event.id }));
+    await click(opener);
+
+    // Act
+    await key(element(field), 'Escape');
+
+    // Assert
+    expect(element('.calendar-inspector').textContent).toContain(event.title);
+});
+
+it.each(['.reply-options input[type=checkbox]', '.calendar-date'])(
+    'closes the meeting card with Escape from %s, which holds no text of the card',
+    async (field) => {
+        // Arrange
+        const { snap, api } = await demo();
+        const event = snap.events.find((e) => !e.isOrganizer && !e.isCancelled && !e.isAllDay)!;
+        await render(h(Calendar, { snap }));
+        await act(async () => api.openCalendar({ eventId: event.id }));
+
+        // Act
+        await key(element(field), 'Escape');
+
+        // Assert
+        expect(element('.calendar-inspector').textContent).not.toContain(event.title);
+    },
+);
+
 it('reserves only selected focus slots and prevents duplicate submission', async () => {
     // Arrange
     const { snap, api } = await demo();

@@ -15,6 +15,7 @@ import {
 import { api, isBrowserDemo } from './api';
 import { ipcMessage } from './hooks';
 import { type ReplyMode } from './reply-panel';
+import { isTextEntry } from './text-entry';
 
 // Exchange attendees do not have separate IDs; retain identity and distinguish repeated entries.
 function keyedAttendees(attendees: EventAttendee[]) {
@@ -41,6 +42,13 @@ export interface Props {
     onExpand?: () => void;
     onJoin: (e: CalendarEvent) => void;
     toast: (msg: string) => void;
+}
+
+/** Escape is not the card's when a dialog is in front, or comes from a field whose text closing would throw away. */
+function escapeClosesCard(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]'))
+        return false;
+    return !isTextEntry(e.target) || !e.target.closest('.detail');
 }
 
 export function useEventDetail({
@@ -102,7 +110,7 @@ export function useEventDetail({
     }, [event.id, event.changeKey, demoLocale]);
 
     useEffect(() => {
-        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+        const onKey = (e: KeyboardEvent) => escapeClosesCard(e) && onClose();
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, [onClose]);

@@ -18,6 +18,7 @@ import { useCalendarEvents } from './account-controls';
 import { api } from './api';
 import { useFreeTime } from './free-time';
 import { useI18n, useNow } from './hooks';
+import { isTextEntry } from './text-entry';
 
 export function usePopup(snap: Snapshot) {
     const now = useNow(15_000);
@@ -230,12 +231,10 @@ export function usePopup(snap: Snapshot) {
 
 function isSearchShortcut(ev: KeyboardEvent) {
     const plain = !ev.ctrlKey && !ev.metaKey && !ev.altKey;
-    const typing =
-        ev.target instanceof HTMLElement &&
-        (ev.target.tagName === 'INPUT' ||
-            ev.target.tagName === 'TEXTAREA' ||
-            ev.target.isContentEditable);
     const find = (ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && ev.code === 'KeyF';
-    const slash = plain && !typing && (ev.key === '/' || (ev.code === 'Slash' && !ev.shiftKey));
+    const slash =
+        plain &&
+        !isTextEntry(ev.target) &&
+        (ev.key === '/' || (ev.code === 'Slash' && !ev.shiftKey));
     return find || slash;
 }
