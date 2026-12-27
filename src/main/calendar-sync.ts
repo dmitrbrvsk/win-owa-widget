@@ -55,6 +55,7 @@ async function doSync(runtime: CalendarRuntime) {
             : demoEvents();
         runtime.events = runtime.events.filter((e) => !runtime.removedDuringSync.has(e.id));
         runtime.setSync({ phase: 'ok', lastSuccess: new Date().toISOString() });
+        runtime.emit('synced');
         return;
     }
     if (!runtime.settings.account.serverUrl) {
@@ -107,6 +108,7 @@ async function doSync(runtime: CalendarRuntime) {
     }
     log.info(`sync: ok, ${events.length} events`);
     runtime.setSync({ phase: 'ok', lastSuccess: new Date().toISOString() }, cacheWriteFailed);
+    runtime.emit('synced');
     // What moved, was cancelled or newly arrived since the list the widget showed a moment ago.
     const changes = diffEvents(
         before,

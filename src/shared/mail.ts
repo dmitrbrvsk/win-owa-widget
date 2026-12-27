@@ -48,6 +48,11 @@ export interface MailPage {
     nextOffset?: number;
     cursor?: string;
 }
+/** What a background check learns: the unread count of the inbox and its first unread page. */
+export interface MailCheck {
+    unread: number;
+    items: MailSummary[];
+}
 export type MailDraft =
     | { kind: 'new'; to: string[]; cc?: string[]; subject: string; body: string }
     | { kind: 'reply'; replyToId: string; body: string }

@@ -27,6 +27,7 @@ import { openMeeting } from './event-notifications';
 import { HotkeyController, hotkeyJoinUrl } from './hotkeys';
 import { connectCalendar } from './lifecycle';
 import { log } from './log';
+import { connectMail } from './mail-background';
 import { askNative } from './meeting-dialogs';
 import { refreshMini } from './mini-window';
 import { hidePopup, openPalette, showPopup, togglePopup } from './popup-window';
@@ -150,6 +151,7 @@ void app.whenReady().then(async () => {
     updateTrayMenu();
 
     connectCalendar(lifecycle);
+    connectMail(lifecycle);
     lifecycle.start();
     refreshMini();
     runtime.appUpdates.notifications.start();

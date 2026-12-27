@@ -63,7 +63,6 @@ export class CalendarAccounts extends EventEmitter {
     get primary() {
         return this.primaryId ? this.calendar(this.primaryId) : this.empty;
     }
-
     get events() {
         return this.eventIndex.events;
     }
@@ -281,7 +280,8 @@ export class CalendarAccounts extends EventEmitter {
             }
             this.emit('accountChanged', profile.id);
         });
-        service.on('cacheCleared', () => this.emit('cacheCleared', profile.id));
+        for (const event of ['cacheCleared', 'synced'])
+            service.on(event, () => this.emit(event, profile.id));
         service.on('changes', (changes: EventChange[]) => {
             this.eventIndex.update(this.runtimes, this.profiles.accounts);
             this.emit('changes', this.eventIndex.projectChanges(profile.id, changes));

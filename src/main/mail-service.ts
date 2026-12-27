@@ -1,3 +1,4 @@
+import { type MailCheck } from '../shared/mail';
 import { DemoMailbox } from '../shared/mail-demo';
 import { type OutgoingMail } from '../shared/mail-fields';
 import { type AppSettings } from '../shared/types';
@@ -11,6 +12,7 @@ import {
     conversationList,
     expandedMessage,
     folderList,
+    inboxCheck,
     originalMessage,
 } from './mail-browse';
 import { demoOriginal } from './mail-follow-up';
@@ -74,6 +76,13 @@ export class MailService {
               });
         assertDesktopMail(this.runtime.settings);
         return result;
+    }
+
+    check(): Promise<MailCheck> {
+        return this.readDesktop(inboxCheck, (box) => ({
+            unread: box.folders().find((folder) => folder.id === 'inbox')!.unread,
+            items: box.list('inbox', '').messages.filter((message) => !message.isRead),
+        }));
     }
 
     // Only the desktop adapter depends on the experimental inbox switch.
