@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { focusPlanMessage, weeklyFocusSlots } from '../shared/calendar-planning';
 import { conflictsInRange } from '../shared/conflicts';
+import { dateRange } from '../shared/format';
 import { type Span } from '../shared/free-time';
 import { overviewDays } from '../shared/productivity';
 import { type CalendarEvent, type Snapshot } from '../shared/types';
@@ -143,8 +144,7 @@ export function WeeklyFocus({
         >
             <h2>{ru ? 'Focus Time на неделю' : 'Weekly Focus Time'}</h2>
             <p>
-                {week[0].toLocaleDateString(calendarLocale(lang))} –{' '}
-                {week[6].toLocaleDateString(calendarLocale(lang))} ·{' '}
+                {dateRange(week[0], week[6], lang)} ·{' '}
                 {ru ? 'Уже запланировано' : 'Already scheduled'}: {existing.length}
             </p>
             <AccountPicker snap={snap} fixed={busy} />

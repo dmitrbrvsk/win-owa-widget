@@ -65,9 +65,9 @@ export function WeekOverview({
     const weekKey = calendarDateValue(days[0].date);
     // Open at the current time when the week holds today, as the day view does.
     useLayoutEffect(() => {
-        const anchor = days.some((d) => sameDay(now, d.date))
-            ? nowMin
-            : Math.min(endMin, ...days.flatMap((d) => d.blocks.map((b) => b.startMin)));
+        const starts = days.flatMap((d) => d.blocks.map((b) => b.startMin));
+        const first = starts.length ? Math.min(...starts) : snap.settings.workdayStartHour * 60;
+        const anchor = days.some((d) => sameDay(now, d.date)) ? nowMin : first;
         if (scrollRef.current)
             scrollRef.current.scrollTop = Math.max(0, ((anchor - 60 - startMin) * hourPx) / 60);
         // Once per week: clock ticks and sync must not move what the person scrolled to.

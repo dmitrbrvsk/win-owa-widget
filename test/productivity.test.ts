@@ -98,6 +98,14 @@ describe('daily briefing and focus', () => {
             first: a,
         });
     });
+    it('counts the shown meetings but keeps the time of hidden calendars busy', () => {
+        expect(dayBriefing([a], day, work, at(8), [a, b])).toMatchObject({
+            count: 1,
+            busyMinutes: 90,
+            freeMinutes: 420,
+            overlaps: 0,
+        });
+    });
     it('finds an exact focus-sized gap after now, ignoring cancelled meetings but not invitations', () => {
         const slot = focusSlot([a, b, cancelled, invite], day, work, at(9), 90);
         expect(slot).toEqual({ start: at(11).getTime(), end: at(12, 30).getTime() });

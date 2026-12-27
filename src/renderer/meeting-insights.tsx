@@ -59,8 +59,11 @@ export function MeetingInsights({
         [previousEvents, previous, workday],
     );
     const format = (minutes: number) => duration(Math.round(minutes), t);
-    const signedTime = (minutes: number) =>
-        `${{ '-1': '−', '0': '', '1': '+' }[Math.sign(Math.round(minutes))]}${format(Math.abs(minutes))}`;
+    const signedTime = (minutes: number) => {
+        const rounded = Math.round(minutes);
+        const sign = rounded > 0 ? '+' : rounded < 0 ? '−' : '';
+        return `${sign}${format(Math.abs(rounded))}`;
+    };
     const previousRange = dateRange(new Date(previous.start), new Date(previous.end - 1), lang);
     const totalMeetingMinutes = insights.recurringMinutes + insights.singleMinutes;
     const recurringPercent = totalMeetingMinutes

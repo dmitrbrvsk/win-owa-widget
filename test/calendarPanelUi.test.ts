@@ -6,7 +6,7 @@ import { Calendar } from '../src/renderer/calendar';
 import { PrivateCalendar } from '../src/renderer/private-calendar';
 
 import { demo, element, press, tick } from './demoScreen';
-import { render } from './uiWidget';
+import { render, t } from './uiWidget';
 
 vi.mock('../src/renderer/api', () => ({ api: {}, isBrowserDemo: true, preloadError: null }));
 
@@ -71,4 +71,40 @@ it('opens the private day on the page of the meeting under way and marks it', as
 
     // Assert
     expect(element('.private-event[aria-current=time]').getAttribute('aria-posinset')).toBe('26');
+});
+
+it('opens a week without meetings at the start of the workday', async () => {
+    // Arrange
+    const { snap } = await demo();
+    snap.events = [];
+    await render(h(Calendar, { snap }));
+    await press('.calendar-modes button', 1);
+
+    // Act
+    await press(`.calendar-datebar button[title="${t.nextDay}"]`);
+
+    // Assert
+    expect(element('.week-scroll').scrollTop).toBe(0);
+});
+
+it('counts only the shown calendars in the briefing, as the header does', async () => {
+    // Arrange
+    const { snap } = await demo();
+    const account = { color: '#123456', phase: 'ok' } as const;
+    snap.accounts = [
+        { ...account, id: 'shown', label: 'Work', visible: true },
+        { ...account, id: 'hidden', label: 'Home', visible: false },
+    ];
+    snap.events = snap.events.map((event, i) => ({
+        ...event,
+        accountId: i % 2 ? 'hidden' : 'shown',
+    }));
+
+    // Act
+    await render(h(Calendar, { snap }));
+    await tick();
+
+    // Assert
+    const header = element('.calendar-count').textContent.match(/\d+/)![0];
+    expect(element('.briefing-summary-totals').textContent).toContain(`${header} meetings`);
 });

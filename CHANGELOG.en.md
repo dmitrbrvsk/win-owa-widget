@@ -18,20 +18,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The mail window is disabled by default and explicitly enabled in Settings. Disabling hides its entry points, closes its window and blocks new requests from that window. Privacy mode closes the mail window and removes the mail block and notifications. MCP permissions are independent.
 - Native send confirmation with recipients. Uncertain delivery instructs the user to check Sent Items in OWA; sending is never retried automatically.
 
+## [1.18.0] — 2026-12-27
+
 ### Changed
 
 - Tray popup: the day schedule is visible at once. Invitations, favorites, colleagues, the briefing and Focus Time fold into a row of cards, and Focus Time only appears when there is a free window.
 - Finding a time opens next week once this week has no working hours left.
 - Meeting card: the reply buttons sit higher, preparation is folded, and Decline asks for a second click.
-- Full calendar: the daily briefing and Focus Time moved to the right panel, and the week opens at the current time.
+- Full calendar: the daily briefing and Focus Time moved to the right panel, and the current week opens at the current time, any other week at its first meeting.
 - Settings: a single **Save** button, a section list on top, **Invitation checks** under **New meetings**, and reminder rules are turned off with checkboxes instead of −1.
-- Reminder: **Join** is the first button, and the default lead time is 5 minutes.
+- Reminder: **Join** is the first button, and the default lead time is 5 minutes. Right before the start **Snooze** shortens its wait, so the reminder does not come after the meeting has begun.
 - New meeting: **All day** sits next to the date, rare options are folded, and frequent places sit under the location field.
 - Errors stay on screen until closed, and the footer says how old the data is.
 
 ### Fixed
 
-- Unfinished replies, checklists and links survive when the widget closes its hidden window.
+- Unfinished replies, checklists and links survive when the window hides, is reopened from the tray or is closed by the widget.
 - Contrast of past meetings and secondary text, labels of settings fields, and attendee responses that no longer rely on color alone.
 - Privacy mode opens at the current or next meeting.
 - Texts and formats: the same date style in every window, empty days read “Free”, namesakes under “Frequent” show their address, and the day's meetings are counted one way everywhere.
@@ -419,7 +421,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - First-run introduction, light and dark themes, and Russian and English interfaces.
 - RSVP result confirmation and protection against automatic resending when meeting creation has an uncertain outcome.
 
-[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.17.0...master
+[Unreleased]: https://github.com/dmitrbrvsk/win-owa-widget/compare/v1.18.0...master
+[1.18.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.18.0
 [1.17.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.17.0
 [1.16.1]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.16.1
 [1.16.0]: https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.16.0
