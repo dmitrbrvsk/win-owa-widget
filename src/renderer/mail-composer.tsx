@@ -5,10 +5,11 @@ import {
     MAIL_BODY_LIMIT,
     type MailDraft,
     type MailMessage,
+    type MailPrefill,
     replyAddresses,
     replyAllAddresses,
 } from '../shared/mail';
-import { MAIL_WINDOW_RECIPIENTS } from '../shared/mail-fields';
+import { MAIL_WINDOW_RECIPIENTS, MAIL_WINDOW_SUBJECT } from '../shared/mail-fields';
 import { insertOwnLines } from '../shared/mail-free-time';
 import {
     type FinishedRecipients,
@@ -19,6 +20,7 @@ import {
 import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
+import { leftOut } from './find-time-note';
 import { ipcMessage, useI18n } from './hooks';
 import { FreeTimeButton } from './mail-free-time';
 import { MailRecipients } from './mail-recipients';
@@ -29,6 +31,8 @@ export interface Compose {
     source?: MailMessage;
     /** The source is the user's own letter, so the answer goes to its recipients. */
     own?: boolean;
+    /** What a new letter asked for from elsewhere starts with. */
+    prefill?: MailPrefill;
 }
 
 const titles = {
@@ -42,6 +46,19 @@ interface Fields {
     recipients: Recipients;
     subject: string;
     body: string;
+}
+
+function startFields({ prefill }: Compose): Fields {
+    return {
+        recipients: prefill ? { ...NO_RECIPIENTS, to: prefill.to, cc: prefill.cc } : NO_RECIPIENTS,
+        subject: prefill?.subject ?? '',
+        body: '',
+    };
+}
+
+/** Everything a person can fill in, to tell an untouched letter from a written one. */
+function written({ recipients: { to, cc, toDraft, ccDraft }, subject, body }: Fields) {
+    return [to, cc, toDraft, ccDraft, subject, body].join('\n').trim();
 }
 
 type People = Extract<FinishedRecipients, { to: string[] }>;
@@ -84,18 +101,14 @@ export function MailComposer({
     onSent: () => void;
 }) {
     const { t } = useI18n(snap);
-    const [fields, setFields] = useState<Fields>({
-        recipients: NO_RECIPIENTS,
-        subject: '',
-        body: '',
-    });
+    const [start] = useState(() => startFields(compose));
+    const [fields, setFields] = useState(start);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [uncertain, setUncertain] = useState(false);
     const editor = useRef<HTMLTextAreaElement>(null);
     const set = (patch: Partial<Fields>) => setFields((old) => ({ ...old, ...patch }));
-    const { to, cc, toDraft, ccDraft } = fields.recipients;
-    const typed = !![to, cc, toDraft, ccDraft, fields.subject, fields.body].join('').trim();
+    const typed = written(fields) !== written(start);
     useUnsavedInput(typed);
     const close = () => {
         const question = en ? 'Discard the unsent draft?' : 'Удалить неотправленный черновик?';
@@ -145,6 +158,7 @@ export function MailComposer({
             }}
         >
             <h2>{titles[compose.kind][en ? 1 : 0]}</h2>
+            {compose.prefill?.left && <p className='hint'>{leftOut(compose.prefill.left, en)}</p>}
             <Envelope
                 snap={snap}
                 compose={compose}
@@ -245,7 +259,7 @@ function Envelope({
                     <input
                         className='field'
                         value={fields.subject}
-                        maxLength={200}
+                        maxLength={MAIL_WINDOW_SUBJECT}
                         required={true}
                         disabled={disabled}
                         onChange={(e) => onChange({ subject: e.target.value })}

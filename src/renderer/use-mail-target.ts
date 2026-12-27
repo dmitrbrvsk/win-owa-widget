@@ -1,17 +1,19 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 
+import { type MailTarget } from '../shared/mail';
+
 import { api } from './api';
 
 /**
- * Opens the letter the tray popup or a notification asked for. A typed draft comes first: returns
- * what to tell the person while the letter waits for it to be closed.
+ * Opens the letter the tray popup or a notification asked for, or starts the one the calendar asked
+ * to write. A typed draft comes first: returns what to tell the person while the other one waits.
  */
 export function useMailTarget(
     account: string,
     accountId: string | undefined,
     composing: boolean,
     en: boolean,
-    open: (conversation: string) => void,
+    open: (target: MailTarget) => void,
 ) {
     const [arrivals, setArrivals] = useState(0);
     const [waiting, setWaiting] = useState(false);
@@ -22,7 +24,7 @@ export function useMailTarget(
         // The window shows the other account next and asks again from there.
         if (target.accountId && target.accountId !== accountId)
             await api.selectAccount(target.accountId);
-        else if (target.conversation) open(target.conversation);
+        else open(target);
     });
     const arrive = useEffectEvent(() => {
         if (composing) setWaiting(true);

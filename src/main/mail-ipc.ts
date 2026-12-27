@@ -93,6 +93,7 @@ export function registerMail(deps: Dependencies) {
             pending = {
                 accountId: target.accountId,
                 conversation: found(target) ? target.conversation : undefined,
+                compose: target.compose,
             };
         if (window && !window.isDestroyed()) {
             if (window.isMinimized()) window.restore();
@@ -123,11 +124,11 @@ export function registerMail(deps: Dependencies) {
     deps.handle(IPC.mailTarget, (e, account) => {
         const session = sessionFor(e.sender);
         if (!pending) return null;
-        const { accountId, conversation } = pending;
+        const { accountId, conversation, compose } = pending;
         if (accountId && accountId !== deps.context(e.sender).id) return { accountId };
         if (conversation) session.admit(account, conversation);
         pending = undefined;
-        return { conversation };
+        return { conversation, compose };
     });
     deps.handle(IPC.mailUnread, (e) => {
         permitted();

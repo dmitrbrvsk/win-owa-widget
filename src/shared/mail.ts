@@ -2,6 +2,7 @@ import { type FileAction, type FileResult, type MeetingFile } from './calendar-t
 import { dedupeEmails } from './email';
 import {
     MAIL_WINDOW_RECIPIENTS,
+    MAIL_WINDOW_SUBJECT,
     mailBody,
     mailRecipients,
     mailSubject,
@@ -60,10 +61,19 @@ export interface MailUnreadItem extends MailSummary {
     /** Set only when there are several accounts to tell apart. */
     accountLabel?: string;
 }
-/** Where the mail window should go: an account, and a conversation found in it. */
+/** A new letter to start: its addresses and subject, never its content. */
+export interface MailPrefill {
+    to: string[];
+    cc: string[];
+    subject: string;
+    /** People it could not be addressed to. */
+    left?: number;
+}
+/** Where the mail window should go: an account, and a conversation or a new letter in it. */
 export interface MailTarget {
     accountId?: string;
     conversation?: string;
+    compose?: MailPrefill;
 }
 export type MailDraft =
     | { kind: 'new'; to: string[]; cc?: string[]; subject: string; body: string }
@@ -199,7 +209,7 @@ export function parseMailDraft(raw: unknown): MailDraft {
     const { to, cc } = mailRecipients(r.to, r.cc ?? [], MAIL_WINDOW_RECIPIENTS);
     return r.kind === 'forward'
         ? { kind: 'forward', replyToId: mailId(r.replyToId), to, cc, body }
-        : { kind: 'new', to, cc, subject: mailSubject(r.subject, 200), body };
+        : { kind: 'new', to, cc, subject: mailSubject(r.subject, MAIL_WINDOW_SUBJECT), body };
 }
 /** A letter kept in Sent Items is the user's own: an answer to it goes where it went. */
 export function isOwnLetter(
@@ -214,7 +224,7 @@ const PREFIXED = { Re: /^re:/i, Fw: /^fwd?:/i };
 /** Prefixes the subject once, however many times the conversation went back and forth. */
 export function answerSubject(prefix: keyof typeof PREFIXED, subject: string) {
     const prefixed = PREFIXED[prefix].test(subject) ? subject : `${prefix}: ${subject}`;
-    return prefixed.trim().slice(0, 200);
+    return prefixed.trim().slice(0, MAIL_WINDOW_SUBJECT);
 }
 export function replyAddresses({ replyTo, from, to }: MailMessage, own = false): string[] {
     const answered = replyTo.length ? replyTo : [from];
@@ -244,12 +254,34 @@ export function replyDelivery(message: MailMessage, body: string, own = false): 
     };
 }
 
-/** A target from a window: absent, or two optional identifiers. */
+/** Whether the mail window and everything that leads to it may be shown. */
+export function mailAvailable({
+    mailEnabled,
+    privacyMode,
+}: {
+    mailEnabled: boolean;
+    privacyMode: boolean;
+}) {
+    return mailEnabled && !privacyMode;
+}
+
+function parsePrefill(raw: unknown): MailPrefill | undefined {
+    if (raw === undefined) return undefined;
+    const { to, cc, subject, left } = raw as MailPrefill;
+    return {
+        ...mailRecipients(to, cc, MAIL_WINDOW_RECIPIENTS, false),
+        subject: mailSubject(subject, MAIL_WINDOW_SUBJECT, false),
+        ...(Number.isInteger(left) && left! > 0 && { left }),
+    };
+}
+
+/** A target from a window: absent, or an optional account with a conversation or a letter. */
 export function parseMailTarget(raw: unknown): MailTarget | undefined {
     if (raw === undefined) return undefined;
-    const { accountId, conversation } = raw as MailTarget;
+    const { accountId, conversation, compose } = raw as MailTarget;
     return {
         accountId: accountId === undefined ? undefined : mailId(accountId),
         conversation: conversation === undefined ? undefined : mailId(conversation),
+        compose: parsePrefill(compose),
     };
 }

@@ -47,6 +47,28 @@ it('switches to the account of the letter first', async () => {
     expect(api.mailThread).not.toHaveBeenCalled();
 });
 
+it('starts the letter it was asked to write, and drops it unasked if untouched', async () => {
+    const question = vi.fn(() => true);
+    vi.stubGlobal('confirm', question);
+    await setup({
+        compose: { to: ['a@x.com'], cc: ['b@x.com'], subject: 'Design review', left: 3 },
+    });
+
+    const form = document.querySelector('.mail-compose')!;
+    expect(Array.from(form.querySelectorAll('.chip'), (chip) => chip.textContent)).toEqual([
+        'a@x.com',
+        'b@x.com',
+    ]);
+    expect(form.querySelector<HTMLInputElement>('input[maxlength="200"]')?.value).toBe(
+        'Design review',
+    );
+    expect(form.textContent).toContain('3 more people were not added');
+
+    await click('Close draft');
+    expect(question).not.toHaveBeenCalled();
+    expect(document.querySelector('.mail-compose')).toBeNull();
+});
+
 it('keeps a typed draft and opens the letter after it is closed', async () => {
     vi.stubGlobal(
         'confirm',

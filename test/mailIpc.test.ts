@@ -252,4 +252,14 @@ describe('mail IPC is gated independently of calendar access', () => {
         );
         expect(findTime).not.toHaveBeenCalled();
     });
+
+    it('gives the window a letter to write once', () => {
+        const f = setup(true);
+        const compose = { to: ['a@x.com'], cc: [], subject: 'Review' };
+
+        f.call(IPC.openMail, ui.popupContents, { compose });
+
+        expect(f.call(IPC.mailTarget, ui.contents, 'owner')).toEqual({ compose });
+        expect(f.call(IPC.mailTarget, ui.contents, 'owner')).toBeNull();
+    });
 });

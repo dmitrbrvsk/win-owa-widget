@@ -20,6 +20,7 @@ import { MeetingNote } from './meeting-note';
 import { MeetingPreparation } from './meeting-preparation';
 import { SeriesConflicts } from './series-conflicts';
 import { type Props, useEventDetail } from './use-event-detail';
+import { WriteParticipants } from './write-participants';
 
 export function Detail(props: Props) {
     return <EventDetail key={props.event.id} {...props} />;
@@ -163,6 +164,13 @@ function EventDetail(props: Props) {
                 {/* What the person came for comes first: the answer and what helps to give it. */}
                 <ConflictNote event={event} events={events} t={t} lang={lang} toast={toast} />
                 <MeetingActions {...meetingActions} />
+                <WriteParticipants
+                    snap={props.snap}
+                    event={event}
+                    details={details}
+                    ru={lang === 'ru'}
+                    toast={toast}
+                />
                 {props.snap && props.now && !meetingActions.series && (
                     <InvitationImpact
                         event={event}

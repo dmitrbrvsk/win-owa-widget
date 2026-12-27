@@ -3,8 +3,10 @@ import { useState } from 'react';
 import {
     isInFolder,
     isOwnLetter,
+    mailAvailable,
     type MailEdit,
     type MailMessage,
+    type MailPrefill,
     type MailReplyKind,
 } from '../shared/mail';
 import { type Snapshot } from '../shared/types';
@@ -97,9 +99,9 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
         clearSelection();
         list.reload();
     };
-    const startNew = () => {
+    const startNew = (prefill?: MailPrefill) => {
         setNotice('');
-        setCompose({ kind: 'new' });
+        setCompose({ kind: 'new', prefill });
     };
     const revive = async () => {
         await list.refresh();
@@ -136,7 +138,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                   reply: answer('reply'),
                   replyAll: answer('reply_all'),
                   forward: answer('forward'),
-                  compose: startNew,
+                  compose: () => startNew(),
                   delete: trash
                       ? () => {
                             void change(
@@ -158,10 +160,15 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
         setQuery('');
         startOver();
     };
-    const held = useMailTarget(account, snap.selectedAccountId, !!compose, en, (id) => {
-        showFolder('inbox');
-        pin(id);
-        openRow(id);
+    const held = useMailTarget(account, snap.selectedAccountId, !!compose, en, (target) => {
+        const { conversation: id, compose: prefill } = target;
+        if (prefill) {
+            startNew(prefill);
+        } else if (id) {
+            showFolder('inbox');
+            pin(id);
+            openRow(id);
+        }
     });
     return (
         <main className='mail-view'>
@@ -182,7 +189,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                     actions.dismiss();
                     reset();
                 }}
-                onNew={startNew}
+                onNew={() => startNew()}
             />
             <MailNotices
                 demo={snap.demo}
@@ -260,7 +267,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
 export function Mail({ snap }: { snap: Snapshot }) {
     const { lang } = useI18n(snap);
     const en = lang === 'en';
-    if (!snap.settings.mailEnabled || snap.settings.privacyMode)
+    if (!mailAvailable(snap.settings))
         return (
             <main className='mail-view'>
                 <h1>{en ? 'Mail is disabled' : 'Почта выключена'}</h1>

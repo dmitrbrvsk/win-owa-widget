@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react';
 
+import { mailAvailable } from '../shared/mail';
 import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
@@ -9,7 +10,7 @@ import { Icon } from './icons';
 export function MailButton({ snap }: { snap: Snapshot }) {
     const { lang } = useI18n(snap);
     const [error, setError] = useState('');
-    if (!snap.settings.mailEnabled || snap.settings.privacyMode) return null;
+    if (!mailAvailable(snap.settings)) return null;
     const label = lang === 'en' ? 'Mail' : 'Почта';
     return (
         <Fragment>

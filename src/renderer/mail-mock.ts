@@ -66,7 +66,7 @@ export function mailMock(
         mailTarget: async () => {
             const target = pending;
             pending = undefined;
-            return target ? { conversation: target.conversation } : null;
+            return target ? { conversation: target.conversation, compose: target.compose } : null;
         },
         // The demo window reads the pending target when it opens.
         onMailTarget: () => () => {},

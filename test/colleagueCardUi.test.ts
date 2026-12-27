@@ -76,6 +76,29 @@ it.each([true, false])(
         expect(document.querySelector('dialog')).toBeNull();
     },
 );
+it('writes to a colleague in the mail window when mail is on', async () => {
+    const { api, snap } = await demo('lang=en&mail=1');
+    const open = vi.spyOn(api, 'openMail').mockResolvedValue();
+    await render(
+        h(FavoriteColleagues, {
+            snap: {
+                ...snap,
+                extraPreferences: { ...DEFAULT_PREFERENCES, colleagues: [person] },
+            },
+        }),
+    );
+    await click('Favorite colleagues');
+    await tick(450);
+    await click('Jo');
+
+    await click('Write');
+
+    expect(open).toHaveBeenCalledExactlyOnceWith({
+        accountId: snap.primaryAccountId,
+        compose: { to: [person.email], cc: [], subject: '' },
+    });
+});
+
 it('does not infer an opening for stale accounts and matches a full email only', async () => {
     const { snap } = await demo();
     expect(colleagueSlot({ ...snap, events: [] }, person.email, free(), new Date())).toBeDefined();
