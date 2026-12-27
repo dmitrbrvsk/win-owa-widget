@@ -31,12 +31,34 @@ function copyFreeTime() {
     );
 }
 
+function joinItems() {
+    if (runtime.service.settings.privacyMode) return [];
+    const t = dict(uiLang());
+    return joinCandidates(calendarEvents(), new Date()).map((e) => {
+        const url = joinUrlForActions(e)!;
+        // A link to an unfamiliar site shows where it goes, as the buttons in the windows do.
+        const host = e.platform === 'generic' ? ` (${urlHost(url) ?? '?'})` : '';
+        // The title is a stranger's text: one line, so it cannot run into the item's shortcut column or below it.
+        return { label: `${t.join}${host}: ${oneLine(displayTitle(e), 40)}`, url };
+    });
+}
+
+/** The join items the menu was last built with. */
+let shownJoin = '';
+
+/**
+ * Meetings come and go with the clock, without any change in the calendar. The menu is rebuilt only
+ * when its join items differ, so one that is open is otherwise left alone.
+ */
+export function refreshTrayMenu() {
+    if (JSON.stringify(joinItems()) !== shownJoin) updateTrayMenu();
+}
+
 export function updateTrayMenu() {
     if (!runtime.tray) return;
     const t = dict(uiLang());
-    const join = runtime.service.settings.privacyMode
-        ? []
-        : joinCandidates(calendarEvents(), new Date());
+    const join = joinItems();
+    shownJoin = JSON.stringify(join);
     runtime.tray.setContextMenu(
         Menu.buildFromTemplate([
             {
@@ -50,12 +72,10 @@ export function updateTrayMenu() {
                 ...runtime.hotkeys.hint('palette'),
             },
             { label: `${t.calendarTitle}…`, click: () => openCalendar() },
-            // A link to an unfamiliar site shows where it goes, as the buttons in the windows do.
-            // The title is a stranger's text: one line, so it cannot run into the item's shortcut column or below it.
-            ...join.map((e) => ({
-                label: `${t.join}${e.platform === 'generic' ? ` (${urlHost(joinUrlForActions(e)) ?? '?'})` : ''}: ${oneLine(displayTitle(e), 40)}`,
+            ...join.map(({ label, url }) => ({
+                label,
                 click: () => {
-                    void openExternal(joinUrlForActions(e)!);
+                    void openExternal(url);
                 },
                 ...(join.length === 1 ? runtime.hotkeys.hint('join') : {}),
             })),

@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `Esc` in a text field of the meeting card, or in a dialog over it, no longer closes the card and discards the typed reply.
+- The Join items in the tray menu appear and disappear with the meeting times, without waiting for a sync.
+
 ## [1.17.0] — 2026-12-26
 
 ### Added
