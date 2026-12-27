@@ -35,7 +35,8 @@ it('saves reminder, display, workday and toolbar preferences together', async ()
     await press('.switch');
     await press('.switch', 1);
     await press('.switch', 2);
-    await press('.switch', 3);
+    // Turning mail on reveals its second switch, so free time comes after it.
+    await press('.switch', 4);
     await click('Save');
     const saved = await api.getSnapshot();
     await tick(3000);

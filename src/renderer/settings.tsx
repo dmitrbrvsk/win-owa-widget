@@ -37,9 +37,9 @@ export function Settings({ snap }: { snap: Snapshot }) {
             <Preferences {...preferences} />
 
             <MailPreferences
-                enabled={s.mailEnabled}
+                settings={s}
                 en={lang === 'en'}
-                onChange={(v) => setS({ ...s, mailEnabled: v })}
+                onChange={(patch) => setS({ ...s, ...patch })}
             />
 
             <h2

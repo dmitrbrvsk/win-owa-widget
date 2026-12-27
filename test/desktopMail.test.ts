@@ -17,6 +17,8 @@ it('opens the optional inbox through the desktop bridge and closes it in privacy
     const { account } = (await h.snap('mail')).participantGroups;
     const page = (await h.call('mail', 'mailInbox', account, 0)) as MailPage;
     const item = await h.call('mail', 'mailMessage', account, page.messages[0].id);
+    await h.call('mail', 'mailSeen', account, [page.messages[0].id]);
+    const seen = await h.call('mail', 'mailMessage', account, page.messages[0].id);
     const folders = await h.call('mail', 'mailFolders', account);
     const results = (await h.call('mail', 'mailList', account, 'inbox', 'Мария')) as MailPage;
     const thread = await h.call('mail', 'mailThread', account, results.messages[0].id);
@@ -29,7 +31,8 @@ it('opens the optional inbox through the desktop bridge and closes it in privacy
     expect(thread).toMatchObject({ messages: [{ id: 'demo-mail-2' }] });
     expect(preview).toHaveProperty('text', expect.stringContaining('Повестка'));
     expect(settings.mailEnabled).toBe(false);
-    expect(item).toMatchObject({ subject: page.messages[0].subject });
+    expect(item).toMatchObject({ subject: page.messages[0].subject, isRead: false });
+    expect(seen).toMatchObject({ isRead: true });
     expect(win.destroyed).toBe(true);
     await expect(h.call('popup', 'openMail')).rejects.toThrow('Mail is disabled');
 });

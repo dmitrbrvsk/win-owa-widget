@@ -82,6 +82,8 @@ export interface AppSettings extends PopupToolbarSettings {
     welcomeDone: boolean;
     privacyMode: boolean;
     mailEnabled: boolean;
+    /** Opening a message in the mail window marks it read. */
+    mailMarkRead: boolean;
     /** System-wide key combinations ('' = off): join the current meeting, open the widget, new meeting. */
     hotkeys: Hotkeys;
     /** Free windows and long runs of meetings on the day view. */

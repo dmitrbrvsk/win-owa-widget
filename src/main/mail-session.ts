@@ -44,6 +44,7 @@ export function createMailLimits() {
     return {
         reads: new RequestGate(3, 60, 60_000),
         changes: new RequestGate(1, 30, 60_000),
+        marks: new RequestGate(1, 60, 60_000),
         files: new RequestGate(1, 20, 60_000),
         sends: new RequestGate(1, 20, 3_600_000),
         recipients: new SlidingWindow(100, 3_600_000),
@@ -196,13 +197,26 @@ export class MailSession {
         action: unknown,
         folder?: unknown,
     ): Promise<MailChangeResult> {
+        return this.apply(this.limits.changes, account, { ids, action, folder });
+    }
+
+    /** The quiet read mark: its own limit, so it never blocks an action of the user. */
+    async seen(account: unknown, ids: unknown): Promise<void> {
+        await this.apply(this.limits.marks, account, { ids, action: 'read', folder: undefined });
+    }
+
+    private async apply(
+        gate: RequestGate,
+        account: unknown,
+        request: { ids: unknown; action: unknown; folder: unknown },
+    ) {
         const ctx = this.context(account);
-        const release = this.limits.changes.enter();
+        const release = gate.enter();
         try {
             return await changeMessages(
                 ctx,
                 { loaded: this.loaded, folders: this.foldersSeen, undo: this.undoable },
-                { ids, action, folder },
+                request,
             );
         } finally {
             release();

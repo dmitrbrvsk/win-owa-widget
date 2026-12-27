@@ -29,6 +29,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     welcomeDone: false,
     privacyMode: false,
     mailEnabled: false,
+    mailMarkRead: true,
     hotkeys: { ...DEFAULT_HOTKEYS },
     showFreeTime: true,
 };

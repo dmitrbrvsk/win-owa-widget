@@ -40,6 +40,7 @@ export function demoSettings(params: URLSearchParams): AppSettings {
         welcomeDone: !params.has('firstRun'),
         privacyMode: false,
         mailEnabled: params.get('mail') === '1',
+        mailMarkRead: true,
         hotkeys: { ...DEFAULT_HOTKEYS },
         showFreeTime: params.get('free') !== 'off',
     };

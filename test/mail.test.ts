@@ -23,6 +23,10 @@ describe('optional mail and bounded EWS protocol', () => {
         expect(sanitizeSettings({}, DEFAULT_SETTINGS).mailEnabled).toBe(false);
         expect(sanitizeSettings({ mailEnabled: 'true' }, DEFAULT_SETTINGS).mailEnabled).toBe(false);
         expect(sanitizeSettings({ mailEnabled: true }, DEFAULT_SETTINGS).mailEnabled).toBe(true);
+        expect(sanitizeSettings({}, DEFAULT_SETTINGS).mailMarkRead).toBe(true);
+        expect(sanitizeSettings({ mailMarkRead: false }, DEFAULT_SETTINGS).mailMarkRead).toBe(
+            false,
+        );
         expect(
             sanitizeSettings({ mailEnabled: false }, { ...DEFAULT_SETTINGS, mailEnabled: true })
                 .mailEnabled,

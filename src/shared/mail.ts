@@ -84,6 +84,8 @@ export function canMoveTo(folder: MailFolderView, parent?: string) {
 
 export interface MailApi {
     mailUndo(account: string, token: string): Promise<MailChangeResult>;
+    /** Marks messages read on opening them; kept apart from the user's own actions. */
+    mailSeen(account: string, messages: string[]): Promise<void>;
     mailChange(
         account: string,
         messages: string[],
@@ -107,6 +109,7 @@ export interface MailApi {
 export const MAIL_IPC = {
     mailChange: 'owa:mailChange',
     mailUndo: 'owa:mailUndo',
+    mailSeen: 'owa:mailSeen',
     mailFolders: 'owa:mailFolders',
     mailList: 'owa:mailList',
     mailThread: 'owa:mailThread',

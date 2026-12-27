@@ -102,6 +102,7 @@ const groups = [
     [
         'mailThread',
         'mailUndo',
+        'mailSeen',
         'mailInbox',
         'mailMessage',
         'mailSend',

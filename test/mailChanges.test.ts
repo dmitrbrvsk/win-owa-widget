@@ -198,3 +198,30 @@ it('gives the demo mailbox a trash folder to delete into', () => {
     demo.change('demo-mail-2', { action: 'move', folder: 'deleteditems' });
     expect(demo.message('demo-mail-2').parentFolderId).toBe('deleteditems');
 });
+
+it('marks messages read without blocking a user action', async () => {
+    const { exchange, session, ids } = await setup({ messages: 2 });
+    const update = vi
+        .spyOn(exchange.client, 'updateItems')
+        .mockImplementation(async (refs) => refs);
+    const seen = session.seen('work', ids);
+    await expect(session.change('work', ids, 'flag')).resolves.toEqual({ status: 'changed' });
+    await seen;
+    expect(update.mock.calls.map(([, field]) => field)).toContainEqual({
+        field: 'IsRead',
+        isRead: true,
+    });
+});
+
+it('marks only loaded messages and keeps the undo of the last move', async () => {
+    const { exchange, session, ids } = await setup({ messages: 2 });
+    vi.spyOn(exchange.client, 'moveItems')
+        .mockResolvedValueOnce(movedTo('new-1'))
+        .mockResolvedValueOnce(movedTo('back-1'));
+    vi.spyOn(exchange.client, 'updateItems').mockImplementation(async (refs) => refs);
+    await expect(session.seen('work', ['unseen'])).rejects.toThrow('Refresh mail');
+    const moved = await session.change('work', [ids[0]], 'move', 'private-folder');
+    await session.seen('work', [ids[1]]);
+    const { undo } = moved as { undo: string };
+    await expect(session.undo('work', undo)).resolves.toEqual({ status: 'changed' });
+});

@@ -52,6 +52,10 @@ export function mailMock(snapshot: () => Snapshot): MailApi {
                 box.change(ref.id, { action: 'move', folder: from });
             return { status: 'changed' };
         },
+        mailSeen: async (account, ids) => {
+            const box = check(account);
+            for (const id of ids) box.change(id, { action: 'read' });
+        },
         mailFolders: async (account) => check(account).folders(),
         mailList: async (account, folder, query) => check(account).list(folder, query),
         mailThread: async (account, id) => check(account).thread(id),
