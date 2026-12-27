@@ -187,3 +187,41 @@ it('registers the configured combinations once and releases them on quit', async
     expect(register.mock.calls.map(([name]) => name).toSorted()).toEqual(keys.toSorted());
     expect(unregisterAll).toHaveBeenCalledOnce();
 });
+
+it('keeps the join items of the tray menu in step with the clock', async () => {
+    // Arrange
+    const h = await online();
+    // A rare sync: nothing but the clock changes while the meeting comes and goes.
+    await h.save({ syncIntervalMinutes: 1440 });
+    const now = Date.now();
+    const at = (minutes: number) => new Date(now + minutes * 60_000).toISOString();
+    await h.sync([
+        {
+            ...h.events[2],
+            title: 'Later call',
+            joinUrl: 'https://meet.example.org/room',
+            start: at(20),
+            end: at(30),
+        },
+    ]);
+    const pass = (minutes: number) => vi.advanceTimersByTimeAsync(minutes * 60_000);
+    const offered = () =>
+        h.menu.buildFromTemplate.mock.lastCall![0].some((entry) =>
+            entry.label?.includes('Later call'),
+        );
+    const before = offered();
+
+    // Act
+    await pass(15);
+    const during = offered();
+    h.tray.setContextMenu.mockClear();
+    await pass(1);
+    const rebuiltWithoutChange = h.tray.setContextMenu.mock.calls.length;
+    await pass(15);
+
+    // Assert
+    expect(before).toBe(false);
+    expect(during).toBe(true);
+    expect(rebuiltWithoutChange).toBe(0);
+    expect(offered()).toBe(false);
+});

@@ -20,6 +20,7 @@ import { watches } from './scheduling';
 import { readTaskbarTheme } from './taskbar-theme';
 import { closeAllToasts } from './toasts';
 import { refreshTray } from './tray-icon';
+import { refreshTrayMenu } from './tray-menu';
 import { popupSize } from './windows';
 
 export function connectCalendar(lifecycle: CalendarAccounts | CalendarService) {
@@ -29,8 +30,12 @@ export function connectCalendar(lifecycle: CalendarAccounts | CalendarService) {
         broadcast();
     });
     // The icon follows the clock: once the calendar is known, whenever it changes, and every few seconds.
+    // So do the join items of its menu.
     lifecycle.on('changed', () => refreshTray());
-    setInterval(() => refreshTray(), 15_000);
+    setInterval(() => {
+        refreshTray();
+        refreshTrayMenu();
+    }, 15_000);
     setInterval(() => {
         void watches.tick();
     }, 30_000);
