@@ -1,16 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import {
     isInFolder,
+    isOwnLetter,
     type MailEdit,
-    type MailFolderView,
     type MailMessage,
     type MailReplyKind,
 } from '../shared/mail';
 import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
-import { ipcMessage, useI18n } from './hooks';
+import { useI18n } from './hooks';
 import { type Compose, MailComposer } from './mail-composer';
 import { MailFolders } from './mail-folders';
 import { MailList } from './mail-list';
@@ -19,9 +19,10 @@ import { applyToThread, newestMessage, rowEdit, trashFor } from './mail-rows';
 import { Thread } from './mail-thread';
 import { MailToolbar } from './mail-toolbar';
 import { useMailActions } from './use-mail-actions';
+import { useMailFolders } from './use-mail-folders';
 import { useMailKeys } from './use-mail-keys';
 import { useMailList } from './use-mail-list';
-import { useMailThread, useReadOnOpen } from './use-mail-thread';
+import { retryStale, useMailThread, useReadOnOpen } from './use-mail-thread';
 
 import './mail.css';
 
@@ -38,18 +39,17 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
     const { account } = snap.participantGroups;
     const { mailMarkRead } = snap.settings;
 
-    const [folders, setFolders] = useState<MailFolderView[]>([]);
     const [folder, setFolder] = useState('inbox');
     const [query, setQuery] = useState('');
     const [all, setAll] = useState(false);
     const [selected, select] = useState('');
     const [notice, setNotice] = useState('');
-    const [error, setError] = useState('');
     const [compose, setCompose] = useState<Compose>();
     const [counted, recount] = useState(0);
     const everywhere = all && !!query;
     const scope = everywhere ? 'msgfolderroot' : folder;
     const list = useMailList(account, scope, query);
+    const { folders, error } = useMailFolders(account, list.rev, counted);
     const listed = list.rows.some((row) => row.id === selected) ? selected : '';
     const opened = useMailThread(account, listed, list);
     const view = folders.find((f) => f.id === scope) ?? { id: scope, name: '', unread: 0 };
@@ -69,7 +69,6 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
     );
     const clearSelection = () => {
         select('');
-        setError('');
         setNotice('');
     };
     const reset = () => {
@@ -79,19 +78,19 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
     const openRow = (id: string) => {
         select(id);
         setNotice('');
-        setError('');
     };
     const startNew = () => {
         setNotice('');
         setCompose({ kind: 'new' });
     };
+    const revive = async () => {
+        await list.refresh();
+        await opened.read();
+    };
     const actions = useMailActions(account, {
         en,
         folders,
-        revive: async () => {
-            await list.refresh();
-            await opened.read();
-        },
+        revive,
         onChanged: (change) => {
             if (change) show(change.ids, change.edit);
             else reset();
@@ -103,9 +102,12 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
         return actions.change(ids, edit);
     };
     const newest = newestMessage(messages);
+    const sent = folders.find((f) => f.id === 'sentitems');
+    const respond = (kind: MailReplyKind, source: MailMessage) =>
+        setCompose({ kind, source, own: isOwnLetter(source, sent) });
     const answer = (kind: MailReplyKind) =>
         newest && !newest.isDraft && (kind === 'reply' || !list.classic)
-            ? () => setCompose({ kind, source: newest })
+            ? () => respond(kind, newest)
             : undefined;
     const step = (offset: number) => () => {
         const at = list.rows.findIndex((row) => row.id === selected);
@@ -142,22 +144,6 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
         actions.dismiss();
         clearSelection();
     };
-    useEffect(() => {
-        let alive = true;
-        void Promise.resolve().then(async () => {
-            if (!alive) return;
-            try {
-                const result = await api.mailFolders(account);
-                if (alive) setFolders(result);
-            } catch (e) {
-                if (alive) setError(ipcMessage(e));
-            }
-        });
-        return () => {
-            alive = false;
-        };
-    }, [account, list.rev, counted]);
-
     return (
         <main className='mail-view'>
             <MailToolbar
@@ -212,7 +198,8 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                     onMore={list.loadMore}
                 />
                 <section
-                    key={opened.key}
+                    // A new conversation starts at the top; a typed draft outlives the list.
+                    key={compose ? 'compose' : opened.key}
                     className='mail-reader'
                     aria-label={en ? 'Message' : 'Письмо'}
                 >
@@ -238,9 +225,15 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                             error={opened.error}
                             conversation={conversation}
                             markRead={mailMarkRead}
-                            controls={{ folders, pending: actions.pending, change }}
+                            controls={{
+                                folders,
+                                pending: actions.pending,
+                                change,
+                                fresh: (run) => retryStale(run, revive),
+                            }}
                             classic={list.classic}
-                            onReply={(kind, source) => setCompose({ kind, source })}
+                            onReply={respond}
+                            onRetry={opened.retry}
                         />
                     )}
                 </section>

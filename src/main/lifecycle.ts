@@ -1,4 +1,4 @@
-import { nativeTheme } from 'electron';
+import { type BrowserWindow, nativeTheme } from 'electron';
 
 import { currentReminder } from '../shared/events';
 import { type AppSettings } from '../shared/types';
@@ -68,21 +68,19 @@ export function connectCalendar(lifecycle: CalendarAccounts | CalendarService) {
             runtime.activeReminderToast = undefined;
             closeAllToasts();
         }
+        const showsThat = (win: BrowserWindow | undefined): win is BrowserWindow =>
+            !!win && !win.isDestroyed() && (!id || windowAccounts.get(win.webContents)?.id === id);
         for (const win of [
             appWindows.popup,
             appWindows.calendarWin,
             appWindows.createWin,
             appWindows.availabilityWin,
             appWindows.statsWin,
-            appWindows.mail?.window,
         ]) {
-            if (
-                win &&
-                !win.isDestroyed() &&
-                (!id || windowAccounts.get(win.webContents)?.id === id)
-            )
-                win.close();
+            if (showsThat(win)) win.close();
         }
+        // Not close(): a draft of the account that left cannot be sent, so there is nothing to ask.
+        if (showsThat(appWindows.mail?.window)) appWindows.mail?.invalidate();
         clearOpenableLinks();
         if (!id) runtime.reminders?.reset();
         refreshMini();

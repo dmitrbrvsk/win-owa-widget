@@ -7,6 +7,8 @@ export interface MailControls {
     folders: MailFolderView[];
     pending: boolean;
     change: (ids: string[], edit: MailEdit) => unknown;
+    /** Repeats a request once after listing again what the main process has forgotten. */
+    fresh: <T>(run: () => Promise<T>) => Promise<T>;
 }
 
 /** The same buttons for one message and for the messages of a conversation. */

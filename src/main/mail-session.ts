@@ -1,4 +1,5 @@
 import {
+    isOwnLetter,
     MAIL_STALE,
     type MailChangeResult,
     type MailEdit,
@@ -16,14 +17,14 @@ import { type ChangedRefs, MailUndo } from '../shared/mail-undo';
 
 import { type MessageHandle } from './mcp/mail-handles';
 import { WHOLE_MAILBOX } from './owa/mail-payloads';
-import { RequestGate } from './limits';
-import { changeMessages, undoMove } from './mail-changes';
+import { type RequestGate } from './limits';
+import { changeMessages, type ChangeRequest, undoMove } from './mail-changes';
 import { type MailDraft as OutgoingDraft } from './mail-confirm';
 import { mailFailure } from './mail-failure';
 import { addresseeCount, composeMail } from './mail-follow-up';
+import { createMailLimits } from './mail-limits';
 import { LoadedMessages } from './mail-loaded';
 import { handleMeetingFiles } from './meeting-files';
-import { SlidingWindow } from './meeting-gate';
 
 export interface MailBackend {
     change(refs: MailItemRef[], edit: MailEdit, check: () => void): Promise<ChangedRefs>;
@@ -45,16 +46,6 @@ export interface MailContext {
 }
 /** How many conversations and page cursors of a scrolled list stay usable. */
 const SEEN_LIMIT = 500;
-export function createMailLimits() {
-    return {
-        reads: new RequestGate(3, 60, 60_000),
-        changes: new RequestGate(1, 30, 60_000),
-        marks: new RequestGate(1, 60, 60_000),
-        files: new RequestGate(1, 20, 60_000),
-        sends: new RequestGate(1, 20, 3_600_000),
-        recipients: new SlidingWindow(100, 3_600_000),
-    };
-}
 /** One window, one selected mailbox. Only explicit attachment saves write files. Mail stays out of snapshots. */
 export class MailSession {
     private epoch = 0;
@@ -206,14 +197,11 @@ export class MailSession {
 
     /** The quiet read mark: its own limit, so it never blocks an action of the user. */
     async seen(account: unknown, ids: unknown): Promise<void> {
-        await this.apply(this.limits.marks, account, { ids, action: 'read', folder: undefined });
+        const request = { ids, action: 'read', folder: undefined, quiet: true };
+        await this.apply(this.limits.marks, account, request);
     }
 
-    private async apply(
-        gate: RequestGate,
-        account: unknown,
-        request: { ids: unknown; action: unknown; folder: unknown },
-    ) {
+    private async apply(gate: RequestGate, account: unknown, request: ChangeRequest) {
         const ctx = this.context(account);
         const release = gate.enter();
         try {
@@ -269,13 +257,19 @@ export class MailSession {
         }
     }
 
+    /** Also refuses a letter the window was never shown. */
+    private isOwn(id: string) {
+        const parentFolderId = this.loaded.known(id).target?.parent;
+        return isOwnLetter({ parentFolderId }, this.foldersSeen.get('sentitems'));
+    }
+
     async send(account: unknown, raw: unknown): Promise<MailSendResult> {
         const draft = parseMailDraft(raw);
         const ctx = this.context(account);
         const release = this.limits.sends.enter();
         try {
-            if (draft.kind !== 'new') this.loaded.require(draft.replyToId);
-            const mail = await composeMail(ctx.backend, draft);
+            const own = draft.kind !== 'new' && this.isOwn(draft.replyToId);
+            const mail = await composeMail(ctx.backend, draft, own);
             ctx.check();
             const addressees = addresseeCount(mail);
             if (!this.limits.recipients.allows(Date.now(), addressees))

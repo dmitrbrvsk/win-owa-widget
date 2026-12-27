@@ -61,6 +61,11 @@ export function registerIpc(): MeetingGate {
                 ? runtime.accounts.profile(id).label
                 : runtime.service.settings.account.serverUrl,
         confirm: askNative,
+        holdClosing: () => {
+            if (!runtime.quitting) return () => {};
+            runtime.quitting = false;
+            return () => app.quit();
+        },
         handle,
     });
     registerVacationIpc();

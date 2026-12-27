@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { type FileAction } from '../shared/calendar-types';
 import { type MailMessage, type MailReplyKind } from '../shared/mail';
 
 import { api } from './api';
@@ -37,15 +38,24 @@ export function MailReader({
     const [expanded, setExpanded] = useState<MailMessage>();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
-    // The marks follow the list even after the full message was loaded on request.
-    const message = expanded
-        ? { ...expanded, isRead: initial.isRead, isFlagged: initial.isFlagged }
-        : initial;
+    // Marks and folder follow the conversation even after the full message was loaded on request.
+    const { isRead, isFlagged, parentFolderId } = initial;
+    const message = expanded ? { ...expanded, isRead, isFlagged, parentFolderId } : initial;
+    const load = () => api.mailMessage(account, initial.id);
+    function files(action: FileAction, file?: string) {
+        let repeated = false;
+        return controls.fresh(async () => {
+            // Listing again forgot the full message, so it is loaded again before the repeat.
+            if (repeated && expanded) await load();
+            repeated = true;
+            return api.mailFiles(account, initial.id, action, file);
+        });
+    }
     async function expand() {
         setBusy(true);
         setError('');
         try {
-            setExpanded(await api.mailMessage(account, initial.id));
+            setExpanded(await controls.fresh(load));
         } catch (e) {
             setError(ipcMessage(e));
         } finally {
@@ -79,11 +89,7 @@ export function MailReader({
             </div>
             <MailActions messages={[message]} controls={controls} en={en} busy={busy} />
             {!!message.attachments?.length && (
-                <AttachmentList
-                    files={message.attachments}
-                    lang={en ? 'en' : 'ru'}
-                    load={(action, id) => api.mailFiles(account, message.id, action, id)}
-                />
+                <AttachmentList files={message.attachments} lang={en ? 'en' : 'ru'} load={files} />
             )}
             {error && (
                 <p className='msg bad' role='alert'>

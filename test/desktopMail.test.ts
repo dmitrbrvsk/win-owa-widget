@@ -1,19 +1,24 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { type MailPage } from '../src/shared/mail';
 
 import { bootWidget } from './widgetRuntime';
 
-it('opens the optional inbox through the desktop bridge and closes it in privacy mode', async () => {
-    // Arrange
+async function openMailWindow() {
     const h = await bootWidget();
     await h.call('popup', 'openSettings');
     const { settings } = await h.snap('settings');
     await h.call('settings', 'saveSettings', { settings: { ...settings, mailEnabled: true } });
+    await h.call('popup', 'openMail');
+    const { runtime } = await import('../src/main/app-runtime');
+    return { h, settings, runtime, win: h.win('mail') };
+}
+
+it('opens the optional inbox through the desktop bridge and closes it in privacy mode', async () => {
+    // Arrange
+    const { h, settings, win } = await openMailWindow();
 
     // Act
-    await h.call('popup', 'openMail');
-    const win = h.win('mail');
     const { account } = (await h.snap('mail')).participantGroups;
     const page = (await h.call('mail', 'mailInbox', account, 0)) as MailPage;
     const item = await h.call('mail', 'mailMessage', account, page.messages[0].id);
@@ -35,4 +40,28 @@ it('opens the optional inbox through the desktop bridge and closes it in privacy
     expect(seen).toMatchObject({ isRead: true });
     expect(win.destroyed).toBe(true);
     await expect(h.call('popup', 'openMail')).rejects.toThrow('Mail is disabled');
+});
+
+it('closes the mail window of a changed account without the draft question', async () => {
+    const { runtime, win } = await openMailWindow();
+    const destroy = vi.spyOn(win, 'destroy');
+    runtime.service.emit('accountChanged');
+    expect(destroy).toHaveBeenCalledOnce();
+});
+
+it('stays usable after an unsent draft stopped a quit, and quits on consent', async () => {
+    const { h, runtime, win } = await openMailWindow();
+    const quit = async (response: number) => {
+        h.prompt.mockResolvedValueOnce({ response });
+        h.app.emit('before-quit');
+        win.webContents.emit('will-prevent-unload', { preventDefault: vi.fn() });
+        await vi.advanceTimersByTimeAsync(0);
+    };
+    await quit(0);
+    expect(runtime.quitting).toBe(false);
+    expect(win.destroyed).toBe(false);
+    expect(h.app.quit).not.toHaveBeenCalled();
+    await quit(1);
+    expect(win.destroyed).toBe(true);
+    expect(h.app.quit).toHaveBeenCalledOnce();
 });

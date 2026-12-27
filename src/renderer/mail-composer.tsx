@@ -14,6 +14,8 @@ import { ipcMessage } from './hooks';
 export interface Compose {
     kind: MailDraft['kind'];
     source?: MailMessage;
+    /** The source is the user's own letter, so the answer goes to its recipients. */
+    own?: boolean;
 }
 
 const titles = {
@@ -133,7 +135,7 @@ export function MailComposer({
 
 /** Recipients and subject: typed for a new letter, shown when the original decides them. */
 function Envelope({
-    compose: { kind, source },
+    compose: { kind, source, own },
     fields,
     en,
     disabled,
@@ -165,7 +167,7 @@ function Envelope({
             ) : (
                 <p>
                     {en ? 'To:' : 'Кому:'}{' '}
-                    {(kind === 'reply_all' ? replyAllAddresses : replyAddresses)(source!).join(
+                    {(kind === 'reply_all' ? replyAllAddresses : replyAddresses)(source!, own).join(
                         ', ',
                     )}
                 </p>

@@ -28,6 +28,32 @@ describe('reply to everyone and forward', () => {
             '<t:ReplyAllToItem>',
         );
     });
+    it('sends a letter written long after the original was listed', async () => {
+        vi.useFakeTimers();
+        const f = await listed();
+        vi.advanceTimersByTime(6 * 60_000);
+        for (const draft of [{ kind: 'reply', replyToId: id, body: 'Ok' }, replyAll, forward])
+            // eslint-disable-next-line no-await-in-loop -- One send at a time.
+            await expect(f.session.send('owner-a', draft)).resolves.toEqual({ status: 'sent' });
+        vi.useRealTimers();
+    });
+    it('sends a reply to one’s own letter where that letter went', async () => {
+        const f = fixture();
+        f.backend.folders = vi.fn(async () => [
+            { id: 'sentitems', exchangeId: 'sent-id', name: 'Sent', unread: 0 },
+        ]);
+        vi.mocked(f.backend.mailMessage).mockResolvedValue({
+            ...message,
+            parentFolderId: 'sent-id',
+            from: { name: 'Me', address: 'me@example.com' },
+            to: [{ name: 'Ivan', address: 'ivan@example.com' }],
+        });
+        await f.session.folders('owner-a');
+        await f.session.inbox('owner-a', 0);
+        await f.session.message('owner-a', id);
+        await f.session.send('owner-a', { kind: 'reply', replyToId: id, body: 'Ok' });
+        expect(f.confirm.mock.calls[0][1].to).toEqual(['ivan@example.com']);
+    });
     it('refuses to reply to everyone when recipients are hidden', async () => {
         const f = await listed();
         f.source.incomplete = true;

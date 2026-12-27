@@ -158,20 +158,29 @@ export function parseMailDraft(raw: unknown): MailDraft {
         ? { kind: 'forward', replyToId: mailId(r.replyToId), to, body }
         : { kind: 'new', to, subject: mailSubject(r.subject, 200), body };
 }
-export function replyAddresses({ replyTo, from }: MailMessage): string[] {
-    return (replyTo.length ? replyTo : [from]).map((p) => p.address);
+/** A letter kept in Sent Items is the user's own: an answer to it goes where it went. */
+export function isOwnLetter(
+    message: Pick<MailMessage, 'parentFolderId'>,
+    sent: MailFolderView | undefined,
+) {
+    return !!sent && isInFolder(message, sent);
+}
+
+export function replyAddresses({ replyTo, from, to }: MailMessage, own = false): string[] {
+    const answered = replyTo.length ? replyTo : [from];
+    return (own ? to : answered).map((p) => p.address);
 }
 /** Who a reply to everyone reaches, for showing it before the confirmation. */
-export function replyAllAddresses(message: MailMessage): string[] {
+export function replyAllAddresses(message: MailMessage, own = false): string[] {
     const visible = [...message.to, ...message.cc].map((p) => p.address);
-    return dedupeEmails([...replyAddresses(message), ...visible]);
+    return dedupeEmails([...replyAddresses(message, own), ...visible]);
 }
-export function replyDelivery(message: MailMessage, body: string): MailDelivery {
-    if (message.replyToIncomplete)
+export function replyDelivery(message: MailMessage, body: string, own = false): MailDelivery {
+    if (!own && message.replyToIncomplete)
         throw new Error('Не удалось проверить адреса ответа / Cannot verify reply addresses');
     const draft = parseMailDraft({
         kind: 'new',
-        to: replyAddresses(message),
+        to: replyAddresses(message, own),
         subject: `Re: ${message.subject || '(без темы)'}`.slice(0, 200),
         body,
     });

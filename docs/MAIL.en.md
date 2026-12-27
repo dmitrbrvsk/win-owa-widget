@@ -22,7 +22,7 @@ To disable mail, turn off the setting and save. Its window closes and its in-mem
 - The previous list remains available as **Inbox · individual messages (EWS)** in the folder menu. Choose a regular folder for search and attachments.
 - Plain-text reading up to 20,000 characters, with no HTML rendering or external images.
 - A conversation left open for more than a second is marked as read. Turn this off with **Mark as read when opened** in the Mail settings.
-- Reply to the sender and **Reply all**, linked to the original message. The main process re-reads the message and derives the reply address from ReplyTo or From. Exchange adds the other recipients of a reply to everyone. If the app cannot verify all of them, Reply all is refused.
+- Reply to the sender and **Reply all**, linked to the original message. The main process re-reads the message and derives the reply address from ReplyTo or From. A reply to your own message from Sent Items goes to its recipients. Exchange adds the other recipients of a reply to everyone. If the app cannot verify all of them, Reply all is refused.
 - Forward a message with your text to the addresses you enter. Exchange adds the original message and its attachments.
 - New plain-text mail: up to 20 recipients, a 200-character subject and a 20,000-character body.
 - Unsent drafts are not saved. Closing a draft or a window with typed text asks first.

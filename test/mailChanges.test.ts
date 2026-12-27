@@ -195,6 +195,14 @@ it('does not retry or report success for a lost response or missing move id', as
     expect(exchange.service).toHaveBeenCalledTimes(3);
 });
 
+it('fails a quiet mark nobody confirmed and keeps the message usable', async () => {
+    const { exchange, session, id } = await setup();
+    exchange.service.mockRejectedValueOnce(new Error('Lost response'));
+    await expect(session.seen('work', [id])).rejects.toThrow('not confirmed');
+    vi.spyOn(exchange.client, 'updateItems').mockImplementation(async (refs) => refs);
+    await expect(session.change('work', [id], 'flag')).resolves.toEqual({ status: 'changed' });
+});
+
 it('gives the demo mailbox a trash folder to delete into', () => {
     const demo = new DemoMailbox();
     demo.change('demo-mail-2', { action: 'move', folder: 'deleteditems' });

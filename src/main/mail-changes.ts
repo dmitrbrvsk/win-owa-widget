@@ -53,6 +53,14 @@ function status(updated: ChangedRefs) {
     return updated.every(Boolean) ? 'changed' : 'uncertain';
 }
 
+export interface ChangeRequest {
+    ids: unknown;
+    action: unknown;
+    folder: unknown;
+    /** The read mark on opening: nobody asked for it, so it only fails. */
+    quiet?: boolean;
+}
+
 /** The window supplies intent only. Identify messages and destination from server results. */
 export async function changeMessages(
     ctx: MailContext,
@@ -61,7 +69,7 @@ export async function changeMessages(
         folders: ReadonlyMap<string, MailFolderView>;
         undo: MailUndo;
     },
-    request: { ids: unknown; action: unknown; folder: unknown },
+    request: ChangeRequest,
 ): Promise<MailChangeResult> {
     const ids = mailIds(request.ids);
     const edit = parseEdit(request.action, request.folder);
@@ -89,11 +97,16 @@ export async function changeMessages(
     for (const [index, target] of targets.entries()) {
         const ref = updated[index];
         if (state.loaded.peek(ids[index])?.target !== target) continue;
-        // A move replaces the Exchange id. A lost response also requires a fresh read.
-        if (!ref || edit.action === 'move') state.loaded.forget(ids[index]);
-        else target.ref = ref;
+        // A move replaces the Exchange id. A lost response also requires a fresh read,
+        // except after a quiet mark: the message on screen can still be answered.
+        if (edit.action === 'move') state.loaded.forget(ids[index]);
+        else if (ref) target.ref = ref;
+        else if (!request.quiet) state.loaded.forget(ids[index]);
     }
-    if (status(updated) === 'uncertain') return { status: 'uncertain' };
+    if (status(updated) === 'uncertain') {
+        if (request.quiet) throw new Error('Отметка не подтверждена / Read mark not confirmed');
+        return { status: 'uncertain' };
+    }
     const undo = edit.action === 'move' ? state.undo.remember(targets, updated) : undefined;
     return { status: 'changed', ...(undo && { undo }) };
 }

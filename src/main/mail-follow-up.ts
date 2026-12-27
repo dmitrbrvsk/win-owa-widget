@@ -35,10 +35,14 @@ export function followUp(draft: MailFollowUpDraft, source: MessageHandle): Outgo
 }
 
 /** Everything about the letter but its text comes from the server, not from the window. */
-export async function composeMail(backend: MailBackend, draft: MailDraft): Promise<OutgoingDraft> {
+export async function composeMail(
+    backend: MailBackend,
+    draft: MailDraft,
+    own: boolean,
+): Promise<OutgoingDraft> {
     if (draft.kind === 'new') return { ...draft, cc: [], bodyType: 'Text' };
     if (draft.kind === 'reply')
-        return replyDelivery(await backend.mailMessage(draft.replyToId), draft.body);
+        return replyDelivery(await backend.mailMessage(draft.replyToId), draft.body, own);
     return followUp(draft, await backend.original(draft.replyToId));
 }
 

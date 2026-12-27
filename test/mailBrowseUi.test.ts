@@ -139,12 +139,15 @@ it('fetches a partial message only on request and offers its attachments', async
 it('toggles read status and flags for a single message without losing the search', async () => {
     const snap = setup();
     const change = vi.spyOn(api, 'mailChange');
+    vi.useFakeTimers();
     await render(createElement(Mail, { snap }));
     await typeText(document.querySelector<HTMLInputElement>('input[type=search]')!, 'Иван');
     await click('Search');
     await openRow(0);
     await click('Mark as read');
     expect(rows()[0].classList.contains('unread')).toBe(false);
+    // The counters follow once the changes settle.
+    await act(async () => vi.advanceTimersByTimeAsync(2000));
     expect(document.querySelector('option[value=inbox]')?.textContent).toBe('Входящие');
     await click('Mark as unread');
     expect(rows()[0].classList.contains('unread')).toBe(true);

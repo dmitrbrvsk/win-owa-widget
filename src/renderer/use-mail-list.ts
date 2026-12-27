@@ -47,14 +47,16 @@ export function useMailList(account: string, scope: string, query: string) {
             if (fetching.current === from.key) return;
             fetching.current = from.key;
             setState({ ...from, loading: true, error: '' });
-            const settle = (result: ListState) =>
-                setState((old) => (old.key === from.key ? result : old));
+            // Rows may have changed meanwhile: the answer adds to what is shown now.
+            const settle = (change: (old: ListState) => Partial<ListState>) =>
+                setState((old) =>
+                    old.key === from.key ? { ...old, loading: false, ...change(old) } : old,
+                );
             try {
                 const { page, next } = await fetchPage(from.next);
-                const rows = appended(from.rows, page);
-                settle({ key: from.key, rows, next, loading: false, error: '' });
+                settle((old) => ({ rows: appended(old.rows, page), next }));
             } catch (e) {
-                settle({ ...from, loading: false, error: ipcMessage(e) });
+                settle(() => ({ error: ipcMessage(e) }));
             } finally {
                 if (fetching.current === from.key) fetching.current = '';
             }

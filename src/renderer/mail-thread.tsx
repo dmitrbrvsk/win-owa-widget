@@ -1,3 +1,5 @@
+import { Fragment } from 'react';
+
 import { type MailMessage, type MailReplyKind, type MailThreadView } from '../shared/mail';
 
 import { Icon } from './icons';
@@ -16,6 +18,7 @@ export function Thread({
     controls,
     classic,
     onReply,
+    onRetry,
 }: {
     account: string;
     en: boolean;
@@ -28,13 +31,19 @@ export function Thread({
     controls: MailControls;
     classic: boolean;
     onReply: (kind: MailReplyKind, message: MailMessage) => void;
+    onRetry: () => void;
 }) {
     if (!selected) return <NothingSelected en={en} markRead={markRead} />;
     if (error)
         return (
-            <p className='msg bad' role='alert'>
-                {error}
-            </p>
+            <Fragment>
+                <p className='msg bad' role='alert'>
+                    {error}
+                </p>
+                <button type='button' className='btn compact' onClick={onRetry}>
+                    {en ? 'Retry' : 'Повторить'}
+                </button>
+            </Fragment>
         );
     if (!thread) return <p role='status'>{en ? 'Loading…' : 'Загрузка…'}</p>;
     const { messages, incomplete } = thread;

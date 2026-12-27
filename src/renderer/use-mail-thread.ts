@@ -24,7 +24,8 @@ export function useMailThread(
     id: string,
     list: { key: string; classic: boolean; refresh: () => Promise<void> },
 ) {
-    const key = JSON.stringify([list.key, id]);
+    const [attempt, setAttempt] = useState(0);
+    const key = JSON.stringify([list.key, id, attempt]);
     const [state, setState] = useState<{ key: string; thread?: MailThreadView; error: string }>({
         key: '',
         error: '',
@@ -39,17 +40,20 @@ export function useMailThread(
         [account, id, classic],
     );
     const refresh = useEffectEvent(() => list.refresh());
+    const queue = useRef(Promise.resolve());
     useEffect(() => {
         if (!id) return;
         let alive = true;
-        void retryStale(read, async () => refresh()).then(
-            (thread) => {
+        // One read at a time: what is passed over before its turn is never asked for.
+        queue.current = queue.current.then(async () => {
+            if (!alive) return;
+            try {
+                const thread = await retryStale(read, async () => refresh());
                 if (alive) setState({ key, thread, error: '' });
-            },
-            (e: unknown) => {
+            } catch (e) {
                 if (alive) setState({ key, error: ipcMessage(e) });
-            },
-        );
+            }
+        });
         return () => {
             alive = false;
         };
@@ -60,6 +64,7 @@ export function useMailThread(
         thread: current?.thread,
         error: current?.error ?? '',
         read,
+        retry: () => setAttempt((value) => value + 1),
         /** Shows a confirmed change without reading the conversation again. */
         patch: (ids: string[], edit: MailEdit) => {
             setState((old) =>

@@ -30,9 +30,16 @@ export class LoadedMessages {
         while (this.items.size > 500) this.items.delete(this.items.keys().next().value!);
     }
 
-    require(id: string) {
+    /** For an answer the age does not matter: the original is read from the server again. */
+    known(id: string) {
         const item = this.items.get(id);
-        if (!item || item.until <= Date.now()) throw new Error(MAIL_STALE);
+        if (!item) throw new Error(MAIL_STALE);
+        return item;
+    }
+
+    require(id: string) {
+        const item = this.known(id);
+        if (item.until <= Date.now()) throw new Error(MAIL_STALE);
         return item;
     }
 

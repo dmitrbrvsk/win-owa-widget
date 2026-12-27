@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, type IpcMainInvokeEvent, type WebContents } from 'electron';
+import { BrowserWindow, type IpcMainInvokeEvent, type WebContents } from 'electron';
 
 import { type AppSettings, IPC } from '../shared/types';
 
@@ -6,8 +6,9 @@ import { mailIdentity } from './mcp/account-identity';
 import { chooseAttachmentPath } from './attachment-dialog';
 import { type CalendarService } from './calendar-service';
 import { confirmMail } from './mail-confirm';
+import { createMailLimits } from './mail-limits';
 import { assertDesktopMail } from './mail-service';
-import { createMailLimits, MailSession } from './mail-session';
+import { MailSession } from './mail-session';
 import { createMailWindow } from './windows';
 
 interface Dependencies {
@@ -16,6 +17,8 @@ interface Dependencies {
     bind(sender: WebContents): void;
     label(id?: string): string;
     confirm(options: Electron.MessageBoxOptions, parent?: BrowserWindow): Promise<number>;
+    /** A kept window has stopped a quit, if one was under way. Returns how to go on with it. */
+    holdClosing(): () => void;
     handle<A extends unknown[]>(
         channel: string,
         fn: (e: IpcMainInvokeEvent, ...args: A) => unknown,
@@ -75,18 +78,26 @@ export function registerMail(deps: Dependencies) {
         }
         return session;
     };
-    /** The page holds an unsent draft. Electron needs the answer before it can go on. */
-    function discardsDraft(parent: BrowserWindow) {
+    /**
+     * The page holds an unsent draft, so it has stayed. Asking afterwards, instead of holding the
+     * main process in a dialog, keeps reminders, sync and privacy mode working meanwhile.
+     */
+    async function askToDiscard(parent: BrowserWindow) {
+        const resume = deps.holdClosing();
         const en = deps.settings().language === 'en';
-        return (
-            dialog.showMessageBoxSync(parent, {
+        const response = await deps.confirm(
+            {
                 type: 'question',
                 message: en ? 'Discard the unsent draft?' : 'Удалить неотправленный черновик?',
                 buttons: en ? ['Keep editing', 'Discard'] : ['Вернуться', 'Удалить'],
                 defaultId: 0,
                 cancelId: 0,
-            }) === 1
+            },
+            parent,
         );
+        if (response !== 1 || parent.isDestroyed()) return;
+        parent.destroy();
+        resume();
     }
     function open() {
         permitted();
@@ -100,8 +111,9 @@ export function registerMail(deps: Dependencies) {
         window = created;
         const contents = created.webContents;
         deps.bind(contents);
-        contents.on('will-prevent-unload', (event) => {
-            if (discardsDraft(created)) event.preventDefault();
+        contents.on('will-prevent-unload', () => {
+            // With another confirmation open the window simply stays.
+            void askToDiscard(created).catch(() => {});
         });
         created.once('closed', () => {
             sessions.get(contents)?.invalidate();
