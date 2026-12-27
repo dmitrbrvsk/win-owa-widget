@@ -12,12 +12,13 @@ import { type usePopup } from './use-popup';
 export function PopupFooter({
     sync,
     t,
-    setToastMsg,
     snap,
     toast,
     day,
     ago,
 }: ReturnType<typeof usePopup>['popupFooter']) {
+    const synced =
+        ago === undefined ? undefined : ago < 1 ? t.syncedJustNow : t.syncedAgo(duration(ago, t));
     return (
         <div className={`foot${sync.phase === 'error' ? ' err' : ''}`}>
             <button
@@ -26,7 +27,7 @@ export function PopupFooter({
                 title={t.privacyOn}
                 aria-label={t.privacyOn}
                 onClick={() => {
-                    void api.setPrivacyMode(true).catch((e) => setToastMsg(ipcMessage(e)));
+                    void api.setPrivacyMode(true).catch((e) => toast(ipcMessage(e)));
                 }}
             >
                 <Icon name='lock' size={14} />
@@ -39,7 +40,7 @@ export function PopupFooter({
                 onClick={() => {
                     void api
                         .openCalendar({ day: calendarDateValue(day) })
-                        .catch((e) => setToastMsg(ipcMessage(e)));
+                        .catch((e) => toast(ipcMessage(e)));
                 }}
             >
                 <Icon name='expand' size={14} />
@@ -68,8 +69,11 @@ export function PopupFooter({
             {sync.phase === 'error' && (
                 <React.Fragment>
                     <Icon name={sync.errorKind === 'network' ? 'wifiOff' : 'warning'} size={14} />
-                    <span className='grow clamp-2' title={sync.error}>
-                        {sync.error}
+                    <span className='grow'>
+                        <span className='clamp-2' title={sync.error}>
+                            {sync.error}
+                        </span>
+                        {synced && <span className='sec'>{synced}</span>}
                     </span>
                     {sync.errorKind === 'certificate' && sync.untrustedCert ? (
                         <button
@@ -111,11 +115,7 @@ export function PopupFooter({
             )}
             {(sync.phase === 'ok' || sync.phase === 'idle') && (
                 <React.Fragment>
-                    <span className='grow'>
-                        {ago === undefined || ago < 1
-                            ? t.syncedJustNow
-                            : t.syncedAgo(duration(ago, t))}
-                    </span>
+                    <span className='grow'>{synced ?? t.syncedJustNow}</span>
                     <span className='ter'>v{snap.version}</span>
                 </React.Fragment>
             )}

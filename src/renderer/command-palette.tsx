@@ -4,7 +4,7 @@ import { calendarDateValue } from '../shared/calendar';
 import { addDays, displayTitle, startOfDay } from '../shared/events';
 import { joinChoice } from '../shared/hotkeys';
 import { hasSchedule, type ParsedMeeting, parseMeetingText } from '../shared/meeting-text';
-import { canSuggestFocus, focusPrefill, focusSlot } from '../shared/productivity';
+import { canSuggestFocus, focusPrefill, focusSlot, workdayOf } from '../shared/productivity';
 import { searchEvents } from '../shared/search';
 import { type CalendarEvent, type Snapshot } from '../shared/types';
 
@@ -13,11 +13,6 @@ import { api } from './api';
 import { ipcMessage, useI18n } from './hooks';
 import { Icon } from './icons';
 import { TextMeeting } from './text-meeting';
-
-const workdayOf = (snap: Snapshot) => ({
-    startHour: snap.settings.workdayStartHour,
-    endHour: snap.settings.workdayEndHour,
-});
 
 interface Command {
     id: string;

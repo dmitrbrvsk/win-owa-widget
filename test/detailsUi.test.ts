@@ -29,12 +29,43 @@ it.each([
     const respond = vi.spyOn(api, 'respond');
 
     // Act
-    await press('.rsvp button', ['accept', 'tentative', 'decline'].indexOf(action));
+    const index = ['accept', 'tentative', 'decline'].indexOf(action);
+    await press('.rsvp button', index);
+    if (action === 'decline') await press('.rsvp button', index);
     const next = await api.getSnapshot();
 
     // Assert
     expect(respond).toHaveBeenCalledWith(event.id, action);
     expect(next.events.find((e) => e.id === event.id)?.responseType).toBe(expected);
+});
+
+it('asks a second time before it declines, and forgets an unconfirmed press', async () => {
+    // Arrange
+    const { api } = await review();
+    const respond = vi.spyOn(api, 'respond');
+
+    // Act
+    await press('.rsvp button', 2);
+    const armed = element('.rsvp button', 2).textContent;
+    await tick(4000);
+    const disarmed = element('.rsvp button', 2).textContent;
+    await press('.rsvp button', 2);
+
+    // Assert
+    expect([armed, disarmed]).toEqual([t.declineSure, t.decline]);
+    expect(respond).not.toHaveBeenCalled();
+});
+
+it('puts the answer above the material to read and keeps preparation folded', async () => {
+    // Arrange, Act
+    await review();
+    const preparation = element<HTMLDetailsElement>('.preparation-card');
+
+    // Assert
+    expect(element('.rsvp').compareDocumentPosition(preparation)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(preparation.open).toBe(false);
 });
 
 it('copies the URL and meeting summary, then opens the meeting link', async () => {
@@ -75,6 +106,8 @@ it('persists and removes a pinned preparation link', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
 
     // Act
+    await press('.preparation-card > summary');
+    await tick();
     await click('Refresh preparation');
     await typeText(element<HTMLInputElement>('.preparation-link-editor input'), 'Plan');
     await typeText(element<HTMLInputElement>('.preparation-link-editor input', 1), url);

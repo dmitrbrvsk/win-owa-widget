@@ -13,27 +13,19 @@ import { duration, hm, range } from '../shared/format';
 import {
     calendarDayLoaded,
     type CalendarMode,
-    canSuggestFocus,
     dayBriefing,
-    focusPrefill,
-    focusSlot,
+    isoTime,
     overviewDays,
+    workdayOf,
 } from '../shared/productivity';
 import { type WeekScale } from '../shared/timeline';
 import { type CalendarEvent, type Snapshot } from '../shared/types';
 
-import { api } from './api';
 import { type TimeProposal } from './calendar-drag';
-import { eventColor, ipcMessage, useI18n } from './hooks';
-import { Icon } from './icons';
+import { eventColor, useI18n } from './hooks';
 import { WeekOverview } from './week-overview';
 
-const iso = (ms: number) => new Date(ms).toISOString();
 const locale = (lang: string) => (lang === 'ru' ? 'ru-RU' : 'en-GB');
-const workdayOf = (snap: Snapshot) => ({
-    startHour: snap.settings.workdayStartHour,
-    endHour: snap.settings.workdayEndHour,
-});
 
 export function CalendarOverview({
     snap,
@@ -101,7 +93,11 @@ export function CalendarOverview({
                         {loaded || list.length > 0 ? (
                             <React.Fragment>
                                 <span className='hint'>
-                                    {summary.count} · {duration(summary.busyMinutes, t)}
+                                    {summary.count
+                                        ? `${t.statsMeetingsN(summary.count)} · ${duration(summary.busyMinutes, t)}`
+                                        : ru
+                                          ? 'Свободно'
+                                          : 'Free'}
                                 </span>
                                 <div className='overview-meter' aria-label={`${Math.round(pct)}%`}>
                                     <i style={{ width: `${pct}%` }} />
@@ -138,7 +134,16 @@ export function CalendarOverview({
     );
 }
 
-export function DailyBriefing({ snap, now }: { snap: Snapshot; now: Date }) {
+export function DailyBriefing({
+    snap,
+    now,
+    compact = false,
+}: {
+    snap: Snapshot;
+    now: Date;
+    /** Only the totals, where the card shares a line with others. */
+    compact?: boolean;
+}) {
     const { t, lang } = useI18n(snap);
     const ru = lang === 'ru';
     const day = startOfDay(now);
@@ -155,10 +160,14 @@ export function DailyBriefing({ snap, now }: { snap: Snapshot; now: Date }) {
             onToggle={(e) => setExpanded(e.currentTarget.open)}
         >
             <summary>
-                {ru ? 'Сводка дня' : 'Daily briefing'}
-                <span className='briefing-summary-totals'>
+                <span className={compact ? 'sr-only' : undefined}>
+                    {ru ? 'Сводка дня' : 'Daily briefing'}
                     {' · '}
-                    {summary.count} · {duration(summary.busyMinutes, t)}
+                </span>
+                <span className='briefing-summary-totals'>
+                    {t.statsMeetingsN(summary.count)}
+                    {' · '}
+                    {duration(summary.busyMinutes, t)}
                 </span>
             </summary>
             <div className='briefing-metrics'>
@@ -195,7 +204,11 @@ export function DailyBriefing({ snap, now }: { snap: Snapshot; now: Date }) {
                 {summary.nextFree && (
                     <div>
                         {ru ? 'Следующее окно' : 'Next gap'}:{' '}
-                        {range(iso(summary.nextFree.start), iso(summary.nextFree.end), lang)}
+                        {range(
+                            isoTime(summary.nextFree.start),
+                            isoTime(summary.nextFree.end),
+                            lang,
+                        )}
                     </div>
                 )}
                 {snap.sync.phase !== 'ok' && (
@@ -205,70 +218,5 @@ export function DailyBriefing({ snap, now }: { snap: Snapshot; now: Date }) {
                 )}
             </div>
         </details>
-    );
-}
-
-export function FocusTime({
-    snap,
-    day,
-    now,
-    onError,
-}: {
-    snap: Snapshot;
-    day: Date;
-    now: Date;
-    onError: (error: string) => void;
-}) {
-    const { t, lang } = useI18n(snap);
-    const ru = lang === 'ru';
-    const [minutes, setMinutes] = useState(90);
-    if (
-        day < startOfDay(now) ||
-        !canSuggestFocus(day, now, snap.sync, snap.demo, snap.settings.syncIntervalMinutes)
-    )
-        return null;
-    const slot = focusSlot(snap.events, day, workdayOf(snap), now, minutes);
-    return (
-        <section className='productivity-card focus-card'>
-            <div className='row'>
-                <Icon name='clock' size={15} />
-                <strong className='grow'>Focus Time</strong>
-                <select
-                    className='field'
-                    aria-label={ru ? 'Длительность Focus Time' : 'Focus Time duration'}
-                    value={minutes}
-                    onChange={(e) => setMinutes(Number(e.target.value))}
-                >
-                    {[30, 60, 90, 120].map((n) => (
-                        <option key={n} value={n}>
-                            {duration(n, t)}
-                        </option>
-                    ))}
-                </select>
-            </div>
-            {slot ? (
-                <div className='row'>
-                    <span className='grow tnum'>{range(iso(slot.start), iso(slot.end), lang)}</span>
-                    <button
-                        type='button'
-                        className='btn compact'
-                        onClick={() => {
-                            void api
-                                .openCreateMeeting(focusPrefill(slot, 'Focus Time'))
-                                .catch((e) => onError(ipcMessage(e)));
-                        }}
-                    >
-                        {ru ? 'Забронировать' : 'Reserve'}
-                    </button>
-                </div>
-            ) : (
-                <span className='hint'>{ru ? 'Нет подходящего окна' : 'No matching gap'}</span>
-            )}
-            <span className='hint'>
-                {ru
-                    ? 'Личная встреча без приглашений. Проверьте время перед сохранением.'
-                    : 'Personal appointment, no invitations. Review the time before saving.'}
-            </span>
-        </section>
     );
 }

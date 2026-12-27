@@ -34,6 +34,17 @@ export function localDateText(
     return formatter.format(localFields);
 }
 
+/** A span of days as one phrase: "21–27 Dec 2026", or with both months when it crosses one. */
+export function dateRange(start: Date, end: Date, lang: Lang): string {
+    const month = (d: Date) => localDateText(d, lang, 'monthShort').replace('.', '');
+    const tail = `${end.getDate()} ${month(end)} ${end.getFullYear()}`;
+    if (start.getFullYear() !== end.getFullYear())
+        return `${start.getDate()} ${month(start)} ${start.getFullYear()} – ${tail}`;
+    return start.getMonth() === end.getMonth()
+        ? `${start.getDate()}–${tail}`
+        : `${start.getDate()} ${month(start)} – ${tail}`;
+}
+
 export function hm(d: Date | string, lang: Lang): string {
     const date = new Date(d);
     if (Number.isNaN(date.getTime())) return INVALID_DATE[lang];

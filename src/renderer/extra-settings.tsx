@@ -12,23 +12,24 @@ import { type Snapshot } from '../shared/types';
 
 import { api, isBrowserDemo } from './api';
 import { ipcMessage, useI18n } from './hooks';
-import { CheckControls } from './invitation-review';
-import { NumberField } from './number-field';
+import { ReminderRule } from './reminder-rule';
 import { Switch } from './toolbar-settings';
-import { useUnsavedInput } from './unsaved-input';
+import { type ExtraPreferencesEditor } from './use-extra-preferences';
 
 const tr = (lang: Lang, ru: string, en: string) => (lang === 'ru' ? ru : en);
 
-export function ExtraSettings({ snap }: { snap: Snapshot }) {
+export function ExtraSettings({
+    snap,
+    extras,
+}: {
+    snap: Snapshot;
+    extras: ExtraPreferencesEditor;
+}) {
     const { lang } = useI18n(snap);
-    const [changes, setChanges] = useState<Partial<ExtraPreferences>>({});
-    const prefs = { ...(snap.extraPreferences ?? DEFAULT_PREFERENCES), ...changes };
-    const changed = !!Object.keys(changes).length;
-    useUnsavedInput(changed);
+    const { prefs, change } = extras;
     const [history, setHistory] = useState<ExtraHistory[] | null>(null);
     const [historyRequest, setHistoryRequest] = useState(0);
     const [message, setMessage] = useState('');
-    const [busy, setBusy] = useState(false);
     const { account } = snap.participantGroups;
     const demoLocale = isBrowserDemo ? lang : undefined;
     useEffect(() => {
@@ -46,19 +47,6 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
             alive = false;
         };
     }, [account, demoLocale, historyRequest]);
-    const save = async () => {
-        if (!changed) return;
-        setBusy(true);
-        try {
-            await api.saveExtraPreferences(account, changes);
-            setChanges({});
-            setMessage(tr(lang, 'Сохранено', 'Saved'));
-        } catch (e) {
-            setMessage(ipcMessage(e));
-        } finally {
-            setBusy(false);
-        }
-    };
     const profileLabel = tr(lang, 'Профиль уведомлений', 'Notification profile');
     const smartLabel = tr(lang, 'Умные напоминания', 'Smart reminders');
     const miniLabel = tr(lang, 'Мини-виджет поверх окон', 'Always-on-top mini widget');
@@ -114,13 +102,9 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                 <select
                     className='field'
                     id='notification-profile'
-                    disabled={busy}
                     value={prefs.profile}
                     onChange={(e) =>
-                        setChanges((p) => ({
-                            ...p,
-                            profile: e.target.value as ExtraPreferences['profile'],
-                        }))
+                        change({ profile: e.target.value as ExtraPreferences['profile'] })
                     }
                 >
                     {PROFILES.map((p) => (
@@ -147,34 +131,28 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                 </div>
                 <Switch
                     label={smartLabel}
-                    disabled={busy}
                     checked={prefs.smart}
-                    onChange={(smart) => setChanges((p) => ({ ...p, smart }))}
+                    onChange={(smart) => change({ smart })}
                 />
             </div>
             {prefs.smart && (
                 <React.Fragment>
                     <div className='extra-fields'>
                         {(['normal', 'important', 'recurring'] as const).map((key, i) => (
-                            <label className='extra-field' key={key} data-setting={rules[i]}>
-                                {rules[i]}
-                                <NumberField
-                                    min={-1}
-                                    max={60}
-                                    disabled={busy}
-                                    value={prefs[key]}
-                                    onChange={(value) =>
-                                        setChanges((p) => ({ ...p, [key]: value }))
-                                    }
-                                />
-                            </label>
+                            <ReminderRule
+                                key={key}
+                                label={rules[i]}
+                                value={prefs[key]}
+                                fallback={DEFAULT_PREFERENCES[key]}
+                                onChange={(value) => change({ [key]: value })}
+                            />
                         ))}
                     </div>
                     <p className='hint'>
                         {tr(
                             lang,
-                            'Минуты до встречи; −1 отключает правило. Важные имеют приоритет. Глобальное отключение напоминаний действует всегда.',
-                            'Minutes before meeting; −1 disables rule. Important takes precedence. Global reminder disable always applies.',
+                            'Минуты до встречи. Важные имеют приоритет. Глобальное отключение напоминаний действует всегда.',
+                            'Minutes before meeting. Important takes precedence. Global reminder disable always applies.',
                         )}
                     </p>
                 </React.Fragment>
@@ -187,27 +165,11 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                 <div className='label'>{miniLabel}</div>
                 <Switch
                     label={miniLabel}
-                    disabled={busy}
                     checked={prefs.mini}
-                    onChange={(mini) => setChanges((p) => ({ ...p, mini }))}
+                    onChange={(mini) => change({ mini })}
                 />
             </div>
-            <CheckControls
-                value={prefs.checks}
-                ru={lang === 'ru'}
-                save={(checks) => setChanges((p) => ({ ...p, checks }))}
-            />
             <div className='action-row'>
-                <button
-                    className='btn'
-                    type='button'
-                    disabled={busy || !changed}
-                    onClick={() => {
-                        void save();
-                    }}
-                >
-                    {tr(lang, 'Применить', 'Apply')}
-                </button>
                 <button
                     type='button'
                     className='btn'

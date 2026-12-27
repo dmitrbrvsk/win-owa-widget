@@ -45,6 +45,7 @@ export function Preferences({
                     <div className='label'>{t.reminderLead}</div>
                     <select
                         className='field'
+                        aria-label={t.reminderLead}
                         value={s.reminderMinutes}
                         onChange={(e) => setS({ ...s, reminderMinutes: Number(e.target.value) })}
                     >
@@ -68,6 +69,7 @@ export function Preferences({
                     </div>
                     <select
                         className='field'
+                        aria-label={t.reminderStyle}
                         value={s.reminderStyle}
                         onChange={(e) =>
                             setS({
@@ -90,6 +92,7 @@ export function Preferences({
                     <div className='label'>{t.syncEvery}</div>
                     <select
                         className='field'
+                        aria-label={t.syncEvery}
                         value={s.syncIntervalMinutes}
                         onChange={(e) =>
                             setS({ ...s, syncIntervalMinutes: Number(e.target.value) })
@@ -116,6 +119,7 @@ export function Preferences({
                         <select
                             className='field'
                             style={{ width: 92 }}
+                            aria-label={`${t.workday}: ${t.workdayFrom}`}
                             value={s.workdayStartHour}
                             onChange={(e) => {
                                 const start = Number(e.target.value);
@@ -136,6 +140,7 @@ export function Preferences({
                         <select
                             className='field'
                             style={{ width: 92 }}
+                            aria-label={`${t.workday}: ${t.workdayTo}`}
                             value={s.workdayEndHour}
                             onChange={(e) => {
                                 const end = Number(e.target.value);

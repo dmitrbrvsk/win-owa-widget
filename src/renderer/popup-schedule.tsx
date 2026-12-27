@@ -10,14 +10,11 @@ import { AllDayMeetings } from './all-day-meetings';
 import { contrast } from './category-colors';
 import { ChangeButton } from './change-button';
 import { DaySchedule } from './day-schedule';
-import { FavoriteColleagues } from './favorite-colleagues';
-import { Favorites } from './favorites';
 import { eventColor, joinHost, type useI18n } from './hooks';
 import { Icon } from './icons';
-import { PopupInvitations } from './invitation-group';
 import { meetingMenuProps } from './meeting-menu';
 import { SearchResults } from './meeting-search';
-import { DailyBriefing } from './productivity';
+import { PopupTools } from './popup-tools';
 import { UpdateNoticeBanner } from './update-check';
 import { type usePopup } from './use-popup';
 
@@ -143,6 +140,7 @@ export function PopupSchedule({
     const descriptionId = React.useId();
     const next = wrapUp?.next;
     const when = next ? `${shortDay(next.start, lang)} · ${hm(next.start, lang)}` : '';
+    const banner = !wrapUp && isToday ? bannerEvent : undefined;
     return (
         <>
             {snap.updateNotice?.availableVersion && (
@@ -165,36 +163,6 @@ export function PopupSchedule({
             ) : (
                 <React.Fragment>
                     <ChangeButton snap={snap} now={now} lang={lang} toast={toast} />
-                    {invites.length > 0 && (
-                        <div className='invites'>
-                            <button
-                                type='button'
-                                className='invites-head'
-                                onClick={() => setInvitesOpen((v) => !v)}
-                                aria-expanded={invitesOpen}
-                            >
-                                <Icon name='mail' size={16} color='var(--accent)' />
-                                <span className='grow'>{t.invitations}</span>
-                                <span className='count tnum'>{invites.length}</span>
-                                <Icon name={invitesOpen ? 'chevU' : 'chevD'} size={14} />
-                            </button>
-                            {invitesOpen && (
-                                <PopupInvitations
-                                    invites={invites}
-                                    events={snap.events}
-                                    now={now}
-                                    lang={lang}
-                                    setOpen={setOpen}
-                                />
-                            )}
-                        </div>
-                    )}
-
-                    {!snap.settings.privacyMode && snap.sync.phase !== 'notConfigured' && (
-                        <FavoriteColleagues key={snap.participantGroups.account} snap={snap} />
-                    )}
-                    <Favorites events={shownEvents} now={now} lang={lang} onOpen={showEvent} />
-                    {isToday && <DailyBriefing snap={snap} now={now} />}
                     {wrapUp && (
                         <section className='banner'>
                             <div className='eyebrow'>
@@ -234,9 +202,9 @@ export function PopupSchedule({
                             )}
                         </section>
                     )}
-                    {!wrapUp && bannerEvent && isToday && (
+                    {banner && (
                         <Banner
-                            event={bannerEvent}
+                            event={banner}
                             now={now}
                             t={t}
                             lang={lang}
@@ -244,6 +212,22 @@ export function PopupSchedule({
                             onOpen={setOpen}
                         />
                     )}
+
+                    <PopupTools
+                        snap={snap}
+                        t={t}
+                        lang={lang}
+                        now={now}
+                        day={day}
+                        isToday={isToday}
+                        events={shownEvents.filter((e) => e.id !== banner?.id)}
+                        invites={invites}
+                        invitesOpen={invitesOpen}
+                        setInvitesOpen={setInvitesOpen}
+                        setOpen={setOpen}
+                        showEvent={showEvent}
+                        toast={toast}
+                    />
 
                     <AllDayMeetings
                         key={day.toDateString()}
@@ -261,7 +245,6 @@ export function PopupSchedule({
                         freeTime={freeTime}
                         workday={workday}
                         dayEvents={dayEvents}
-                        toast={toast}
                         join={join}
                         setOpen={setOpen}
                     />

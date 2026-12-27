@@ -104,7 +104,7 @@ it('routes Ctrl+F and Ctrl+K and lets the user close the palette', async () => {
     expect(element('dialog')).toBeTruthy();
 });
 
-it('recovers from initial selection and join errors with a transient message', async () => {
+it('keeps the last selection or join error until the person closes it', async () => {
     // Arrange
     const { api, snap } = await demo();
     vi.spyOn(api, 'getCalendarSelection').mockRejectedValue(new Error('stale selection'));
@@ -116,10 +116,13 @@ it('recovers from initial selection and join errors with a transient message', a
     await press('.join-dot');
     const link = element('.toast').textContent;
     await tick(5100);
+    const later = element('.toast').textContent;
+    await press('.toast button');
 
     // Assert
     expect(stale).toBe('stale selection');
     expect(link).toBe('link unavailable');
+    expect(later).toBe('link unavailable');
     expect(document.querySelector('.toast')).toBeNull();
 });
 

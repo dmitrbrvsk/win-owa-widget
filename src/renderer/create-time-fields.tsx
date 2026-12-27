@@ -44,6 +44,22 @@ export function CreateTimeFields({
         <div className='form-row'>
             <span className='form-label'>{t.fieldWhen}</span>
             <div className='when'>
+                <label className='when-all-day'>
+                    <input
+                        type='checkbox'
+                        checked={form.isAllDay}
+                        onChange={(e) =>
+                            onChange({
+                                isAllDay: e.target.checked,
+                                lastDate:
+                                    form.lastDate.localeCompare(form.slot.date) < 0
+                                        ? form.slot.date
+                                        : form.lastDate,
+                            })
+                        }
+                    />{' '}
+                    {lang === 'ru' ? 'Весь день' : 'All day'}
+                </label>
                 <div className={form.isAllDay ? 'date-range' : 'when-inputs'}>
                     <label>
                         {form.isAllDay && (lang === 'ru' ? 'Дата начала' : 'Start date')}

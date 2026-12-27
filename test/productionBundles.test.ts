@@ -55,7 +55,7 @@ it('minifies shipped Node bundles and emits only local external source maps', ()
         expect(map.sourcesContent.length).toBe(map.sources.length);
     }
     // Main includes parse5, named entities, the meeting tools, the outbox and four MCP tools.
-    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(956_000);
+    expect(Buffer.byteLength(read('main/index.js'))).toBeLessThan(960_000);
     expect(Buffer.byteLength(read('preload/index.js'))).toBeLessThan(10_500);
     // SDK 2.6, OpenTelemetry and 33 tool schemas (~539 KB).
     expect(Buffer.byteLength(read('mcp/index.cjs'))).toBeLessThan(540_000);

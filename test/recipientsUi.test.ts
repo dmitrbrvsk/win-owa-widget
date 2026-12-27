@@ -128,13 +128,13 @@ it('switches from a timed lunch to all-day leave with private visibility', async
     await click('Lunch');
     const lunch = element<HTMLSelectElement>('[aria-label="Availability status"]').value;
     await click('Time off');
-    await click('Private');
+    await press('.create-more input[type=checkbox]');
     const leave = element<HTMLSelectElement>('[aria-label="Availability status"]').value;
     const dates = Array.from(
         document.querySelectorAll<HTMLInputElement>('input[type=date]'),
         (field) => field.labels?.[0]?.textContent,
     );
-    await press('.when-inputs input[type=checkbox]');
+    await press('.when-all-day input');
     await choose('[aria-label="Availability status"]', 'tentative');
 
     // Assert

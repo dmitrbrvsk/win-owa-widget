@@ -29,6 +29,7 @@ export function openCalendar(selection?: CalendarSelection) {
     }
     appWindows.pendingCalendarSelection = selection ?? null;
     appWindows.calendarWin = createCalendarWindow(runtime.service.settings.theme);
+    guardUnsavedInput(appWindows.calendarWin);
     appWindows.calendarWin.on('closed', () => {
         appWindows.calendarWin = undefined;
         appWindows.pendingCalendarSelection = null;
@@ -106,8 +107,10 @@ export function openCreateMeeting(
     appWindows.pendingPrefill = prefill ?? null;
     const editor = createMeetingWindow(runtime.service.settings.theme);
     appWindows.createWin = editor;
-    guardUnsavedInput(editor, () => {
-        appWindows.closingEditor = undefined; // the other account's draft is not waiting any more
+    guardUnsavedInput(editor, {
+        onKeep: () => {
+            appWindows.closingEditor = undefined; // the other account's draft is not waiting any more
+        },
     });
     if (accountId) windowAccounts.set(editor.webContents, { id: accountId });
     editor.once('closed', () => {

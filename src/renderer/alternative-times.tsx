@@ -9,13 +9,14 @@ import { type CalendarEvent, type ReplyProposal } from '../shared/types';
 
 import { api } from './api';
 import { ipcMessage } from './hooks';
+import { type ShowToast } from './toast';
 
 type Found = Awaited<ReturnType<typeof alternatives>>;
 interface Props {
     event: CalendarEvent;
     events: CalendarEvent[];
     lang: Lang;
-    toast: (message: string) => void;
+    toast: ShowToast;
 }
 
 function Options({
@@ -58,7 +59,8 @@ function Options({
             action: 'tentative',
             comment,
         });
-        if (result.status === 'replied') toast(ru ? 'Предложение отправлено' : 'Times sent');
+        if (result.status === 'replied')
+            toast(ru ? 'Предложение отправлено' : 'Times sent', 'done');
     }
     return (
         <div className='schedule-block'>

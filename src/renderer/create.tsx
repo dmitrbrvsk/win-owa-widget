@@ -12,6 +12,7 @@ import { PlaceChips } from './frequent-chips';
 import { type useI18n } from './hooks';
 import { Icon } from './icons';
 import { MeetingGuests } from './meeting-guests';
+import { MeetingOptionsFields } from './meeting-options-fields';
 import { MeetingTemplates } from './meeting-templates';
 import { SeriesPlanner } from './series-planner';
 import { TimeAndRecurrence } from './time-and-recurrence';
@@ -169,6 +170,12 @@ export function Create({ snap }: { snap: Snapshot }) {
                             onChange={(e) => patch({ location: e.target.value })}
                         />
                     </div>
+                    <PlaceChips
+                        places={frequent.places}
+                        location={form.location}
+                        t={t}
+                        onPick={(place) => patch({ location: place.slice(0, FIELD_MAX) })}
+                    />
                     <Conference
                         key={JSON.stringify([snap.selectedAccountId, form.editId])}
                         source={snap.selectedAccountId}
@@ -197,12 +204,6 @@ export function Create({ snap }: { snap: Snapshot }) {
                             })
                         }
                     />
-                    <PlaceChips
-                        places={frequent.places}
-                        location={form.location}
-                        t={t}
-                        onPick={(place) => patch({ location: place.slice(0, FIELD_MAX) })}
-                    />
 
                     <div className='form-row'>
                         <label htmlFor='cm-body'>{t.fieldBody}</label>
@@ -213,6 +214,12 @@ export function Create({ snap }: { snap: Snapshot }) {
                             </p>
                         )}
                     </div>
+                    <MeetingOptionsFields
+                        value={form}
+                        date={form.slot.date}
+                        lang={lang}
+                        onChange={patch}
+                    />
                 </fieldset>
             </form>
 

@@ -46,13 +46,14 @@ function lookup(input: HTMLInputElement) {
     return results.toSorted((a, b) => a.priority - b.priority);
 }
 
-function jump({ target }: Match) {
+/** Brings a part of the page into view and hands it the keyboard. */
+export function reveal(target: HTMLElement, block: ScrollLogicalPosition) {
     if (!target.isConnected) return;
     const details = target.closest('details');
     if (details) details.open = true;
     if (target.tabIndex < 0) target.tabIndex = -1;
     target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: 'center' });
+    target.scrollIntoView({ block });
 }
 
 export function SettingsSearch({ lang }: { lang: Lang }) {
@@ -106,7 +107,7 @@ export function SettingsSearch({ lang }: { lang: Lang }) {
                     escape(e);
                     if (e.key === 'Enter' && results.length) {
                         e.preventDefault();
-                        jump(results[0]);
+                        reveal(results[0].target, 'center');
                         clear();
                     }
                 }}
@@ -122,7 +123,7 @@ export function SettingsSearch({ lang }: { lang: Lang }) {
                             onKeyDown={escape}
                             type='button'
                             onClick={() => {
-                                jump(result);
+                                reveal(result.target, 'center');
                                 clear();
                             }}
                         >

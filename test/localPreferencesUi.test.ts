@@ -2,10 +2,10 @@
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { ExtraSettings } from '../src/renderer/extra-settings';
+import { Settings } from '../src/renderer/settings';
 
-import { demo, element, press } from './demoScreen';
-import { click, render, typeText } from './uiWidget';
+import { demo, element, press, tick } from './demoScreen';
+import { click, render, t, typeText } from './uiWidget';
 
 vi.mock('../src/renderer/api', () => ({ api: {}, isBrowserDemo: true, preloadError: null }));
 
@@ -16,19 +16,20 @@ it.each(['restored', 'unavailable'] as const)(
         const { api, snap } = await demo();
         snap.extrasStorage = { nearLimit: true, recovery };
         const save = vi.spyOn(api, 'saveExtraPreferences');
-        await render(h(ExtraSettings, { snap }));
+        await render(h(Settings, { snap }));
 
         // Act
         const warnings = document.querySelectorAll('.msg.bad').length;
-        await press('[role=switch]');
-        await typeText(element<HTMLInputElement>('input[type=number]'), '12');
-        await press('[role=switch]', 1);
-        await press('details input[type=checkbox]');
+        await press('[role=switch][aria-label="Smart reminders"]');
+        await typeText(element<HTMLInputElement>('.extra-field input[type=number]'), '12');
+        await press('[role=switch][aria-label="Always-on-top mini widget"]');
+        await press('[aria-labelledby=meetings-title] details input[type=checkbox]');
         await typeText(
             element<HTMLInputElement>('input[placeholder="company.ru, example.org"]'),
             'example.org',
         );
-        await click('Apply');
+        await click(t.save);
+        await tick();
 
         // Assert
         expect(warnings).toBe(2);
@@ -48,7 +49,7 @@ it.each([true, false])(
         const history = vi.spyOn(api, 'getExtraHistory');
         if (failed) history.mockRejectedValue(new Error('missing'));
         else history.mockResolvedValue([]);
-        await render(h(ExtraSettings, { snap }));
+        await render(h(Settings, { snap }));
 
         // Act
         await click('Notification history');

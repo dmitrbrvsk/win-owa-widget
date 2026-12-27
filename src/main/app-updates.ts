@@ -136,7 +136,8 @@ export function createAppUpdates({
             );
             ensureCurrent();
             // Approved and checked: the installer would not wait for a question about unsaved input.
-            for (const editor of [appWindows.settingsWin, appWindows.createWin]) editor?.destroy();
+            const { settingsWin, createWin, calendarWin, popup } = appWindows;
+            for (const win of [settingsWin, createWin, calendarWin, popup]) win?.destroy();
             software.install(version);
         },
         stop() {

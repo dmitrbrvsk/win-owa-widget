@@ -58,6 +58,18 @@ export function weekStart(d: Date): Date {
     return new Date(d.getFullYear(), d.getMonth(), d.getDate() - back);
 }
 
+/**
+ * The week a search opens on: the current one while its working days still have hours ahead, otherwise
+ * the next, so that a Friday evening does not report that nobody has time.
+ */
+export function firstOpenWeek(now: Date, workdayEndHour: number): Date {
+    const monday = weekStart(now);
+    const [year, month, date] = [monday.getFullYear(), monday.getMonth(), monday.getDate()];
+    return now < new Date(year, month, date + 4, workdayEndHour)
+        ? monday
+        : new Date(year, month, date + 7);
+}
+
 /** The week as a request window: Monday 00:00 up to the next Monday 00:00 (a DST week is 167 or 169 hours long). */
 export function weekWindow(d: Date): { start: Date; end: Date } {
     const start = weekStart(d);

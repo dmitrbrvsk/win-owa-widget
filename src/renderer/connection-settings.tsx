@@ -14,7 +14,6 @@ export function ConnectionSettings(props: ConnectionProps) {
         acc,
         server,
         setAcc,
-        saveError,
         passwordDropped,
         lang,
         setPassword,
@@ -36,11 +35,6 @@ export function ConnectionSettings(props: ConnectionProps) {
                         {t.account}
                     </h2>
                     <div className='card'>
-                        {snap.accounts && saveError && (
-                            <div className='setting-row msg bad' role='alert'>
-                                {saveError}
-                            </div>
-                        )}
                         {snap.accounts && passwordDropped && (
                             <div className='setting-row msg bad' role='status'>
                                 {lang === 'en'
@@ -56,6 +50,7 @@ export function ConnectionSettings(props: ConnectionProps) {
                             </div>
                             <input
                                 className='field'
+                                aria-label={t.username}
                                 value={acc.username}
                                 spellCheck={false}
                                 autoComplete='username'
@@ -89,6 +84,7 @@ export function ConnectionSettings(props: ConnectionProps) {
                                     <input
                                         className='field'
                                         type='password'
+                                        aria-label={t.password}
                                         value={password}
                                         autoComplete='current-password'
                                         placeholder={storedPassword ? '••••••••' : ''}
@@ -163,18 +159,7 @@ export function ConnectionSettings(props: ConnectionProps) {
     );
 }
 
-function ServerSettings({
-    snap,
-    t,
-    acc,
-    server,
-    setAcc,
-    save,
-    serverSaved,
-    saveError,
-    passwordDropped,
-    serverChanged,
-}: ConnectionProps) {
+function ServerSettings({ snap, t, acc, server, setAcc, save, passwordDropped }: ConnectionProps) {
     return (
         <Fragment>
             <h2 data-keywords='адрес сервера owa exchange server url'>{t.server}</h2>
@@ -186,6 +171,7 @@ function ServerSettings({
                     </div>
                     <input
                         className={`field${acc.serverUrl && !server.ok ? ' bad' : ''}`}
+                        aria-label={t.serverUrl}
                         value={acc.serverUrl}
                         placeholder='mail.company.ru'
                         spellCheck={false}
@@ -193,7 +179,7 @@ function ServerSettings({
                         autoFocus={!snap.settings.account.serverUrl}
                         onChange={(e) => setAcc({ serverUrl: e.target.value })}
                         onKeyDown={(e) => {
-                            if (e.key === 'Enter' && server.ok) void save('server');
+                            if (e.key === 'Enter' && server.ok) void save();
                         }}
                     />
                 </div>
@@ -210,32 +196,12 @@ function ServerSettings({
                         ) : (
                             <div className='hint'>{t.serverProblem.empty}</div>
                         )}
-                        {serverSaved && (
-                            <div className='msg ok' role='status'>
-                                {t.serverSaved}
-                            </div>
-                        )}
-                        {saveError && (
-                            <div className='msg bad' role='alert'>
-                                {saveError}
-                            </div>
-                        )}
                         {passwordDropped && (
                             <div className='msg bad' role='status'>
                                 {t.passwordDropped}
                             </div>
                         )}
                     </div>
-                    <button
-                        type='button'
-                        className='btn primary'
-                        disabled={!server.ok || !serverChanged}
-                        onClick={() => {
-                            void save('server');
-                        }}
-                    >
-                        {t.saveServer}
-                    </button>
                 </div>
             </div>
         </Fragment>

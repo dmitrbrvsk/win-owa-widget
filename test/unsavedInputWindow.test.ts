@@ -6,6 +6,7 @@ import { bootWidget } from './widgetRuntime';
 const editors = [
     ['create', 'openCreateMeeting'],
     ['settings', 'openSettings'],
+    ['calendar', 'openCalendar'],
 ] as const;
 
 /** What Chromium emits when a page holds back its unload and the window is being closed. */
@@ -80,4 +81,23 @@ it('discards the draft of a former identity without asking', async () => {
 
     // Assert
     expect(win.destroyed).toBe(true);
+});
+
+it('keeps a popup with typed text quietly, and asks about it only on quit', async () => {
+    // Arrange
+    const h = await bootWidget();
+    const { dialog } = await import('electron');
+    const { showPopup } = await import('../src/main/popup-window');
+    const ask = vi.spyOn(dialog, 'showMessageBoxSync').mockReturnValue(1);
+    showPopup();
+
+    // Act
+    const released = closeHeld(h.win('popup'));
+    h.app.emit('before-quit');
+    const quit = closeHeld(h.win('popup'));
+
+    // Assert
+    expect(released.preventDefault).not.toHaveBeenCalled();
+    expect(quit.preventDefault).toHaveBeenCalledOnce();
+    expect(ask).toHaveBeenCalledOnce();
 });

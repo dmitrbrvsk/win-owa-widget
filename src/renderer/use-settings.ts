@@ -7,7 +7,7 @@ import { api } from './api';
 import { ipcMessage, useI18n } from './hooks';
 import { useUnsavedInput } from './unsaved-input';
 
-export function useSettings(snap: Snapshot) {
+export function useSettings(snap: Snapshot, saveExtras: () => Promise<void>) {
     const { t, lang } = useI18n(snap);
     const [s, setS] = useState<AppSettings>(snap.settings);
     /** The form as last saved: anything else in it would be lost with the window. */
@@ -15,7 +15,6 @@ export function useSettings(snap: Snapshot) {
     const [password, setPassword] = useState('');
     const [clearPassword, setClearPassword] = useState(false);
     const [saved, setSaved] = useState(false);
-    const [serverSaved, setServerSaved] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
     const [passwordDropped, setPasswordDropped] = useState(false);
     const [cacheMsg, setCacheMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -63,12 +62,13 @@ export function useSettings(snap: Snapshot) {
         }
     }
 
-    async function save(what: 'all' | 'server' = 'all') {
+    async function save() {
         setSaveError(null);
         setPasswordDropped(false);
         try {
             const result = await api.saveSettings(update(), snap.selectedAccountId);
             setPasswordDropped(result.passwordRemoved);
+            await saveExtras();
         } catch (e) {
             setSaveError(ipcMessage(e));
             return;
@@ -76,13 +76,8 @@ export function useSettings(snap: Snapshot) {
         setStored(s);
         setPassword('');
         setClearPassword(false);
-        if (what === 'server') {
-            setServerSaved(true);
-            setTimeout(() => setServerSaved(false), 3000);
-        } else {
-            setSaved(true);
-            setTimeout(() => setSaved(false), 2000);
-        }
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2000);
     }
 
     return {
@@ -92,6 +87,7 @@ export function useSettings(snap: Snapshot) {
         lang,
         save,
         saved,
+        saveError,
         connectionSettings: {
             snap,
             t,
@@ -99,10 +95,7 @@ export function useSettings(snap: Snapshot) {
             server,
             setAcc,
             save,
-            serverSaved,
-            saveError,
             passwordDropped,
-            serverChanged,
             lang,
             setPassword,
             storedPassword,

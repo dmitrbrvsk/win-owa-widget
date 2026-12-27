@@ -1,7 +1,7 @@
 // "This overlaps your other meeting": shown on a meeting's card, before the person answers it.
 // It reads only the calendar the widget already holds. Declining the other meeting is one more
 // answer to its organizer, so it asks twice, in the button itself, before it goes.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { canDecline, conflictsOf, MAX_CONFLICTS_SHOWN } from '../shared/conflicts';
 import { displayTitle } from '../shared/events';
@@ -10,15 +10,16 @@ import { type Dict, type Lang } from '../shared/i18n';
 import { type CalendarEvent } from '../shared/types';
 
 import { api } from './api';
-import { ipcMessage } from './hooks';
+import { ipcMessage, useConfirmPress } from './hooks';
 import { Icon } from './icons';
+import { type ShowToast } from './toast';
 
 interface Props {
     event: CalendarEvent;
     events: CalendarEvent[];
     t: Dict;
     lang: Lang;
-    toast: (msg: string) => void;
+    toast: ShowToast;
     /** Collisions to show instead of computing them: the proposed time of a reply uses the same list. */
     conflicts?: CalendarEvent[];
     title?: string;
@@ -31,29 +32,18 @@ export function ConflictNote({ event, events, t, lang, toast, conflicts, title, 
         () => conflicts ?? conflictsOf(event, events),
         [conflicts, event, events],
     );
-    const [armed, setArmed] = useState<string | null>(null);
+    const { armed, confirmed } = useConfirmPress();
     const [busy, setBusy] = useState(false);
-
-    // The second press has to follow the first closely: an armed button disarms itself.
-    useEffect(() => {
-        if (!armed) return;
-        const timer = setTimeout(() => setArmed(null), 4000);
-        return () => clearTimeout(timer);
-    }, [armed]);
 
     if (!found.length) return null;
     const shown = found.slice(0, MAX_CONFLICTS_SHOWN);
 
     async function decline(other: CalendarEvent) {
-        if (armed !== other.id) {
-            setArmed(other.id);
-            return;
-        }
-        setArmed(null);
+        if (!confirmed(other.id)) return;
         setBusy(true);
         try {
             await api.respond(other.id, 'decline');
-            toast(t.conflictDeclined);
+            toast(t.conflictDeclined, 'done');
         } catch (e) {
             toast(ipcMessage(e));
         } finally {
@@ -81,7 +71,7 @@ export function ConflictNote({ event, events, t, lang, toast, conflicts, title, 
                                     void decline(c);
                                 }}
                             >
-                                {armed === c.id ? t.conflictDeclineSure : t.conflictDecline}
+                                {armed === c.id ? t.declineSure : t.conflictDecline}
                             </button>
                         )}
                     </div>

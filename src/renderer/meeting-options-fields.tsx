@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 import { type Lang } from '../shared/i18n';
 import { SHOW_AS, type ShowAs, showAsLabel } from '../shared/meeting-options';
 
@@ -22,7 +20,13 @@ export function MeetingOptionsFields({
     onChange: (patch: Partial<Options>) => void;
 }) {
     return (
-        <React.Fragment>
+        // Rarely changed, so folded; opened when the meeting already differs from the usual.
+        <details className='create-more' open={value.showAs !== 'busy' || value.isPrivate}>
+            <summary>
+                {lang === 'ru'
+                    ? 'Тип события, занятость, приватность'
+                    : 'Event type, availability, privacy'}
+            </summary>
             <div className='form-row'>
                 <span className='form-label'>{lang === 'ru' ? 'Тип события' : 'Event type'}</span>
                 <div className='quick'>
@@ -53,13 +57,6 @@ export function MeetingOptionsFields({
                     >
                         {lang === 'ru' ? 'Обед' : 'Lunch'}
                     </button>
-                    <button
-                        type='button'
-                        className='btn compact'
-                        onClick={() => onChange({ isPrivate: true })}
-                    >
-                        {lang === 'ru' ? 'Личное' : 'Private'}
-                    </button>
                 </div>
             </div>
             <div className='form-row'>
@@ -80,22 +77,6 @@ export function MeetingOptionsFields({
                     <label>
                         <input
                             type='checkbox'
-                            checked={value.isAllDay}
-                            onChange={(e) =>
-                                onChange({
-                                    isAllDay: e.target.checked,
-                                    lastDate:
-                                        value.lastDate.localeCompare(date) < 0
-                                            ? date
-                                            : value.lastDate,
-                                })
-                            }
-                        />{' '}
-                        {lang === 'ru' ? 'Весь день' : 'All day'}
-                    </label>
-                    <label>
-                        <input
-                            type='checkbox'
                             checked={value.isPrivate}
                             onChange={(e) => onChange({ isPrivate: e.target.checked })}
                         />{' '}
@@ -103,6 +84,6 @@ export function MeetingOptionsFields({
                     </label>
                 </div>
             </div>
-        </React.Fragment>
+        </details>
     );
 }

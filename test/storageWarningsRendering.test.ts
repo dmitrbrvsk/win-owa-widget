@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_SETTINGS } from './src/main/store.defaults';
 import { Calendar } from './src/renderer/calendar';
 import { ExtraSettings } from './src/renderer/extra-settings';
+import { DEFAULT_PREFERENCES } from './src/shared/meeting-extras';
 import { Popup } from './src/renderer/popup';
 
 const snapshot = {
@@ -23,10 +24,14 @@ const snapshot = {
     logPath: '',
     taskbarLight: false,
 };
-const render = (component, overrides = {}) =>
-    renderToStaticMarkup(createElement(component, { snap: { ...snapshot, ...overrides } }));
+const render = (component, overrides = {}, props = {}) =>
+    renderToStaticMarkup(createElement(component, { ...props, snap: { ...snapshot, ...overrides } }));
 const storage = (extrasStorage, language = 'en') =>
-    render(ExtraSettings, { extrasStorage, settings: { ...snapshot.settings, language } });
+    render(
+        ExtraSettings,
+        { extrasStorage, settings: { ...snapshot.settings, language } },
+        { extras: { prefs: DEFAULT_PREFERENCES } },
+    );
 const withCacheFailure = (component, language = 'en') => render(component, {
     sync: { ...snapshot.sync, cacheWriteFailed: true },
     settings: { ...snapshot.settings, language },
