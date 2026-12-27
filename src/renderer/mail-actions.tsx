@@ -1,6 +1,7 @@
 import { canMoveTo, type MailEdit, type MailFolderView, type MailMessage } from '../shared/mail';
 
 import { Icon } from './icons';
+import { trashFor } from './mail-rows';
 
 export interface MailControls {
     folders: MailFolderView[];
@@ -26,7 +27,7 @@ export function MailActions({
     const destinations = controls.folders.filter((folder) =>
         messages.every((message) => canMoveTo(folder, message.parentFolderId)),
     );
-    const trash = destinations.find((folder) => folder.id === 'deleteditems');
+    const trash = trashFor(controls.folders, messages);
     const readLabel = en ? 'Mark as read' : 'Отметить прочитанным';
     const unreadLabel = en ? 'Mark as unread' : 'Отметить непрочитанным';
     const setFlag = en ? 'Flag' : 'Поставить флаг';

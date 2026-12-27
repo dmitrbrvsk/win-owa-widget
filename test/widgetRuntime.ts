@@ -26,7 +26,6 @@ interface MenuItem {
     enabled?: boolean;
     click?: () => void;
 }
-
 export async function bootWidget(
     demo = true,
     locale = 'en',
@@ -152,6 +151,7 @@ export async function bootWidget(
             this.webContents.emit('destroyed');
             this.emit('closed');
         }
+        destroy = () => this.close();
     }
     const tray = Object.assign(new EventEmitter(), {
         setContextMenu: vi.fn(),

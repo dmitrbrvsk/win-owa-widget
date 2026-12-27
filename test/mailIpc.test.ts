@@ -9,19 +9,24 @@ import { IPC } from '../src/shared/types';
 
 const ui = vi.hoisted(() => ({
     closed: undefined as (() => void) | undefined,
-    contents: { isDestroyed: () => false },
+    ask: vi.fn(() => 0),
+    contents: {
+        isDestroyed: () => false,
+        on: vi.fn<(event: string, listener: (event: object) => void) => void>(),
+    },
     window: {
         isDestroyed: () => false,
         isMinimized: () => false,
         restore: vi.fn(),
         show: vi.fn(),
         focus: vi.fn(),
-        close: vi.fn(),
+        destroy: vi.fn(),
         once: vi.fn(),
         webContents: {},
     },
 }));
 vi.mock('electron', () => ({
+    dialog: { showMessageBoxSync: ui.ask },
     BrowserWindow: {
         fromWebContents: (sender: unknown) => (sender === ui.contents ? ui.window : undefined),
     },
@@ -35,7 +40,7 @@ beforeEach(() => {
     ui.window.once.mockImplementation((name: string, callback: () => void) => {
         if (name === 'closed') ui.closed = callback;
     });
-    ui.window.close.mockImplementation(() => ui.closed?.());
+    ui.window.destroy.mockImplementation(() => ui.closed?.());
 });
 
 describe('mail IPC is gated independently of calendar access', () => {
@@ -98,8 +103,23 @@ describe('mail IPC is gated independently of calendar access', () => {
         expect(f.inbox).toHaveBeenCalledOnce();
         f.settings.mailEnabled = false;
         f.controller.invalidate();
-        expect(ui.window.close).toHaveBeenCalledOnce();
+        // close() would let an unsent draft hold the window open in privacy mode.
+        expect(ui.window.destroy).toHaveBeenCalledOnce();
         expect(() => f.call(IPC.mailInbox, ui.contents, 'owner', 0)).toThrow();
+    });
+    it('lets the window leave an unsent draft only after consent', () => {
+        const f = setup(true);
+        f.call(IPC.openMail);
+        const [, unload] = ui.contents.on.mock.calls.find(
+            ([name]) => name === 'will-prevent-unload',
+        )!;
+        const preventDefault = vi.fn();
+        unload({ preventDefault });
+        expect(preventDefault).not.toHaveBeenCalled();
+        ui.ask.mockReturnValueOnce(1);
+        unload({ preventDefault });
+        expect(preventDefault).toHaveBeenCalledOnce();
+        expect(ui.ask).toHaveBeenCalledTimes(2);
     });
     it('reviews the entire desktop draft and cancels before the final send', async () => {
         const f = setup(true);

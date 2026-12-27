@@ -1,4 +1,4 @@
-import { BrowserWindow, type IpcMainInvokeEvent, type WebContents } from 'electron';
+import { BrowserWindow, dialog, type IpcMainInvokeEvent, type WebContents } from 'electron';
 
 import { type AppSettings, IPC } from '../shared/types';
 
@@ -75,6 +75,19 @@ export function registerMail(deps: Dependencies) {
         }
         return session;
     };
+    /** The page holds an unsent draft. Electron needs the answer before it can go on. */
+    function discardsDraft(parent: BrowserWindow) {
+        const en = deps.settings().language === 'en';
+        return (
+            dialog.showMessageBoxSync(parent, {
+                type: 'question',
+                message: en ? 'Discard the unsent draft?' : 'Удалить неотправленный черновик?',
+                buttons: en ? ['Keep editing', 'Discard'] : ['Вернуться', 'Удалить'],
+                defaultId: 0,
+                cancelId: 0,
+            }) === 1
+        );
+    }
     function open() {
         permitted();
         if (window && !window.isDestroyed()) {
@@ -87,6 +100,9 @@ export function registerMail(deps: Dependencies) {
         window = created;
         const contents = created.webContents;
         deps.bind(contents);
+        contents.on('will-prevent-unload', (event) => {
+            if (discardsDraft(created)) event.preventDefault();
+        });
         created.once('closed', () => {
             sessions.get(contents)?.invalidate();
             if (window === created) window = undefined;
@@ -121,7 +137,8 @@ export function registerMail(deps: Dependencies) {
         invalidate() {
             if (window && !window.isDestroyed()) {
                 sessions.get(window.webContents)?.invalidate();
-                window.close();
+                // Not close(): an unsent draft must not keep mail on screen.
+                window.destroy();
             }
         },
     };

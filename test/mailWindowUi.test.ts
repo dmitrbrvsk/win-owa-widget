@@ -215,6 +215,10 @@ it('keeps the draft on send failure and clears it on explicit close', async () =
     await click('Отправить');
     const error = document.querySelector('[role=alert]')?.textContent;
     const draft = document.querySelector('textarea')!.value;
+    vi.stubGlobal(
+        'confirm',
+        vi.fn(() => true),
+    );
     await click('Закрыть черновик');
     await click('Написать');
 

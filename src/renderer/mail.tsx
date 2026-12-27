@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 
-import { isInFolder, type MailEdit, type MailFolderView, type MailMessage } from '../shared/mail';
+import {
+    isInFolder,
+    type MailEdit,
+    type MailFolderView,
+    type MailMessage,
+    type MailReplyKind,
+} from '../shared/mail';
 import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
@@ -9,10 +15,11 @@ import { type Compose, MailComposer } from './mail-composer';
 import { MailFolders } from './mail-folders';
 import { MailList } from './mail-list';
 import { MailNotices } from './mail-notices';
-import { applyToThread, rowEdit } from './mail-rows';
+import { applyToThread, newestMessage, rowEdit, trashFor } from './mail-rows';
 import { Thread } from './mail-thread';
 import { MailToolbar } from './mail-toolbar';
 import { useMailActions } from './use-mail-actions';
+import { useMailKeys } from './use-mail-keys';
 import { useMailList } from './use-mail-list';
 import { useMailThread, useReadOnOpen } from './use-mail-thread';
 
@@ -69,6 +76,15 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
         clearSelection();
         list.reload();
     };
+    const openRow = (id: string) => {
+        select(id);
+        setNotice('');
+        setError('');
+    };
+    const startNew = () => {
+        setNotice('');
+        setCompose({ kind: 'new' });
+    };
     const actions = useMailActions(account, {
         en,
         folders,
@@ -82,6 +98,46 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
         },
     });
     const locked = !!compose || actions.pending;
+    const change = (ids: string[], edit: MailEdit) => {
+        keepUnread();
+        return actions.change(ids, edit);
+    };
+    const newest = newestMessage(messages);
+    const answer = (kind: MailReplyKind) =>
+        newest && !newest.isDraft && (kind === 'reply' || !list.classic)
+            ? () => setCompose({ kind, source: newest })
+            : undefined;
+    const step = (offset: number) => () => {
+        const at = list.rows.findIndex((row) => row.id === selected);
+        const index = at === -1 ? 0 : at + offset;
+        const row = list.rows.at(index);
+        if (index < 0 || !row) return;
+        openRow(row.id);
+        // Focusing the row also scrolls it into view.
+        document.querySelectorAll<HTMLElement>('.mail-row')[index]?.focus();
+    };
+    const deletable = list.classic ? messages : conversation;
+    const trash = trashFor(folders, deletable);
+    useMailKeys(
+        locked
+            ? {}
+            : {
+                  next: step(1),
+                  previous: step(-1),
+                  reply: answer('reply'),
+                  replyAll: answer('reply_all'),
+                  forward: answer('forward'),
+                  compose: startNew,
+                  delete: trash
+                      ? () => {
+                            void change(
+                                deletable.map((message) => message.id),
+                                { action: 'move', folder: trash.id },
+                            );
+                        }
+                      : undefined,
+              },
+    );
     const startOver = () => {
         actions.dismiss();
         clearSelection();
@@ -120,10 +176,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                     actions.dismiss();
                     reset();
                 }}
-                onNew={() => {
-                    setNotice('');
-                    setCompose({ kind: 'new' });
-                }}
+                onNew={startNew}
             />
             <MailNotices
                 demo={snap.demo}
@@ -155,11 +208,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                     hasMore={list.hasMore}
                     selected={selected}
                     disabled={locked}
-                    onSelect={(id) => {
-                        select(id);
-                        setNotice('');
-                        setError('');
-                    }}
+                    onSelect={openRow}
                     onMore={list.loadMore}
                 />
                 <section
@@ -189,14 +238,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                             error={opened.error}
                             conversation={conversation}
                             markRead={mailMarkRead}
-                            controls={{
-                                folders,
-                                pending: actions.pending,
-                                change: (ids, edit) => {
-                                    keepUnread();
-                                    return actions.change(ids, edit);
-                                },
-                            }}
+                            controls={{ folders, pending: actions.pending, change }}
                             classic={list.classic}
                             onReply={(kind, source) => setCompose({ kind, source })}
                         />

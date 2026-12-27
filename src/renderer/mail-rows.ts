@@ -1,4 +1,5 @@
 import {
+    canMoveTo,
     type MailEdit,
     type MailFolderView,
     type MailMessage,
@@ -20,6 +21,23 @@ function marked(edit: Exclude<MailEdit, { action: 'move' }>) {
     return edit.action === 'read' || edit.action === 'unread'
         ? { isRead: edit.action === 'read' }
         : { isFlagged: edit.action === 'flag' };
+}
+
+export function newestMessage(messages: MailMessage[]): MailMessage | undefined {
+    return messages.reduce<MailMessage | undefined>(
+        (newest, message) => (!newest || message.received > newest.received ? message : newest),
+        undefined,
+    );
+}
+
+/** Where "Delete" may put all these messages; none when one of them is already there. */
+export function trashFor(folders: MailFolderView[], messages: MailMessage[]) {
+    return folders.find(
+        (folder) =>
+            folder.id === 'deleteditems' &&
+            messages.length > 0 &&
+            messages.every((message) => canMoveTo(folder, message.parentFolderId)),
+    );
 }
 
 /** The list as it looks after a confirmed change, without asking the server again. */

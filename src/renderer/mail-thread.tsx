@@ -3,6 +3,7 @@ import { type MailMessage, type MailReplyKind, type MailThreadView } from '../sh
 import { Icon } from './icons';
 import { MailActions, type MailControls } from './mail-actions';
 import { MailReader } from './mail-reader';
+import { newestMessage } from './mail-rows';
 
 export function Thread({
     account,
@@ -37,8 +38,8 @@ export function Thread({
         );
     if (!thread) return <p role='status'>{en ? 'Loading…' : 'Загрузка…'}</p>;
     const { messages, incomplete } = thread;
-    if (!messages.length) return <p>{en ? 'Message unavailable' : 'Письмо недоступно'}</p>;
-    const newest = messages.reduce((a, b) => (b.received > a.received ? b : a));
+    const newest = newestMessage(messages);
+    if (!newest) return <p>{en ? 'Message unavailable' : 'Письмо недоступно'}</p>;
     // The newest message is open and has these very buttons under it.
     const repeated = conversation.length === 1 && conversation[0].id === newest.id;
     return (

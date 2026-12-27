@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 
 import {
     MAIL_BODY_LIMIT,
@@ -38,6 +38,16 @@ function draftOf({ kind, source }: Compose, { to, subject, body }: Fields): Mail
         : { kind, replyToId, body };
 }
 
+/** Makes closing or reloading the window ask first while a draft is typed. */
+function useKeptPage(keep: boolean) {
+    useEffect(() => {
+        if (!keep) return;
+        const hold = (event: BeforeUnloadEvent) => event.preventDefault();
+        window.addEventListener('beforeunload', hold);
+        return () => window.removeEventListener('beforeunload', hold);
+    }, [keep]);
+}
+
 export function MailComposer({
     account,
     compose,
@@ -56,6 +66,13 @@ export function MailComposer({
     const [error, setError] = useState('');
     const [uncertain, setUncertain] = useState(false);
     const set = (patch: Partial<Fields>) => setFields((old) => ({ ...old, ...patch }));
+    const typed = !!(fields.to + fields.subject + fields.body).trim();
+    useKeptPage(typed);
+    const close = () => {
+        const question = en ? 'Discard the unsent draft?' : 'Удалить неотправленный черновик?';
+        // eslint-disable-next-line no-alert -- A native question, like the one before sending.
+        if (!typed || window.confirm(question)) onClose();
+    };
     async function send() {
         setBusy(true);
         setError('');
@@ -106,7 +123,7 @@ export function MailComposer({
                 <button type='submit' className='btn primary' disabled={busy || uncertain}>
                     {busy ? (en ? 'Sending…' : 'Отправка…') : en ? 'Send' : 'Отправить'}
                 </button>
-                <button type='button' className='btn' disabled={busy} onClick={onClose}>
+                <button type='button' className='btn' disabled={busy} onClick={close}>
                     {en ? 'Close draft' : 'Закрыть черновик'}
                 </button>
             </div>
