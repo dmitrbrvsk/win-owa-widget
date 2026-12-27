@@ -10,6 +10,8 @@ import {
 
 export { MAIL_BODY_LIMIT } from './mail-fields';
 export const MAIL_PAGE_SIZE = 25;
+/** How many people one letter written in the window may reach. */
+export const MAIL_RECIPIENT_LIMIT = 20;
 /** The main process no longer knows a listed item; the window lists again and retries. */
 export const MAIL_STALE = 'Обновите список писем / Refresh mail';
 export interface MailAddress {
@@ -93,6 +95,8 @@ export interface MailFolderView {
 export interface MailThreadView {
     messages: MailMessage[];
     incomplete?: boolean;
+    /** The conversation has more messages than were read. */
+    hasOlder?: boolean;
 }
 
 export function isInFolder(
@@ -186,7 +190,7 @@ export function parseMailDraft(raw: unknown): MailDraft {
     if (r.kind === 'reply' || r.kind === 'reply_all')
         return { kind: r.kind, replyToId: mailId(r.replyToId), body };
     if (r.kind !== 'new' && r.kind !== 'forward') throw new Error('Invalid mail draft');
-    const { to, cc } = mailRecipients(r.to, r.cc ?? [], 20);
+    const { to, cc } = mailRecipients(r.to, r.cc ?? [], MAIL_RECIPIENT_LIMIT);
     return r.kind === 'forward'
         ? { kind: 'forward', replyToId: mailId(r.replyToId), to, cc, body }
         : { kind: 'new', to, cc, subject: mailSubject(r.subject, 200), body };

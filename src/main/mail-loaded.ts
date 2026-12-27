@@ -33,6 +33,12 @@ export class LoadedMessages {
         while (this.items.size > SEEN_LIMIT) this.items.delete(this.items.keys().next().value!);
     }
 
+    /** A message listed again keeps what was already read of it, while that is fresh. */
+    list(id: string) {
+        const item = this.items.get(id);
+        if (!item || item.until <= Date.now()) this.remember(id);
+    }
+
     /** For an answer the age does not matter: the original is read from the server again. */
     known(id: string) {
         const item = this.items.get(id);

@@ -10,6 +10,7 @@ import {
 
 import { api } from './api';
 import { ipcMessage } from './hooks';
+import { readRecipients } from './mail-recipients';
 import { useUnsavedInput } from './unsaved-input';
 
 export interface Compose {
@@ -33,11 +34,12 @@ interface Fields {
     body: string;
 }
 
-const addressesIn = (field: string) => field.split(/[,;\s]+/).filter(Boolean);
-
-function draftOf({ kind, source }: Compose, { to, cc, subject, body }: Fields): MailDraft {
-    const copies = addressesIn(cc);
-    const people = { to: addressesIn(to), ...(copies.length > 0 && { cc: copies }) };
+function draftOf(
+    { kind, source }: Compose,
+    { subject, body }: Fields,
+    { to, cc }: { to: string[]; cc: string[] },
+): MailDraft {
+    const people = { to, ...(cc.length > 0 && { cc }) };
     if (kind === 'new') return { kind, ...people, subject, body };
     const replyToId = source!.id;
     return kind === 'forward' ? { kind, replyToId, ...people, body } : { kind, replyToId, body };
@@ -69,10 +71,12 @@ export function MailComposer({
         if (!typed || window.confirm(question)) onClose();
     };
     async function send() {
+        const { problem, ...people } = readRecipients(fields.to, fields.cc, en);
+        setError(problem);
+        if (problem) return;
         setBusy(true);
-        setError('');
         try {
-            const result = await api.mailSend(account, draftOf(compose, fields));
+            const result = await api.mailSend(account, draftOf(compose, fields, people));
             if (result.status === 'sent') onSent();
             if (result.status === 'uncertain') setUncertain(true);
         } catch (e) {

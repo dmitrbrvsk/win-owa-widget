@@ -70,21 +70,31 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
     };
     const steps = useRowSteps(list.rows, selected, openRow);
 
+    /** More of the conversation exists than was read: only the server knows what is left of it. */
+    async function reread(edit: MailEdit) {
+        await list.refresh();
+        if (edit.action === 'move') opened.retry();
+    }
     function show(ids: string[], edit: MailEdit) {
+        opened.patch(ids, edit);
+        recount((value) => value + 1);
+        if (opened.thread?.hasOlder) {
+            // After a failure the list that is already shown simply stays.
+            void reread(edit).catch(() => {});
+            return;
+        }
         const row = rowEdit(applyToThread(messages, ids, edit).filter(inView), edit);
         if (row?.action === 'move') {
             steps.leaving();
             pin('');
         }
         if (row) list.patch(listed, row);
-        opened.patch(ids, edit);
-        recount((value) => value + 1);
     }
     useMailNews(snap.selectedAccountId, () => {
         // The open conversation stays readable even if new mail pushes it off the loaded rows.
         pin(listed);
         recount((value) => value + 1);
-        return list.refresh();
+        return list.refreshTop();
     });
     const keepUnread = useReadOnOpen(account, opened, mailMarkRead, (ids) =>
         show(ids, { action: 'read' }),

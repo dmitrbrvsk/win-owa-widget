@@ -98,3 +98,45 @@ it('names the copy in the demo confirmation', async () => {
     });
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('b@example.com'));
 });
+
+async function writeTo(to: string, cc = '') {
+    await setup();
+    await click('New email');
+    const [toField, ccField, subject] = inputs();
+    await typeText(toField, to);
+    await typeText(ccField, cc);
+    await typeText(subject, 'Hello');
+    await typeText(comment(), 'Hi');
+    await click('Send');
+}
+const problem = () => document.querySelector('.mail-compose [role=alert]')?.textContent;
+
+it('takes addresses pasted the way Outlook copies them', async () => {
+    await writeTo(
+        'Петров, Иван <ivan@example.com>; "Анна" <anna@example.com>',
+        '<petr@example.com>',
+    );
+    expect(api.mailSend).toHaveBeenCalledExactlyOnceWith('work', {
+        kind: 'new',
+        to: ['ivan@example.com', 'anna@example.com'],
+        cc: ['petr@example.com'],
+        subject: 'Hello',
+        body: 'Hi',
+    });
+});
+
+it.each([
+    ['ivan@example', 'ivan@example'],
+    ['ivan@example.com, anna.example.com', 'anna.example.com'],
+    ['Иван <ivan@>', 'ivan@'],
+])('names the wrong address in %s instead of sending', async (to, wrong) => {
+    await writeTo(to);
+    expect(api.mailSend).not.toHaveBeenCalled();
+    expect(problem()).toBe(`Check the address: ${wrong}`);
+});
+
+it('says how many people one letter may reach', async () => {
+    await writeTo(Array.from({ length: 21 }, (_, i) => `p${i}@example.com`).join(', '));
+    expect(api.mailSend).not.toHaveBeenCalled();
+    expect(problem()).toBe('A letter can have up to 20 recipients');
+});

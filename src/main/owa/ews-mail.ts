@@ -38,6 +38,15 @@ export function messageSoap(id: string): string {
     );
 }
 
+/** Meeting requests, answers and cancellations are letters under element names of their own. */
+const LETTERS = new Set([
+    'Message',
+    'MeetingMessage',
+    'MeetingRequest',
+    'MeetingResponse',
+    'MeetingCancellation',
+]);
+
 interface Node {
     name: string;
     attrs: string;
@@ -50,7 +59,8 @@ function tree(xml: string): Node {
     const root: Node = { name: '', attrs: '', value: '', children: [] };
     const stack = [root];
     let count = 0;
-    for (const token of xmlTokens(xml)) {
+    // The whole text of a node: the tokenizer's own cap would cut a long letter unnoticed.
+    for (const token of xmlTokens(xml, undefined, xml.length)) {
         const top = stack.at(-1)!;
         count += 1;
         if (count > 30_000 || stack.length > 32)
@@ -62,7 +72,8 @@ function tree(xml: string): Node {
         } else if (token.t === 'close') {
             if (stack.length < 2 || stack.pop()!.name !== token.name)
                 throw new Error('Invalid Exchange XML');
-        } else top.value = (top.value + token.text).slice(0, MAIL_BODY_LIMIT);
+            // One character over the limit tells a cut body from one that just fits.
+        } else top.value = (top.value + token.text).slice(0, MAIL_BODY_LIMIT + 1);
     }
     if (stack.length !== 1) throw new Error('Incomplete Exchange XML');
     return root;
@@ -144,7 +155,7 @@ export function parseInbox(xml: string, offset: number): MailPage {
     const folder = required(response(xml, 'FindItem'), 'RootFolder');
     const items = required(folder, 'Items');
     if (items.children.length > MAIL_PAGE_SIZE) throw new Error('Exchange: inbox page too large');
-    const messages = items.children.filter((n) => n.name === 'Message').map(summary);
+    const messages = items.children.filter((n) => LETTERS.has(n.name)).map(summary);
     const next = Number(xmlAttr(folder.attrs, 'IndexedPagingOffset'));
     const more = xmlAttr(folder.attrs, 'IncludesLastItemInRange');
     if (more !== 'true' && more !== 'false') throw new Error('Exchange: missing paging state');
@@ -155,13 +166,14 @@ export function parseInbox(xml: string, offset: number): MailPage {
 export function parseMessage(xml: string, expectedId: string): MailMessage {
     const items = required(response(xml, 'GetItem'), 'Items');
     const [node] = items.children;
-    if (items.children.length !== 1 || node.name !== 'Message')
+    if (items.children.length !== 1 || !LETTERS.has(node.name))
         throw new Error('Exchange: expected an email message');
     const item = summary(node);
     if (item.id !== expectedId) throw new Error('Exchange: unexpected message id');
     const body = child(node, 'Body');
     if (body && (xmlAttr(body.attrs, 'BodyType') !== 'Text' || body.children.length))
         throw new Error('Exchange: expected plain text');
+    const text = body?.value ?? '';
     const reply = child(node, 'ReplyTo');
     const incomplete =
         reply &&
@@ -173,7 +185,8 @@ export function parseMessage(xml: string, expectedId: string): MailMessage {
     const cut = [to, cc].some((list) => mailboxes(list).length > RECIPIENT_LIMIT);
     return {
         ...item,
-        body: body?.value ?? '',
+        body: text.slice(0, MAIL_BODY_LIMIT),
+        ...(text.length > MAIL_BODY_LIMIT ? { truncated: true } : {}),
         to: addresses(to),
         cc: addresses(cc),
         ...(cut ? { recipientsIncomplete: true } : {}),
