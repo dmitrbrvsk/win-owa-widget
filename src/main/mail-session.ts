@@ -157,17 +157,22 @@ export class MailSession {
                 if (page.cursor) this.cursors.add(key(page.cursor));
                 while (this.cursors.size > SEEN_LIMIT)
                     this.cursors.delete(this.cursors.values().next().value!);
-                for (const item of page.messages) {
-                    this.threads.delete(item.id);
-                    this.threads.set(item.id, {
-                        until: Date.now() + 300_000,
-                        deleted: folder === 'deleteditems' || folder === WHOLE_MAILBOX,
-                    });
-                }
-                while (this.threads.size > SEEN_LIMIT)
-                    this.threads.delete(this.threads.keys().next().value!);
+                const deleted = folder === 'deleteditems' || folder === WHOLE_MAILBOX;
+                for (const item of page.messages) this.allowThread(item.id, deleted);
             },
         );
+    }
+
+    /** Lets the window read a conversation the background check found, listed or not. */
+    admit(account: unknown, conversation: string) {
+        this.context(account);
+        this.allowThread(conversation, false);
+    }
+
+    private allowThread(id: string, deleted: boolean) {
+        this.threads.delete(id);
+        this.threads.set(id, { until: Date.now() + 300_000, deleted });
+        if (this.threads.size > SEEN_LIMIT) this.threads.delete(this.threads.keys().next().value!);
     }
 
     async thread(account: unknown, raw: unknown) {

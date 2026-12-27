@@ -33,6 +33,7 @@ const subscriptions = {
     onPopupShown: 'popupShown',
     onOpenEvent: 'openEvent',
     onMailChanged: 'mailChanged',
+    onMailTarget: 'mailTargeted',
     onCreatePrefill: 'createPrefill',
 } as const satisfies Partial<Record<keyof OwaApi, keyof typeof IPC>>;
 
@@ -55,7 +56,6 @@ const groups = [
         'getCalendarSelection',
         'openChanges',
         'openStats',
-        'openMail',
         'mailUnread',
         'closeWindow',
         'quit',
@@ -89,6 +89,8 @@ const groups = [
         'meetingMenu',
         'forgetCertificate',
         'listLetters',
+        'openMail',
+        'mailTarget',
         'mailFolders',
         'getNote',
         'dismissChanges',
@@ -213,7 +215,7 @@ it.each(Object.entries(subscriptions))(
         stop();
         // Assert
         expect(first.mock.calls).toEqual([
-            name === 'paletteRequested' || name === 'popupShown' ? [] : [payload],
+            ['paletteRequested', 'popupShown', 'mailTargeted'].includes(name) ? [] : [payload],
         ]);
 
         expect(second).toHaveBeenCalledTimes(2);

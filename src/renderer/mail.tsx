@@ -15,13 +15,14 @@ import { type Compose, MailComposer } from './mail-composer';
 import { MailFolders } from './mail-folders';
 import { MailList } from './mail-list';
 import { MailNotices } from './mail-notices';
-import { applyToThread, newestMessage, rowEdit, trashFor } from './mail-rows';
+import { applyToThread, listedRow, newestMessage, rowEdit, trashFor } from './mail-rows';
 import { Thread } from './mail-thread';
 import { MailToolbar } from './mail-toolbar';
 import { useMailActions } from './use-mail-actions';
 import { useMailFolders } from './use-mail-folders';
 import { useMailKeys } from './use-mail-keys';
 import { useMailList } from './use-mail-list';
+import { useMailTarget } from './use-mail-target';
 import { retryStale, useMailThread, useReadOnOpen } from './use-mail-thread';
 import { useRowSteps } from './use-row-steps';
 
@@ -44,6 +45,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
     const [query, setQuery] = useState('');
     const [all, setAll] = useState(false);
     const [selected, select] = useState('');
+    const [pinned, pin] = useState('');
     const [notice, setNotice] = useState('');
     const [compose, setCompose] = useState<Compose>();
     const [counted, recount] = useState(0);
@@ -52,7 +54,8 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
     const scope = everywhere ? 'msgfolderroot' : folder;
     const list = useMailList(account, scope, query);
     const { folders, error } = useMailFolders(account, list.rev, counted);
-    const listed = list.rows.some((row) => row.id === selected) ? selected : '';
+    // A letter opened from outside may lie beyond the loaded rows of the inbox.
+    const listed = listedRow(list.rows, selected, pinned);
     const opened = useMailThread(account, listed, list);
     const view = folders.find((f) => f.id === scope) ?? { id: scope, name: '', unread: 0 };
     const inView = (message: MailMessage) =>
@@ -138,6 +141,18 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
         actions.dismiss();
         clearSelection();
     };
+    const showFolder = (id: string) => {
+        setAll(false);
+        setFolder(id);
+        revisit((value) => value + 1);
+        setQuery('');
+        startOver();
+    };
+    const held = useMailTarget(account, snap.selectedAccountId, !!compose, en, (id) => {
+        showFolder('inbox');
+        pin(id);
+        openRow(id);
+    });
     return (
         <main className='mail-view'>
             <MailToolbar
@@ -162,7 +177,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
             <MailNotices
                 demo={snap.demo}
                 en={en}
-                notice={actions.notice || notice}
+                notice={actions.notice || notice || held}
                 error={actions.error || error}
                 undo={actions.canUndo ? actions.undo : undefined}
                 busy={locked}
@@ -173,13 +188,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                     current={folder}
                     locked={locked}
                     en={en}
-                    onSelect={(id) => {
-                        setAll(false);
-                        setFolder(id);
-                        revisit((value) => value + 1);
-                        setQuery('');
-                        startOver();
-                    }}
+                    onSelect={showFolder}
                 />
                 <MailList
                     en={en}

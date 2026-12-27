@@ -55,6 +55,8 @@ describe('mail IPC is gated independently of calendar access', () => {
         const inbox = vi.fn(async () => demo.inbox(0));
         type Handler = (event: IpcMainInvokeEvent, ...args: unknown[]) => unknown;
         const sendMail = vi.fn();
+        const bind = vi.fn();
+        const thread = vi.fn(async () => ({ messages: [] }));
         const change = vi.fn(async (refs: Array<{ id: string }>) =>
             refs.map(({ id }) => ({ id: `${id}-moved` })),
         );
@@ -73,24 +75,30 @@ describe('mail IPC is gated independently of calendar access', () => {
                             folders: () => demo.folders(),
                             change,
                             sendMail,
+                            thread,
                         },
                     },
                     participantGroupState: () => ({ account: 'owner' }),
                 } as unknown as CalendarService,
                 check: () => {},
+                id: 'acc',
             }),
-            bind: () => {},
+            bind,
             label: () => 'Work',
             confirm,
             popup: () => ui.popup as unknown as BrowserWindow,
-            watch: () => ({ items: () => [{ id: 'unread' }] }) as unknown as MailWatch,
+            watch: () =>
+                ({
+                    items: () => [{ id: 'unread' }],
+                    has: (_account: string, id: string) => id === 'unread',
+                }) as unknown as MailWatch,
             handle: (name, handler) => {
                 handlers.set(name, handler as Handler);
             },
         });
         const call = (name: string, sender: unknown = ui.contents, ...args: unknown[]) =>
             handlers.get(name)!({ sender } as IpcMainInvokeEvent, ...args);
-        return { settings, inbox, controller, call, confirm, sendMail, change };
+        return { settings, inbox, controller, call, confirm, sendMail, change, bind, thread };
     }
     it('does not open a window or query any email while off', () => {
         const f = setup();
@@ -121,6 +129,32 @@ describe('mail IPC is gated independently of calendar access', () => {
         expect(() => f.call(IPC.mailUnread, {})).toThrow();
         f.settings.privacyMode = true;
         expect(() => f.call(IPC.mailUnread, ui.popupContents)).toThrow();
+    });
+    it('refuses to open a conversation the check never saw', () => {
+        const f = setup(true);
+        expect(() => f.call(IPC.openMail, ui.popupContents, { conversation: 'guessed' })).toThrow();
+        expect(() => f.call(IPC.openMail, ui.popupContents, { conversation: 5 })).toThrow();
+        expect(f.bind).not.toHaveBeenCalled();
+    });
+    it('hands a letter to the mail window once, on its account', async () => {
+        const f = setup(true);
+        const target = { accountId: 'acc', conversation: 'unread' };
+        f.call(IPC.openMail, ui.popupContents, target);
+        expect(f.bind).toHaveBeenCalledWith(ui.contents, 'acc');
+        expect(f.call(IPC.mailTarget, ui.contents, 'owner')).toEqual({ conversation: 'unread' });
+        expect(f.call(IPC.mailTarget, ui.contents, 'owner')).toBeNull();
+        await f.call(IPC.mailThread, ui.contents, 'owner', 'unread');
+        expect(f.thread).toHaveBeenCalledWith('unread', false);
+    });
+    it('keeps the letter until the window is on its account', () => {
+        const f = setup(true);
+        const send = vi.fn();
+        ui.window.webContents = Object.assign(ui.contents, { send });
+        f.call(IPC.openMail);
+        f.call(IPC.openMail, ui.popupContents, { accountId: 'other', conversation: 'unread' });
+        expect(send).toHaveBeenCalledExactlyOnceWith(IPC.mailTargeted);
+        expect(f.call(IPC.mailTarget, ui.contents, 'owner')).toEqual({ accountId: 'other' });
+        expect(f.call(IPC.mailTarget, ui.contents, 'owner')).toEqual({ accountId: 'other' });
     });
     it('reviews the entire desktop draft and cancels before the final send', async () => {
         const f = setup(true);

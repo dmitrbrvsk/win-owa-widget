@@ -78,6 +78,12 @@ export class MailWatch {
             .slice(0, LISTED);
     }
 
+    /** Whether the last check of the account found this conversation. */
+    has(accountId: string | undefined, conversation: string): boolean {
+        const state = this.seen.get(accountId ?? '');
+        return !!state?.items.some((item) => item.id === conversation);
+    }
+
     /** What is known about the accounts the calendar shows now. */
     private shown() {
         return this.deps.accounts().flatMap((account) => {

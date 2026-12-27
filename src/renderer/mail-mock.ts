@@ -4,6 +4,7 @@ import {
     type MailEdit,
     mailId,
     mailOffset,
+    type MailTarget,
     parseMailDraft,
     replyAllAddresses,
     replyDelivery,
@@ -32,6 +33,7 @@ export const demoUnread = new DemoMailbox().unread().unread;
 /** Explicit browser demo only. Never provides a fallback for a broken Electron bridge. */
 export function mailMock(snapshot: () => Snapshot): MailApi {
     const mailboxes = new Map<string, DemoMailbox>();
+    let pending: MailTarget | undefined;
     const undos = new WeakMap<DemoMailbox, MailUndo>();
     const undoOf = (box: DemoMailbox) => {
         const undo = undos.get(box) ?? new MailUndo();
@@ -52,10 +54,18 @@ export function mailMock(snapshot: () => Snapshot): MailApi {
         return mailbox;
     };
     return {
-        openMail: async () => {
+        openMail: async (target) => {
             check();
+            pending = target;
             location.hash = '#/mail';
         },
+        mailTarget: async () => {
+            const target = pending;
+            pending = undefined;
+            return target ? { conversation: target.conversation } : null;
+        },
+        // The demo window reads the pending target when it opens.
+        onMailTarget: () => () => {},
         mailUnread: async () => check().unread().items,
         // Demo mail only changes through the windows themselves.
         onMailChanged: () => () => {},

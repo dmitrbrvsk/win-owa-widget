@@ -11,6 +11,14 @@ const people = (prefix: string, count: number) =>
 const to = ['a@example.com'];
 const cc = ['b@example.com'];
 
+it('reads a conversation the background check found without listing it', async () => {
+    const f = fixture();
+    f.backend.thread = vi.fn(async () => ({ messages: [] }));
+    await expect(f.session.thread('owner-a', 'far')).rejects.toThrow();
+    f.session.admit('owner-a', 'far');
+    await expect(f.session.thread('owner-a', 'far')).resolves.toEqual({ messages: [] });
+});
+
 describe('letters with a copy', () => {
     it.each([
         ['new letter', { kind: 'new', to, cc, subject: 'Hello', body: 'Hi' }],

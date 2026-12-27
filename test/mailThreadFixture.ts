@@ -33,14 +33,16 @@ export const row = (id: string): MailSummary => ({
 export async function renderThreads(
     api: ThreadApi,
     threads: Record<string, MailMessage[]>,
-    { mailMarkRead = true } = {},
+    { mailMarkRead = true, listed = Object.keys(threads) } = {},
 ) {
     const snap = snapshot();
     snap.settings.mailEnabled = true;
     snap.settings.mailMarkRead = mailMarkRead;
     Object.assign(api, {
         mailFolders: vi.fn(async () => new DemoMailbox().folders()),
-        mailList: vi.fn(async () => ({ messages: Object.keys(threads).map(row) })),
+        mailList: vi.fn(async () => ({ messages: listed.map(row) })),
+        mailTarget: api.mailTarget ?? vi.fn(async () => null),
+        onMailTarget: api.onMailTarget ?? vi.fn(() => () => {}),
         mailThread: vi.fn(async (_account: string, id: string) => ({
             messages: structuredClone(threads[id]),
         })),

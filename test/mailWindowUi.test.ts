@@ -18,9 +18,10 @@ const api = vi.hoisted(() => ({
     mailSend: vi.fn(),
     openMail: vi.fn(),
     openSettings: vi.fn(),
-    openCalendar: vi.fn(),
 }));
-vi.mock('../src/renderer/api', () => ({ api }));
+vi.mock('../src/renderer/api', () => ({
+    api: Object.assign(api, { mailTarget: async () => null, onMailTarget: () => () => {} }),
+}));
 
 async function individualMessages() {
     const folder = document.querySelector<HTMLSelectElement>('.mail-nav select')!;

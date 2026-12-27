@@ -52,9 +52,10 @@ export function registerIpc(): MeetingGate {
     appWindows.mail = registerMail({
         settings: () => runtime.service.settings,
         context: calendarContext,
-        bind: (sender) => {
-            if (runtime.accounts?.primaryId)
-                windowAccounts.set(sender, { id: runtime.accounts.primaryId });
+        bind: (sender, accountId) => {
+            const id = accountId ?? runtime.accounts?.primaryId;
+            if (runtime.accounts && id && runtime.accounts.has(id))
+                windowAccounts.set(sender, { id });
         },
         label: (id) =>
             id && runtime.accounts

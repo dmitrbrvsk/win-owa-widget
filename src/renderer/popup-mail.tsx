@@ -88,7 +88,11 @@ function UnreadCard({
                         key={`${letter.accountId ?? ''}|${letter.id}`}
                         className='invite-item popup-mail-row'
                         onClick={() => {
-                            void api.openMail().catch((e) => onError(ipcMessage(e)));
+                            const target = {
+                                accountId: letter.accountId,
+                                conversation: letter.id,
+                            };
+                            void api.openMail(target).catch((e) => onError(ipcMessage(e)));
                         }}
                     >
                         <span className='ellipsis'>

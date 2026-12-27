@@ -47,7 +47,14 @@ export function connectMail(lifecycle: CalendarAccounts | CalendarService) {
             if (runtime.service.settings.mailNotify)
                 showToast(
                     mailToast(fresh, label, uiLang()),
-                    {},
+                    {
+                        onClick: () => {
+                            appWindows.mail?.open({
+                                accountId: id,
+                                conversation: fresh.length === 1 ? fresh[0].id : undefined,
+                            });
+                        },
+                    },
                     { group: toastGroup(id), accountId: id },
                 );
         },

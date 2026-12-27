@@ -70,3 +70,8 @@ export function rowEdit(left: MailMessage[], edit: MailEdit): MailEdit | undefin
             return { action: left.some((message) => message.isFlagged) ? 'flag' : 'unflag' };
     }
 }
+
+/** The selected conversation while it can be read: a loaded row, or the one opened from outside. */
+export function listedRow(rows: MailSummary[], selected: string, pinned: string) {
+    return selected === pinned || rows.some((row) => row.id === selected) ? selected : '';
+}

@@ -59,6 +59,11 @@ export interface MailUnreadItem extends MailSummary {
     /** Set only when there are several accounts to tell apart. */
     accountLabel?: string;
 }
+/** Where the mail window should go: an account, and a conversation found in it. */
+export interface MailTarget {
+    accountId?: string;
+    conversation?: string;
+}
 export type MailDraft =
     | { kind: 'new'; to: string[]; cc?: string[]; subject: string; body: string }
     | { kind: 'reply'; replyToId: string; body: string }
@@ -123,7 +128,13 @@ export interface MailApi {
         action: FileAction,
         file?: string,
     ): Promise<FileResult>;
-    openMail(): Promise<void>;
+    openMail(target?: MailTarget): Promise<void>;
+    /**
+     * The pending target of the mail window. Its conversation is given out once, when the window is
+     * on its account; until then only the account is named.
+     */
+    mailTarget(account: string): Promise<MailTarget | null>;
+    onMailTarget(callback: () => void): () => void;
     /** The latest unread letters, for the tray popup only. */
     mailUnread(): Promise<MailUnreadItem[]>;
     /** A background check found something: read what is shown again. */
@@ -141,6 +152,8 @@ export const MAIL_IPC = {
     mailThread: 'owa:mailThread',
     mailFiles: 'owa:mailFiles',
     openMail: 'owa:openMail',
+    mailTarget: 'owa:mailTarget',
+    mailTargeted: 'owa:mailTargeted',
     mailUnread: 'owa:mailUnread',
     mailChanged: 'owa:mailChanged',
     mailInbox: 'owa:mailInbox',
@@ -218,5 +231,15 @@ export function replyDelivery(message: MailMessage, body: string, own = false): 
         cc: [],
         bodyType: 'Text',
         reference: { id: mailId(message.id), changeKey: mailId(message.changeKey) },
+    };
+}
+
+/** A target from a window: absent, or two optional identifiers. */
+export function parseMailTarget(raw: unknown): MailTarget | undefined {
+    if (raw === undefined) return undefined;
+    const { accountId, conversation } = raw as MailTarget;
+    return {
+        accountId: accountId === undefined ? undefined : mailId(accountId),
+        conversation: conversation === undefined ? undefined : mailId(conversation),
     };
 }

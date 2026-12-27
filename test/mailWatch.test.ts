@@ -118,6 +118,14 @@ describe('the background mail check', () => {
         expect(watch.items()).toEqual([]);
     });
 
+    it('knows every conversation it found, listed or not', async () => {
+        answer = [1, 2, 3, 4, 5, 6, 7].map((n) => letter(String(n), `1${n}:00`));
+        await watch.check('a');
+        expect(watch.has('a', '1')).toBe(true);
+        expect(watch.has('a', 'other')).toBe(false);
+        expect(watch.has('b', '1')).toBe(false);
+    });
+
     it('lists the five latest letters', async () => {
         answer = [1, 2, 3, 4, 5, 6, 7].map((n) => letter(String(n), `1${n}:00`));
         await watch.check('a');

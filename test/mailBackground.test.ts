@@ -58,7 +58,7 @@ it('notifies about the letters that arrived after the first check', async () => 
     await synced();
     expect(showToast).toHaveBeenCalledExactlyOnceWith(
         { title: 'Анна', body: 'second', buttons: [] },
-        {},
+        { onClick: expect.any(Function) as () => void },
         { group: 'mail:', accountId: undefined },
     );
 });
@@ -71,6 +71,22 @@ it('tells the windows when the unread mail changes', async () => {
     expect(send).toHaveBeenCalledExactlyOnceWith(IPC.mailChanged, undefined);
     expect(runtime.mailWatch?.unread()).toBe(1);
     appWindows.popup = undefined;
+});
+
+it('opens the letter of a clicked notification, or the inbox for several', async () => {
+    const open = vi.fn();
+    appWindows.mail = { open, window: undefined } as never;
+    const click = () => vi.mocked(showToast).mock.lastCall![1].onClick!();
+    await synced();
+    items = [letter('second', 1), ...items];
+    await synced();
+    click();
+    expect(open).toHaveBeenLastCalledWith({ accountId: undefined, conversation: 'second' });
+    items = [letter('fourth', 3), letter('third', 2), ...items];
+    await synced();
+    click();
+    expect(open).toHaveBeenLastCalledWith({ accountId: undefined, conversation: undefined });
+    appWindows.mail = undefined;
 });
 
 it('stays silent when notifications are off', async () => {

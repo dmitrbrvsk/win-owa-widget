@@ -1,5 +1,6 @@
 import { BrowserWindow, type IpcMainInvokeEvent, type WebContents } from 'electron';
 
+import { type MailTarget, parseMailTarget } from '../shared/mail';
 import { type AppSettings, IPC } from '../shared/types';
 
 import { mailIdentity } from './mcp/account-identity';
@@ -16,7 +17,7 @@ import { createMailWindow } from './windows';
 interface Dependencies {
     settings(): AppSettings;
     context(sender: WebContents): { calendar: CalendarService; check(): void; id?: string };
-    bind(sender: WebContents): void;
+    bind(sender: WebContents, accountId?: string): void;
     label(id?: string): string;
     confirm(options: Electron.MessageBoxOptions, parent?: BrowserWindow): Promise<number>;
     popup(): BrowserWindow | undefined;
@@ -29,6 +30,8 @@ interface Dependencies {
 /** Mail has its own hardened window and an opt-in gate independent from calendar access. */
 export function registerMail(deps: Dependencies) {
     let window: BrowserWindow | undefined;
+    /** What the window was asked to show and has not taken yet. */
+    let pending: MailTarget | undefined;
     const limits = createMailLimits();
     const sessions = new WeakMap<WebContents, MailSession>();
     const permitted = () => assertDesktopMail(deps.settings());
@@ -80,25 +83,51 @@ export function registerMail(deps: Dependencies) {
         }
         return session;
     };
-    function open() {
+    const found = ({ accountId, conversation }: MailTarget) =>
+        !!conversation && !!deps.watch()?.has(accountId, conversation);
+    function open(target?: MailTarget) {
         permitted();
+        // What the check no longer sees is not asked for: the window opens on the inbox.
+        if (target)
+            pending = {
+                accountId: target.accountId,
+                conversation: found(target) ? target.conversation : undefined,
+            };
         if (window && !window.isDestroyed()) {
             if (window.isMinimized()) window.restore();
             window.show();
             window.focus();
+            if (target) window.webContents.send(IPC.mailTargeted);
             return;
         }
         const created = createMailWindow(deps.settings().theme);
         window = created;
         const contents = created.webContents;
-        deps.bind(contents);
+        deps.bind(contents, target?.accountId);
         guardUnsavedInput(created);
         created.once('closed', () => {
             sessions.get(contents)?.invalidate();
-            if (window === created) window = undefined;
+            if (window === created) {
+                window = undefined;
+                pending = undefined;
+            }
         });
     }
-    deps.handle(IPC.openMail, () => open());
+    deps.handle(IPC.openMail, (_e, raw) => {
+        const target = parseMailTarget(raw);
+        if (target?.conversation && !found(target))
+            throw new Error('Письмо больше не в списке непрочитанных / Not in the unread list');
+        open(target);
+    });
+    deps.handle(IPC.mailTarget, (e, account) => {
+        const session = sessionFor(e.sender);
+        if (!pending) return null;
+        const { accountId, conversation } = pending;
+        if (accountId && accountId !== deps.context(e.sender).id) return { accountId };
+        if (conversation) session.admit(account, conversation);
+        pending = undefined;
+        return { conversation };
+    });
     deps.handle(IPC.mailUnread, (e) => {
         permitted();
         if (BrowserWindow.fromWebContents(e.sender) !== deps.popup())

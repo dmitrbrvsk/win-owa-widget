@@ -64,11 +64,14 @@ it('reads the list again when the check found something', async () => {
     expect(rows()[0].textContent).toContain('Sender c');
 });
 
-it('opens the mail window on a click', async () => {
+it('opens the clicked letter', async () => {
     await show(mailSnapshot());
     await click('Почта 7');
     await act(async () => (rows()[0] as HTMLButtonElement).click());
-    expect(api.openMail).toHaveBeenCalledOnce();
+    expect(api.openMail).toHaveBeenCalledExactlyOnceWith({
+        accountId: undefined,
+        conversation: 'a',
+    });
 });
 
 it.each([

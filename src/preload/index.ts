@@ -20,7 +20,9 @@ const api: OwaApi = {
         ipcRenderer.invoke(IPC.openColleagueRoom, account, email, url),
     openPreparationLink: (account, id, url) =>
         ipcRenderer.invoke(IPC.openPreparationLink, account, id, url),
-    openMail: () => ipcRenderer.invoke(IPC.openMail),
+    openMail: (target) => ipcRenderer.invoke(IPC.openMail, target),
+    mailTarget: (account) => ipcRenderer.invoke(IPC.mailTarget, account),
+    onMailTarget: (cb) => subscribe(IPC.mailTargeted, () => cb()),
     mailUnread: () => ipcRenderer.invoke(IPC.mailUnread),
     onMailChanged: (cb) => subscribe<string | undefined>(IPC.mailChanged, (id) => cb(id)),
     mailChange: (account, messages, action, folder) =>
