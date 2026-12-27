@@ -1,10 +1,10 @@
 import { expect, it, vi } from 'vitest';
 
+import { type MailDraft as OutgoingDraft } from '../src/main/mail-confirm';
 import { MailService } from '../src/main/mail-service';
 import { MailSession } from '../src/main/mail-session';
 import { type OwaClient } from '../src/main/owa/client';
 import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
-import { type MailDelivery } from '../src/shared/mail';
 import { DemoMailbox } from '../src/shared/mail-demo';
 
 import { batch, mailbox } from './mcpMailExchange';
@@ -39,7 +39,9 @@ async function setup({ messages = 1 } = {}) {
         settings,
         requestMail: async (call) => call({ mail: () => exchange.client } as unknown as OwaClient),
     });
-    const confirm = vi.fn<(ctx: unknown, mail: MailDelivery) => Promise<boolean>>(async () => true);
+    const confirm = vi.fn<(ctx: unknown, mail: OutgoingDraft) => Promise<boolean>>(
+        async () => true,
+    );
     const session = new MailSession(
         (account) => ({
             key: String(account),

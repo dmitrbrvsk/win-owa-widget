@@ -1,15 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { type MailChange } from '../src/main/mail-confirm';
-import { type MailBackend, MailSession } from '../src/main/mail-session';
 import { inboxSoap, messageSoap, parseInbox, parseMessage } from '../src/main/owa/ews-mail';
 import { createMessageSoap, sendResult } from '../src/main/owa/mail-send-soap';
 import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
-import { type MailDelivery, parseMailDraft, replyDelivery } from '../src/shared/mail';
-import { DemoMailbox } from '../src/shared/mail-demo';
+import { parseMailDraft, replyDelivery } from '../src/shared/mail';
 import { sanitizeSettings } from '../src/shared/validate';
 
-const message = new DemoMailbox().message('demo-mail-1');
+import { fixture, message } from './mailSessionFixture';
+
 const item =
     '<t:Message><t:ItemId Id="one" ChangeKey="key"/><t:Subject>Meeting &amp; mail</t:Subject><t:From><t:Mailbox><t:Name>Colleague</t:Name><t:EmailAddress>colleague@example.com</t:EmailAddress></t:Mailbox></t:From><t:DateTimeReceived>2026-12-09T12:00:00Z</t:DateTimeReceived><t:IsRead>false</t:IsRead><t:HasAttachments>true</t:HasAttachments></t:Message>';
 const response = (operation: string, payload: string, code = 'NoError') =>
@@ -148,36 +146,6 @@ describe('optional mail and bounded EWS protocol', () => {
     });
 });
 
-function fixture() {
-    const state = { enabled: true, privacy: false, key: 'owner-a' };
-    const backend: MailBackend = {
-        change: vi.fn(),
-        folders: vi.fn(),
-        list: vi.fn(),
-        thread: vi.fn(),
-        expand: vi.fn(),
-        attachment: vi.fn(),
-        mailInbox: vi.fn(async () => ({ messages: [message] })),
-        mailMessage: vi.fn(async () => message),
-        sendMail: vi.fn(async () => {}),
-    };
-    const confirm = vi.fn<
-        (context: { key: string }, delivery: MailDelivery | MailChange) => Promise<boolean>
-    >(async () => true);
-    const session = new MailSession((account) => {
-        const { key } = state;
-        return {
-            key,
-            label: key,
-            backend,
-            check() {
-                if (!state.enabled || state.privacy || key !== state.key || account !== key)
-                    throw new Error('Mail unavailable');
-            },
-        };
-    }, confirm);
-    return { state, backend, confirm, session };
-}
 describe('mail access and send consent', () => {
     it('blocks every operation while disabled, with no reads or sends', async () => {
         const f = fixture();

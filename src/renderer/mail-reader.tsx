@@ -1,24 +1,33 @@
 import { useState } from 'react';
 
-import { type MailMessage } from '../shared/mail';
+import { type MailMessage, type MailReplyKind } from '../shared/mail';
 
 import { api } from './api';
 import { ipcMessage } from './hooks';
 import { MailActions, type MailControls } from './mail-actions';
 import { AttachmentList } from './meeting-files';
 
+const replies: Array<[MailReplyKind, string, string]> = [
+    ['reply', 'Ответить', 'Reply'],
+    ['reply_all', 'Ответить всем', 'Reply all'],
+    ['forward', 'Переслать', 'Forward'],
+];
+
 export function MailReader({
     message: initial,
     account,
     en,
     controls,
+    classic,
     onReply,
 }: {
     message: MailMessage;
     account: string;
     en: boolean;
     controls: MailControls;
-    onReply: (message: MailMessage) => void;
+    /** The one-message-at-a-time view can only answer the sender. */
+    classic: boolean;
+    onReply: (kind: MailReplyKind, message: MailMessage) => void;
 }) {
     const [expanded, setExpanded] = useState<MailMessage>();
     const [busy, setBusy] = useState(false);
@@ -40,16 +49,18 @@ export function MailReader({
             <h2>{message.subject || (en ? '(No subject)' : '(Без темы)')}</h2>
             <div className='mail-sender'>
                 <Sender message={message} en={en} />
-                {!message.isDraft && (
-                    <button
-                        type='button'
-                        className='btn'
-                        disabled={controls.pending}
-                        onClick={() => onReply(message)}
-                    >
-                        {en ? 'Reply' : 'Ответить'}
-                    </button>
-                )}
+                {!message.isDraft &&
+                    replies.slice(0, classic ? 1 : replies.length).map(([kind, ru, english]) => (
+                        <button
+                            key={kind}
+                            type='button'
+                            className='btn'
+                            disabled={controls.pending}
+                            onClick={() => onReply(kind, message)}
+                        >
+                            {en ? english : ru}
+                        </button>
+                    ))}
             </div>
             <MailActions message={message} controls={controls} en={en} busy={busy} />
             {!!message.attachments?.length && (

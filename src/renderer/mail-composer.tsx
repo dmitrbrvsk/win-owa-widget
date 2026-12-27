@@ -1,37 +1,66 @@
 import { Fragment, useState } from 'react';
 
-import { MAIL_BODY_LIMIT, type MailDraft, type MailMessage } from '../shared/mail';
+import {
+    MAIL_BODY_LIMIT,
+    type MailDraft,
+    type MailMessage,
+    replyAddresses,
+    replyAllAddresses,
+} from '../shared/mail';
 
 import { api } from './api';
 import { ipcMessage } from './hooks';
 
+export interface Compose {
+    kind: MailDraft['kind'];
+    source?: MailMessage;
+}
+
+const titles = {
+    new: ['Новое письмо', 'New email'],
+    reply: ['Ответ на письмо', 'Reply'],
+    reply_all: ['Ответ всем', 'Reply to everyone'],
+    forward: ['Пересылка письма', 'Forward'],
+};
+
+interface Fields {
+    to: string;
+    subject: string;
+    body: string;
+}
+
+function draftOf({ kind, source }: Compose, { to, subject, body }: Fields): MailDraft {
+    const recipients = to.split(/[,;\s]+/).filter(Boolean);
+    if (kind === 'new') return { kind, to: recipients, subject, body };
+    const replyToId = source!.id;
+    return kind === 'forward'
+        ? { kind, replyToId, to: recipients, body }
+        : { kind, replyToId, body };
+}
+
 export function MailComposer({
     account,
-    reply,
+    compose,
     en,
     onClose,
     onSent,
 }: {
     account: string;
-    reply: MailMessage | null;
+    compose: Compose;
     en: boolean;
     onClose: () => void;
     onSent: () => void;
 }) {
-    const [to, setTo] = useState('');
-    const [subject, setSubject] = useState('');
-    const [body, setBody] = useState('');
+    const [fields, setFields] = useState<Fields>({ to: '', subject: '', body: '' });
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [uncertain, setUncertain] = useState(false);
+    const set = (patch: Partial<Fields>) => setFields((old) => ({ ...old, ...patch }));
     async function send() {
         setBusy(true);
         setError('');
-        const draft: MailDraft = reply
-            ? { kind: 'reply', replyToId: reply.id, body }
-            : { kind: 'new', to: to.split(/[,;\s]+/).filter(Boolean), subject, body };
         try {
-            const result = await api.mailSend(account, draft);
+            const result = await api.mailSend(account, draftOf(compose, fields));
             if (result.status === 'sent') onSent();
             if (result.status === 'uncertain') setUncertain(true);
         } catch (e) {
@@ -48,55 +77,23 @@ export function MailComposer({
                 void send();
             }}
         >
-            <h2>
-                {reply ? (en ? 'Reply' : 'Ответ на письмо') : en ? 'New email' : 'Новое письмо'}
-            </h2>
-            {reply ? (
-                <p>
-                    {en ? 'To:' : 'Кому:'}{' '}
-                    {(reply.replyTo.length ? reply.replyTo : [reply.from])
-                        .map((a) => a.address)
-                        .join(', ')}
-                    <br />
-                    {reply.subject}
-                </p>
-            ) : (
-                <Fragment>
-                    <label>
-                        {en
-                            ? 'To (email addresses separated by commas)'
-                            : 'Кому (адреса через запятую)'}
-                        <input
-                            className='field'
-                            value={to}
-                            maxLength={5200}
-                            required={true}
-                            disabled={busy || uncertain}
-                            onChange={(e) => setTo(e.target.value)}
-                        />
-                    </label>
-                    <label>
-                        {en ? 'Subject' : 'Тема'}
-                        <input
-                            className='field'
-                            value={subject}
-                            maxLength={200}
-                            required={true}
-                            disabled={busy || uncertain}
-                            onChange={(e) => setSubject(e.target.value)}
-                        />
-                    </label>
-                </Fragment>
-            )}
+            <h2>{titles[compose.kind][en ? 1 : 0]}</h2>
+            <Envelope
+                compose={compose}
+                fields={fields}
+                en={en}
+                disabled={busy || uncertain}
+                onChange={set}
+            />
             <label>
                 {en ? 'Message' : 'Текст письма'}
                 <textarea
                     className='field mail-editor'
-                    value={body}
+                    value={fields.body}
                     maxLength={MAIL_BODY_LIMIT}
                     required={true}
                     disabled={busy || uncertain}
-                    onChange={(e) => setBody(e.target.value)}
+                    onChange={(e) => set({ body: e.target.value })}
                 />
             </label>
             {error && (
@@ -114,6 +111,64 @@ export function MailComposer({
                 </button>
             </div>
         </form>
+    );
+}
+
+/** Recipients and subject: typed for a new letter, shown when the original decides them. */
+function Envelope({
+    compose: { kind, source },
+    fields,
+    en,
+    disabled,
+    onChange,
+}: {
+    compose: Compose;
+    fields: Fields;
+    en: boolean;
+    disabled: boolean;
+    onChange: (patch: Partial<Fields>) => void;
+}) {
+    const typed = kind === 'new' || kind === 'forward';
+    return (
+        <Fragment>
+            {typed ? (
+                <label>
+                    {en
+                        ? 'To (email addresses separated by commas)'
+                        : 'Кому (адреса через запятую)'}
+                    <input
+                        className='field'
+                        value={fields.to}
+                        maxLength={5200}
+                        required={true}
+                        disabled={disabled}
+                        onChange={(e) => onChange({ to: e.target.value })}
+                    />
+                </label>
+            ) : (
+                <p>
+                    {en ? 'To:' : 'Кому:'}{' '}
+                    {(kind === 'reply_all' ? replyAllAddresses : replyAddresses)(source!).join(
+                        ', ',
+                    )}
+                </p>
+            )}
+            {kind === 'new' ? (
+                <label>
+                    {en ? 'Subject' : 'Тема'}
+                    <input
+                        className='field'
+                        value={fields.subject}
+                        maxLength={200}
+                        required={true}
+                        disabled={disabled}
+                        onChange={(e) => onChange({ subject: e.target.value })}
+                    />
+                </label>
+            ) : (
+                <p>{source!.subject}</p>
+            )}
+        </Fragment>
     );
 }
 

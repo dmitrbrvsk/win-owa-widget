@@ -56,6 +56,7 @@ export function messageHandle(
         excerpt,
         files: message.attachments.slice(0, 5).map((a) => oneLine(a.name, 100)),
         hasFiles: message.attachmentsIncomplete || message.attachments.length > 0,
+        filesIncomplete: message.attachmentsIncomplete,
         fileCount: message.attachments.length,
         attachmentList: attachmentList(message),
         bodyHash: bodyHash(message),

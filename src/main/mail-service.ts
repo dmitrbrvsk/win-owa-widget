@@ -6,7 +6,14 @@ import { type OwaClient } from './owa/client';
 import { type MailClient } from './owa/mail-client';
 import { mailMark } from './owa/mail-payloads';
 import { type CalendarRuntime } from './calendar-runtime';
-import { conversation, conversationList, expandedMessage, folderList } from './mail-browse';
+import {
+    conversation,
+    conversationList,
+    expandedMessage,
+    folderList,
+    originalMessage,
+} from './mail-browse';
+import { demoOriginal } from './mail-follow-up';
 import { type MailBackend } from './mail-session';
 
 export type MailOperations = Omit<MailClient, 'send'>;
@@ -86,6 +93,11 @@ export class MailService {
             this.readDesktop(
                 (client) => expandedMessage(client, id),
                 (box) => box.message(id),
+            ),
+        original: (id) =>
+            this.readDesktop(
+                (client) => originalMessage(client, id),
+                (box) => demoOriginal(box.message(id)),
             ),
         change: async (refs, edit, check) => {
             const guard = this.desktopGuard(check);

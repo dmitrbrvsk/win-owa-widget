@@ -204,3 +204,40 @@ it('disables competing actions and warns on uncertain changes in individual mess
     expect(change).toHaveBeenCalledExactlyOnceWith('work', ['demo-mail-2'], 'flag', undefined);
     expect(document.querySelector('article')).toBeNull();
 });
+
+const replyButtons = () =>
+    Array.from(document.querySelectorAll('article:first-of-type .mail-sender button'), (item) =>
+        item.textContent.trim(),
+    );
+
+it('offers reply to everyone and forward, but only reply in the classic view', async () => {
+    const snap = setup();
+    await render(createElement(Mail, { snap }));
+    await openRow(0);
+    expect(replyButtons()).toEqual(['Reply', 'Reply all', 'Forward']);
+    await folder(':ews');
+    await openRow(0);
+    expect(replyButtons()).toEqual(['Reply']);
+});
+
+it('forwards to the typed recipients and shows everyone a reply reaches', async () => {
+    const snap = setup();
+    const send = vi.spyOn(api, 'mailSend').mockResolvedValue({ status: 'sent' });
+    await render(createElement(Mail, { snap }));
+    await openRow(0);
+    await click('Reply all');
+    expect(document.querySelector('.mail-compose')?.textContent).toContain(
+        'i.ivanov@example.com, you@example.com',
+    );
+    await click('Close draft');
+    await click('Forward');
+    await typeText(document.querySelector('.mail-compose input')!, 'a@example.com');
+    await typeText(document.querySelector('textarea')!, 'FYI');
+    await click('Send');
+    expect(send).toHaveBeenCalledExactlyOnceWith('work', {
+        kind: 'forward',
+        replyToId: 'demo-mail-1',
+        to: ['a@example.com'],
+        body: 'FYI',
+    });
+});

@@ -1,4 +1,5 @@
 import { type FileAction, type FileResult, type MeetingFile } from './calendar-types';
+import { dedupeEmails } from './email';
 import {
     mailBody,
     mailRecipients,
@@ -28,6 +29,7 @@ export interface MailSummary {
 export interface MailMessage extends MailSummary {
     body: string;
     to: MailAddress[];
+    cc: MailAddress[];
     replyTo: MailAddress[];
     replyToIncomplete?: boolean;
     attachments?: MeetingFile[];
@@ -44,7 +46,12 @@ export interface MailPage {
 }
 export type MailDraft =
     | { kind: 'new'; to: string[]; subject: string; body: string }
-    | { kind: 'reply'; replyToId: string; body: string };
+    | { kind: 'reply'; replyToId: string; body: string }
+    | { kind: 'reply_all'; replyToId: string; body: string }
+    | { kind: 'forward'; replyToId: string; to: string[]; body: string };
+export type MailReplyKind = Exclude<MailDraft['kind'], 'new'>;
+/** Drafts whose original the main process reads in full before asking to send. */
+export type MailFollowUpDraft = Extract<MailDraft, { kind: 'reply_all' | 'forward' }>;
 /** Built by the main process. Reply recipients and references never come from the renderer. */
 export interface MailDelivery extends OutgoingMail {
     kind: 'new' | 'reply';
@@ -141,20 +148,28 @@ export function parseMailDraft(raw: unknown): MailDraft {
         throw new Error('Invalid mail draft');
     const r = raw as Record<string, unknown>;
     const body = mailBody(r.body);
-    if (r.kind === 'reply') return { kind: 'reply', replyToId: mailId(r.replyToId), body };
-    if (r.kind !== 'new') throw new Error('Invalid mail draft');
+    if (r.kind === 'reply' || r.kind === 'reply_all')
+        return { kind: r.kind, replyToId: mailId(r.replyToId), body };
+    if (r.kind !== 'new' && r.kind !== 'forward') throw new Error('Invalid mail draft');
     const { to } = mailRecipients(r.to, [], 20);
-    return { kind: 'new', to, subject: mailSubject(r.subject, 200), body };
+    return r.kind === 'forward'
+        ? { kind: 'forward', replyToId: mailId(r.replyToId), to, body }
+        : { kind: 'new', to, subject: mailSubject(r.subject, 200), body };
+}
+export function replyAddresses({ replyTo, from }: MailMessage): string[] {
+    return (replyTo.length ? replyTo : [from]).map((p) => p.address);
+}
+/** Who a reply to everyone reaches, for showing it before the confirmation. */
+export function replyAllAddresses(message: MailMessage): string[] {
+    const visible = [...message.to, ...message.cc].map((p) => p.address);
+    return dedupeEmails([...replyAddresses(message), ...visible]);
 }
 export function replyDelivery(message: MailMessage, body: string): MailDelivery {
     if (message.replyToIncomplete)
         throw new Error('Не удалось проверить адреса ответа / Cannot verify reply addresses');
-    const to = message.replyTo.length
-        ? message.replyTo.map((p) => p.address)
-        : [message.from.address];
     const draft = parseMailDraft({
         kind: 'new',
-        to,
+        to: replyAddresses(message),
         subject: `Re: ${message.subject || '(без темы)'}`.slice(0, 200),
         body,
     });

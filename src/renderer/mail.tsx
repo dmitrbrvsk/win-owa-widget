@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import {
     type MailEdit,
     type MailFolderView,
-    type MailMessage,
     type MailPage,
     type MailThreadView,
 } from '../shared/mail';
@@ -11,7 +10,7 @@ import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
 import { ipcMessage, useI18n } from './hooks';
-import { MailComposer } from './mail-composer';
+import { type Compose, MailComposer } from './mail-composer';
 import { MailFilters } from './mail-filters';
 import { MailList } from './mail-list';
 import { Thread } from './mail-thread';
@@ -50,7 +49,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
     const [selected, select] = useState('');
     const [notice, setNotice] = useState('');
     const [error, setError] = useState('');
-    const [compose, setCompose] = useState<{ reply: MailMessage | null }>();
+    const [compose, setCompose] = useState<Compose>();
     const [all, setAll] = useState(false);
     const [list, setList] = useState<{ key: string; page?: MailPage; error?: string }>();
     const [detail, setDetail] = useState<{ key: string; items?: MailThreadView; error?: string }>();
@@ -170,7 +169,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                 onRefresh={reset}
                 onNew={() => {
                     setNotice('');
-                    setCompose({ reply: null });
+                    setCompose({ kind: 'new' });
                 }}
             />
             {snap.demo && (
@@ -240,7 +239,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                         <MailComposer
                             account={account}
                             en={en}
-                            {...compose}
+                            compose={compose}
                             onClose={() => setCompose(undefined)}
                             onSent={() => {
                                 setCompose(undefined);
@@ -255,7 +254,8 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                             selected={listed}
                             thread={thread}
                             controls={{ folders, pending, change }}
-                            onReply={(reply) => setCompose({ reply })}
+                            classic={classic}
+                            onReply={(kind, source) => setCompose({ kind, source })}
                         />
                     )}
                 </section>

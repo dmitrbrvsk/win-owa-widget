@@ -13,6 +13,7 @@ export interface MessageHandle extends MailOriginal {
     ref: MailItemRef;
     conversationId?: string;
     hasFiles?: boolean;
+    filesIncomplete?: boolean;
     attachmentList: string;
     bodyHash: string;
 }

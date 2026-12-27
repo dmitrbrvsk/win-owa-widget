@@ -10,6 +10,8 @@ import {
 } from '../shared/mail';
 import { oneLine } from '../shared/text';
 
+import { type MessageHandle } from './mcp/mail-handles';
+import { messageHandle } from './mcp/mail-messages';
 import { SYSTEM_FOLDERS, WHOLE_MAILBOX } from './owa/mail-payloads';
 import { type MailAddress, type MailMessage as Item } from './owa/mail-types';
 import { type MailOperations } from './mail-service';
@@ -92,6 +94,7 @@ function toMessage(item: Item): MailMessage {
         body: body.slice(0, MAIL_BODY_LIMIT),
         truncated: item.bodyTruncated || body.length > MAIL_BODY_LIMIT,
         to: item.to.map(address),
+        cc: item.cc.map(address),
         replyTo: item.replyTo?.map(address) ?? [],
         replyToIncomplete: item.replyTo?.length === 0,
         isDraft: item.isDraft,
@@ -107,10 +110,19 @@ function toMessage(item: Item): MailMessage {
     };
 }
 
-export async function expandedMessage(client: MailOperations, id: string) {
+async function fetchMessage(client: MailOperations, id: string) {
     const item = await client.message({ id });
     if (!item) throw new Error('Письмо недоступно / Message unavailable');
-    return toMessage(item);
+    return item;
+}
+
+export async function expandedMessage(client: MailOperations, id: string) {
+    return toMessage(await fetchMessage(client, id));
+}
+
+/** The message as the send confirmation describes it, read right before asking. */
+export async function originalMessage(client: MailOperations, id: string): Promise<MessageHandle> {
+    return messageHandle(await fetchMessage(client, id));
 }
 
 export async function conversation(

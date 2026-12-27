@@ -1,14 +1,29 @@
 import {
     type MailApi,
+    type MailDraft,
     type MailEdit,
     mailId,
     mailOffset,
     parseMailDraft,
+    replyAllAddresses,
     replyDelivery,
 } from '../shared/mail';
 import { DemoMailbox } from '../shared/mail-demo';
 import { MailUndo } from '../shared/mail-undo';
 import { type Snapshot } from '../shared/types';
+
+/** What the demo confirmation shows: recipients and subject of each kind of letter. */
+function demoDelivery(mail: DemoMailbox, draft: MailDraft) {
+    if (draft.kind === 'new') return draft;
+    const source = mail.message(draft.replyToId);
+    if (draft.kind === 'reply') return replyDelivery(source, draft.body);
+    const forward = draft.kind === 'forward';
+    return {
+        to: forward ? draft.to : replyAllAddresses(source),
+        subject: `${forward ? 'Fw' : 'Re'}: ${source.subject}`,
+        body: draft.body,
+    };
+}
 
 /** Explicit browser demo only. Never provides a fallback for a broken Electron bridge. */
 export function mailMock(snapshot: () => Snapshot): MailApi {
@@ -72,10 +87,7 @@ export function mailMock(snapshot: () => Snapshot): MailApi {
         mailSend: async (account, input) => {
             const mail = check(account);
             const draft = parseMailDraft(input);
-            const delivery =
-                draft.kind === 'reply'
-                    ? replyDelivery(mail.message(draft.replyToId), draft.body)
-                    : draft;
+            const delivery = demoDelivery(mail, draft);
 
             // eslint-disable-next-line no-alert -- Explicit browser demo has no Electron native dialog.
             const allowed = window.confirm(

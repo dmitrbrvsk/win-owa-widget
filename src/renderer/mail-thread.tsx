@@ -1,4 +1,4 @@
-import { type MailMessage, type MailThreadView } from '../shared/mail';
+import { type MailMessage, type MailReplyKind, type MailThreadView } from '../shared/mail';
 
 import { Icon } from './icons';
 import { type MailControls } from './mail-actions';
@@ -10,6 +10,7 @@ export function Thread({
     selected,
     thread,
     controls,
+    classic,
     onReply,
 }: {
     account: string;
@@ -17,7 +18,8 @@ export function Thread({
     selected: string;
     thread?: { items?: MailThreadView; error?: string };
     controls: MailControls;
-    onReply: (m: MailMessage) => void;
+    classic: boolean;
+    onReply: (kind: MailReplyKind, message: MailMessage) => void;
 }) {
     if (!selected)
         return (
@@ -56,6 +58,7 @@ export function Thread({
                     message={message}
                     en={en}
                     controls={controls}
+                    classic={classic}
                     onReply={onReply}
                 />
             ))}

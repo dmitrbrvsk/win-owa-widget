@@ -21,6 +21,7 @@ export class DemoMailbox {
             isRead: false,
             hasAttachments: false,
             to: [{ name: 'Вы', address: 'you@example.com' }],
+            cc: [],
             replyTo: [],
             body: 'Коллеги, привет!\n\nПосмотрите повестку перед встречей:\n1. Итоги недели\n2. Следующие задачи\n\nЧто еще стоит обсудить?\n\nИван',
         },
@@ -42,6 +43,7 @@ export class DemoMailbox {
                 },
             ],
             to: [],
+            cc: [],
             replyTo: [],
             body: 'Это учебное письмо. Повестка приложена отдельным файлом.\n\nРазметка отображается только текстом: <img src="https://example.com/pixel">\n\nПисьмо не загружает внешние изображения.',
         },
@@ -149,9 +151,18 @@ export class DemoMailbox {
             messages: this.all
                 .filter((m) => m.parentFolderId === 'inbox')
                 .slice(offset, offset + MAIL_PAGE_SIZE)
-                .map(({ body: _body, to: _to, replyTo: _reply, attachments: _files, ...m }) => ({
-                    ...m,
-                })),
+                .map(
+                    ({
+                        body: _body,
+                        to: _to,
+                        cc: _cc,
+                        replyTo: _reply,
+                        attachments: _files,
+                        ...m
+                    }) => ({
+                        ...m,
+                    }),
+                ),
         };
     }
     message(id: string): MailMessage {

@@ -34,7 +34,7 @@ export function inboxSoap(offset: number): string {
 }
 export function messageSoap(id: string): string {
     return envelope(
-        `<m:GetItem><m:ItemShape><t:BaseShape>IdOnly</t:BaseShape><t:BodyType>Text</t:BodyType>${properties([...fields, 'item:Body', 'message:ToRecipients', 'message:ReplyTo'])}</m:ItemShape><m:ItemIds><t:ItemId Id="${xmlText(mailId(id))}"/></m:ItemIds></m:GetItem>`,
+        `<m:GetItem><m:ItemShape><t:BaseShape>IdOnly</t:BaseShape><t:BodyType>Text</t:BodyType>${properties([...fields, 'item:Body', 'message:ToRecipients', 'message:CcRecipients', 'message:ReplyTo'])}</m:ItemShape><m:ItemIds><t:ItemId Id="${xmlText(mailId(id))}"/></m:ItemIds></m:GetItem>`,
     );
 }
 
@@ -172,6 +172,7 @@ export function parseMessage(xml: string, expectedId: string): MailMessage {
         ...item,
         body: body?.value ?? '',
         to: addresses(child(node, 'ToRecipients')),
+        cc: addresses(child(node, 'CcRecipients')),
         replyTo: addresses(reply),
         ...(incomplete ? { replyToIncomplete: true } : {}),
     };

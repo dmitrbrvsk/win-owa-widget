@@ -1,6 +1,5 @@
 import {
     type MailChangeResult,
-    type MailDelivery,
     type MailEdit,
     type MailFolderView,
     mailId,
@@ -10,15 +9,17 @@ import {
     type MailSendResult,
     type MailThreadView,
     parseMailDraft,
-    replyDelivery,
 } from '../shared/mail';
 import { type MailItemRef, validMailText } from '../shared/mail-fields';
 import { type ChangedRefs, MailUndo } from '../shared/mail-undo';
 
+import { type MessageHandle } from './mcp/mail-handles';
 import { WHOLE_MAILBOX } from './owa/mail-payloads';
 import { RequestGate } from './limits';
 import { changeMessages, undoMove } from './mail-changes';
+import { type MailDraft as OutgoingDraft } from './mail-confirm';
 import { mailFailure } from './mail-failure';
+import { addresseeCount, composeMail } from './mail-follow-up';
 import { LoadedMessages } from './mail-loaded';
 import { handleMeetingFiles } from './meeting-files';
 import { SlidingWindow } from './meeting-gate';
@@ -32,7 +33,8 @@ export interface MailBackend {
     attachment(id: string, check: () => void): Promise<Buffer>;
     mailInbox: (offset: number) => Promise<MailPage>;
     mailMessage: (id: string) => Promise<MailMessage>;
-    sendMail: (input: MailDelivery, beforeSend: () => void) => Promise<void>;
+    original(id: string): Promise<MessageHandle>;
+    sendMail: (input: OutgoingDraft, beforeSend: () => void) => Promise<void>;
 }
 export interface MailContext {
     key: string;
@@ -62,7 +64,7 @@ export class MailSession {
 
     constructor(
         private readonly capture: (account: unknown) => MailContext,
-        private readonly confirm: (context: MailContext, mail: MailDelivery) => Promise<boolean>,
+        private readonly confirm: (context: MailContext, mail: OutgoingDraft) => Promise<boolean>,
         private readonly limits = createMailLimits(),
     ) {}
 
@@ -270,18 +272,15 @@ export class MailSession {
         const ctx = this.context(account);
         const release = this.limits.sends.enter();
         try {
-            let mail: MailDelivery;
-            if (draft.kind === 'reply') {
-                this.loaded.require(draft.replyToId);
-                const message = await ctx.backend.mailMessage(draft.replyToId);
-                ctx.check();
-                mail = replyDelivery(message, draft.body);
-            } else mail = { ...draft, cc: [], bodyType: 'Text' };
-            if (!this.limits.recipients.allows(Date.now(), mail.to.length))
+            if (draft.kind !== 'new') this.loaded.require(draft.replyToId);
+            const mail = await composeMail(ctx.backend, draft);
+            ctx.check();
+            const addressees = addresseeCount(mail);
+            if (!this.limits.recipients.allows(Date.now(), addressees))
                 throw new Error('Слишком много получателей / Too many recipients');
             if (!(await this.confirm(ctx, mail))) return { status: 'cancelled' };
             ctx.check();
-            this.limits.recipients.take(Date.now(), mail.to.length);
+            this.limits.recipients.take(Date.now(), addressees);
             try {
                 await ctx.backend.sendMail(mail, ctx.check);
             } catch (error) {

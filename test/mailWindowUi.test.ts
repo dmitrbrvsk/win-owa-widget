@@ -286,3 +286,14 @@ it('undoes a bulk move in the demo mailbox once', async () => {
     expect(await inbox()).toEqual(['demo-mail-1', 'demo-mail-2']);
     await expect(mail.mailUndo('work', undo)).rejects.toThrow('Nothing to undo');
 });
+
+it('offers no reply for a draft', async () => {
+    await openInbox();
+    api.mailMessage.mockResolvedValue({
+        ...new DemoMailbox().message('demo-mail-1'),
+        isDraft: true,
+    });
+    await act(async () => document.querySelector<HTMLButtonElement>('.mail-row')!.click());
+    expect(document.querySelector('article')).not.toBeNull();
+    expect(document.querySelectorAll('article .mail-sender button')).toHaveLength(0);
+});
