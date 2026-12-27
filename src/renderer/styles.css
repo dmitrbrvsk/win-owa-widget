@@ -3550,6 +3550,11 @@ details.productivity-card[open] {
     gap: 6px;
 }
 
+/* In a narrow panel the picker gives way, not the title. */
+.focus-card strong {
+    flex: 1 0 auto;
+}
+
 .focus-card select {
     min-width: 76px;
 }

@@ -73,6 +73,11 @@ async function calendarDay() {
         "Math.round(document.querySelector('.calendar-schedule .timeline').getBoundingClientRect().height)",
     );
     assert(height >= 250, `Only ${height}px of the day in a 900x600 calendar`);
+    const lines = await read(`{
+        const title = document.querySelector('.calendar-day-panel .focus-card strong');
+        Math.round(title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight));
+    }`);
+    assert(lines === 1, `The Focus Time title wraps into ${lines} lines in a 900x600 calendar`);
 }
 
 // Text must stay readable where it is dimmed on purpose: past meetings and the quiet footer (WCAG 1.4.3).
