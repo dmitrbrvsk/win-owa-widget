@@ -12,11 +12,14 @@ it.each([
     expect(freeTimeDays(new Date(now), 18)).toBe(days),
 );
 
-it('puts the text on its own lines', () => {
-    expect(insertOwnLines('ab', 'X', 1)).toBe('a\nX\nb');
-    expect(insertOwnLines('a\nb', 'X', 2)).toBe('a\nX\nb');
-    expect(insertOwnLines('', 'X', 0)).toBe('X');
-});
+it.each([
+    ['ab', 1, 'a\nX\nb', 4],
+    ['a\nb', 2, 'a\nX\nb', 4],
+    ['', 0, 'X\n', 2],
+    ['Hi', 2, 'Hi\nX\n', 5],
+])('puts the text on its own lines of %j at %i', (body, at, result, caret) =>
+    expect(insertOwnLines(body, 'X', at)).toEqual({ body: result, caret }),
+);
 
 it('refuses text that no longer fits the letter', () =>
     expect(insertOwnLines('a'.repeat(MAIL_BODY_LIMIT), 'X', 0)).toBeUndefined());

@@ -106,10 +106,17 @@ export function MailComposer({
     function insert(text: string) {
         const field = editor.current;
         if (!field || field.disabled) return;
-        const body = insertOwnLines(field.value, text, field.selectionStart);
-        if (body === undefined)
+        const next = insertOwnLines(field.value, text, field.selectionStart);
+        if (!next) {
             setError(en ? 'The letter is too long.' : 'Письмо получается слишком длинным.');
-        else set({ body });
+            return;
+        }
+        // Written into the field first: React finds the value in place and leaves the caret alone.
+        field.value = next.body;
+        field.setSelectionRange(next.caret, next.caret);
+        // The button was disabled while reading, so focus fell to the page.
+        if (document.activeElement === document.body) field.focus();
+        set({ body: next.body });
     }
     async function send() {
         const people = isAddressed(compose.kind) ? finishRecipients(fields.recipients) : NOBODY;

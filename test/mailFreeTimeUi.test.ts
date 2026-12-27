@@ -54,6 +54,9 @@ it('inserts the free intervals of five working days at the cursor', async () => 
     expect(lines[1]).toContain('I am available (');
     expect(lines).toHaveLength(8); // greeting, heading, five days, signature
     expect(lines.at(-1)).toBe('Bye');
+    // Typing goes on where the person was, not after the signature.
+    expect(letter().selectionStart).toBe(letter().value.indexOf('Bye'));
+    expect(document.activeElement).toBe(letter());
     expect(api.getAvailability).toHaveBeenCalledWith(
         expect.objectContaining({ emails: [] }),
         'work',

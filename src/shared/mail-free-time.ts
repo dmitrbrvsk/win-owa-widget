@@ -17,12 +17,16 @@ export function freeTimeDays(now: Date, workdayEndHour: number): number {
     return days;
 }
 
-/** The letter with `text` on lines of its own at `at`; `undefined` when it gets too long. */
-export function insertOwnLines(body: string, text: string, at: number): string | undefined {
+/**
+ * The letter with `text` on lines of its own at `at`, and the caret on the line after it;
+ * `undefined` when the letter gets too long.
+ */
+export function insertOwnLines(body: string, text: string, at: number) {
     const before = body.slice(0, at);
     const after = body.slice(at);
     const head = before && !before.endsWith('\n') ? `${before}\n` : before;
-    const tail = after && !after.startsWith('\n') ? `\n${after}` : after;
+    const tail = after.startsWith('\n') ? after : `\n${after}`;
     const result = `${head}${text}${tail}`;
-    return result.length > MAIL_BODY_LIMIT ? undefined : result;
+    if (result.length > MAIL_BODY_LIMIT) return undefined;
+    return { body: result, caret: head.length + text.length + 1 };
 }
