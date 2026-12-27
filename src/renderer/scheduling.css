@@ -119,6 +119,10 @@
 }
 
 .workday-form,
+.schedule-block > .productivity-card {
+    margin-inline: 0;
+}
+
 .workday-form .schedule-block {
     display: grid;
     gap: 10px;

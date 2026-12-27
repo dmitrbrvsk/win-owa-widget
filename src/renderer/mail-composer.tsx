@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useState } from 'react';
 
 import {
     MAIL_BODY_LIMIT,
@@ -10,6 +10,7 @@ import {
 
 import { api } from './api';
 import { ipcMessage } from './hooks';
+import { useUnsavedInput } from './unsaved-input';
 
 export interface Compose {
     kind: MailDraft['kind'];
@@ -40,16 +41,6 @@ function draftOf({ kind, source }: Compose, { to, subject, body }: Fields): Mail
         : { kind, replyToId, body };
 }
 
-/** Makes closing or reloading the window ask first while a draft is typed. */
-function useKeptPage(keep: boolean) {
-    useEffect(() => {
-        if (!keep) return;
-        const hold = (event: BeforeUnloadEvent) => event.preventDefault();
-        window.addEventListener('beforeunload', hold);
-        return () => window.removeEventListener('beforeunload', hold);
-    }, [keep]);
-}
-
 export function MailComposer({
     account,
     compose,
@@ -69,7 +60,7 @@ export function MailComposer({
     const [uncertain, setUncertain] = useState(false);
     const set = (patch: Partial<Fields>) => setFields((old) => ({ ...old, ...patch }));
     const typed = !!(fields.to + fields.subject + fields.body).trim();
-    useKeptPage(typed);
+    useUnsavedInput(typed);
     const close = () => {
         const question = en ? 'Discard the unsent draft?' : 'Удалить неотправленный черновик?';
         // eslint-disable-next-line no-alert -- A native question, like the one before sending.

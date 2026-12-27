@@ -9,6 +9,7 @@ import { confirmMail } from './mail-confirm';
 import { createMailLimits } from './mail-limits';
 import { assertDesktopMail } from './mail-service';
 import { MailSession } from './mail-session';
+import { guardUnsavedInput } from './unsaved-input';
 import { createMailWindow } from './windows';
 
 interface Dependencies {
@@ -17,8 +18,6 @@ interface Dependencies {
     bind(sender: WebContents): void;
     label(id?: string): string;
     confirm(options: Electron.MessageBoxOptions, parent?: BrowserWindow): Promise<number>;
-    /** A kept window has stopped a quit, if one was under way. Returns how to go on with it. */
-    holdClosing(): () => void;
     handle<A extends unknown[]>(
         channel: string,
         fn: (e: IpcMainInvokeEvent, ...args: A) => unknown,
@@ -78,27 +77,6 @@ export function registerMail(deps: Dependencies) {
         }
         return session;
     };
-    /**
-     * The page holds an unsent draft, so it has stayed. Asking afterwards, instead of holding the
-     * main process in a dialog, keeps reminders, sync and privacy mode working meanwhile.
-     */
-    async function askToDiscard(parent: BrowserWindow) {
-        const resume = deps.holdClosing();
-        const en = deps.settings().language === 'en';
-        const response = await deps.confirm(
-            {
-                type: 'question',
-                message: en ? 'Discard the unsent draft?' : 'Удалить неотправленный черновик?',
-                buttons: en ? ['Keep editing', 'Discard'] : ['Вернуться', 'Удалить'],
-                defaultId: 0,
-                cancelId: 0,
-            },
-            parent,
-        );
-        if (response !== 1 || parent.isDestroyed()) return;
-        parent.destroy();
-        resume();
-    }
     function open() {
         permitted();
         if (window && !window.isDestroyed()) {
@@ -111,10 +89,7 @@ export function registerMail(deps: Dependencies) {
         window = created;
         const contents = created.webContents;
         deps.bind(contents);
-        contents.on('will-prevent-unload', () => {
-            // With another confirmation open the window simply stays.
-            void askToDiscard(created).catch(() => {});
-        });
+        guardUnsavedInput(created);
         created.once('closed', () => {
             sessions.get(contents)?.invalidate();
             if (window === created) window = undefined;

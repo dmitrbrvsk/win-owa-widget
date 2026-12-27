@@ -38,12 +38,13 @@ export function EventTimeFacts({ event, t, lang }: Props & { t: Dict }) {
                         : `${shortDay(event.start, lang)}, ${range(event.start, event.end, lang)}`}
                 </span>
                 {!event.isAllDay && <span className='sec'> · {duration(minutes, t)}</span>}
-                {event.isRecurring && (
-                    <span className='sec'>
-                        · <Icon name='repeat' size={12} /> {t.recurring}
-                    </span>
-                )}
                 {cancelled && <span style={{ color: 'var(--danger)' }}> · {t.cancelled}</span>}
+                {event.isRecurring && (
+                    <div className='sec recurrence'>
+                        <Icon name='repeat' size={12} />
+                        {t.recurring}
+                    </div>
+                )}
             </div>
         </React.Fragment>
     );

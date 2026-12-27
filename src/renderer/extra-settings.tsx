@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { useEffect, useState } from 'react';
 
 import { type Lang } from '../shared/i18n';
@@ -13,6 +14,8 @@ import { api, isBrowserDemo } from './api';
 import { ipcMessage, useI18n } from './hooks';
 import { CheckControls } from './invitation-review';
 import { NumberField } from './number-field';
+import { Switch } from './toolbar-settings';
+import { useUnsavedInput } from './unsaved-input';
 
 const tr = (lang: Lang, ru: string, en: string) => (lang === 'ru' ? ru : en);
 
@@ -20,6 +23,8 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
     const { lang } = useI18n(snap);
     const [changes, setChanges] = useState<Partial<ExtraPreferences>>({});
     const prefs = { ...(snap.extraPreferences ?? DEFAULT_PREFERENCES), ...changes };
+    const changed = !!Object.keys(changes).length;
+    useUnsavedInput(changed);
     const [history, setHistory] = useState<ExtraHistory[] | null>(null);
     const [historyRequest, setHistoryRequest] = useState(0);
     const [message, setMessage] = useState('');
@@ -42,7 +47,7 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
         };
     }, [account, demoLocale, historyRequest]);
     const save = async () => {
-        if (!Object.keys(changes).length) return;
+        if (!changed) return;
         setBusy(true);
         try {
             await api.saveExtraPreferences(account, changes);
@@ -69,7 +74,11 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
         quiet: tr(lang, 'Тихий (только важные)', 'Quiet (important only)'),
     };
     return (
-        <div className='card extra-panel' role='group' aria-labelledby='reminders-title'>
+        <div
+            className='card extra-panel reminder-settings'
+            role='group'
+            aria-labelledby='reminders-title'
+        >
             {snap.extrasStorage?.nearLimit && (
                 <p className='msg bad' role='status'>
                     {tr(
@@ -121,53 +130,68 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                     ))}
                 </select>
             </div>
-            <label
+            <div
+                className='setting-row'
                 data-setting={smartLabel}
                 data-keywords='умные напоминания smart reminders важные обычные повторяющиеся normal important recurring'
             >
-                <input
-                    type='checkbox'
+                <div className='label'>
+                    {smartLabel}
+                    <div className='hint'>
+                        {tr(
+                            lang,
+                            'Разные сроки для обычных, важных и повторяющихся встреч',
+                            'Different timing for normal, important and recurring meetings',
+                        )}
+                    </div>
+                </div>
+                <Switch
+                    label={smartLabel}
                     disabled={busy}
                     checked={prefs.smart}
-                    onChange={(e) => setChanges((p) => ({ ...p, smart: e.target.checked }))}
-                />{' '}
-                {smartLabel}
-            </label>
+                    onChange={(smart) => setChanges((p) => ({ ...p, smart }))}
+                />
+            </div>
             {prefs.smart && (
-                <div className='extra-fields'>
-                    {(['normal', 'important', 'recurring'] as const).map((key, i) => (
-                        <label className='extra-field' key={key} data-setting={rules[i]}>
-                            {rules[i]}
-                            <NumberField
-                                min={-1}
-                                max={60}
-                                disabled={busy}
-                                value={prefs[key]}
-                                onChange={(value) => setChanges((p) => ({ ...p, [key]: value }))}
-                            />
-                        </label>
-                    ))}
-                </div>
+                <React.Fragment>
+                    <div className='extra-fields'>
+                        {(['normal', 'important', 'recurring'] as const).map((key, i) => (
+                            <label className='extra-field' key={key} data-setting={rules[i]}>
+                                {rules[i]}
+                                <NumberField
+                                    min={-1}
+                                    max={60}
+                                    disabled={busy}
+                                    value={prefs[key]}
+                                    onChange={(value) =>
+                                        setChanges((p) => ({ ...p, [key]: value }))
+                                    }
+                                />
+                            </label>
+                        ))}
+                    </div>
+                    <p className='hint'>
+                        {tr(
+                            lang,
+                            'Минуты до встречи; −1 отключает правило. Важные имеют приоритет. Глобальное отключение напоминаний действует всегда.',
+                            'Minutes before meeting; −1 disables rule. Important takes precedence. Global reminder disable always applies.',
+                        )}
+                    </p>
+                </React.Fragment>
             )}
-            <p className='hint'>
-                {tr(
-                    lang,
-                    'Минуты до встречи; −1 отключает правило. Важные имеют приоритет. Глобальное отключение напоминаний действует всегда.',
-                    'Minutes before meeting; −1 disables rule. Important takes precedence. Global reminder disable always applies.',
-                )}
-            </p>
-            <label
+            <div
+                className='setting-row'
                 data-setting={miniLabel}
                 data-keywords='мини виджет поверх окон always on top mini widget'
             >
-                <input
-                    type='checkbox'
+                <div className='label'>{miniLabel}</div>
+                <Switch
+                    label={miniLabel}
                     disabled={busy}
                     checked={prefs.mini}
-                    onChange={(e) => setChanges((p) => ({ ...p, mini: e.target.checked }))}
-                />{' '}
-                {miniLabel}
-            </label>
+                    onChange={(mini) => setChanges((p) => ({ ...p, mini }))}
+                />
+            </div>
             <CheckControls
                 value={prefs.checks}
                 ru={lang === 'ru'}
@@ -177,7 +201,7 @@ export function ExtraSettings({ snap }: { snap: Snapshot }) {
                 <button
                     className='btn'
                     type='button'
-                    disabled={busy || !Object.keys(changes).length}
+                    disabled={busy || !changed}
                     onClick={() => {
                         void save();
                     }}

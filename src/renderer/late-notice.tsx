@@ -31,7 +31,7 @@ export function LateNotice({ event, ru }: { event: CalendarEvent; ru: boolean })
             </span>
         );
     return (
-        <div>
+        <div className='late-notice'>
             <div className='row' style={{ gap: 4 }}>
                 <button
                     type='button'

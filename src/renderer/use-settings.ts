@@ -5,10 +5,13 @@ import { type AppSettings, type Snapshot } from '../shared/types';
 
 import { api } from './api';
 import { ipcMessage, useI18n } from './hooks';
+import { useUnsavedInput } from './unsaved-input';
 
 export function useSettings(snap: Snapshot) {
     const { t, lang } = useI18n(snap);
     const [s, setS] = useState<AppSettings>(snap.settings);
+    /** The form as last saved: anything else in it would be lost with the window. */
+    const [stored, setStored] = useState(s);
     const [password, setPassword] = useState('');
     const [clearPassword, setClearPassword] = useState(false);
     const [saved, setSaved] = useState(false);
@@ -35,6 +38,8 @@ export function useSettings(snap: Snapshot) {
         (snap.accounts ? pinned.hasPassword : acc.hasPassword) &&
         !editingConnection &&
         !clearPassword;
+
+    useUnsavedInput(clearPassword || !!password || JSON.stringify(s) !== JSON.stringify(stored));
 
     async function deleteNotes() {
         setNotesMsg(null);
@@ -68,6 +73,7 @@ export function useSettings(snap: Snapshot) {
             setSaveError(ipcMessage(e));
             return;
         }
+        setStored(s);
         setPassword('');
         setClearPassword(false);
         if (what === 'server') {

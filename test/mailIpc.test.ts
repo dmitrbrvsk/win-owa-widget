@@ -11,7 +11,6 @@ const ui = vi.hoisted(() => ({
     closed: undefined as (() => void) | undefined,
     contents: {
         isDestroyed: () => false,
-        on: vi.fn<(event: string, listener: (event: object) => void) => void>(),
     },
     window: {
         isDestroyed: () => false,
@@ -30,6 +29,7 @@ vi.mock('electron', () => ({
     },
 }));
 vi.mock('../src/main/windows', () => ({ createMailWindow: vi.fn(() => ui.window) }));
+vi.mock('../src/main/unsaved-input', () => ({ guardUnsavedInput: vi.fn() }));
 
 beforeEach(() => {
     vi.clearAllMocks();
@@ -48,7 +48,6 @@ describe('mail IPC is gated independently of calendar access', () => {
         const inbox = vi.fn(async () => demo.inbox(0));
         type Handler = (event: IpcMainInvokeEvent, ...args: unknown[]) => unknown;
         const sendMail = vi.fn();
-        const resume = vi.fn();
         const change = vi.fn(async (refs: Array<{ id: string }>) =>
             refs.map(({ id }) => ({ id: `${id}-moved` })),
         );
@@ -76,14 +75,13 @@ describe('mail IPC is gated independently of calendar access', () => {
             bind: () => {},
             label: () => 'Work',
             confirm,
-            holdClosing: () => resume,
             handle: (name, handler) => {
                 handlers.set(name, handler as Handler);
             },
         });
         const call = (name: string, sender: unknown = ui.contents, ...args: unknown[]) =>
             handlers.get(name)!({ sender } as IpcMainInvokeEvent, ...args);
-        return { settings, inbox, controller, call, confirm, sendMail, change, resume };
+        return { settings, inbox, controller, call, confirm, sendMail, change };
     }
     it('does not open a window or query any email while off', () => {
         const f = setup();
@@ -106,26 +104,6 @@ describe('mail IPC is gated independently of calendar access', () => {
         // close() would let an unsent draft hold the window open in privacy mode.
         expect(ui.window.destroy).toHaveBeenCalledOnce();
         expect(() => f.call(IPC.mailInbox, ui.contents, 'owner', 0)).toThrow();
-    });
-    it('lets the window leave an unsent draft only after consent, without blocking', async () => {
-        const f = setup(true);
-        f.call(IPC.openMail);
-        const [, unload] = ui.contents.on.mock.calls.find(
-            ([name]) => name === 'will-prevent-unload',
-        )!;
-        const preventDefault = vi.fn();
-        const ask = async (response: number) => {
-            f.confirm.mockResolvedValueOnce(response);
-            unload({ preventDefault });
-            await vi.waitFor(() => expect(f.confirm).toHaveBeenCalled());
-        };
-        await ask(0);
-        expect(ui.window.destroy).not.toHaveBeenCalled();
-        expect(f.resume).not.toHaveBeenCalled();
-        await ask(1);
-        await vi.waitFor(() => expect(f.resume).toHaveBeenCalledOnce());
-        expect(ui.window.destroy).toHaveBeenCalledOnce();
-        expect(preventDefault).not.toHaveBeenCalled();
     });
     it('reviews the entire desktop draft and cancels before the final send', async () => {
         const f = setup(true);

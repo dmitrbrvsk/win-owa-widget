@@ -49,19 +49,11 @@ it('closes the mail window of a changed account without the draft question', asy
     expect(destroy).toHaveBeenCalledOnce();
 });
 
-it('stays usable after an unsent draft stopped a quit, and quits on consent', async () => {
-    const { h, runtime, win } = await openMailWindow();
-    const quit = async (response: number) => {
-        h.prompt.mockResolvedValueOnce({ response });
-        h.app.emit('before-quit');
-        win.webContents.emit('will-prevent-unload', { preventDefault: vi.fn() });
-        await vi.advanceTimersByTimeAsync(0);
-    };
-    await quit(0);
-    expect(runtime.quitting).toBe(false);
-    expect(win.destroyed).toBe(false);
-    expect(h.app.quit).not.toHaveBeenCalled();
-    await quit(1);
-    expect(win.destroyed).toBe(true);
-    expect(h.app.quit).toHaveBeenCalledOnce();
+it('asks before closing a mail window that holds an unsent draft', async () => {
+    const { win } = await openMailWindow();
+    const { dialog } = await import('electron');
+    vi.spyOn(dialog, 'showMessageBoxSync').mockReturnValueOnce(1);
+    const event = { preventDefault: vi.fn() };
+    win.webContents.emit('will-prevent-unload', event);
+    expect(event.preventDefault).toHaveBeenCalledOnce();
 });

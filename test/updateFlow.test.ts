@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
+import { appWindows } from '../src/main/app-windows';
 import { IPC } from '../src/shared/types';
 import { UpdateFailure } from '../src/shared/update-notice';
 import { RELEASES_PAGE } from '../src/shared/updates';
@@ -40,6 +41,25 @@ it('blocks cached build A after GitHub republishes build B with the same tag', a
     await f.invoke(IPC.installUpdate, '1.13.0');
     expect(f.confirm).toHaveBeenCalledTimes(2);
     expect(f.started).toEqual([2]);
+});
+it('drops open editors only when an approved update is really about to restart the app', async () => {
+    // Arrange
+    const f = fixture();
+    const destroy = vi.fn(() => expect(f.started).toEqual([]));
+    appWindows.createWin = { destroy } as unknown as typeof appWindows.createWin;
+    await f.invoke(IPC.checkForUpdates);
+    await f.invoke(IPC.downloadUpdate, '1.13.0');
+    feed.id = 2;
+
+    // Act
+    await f.invoke(IPC.installUpdate, '1.13.0');
+    const whenRefused = destroy.mock.calls.length;
+    await f.invoke(IPC.downloadUpdate, '1.13.0');
+    await f.invoke(IPC.installUpdate, '1.13.0');
+    appWindows.createWin = undefined;
+
+    // Assert
+    expect([whenRefused, destroy.mock.calls.length, f.started]).toEqual([0, 1, [2]]);
 });
 it('keeps an explicitly started download visible after turning off scheduled notifications', async () => {
     const f = fixture();

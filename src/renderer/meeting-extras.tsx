@@ -1,6 +1,6 @@
+import * as React from 'react';
 import { useEffect, useId, useState } from 'react';
 
-import { isEffectivelyCancelled } from '../shared/events';
 import { type Lang } from '../shared/i18n';
 import { COLORS, duplicateDraft, type MeetingExtras } from '../shared/meeting-extras';
 import { type WorkHours } from '../shared/meeting-form';
@@ -77,27 +77,31 @@ export function MeetingExtrasPanel({
         }
     };
     return (
-        <div className='extra-panel'>
-            <button
-                className='btn'
-                type='button'
-                disabled={!details || event.isAllDay}
-                onClick={() => {
-                    if (!details) return;
-                    try {
-                        void api
-                            .openCreateMeeting(duplicateDraft(event, details, new Date(), hours))
-                            .catch((e) => toast(ipcMessage(e)));
-                    } catch (e) {
-                        toast(ipcMessage(e));
-                    }
-                }}
-            >
-                <Icon name='copy' />
-                {tr(lang, 'Дублировать встречу', 'Duplicate meeting')}
-            </button>
+        <React.Fragment>
+            <div className='action-row'>
+                <button
+                    className='btn'
+                    type='button'
+                    disabled={!details || event.isAllDay}
+                    onClick={() => {
+                        if (!details) return;
+                        try {
+                            void api
+                                .openCreateMeeting(
+                                    duplicateDraft(event, details, new Date(), hours),
+                                )
+                                .catch((e) => toast(ipcMessage(e)));
+                        } catch (e) {
+                            toast(ipcMessage(e));
+                        }
+                    }}
+                >
+                    <Icon name='copy' />
+                    {tr(lang, 'Дублировать встречу', 'Duplicate meeting')}
+                </button>
+            </div>
             {data && (
-                <details>
+                <details className='productivity-card'>
                     <summary>
                         {tr(
                             lang,
@@ -105,190 +109,155 @@ export function MeetingExtrasPanel({
                             'Favorites, replies, category and checklist',
                         )}
                     </summary>
-                    <fieldset className='meeting-extras-form' disabled={busy}>
-                        <div className='extra-options'>
-                            {event.isOrganizer && details && !event.isAllDay && (
-                                <AttendanceControls
-                                    ru={lang === 'ru'}
-                                    people={details.attendees}
-                                    data={data}
-                                    patch={patch}
-                                />
-                            )}
-                            <label className='extra-check'>
-                                <input
-                                    type='checkbox'
-                                    checked={data.favorite}
-                                    onChange={(e) => patch({ favorite: e.target.checked })}
-                                />
-                                {tr(lang, 'Закрепить в избранном', 'Pin to favorites')}
-                            </label>
-                            <label className='extra-check'>
-                                <input
-                                    type='checkbox'
-                                    checked={data.important}
-                                    onChange={(e) => patch({ important: e.target.checked })}
-                                />
-                                {tr(lang, 'Важная встреча', 'Important meeting')}
-                            </label>
-                        </div>
-                        <div className='extra-fields'>
-                            <label className='extra-field'>
-                                {tr(lang, 'Локальная категория', 'Local category')}
-                                <input
-                                    className='field'
-                                    value={data.category}
-                                    maxLength={40}
-                                    onChange={(e) => patch({ category: e.target.value })}
-                                />
-                            </label>
-                            <div className='extra-field'>
-                                <label htmlFor={colorId}>{tr(lang, 'Цвет', 'Color')}</label>
-                                <span className='extra-color'>
-                                    <span
-                                        className='extra-swatch'
-                                        aria-hidden='true'
-                                        style={{ backgroundColor: COLORS[data.color] }}
+                    <div className='extra-panel flush'>
+                        <fieldset className='meeting-extras-form' disabled={busy}>
+                            <div className='extra-options'>
+                                {event.isOrganizer && details && !event.isAllDay && (
+                                    <AttendanceControls
+                                        ru={lang === 'ru'}
+                                        people={details.attendees}
+                                        data={data}
+                                        patch={patch}
                                     />
-                                    <select
-                                        id={colorId}
+                                )}
+                                <label className='extra-check'>
+                                    <input
+                                        type='checkbox'
+                                        checked={data.favorite}
+                                        onChange={(e) => patch({ favorite: e.target.checked })}
+                                    />
+                                    {tr(lang, 'Закрепить в избранном', 'Pin to favorites')}
+                                </label>
+                                <label className='extra-check'>
+                                    <input
+                                        type='checkbox'
+                                        checked={data.important}
+                                        onChange={(e) => patch({ important: e.target.checked })}
+                                    />
+                                    {tr(lang, 'Важная встреча', 'Important meeting')}
+                                </label>
+                            </div>
+                            <div className='extra-fields'>
+                                <label className='extra-field'>
+                                    {tr(lang, 'Локальная категория', 'Local category')}
+                                    <input
                                         className='field'
-                                        value={data.color}
-                                        onChange={(e) =>
-                                            patch({
-                                                color: e.target.value as MeetingExtras['color'],
-                                            })
-                                        }
-                                    >
-                                        {Object.entries(colorNames).map(([key, [ru, en]]) => (
-                                            <option key={key} value={key}>
-                                                {tr(lang, ru, en)}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </span>
-                            </div>
-                        </div>
-                        <div className='extra-tasks'>
-                            <div className='section-title'>
-                                {tr(lang, 'Задачи и договоренности', 'Action items')}
-                            </div>
-                            {data.tasks.map((item) => (
-                                <div className='row extra-task' key={item.id}>
-                                    <label className='grow extra-check'>
-                                        <input
-                                            type='checkbox'
-                                            checked={item.done}
+                                        value={data.category}
+                                        maxLength={40}
+                                        onChange={(e) => patch({ category: e.target.value })}
+                                    />
+                                </label>
+                                <div className='extra-field'>
+                                    <label htmlFor={colorId}>{tr(lang, 'Цвет', 'Color')}</label>
+                                    <span className='extra-color'>
+                                        <span
+                                            className='extra-swatch'
+                                            aria-hidden='true'
+                                            style={{ backgroundColor: COLORS[data.color] }}
+                                        />
+                                        <select
+                                            id={colorId}
+                                            className='field'
+                                            value={data.color}
                                             onChange={(e) =>
                                                 patch({
-                                                    tasks: data.tasks.map((t) =>
-                                                        t.id === item.id
-                                                            ? { ...t, done: e.target.checked }
-                                                            : t,
+                                                    color: e.target.value as MeetingExtras['color'],
+                                                })
+                                            }
+                                        >
+                                            {Object.entries(colorNames).map(([key, [ru, en]]) => (
+                                                <option key={key} value={key}>
+                                                    {tr(lang, ru, en)}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </span>
+                                </div>
+                            </div>
+                            <div className='extra-tasks'>
+                                <div className='section-title'>
+                                    {tr(lang, 'Задачи и договоренности', 'Action items')}
+                                </div>
+                                {data.tasks.map((item) => (
+                                    <div className='row extra-task' key={item.id}>
+                                        <label className='grow extra-check'>
+                                            <input
+                                                type='checkbox'
+                                                checked={item.done}
+                                                onChange={(e) =>
+                                                    patch({
+                                                        tasks: data.tasks.map((t) =>
+                                                            t.id === item.id
+                                                                ? { ...t, done: e.target.checked }
+                                                                : t,
+                                                        ),
+                                                    })
+                                                }
+                                            />
+                                            <span>{item.text}</span>
+                                        </label>
+                                        <button
+                                            type='button'
+                                            className='icon-btn small'
+                                            aria-label={tr(lang, 'Удалить задачу', 'Remove task')}
+                                            onClick={() =>
+                                                patch({
+                                                    tasks: data.tasks.filter(
+                                                        (t) => t.id !== item.id,
                                                     ),
                                                 })
                                             }
-                                        />
-                                        <span>{item.text}</span>
-                                    </label>
+                                        >
+                                            <Icon name='x' size={14} />
+                                        </button>
+                                    </div>
+                                ))}
+                                <div className='row extra-task-entry'>
+                                    <input
+                                        className='field grow'
+                                        aria-label={tr(lang, 'Новая задача', 'New task')}
+                                        value={task}
+                                        maxLength={200}
+                                        placeholder={tr(lang, 'Новая задача', 'New task')}
+                                        onChange={(e) => setTask(e.target.value)}
+                                    />
                                     <button
+                                        className='btn'
                                         type='button'
-                                        className='icon-btn small'
-                                        aria-label={tr(lang, 'Удалить задачу', 'Remove task')}
-                                        onClick={() =>
+                                        aria-label={tr(lang, 'Добавить задачу', 'Add task')}
+                                        disabled={!task.trim() || data.tasks.length >= 30}
+                                        onClick={() => {
                                             patch({
-                                                tasks: data.tasks.filter((t) => t.id !== item.id),
-                                            })
-                                        }
+                                                tasks: [
+                                                    ...data.tasks,
+                                                    {
+                                                        id: crypto.randomUUID(),
+                                                        text: task.trim(),
+                                                        done: false,
+                                                    },
+                                                ],
+                                            });
+                                            setTask('');
+                                        }}
                                     >
-                                        <Icon name='x' size={14} />
+                                        <Icon name='plus' />
                                     </button>
                                 </div>
-                            ))}
-                            <div className='row extra-task-entry'>
-                                <input
-                                    className='field grow'
-                                    aria-label={tr(lang, 'Новая задача', 'New task')}
-                                    value={task}
-                                    maxLength={200}
-                                    placeholder={tr(lang, 'Новая задача', 'New task')}
-                                    onChange={(e) => setTask(e.target.value)}
-                                />
-                                <button
-                                    className='btn'
-                                    type='button'
-                                    aria-label={tr(lang, 'Добавить задачу', 'Add task')}
-                                    disabled={!task.trim() || data.tasks.length >= 30}
-                                    onClick={() => {
-                                        patch({
-                                            tasks: [
-                                                ...data.tasks,
-                                                {
-                                                    id: crypto.randomUUID(),
-                                                    text: task.trim(),
-                                                    done: false,
-                                                },
-                                            ],
-                                        });
-                                        setTask('');
-                                    }}
-                                >
-                                    <Icon name='plus' />
-                                </button>
                             </div>
-                        </div>
-                        <button
-                            className='btn primary'
-                            type='button'
-                            disabled={busy}
-                            onClick={() => {
-                                void save();
-                            }}
-                        >
-                            {tr(lang, 'Сохранить локально', 'Save locally')}
-                        </button>
-                    </fieldset>
+                            <button
+                                className='btn primary'
+                                type='button'
+                                disabled={busy}
+                                onClick={() => {
+                                    void save();
+                                }}
+                            >
+                                {tr(lang, 'Сохранить локально', 'Save locally')}
+                            </button>
+                        </fieldset>
+                    </div>
                 </details>
             )}
-        </div>
-    );
-}
-export function Favorites({
-    events,
-    now,
-    lang,
-    onOpen,
-}: {
-    events: CalendarEvent[];
-    now: Date;
-    lang: Lang;
-    onOpen: (event: CalendarEvent) => void;
-}) {
-    const favorites = events
-        .filter(
-            (e) => e.favorite && !isEffectivelyCancelled(e) && Date.parse(e.end) > now.getTime(),
-        )
-        .toSorted((a, b) => a.start.localeCompare(b.start));
-    if (!favorites.length) return null;
-    return (
-        <div className='extra-panel'>
-            <div className='section-title'>★ {tr(lang, 'Избранное', 'Favorites')}</div>
-            {favorites.map((e) => (
-                <button
-                    className='btn extra-favorite'
-                    type='button'
-                    key={e.id}
-                    onClick={() => onOpen(e)}
-                >
-                    {new Date(e.start).toLocaleString(lang, {
-                        month: 'short',
-                        day: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                    })}{' '}
-                    · {e.title}
-                </button>
-            ))}
-        </div>
+        </React.Fragment>
     );
 }

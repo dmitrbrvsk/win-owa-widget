@@ -184,15 +184,18 @@ it('records shortcuts without triggering global shortcuts or accepting duplicate
 it('uses the standard numeric fields for all three smart reminder settings', async () => {
     // Arrange
     await settings();
-    const smart = element<HTMLInputElement>('.extra-panel input[type=checkbox]');
 
     // Act
-    if (!smart.checked) await press('.extra-panel input[type=checkbox]');
+    const hidden = element('.reminder-settings').textContent;
+    await press('[role=switch][aria-label="Smart reminders"]');
+    const shown = element('.reminder-settings').textContent;
     const fields = document.querySelectorAll<HTMLInputElement>(
         '.extra-panel .extra-fields input.field[type=number]',
     );
 
     // Assert
+    expect(hidden).not.toContain('disables rule');
+    expect(shown).toContain('disables rule');
     expect(Array.from(fields, (field) => field.labels?.[0]?.textContent)).toEqual([
         'Normal',
         'Important',
@@ -207,7 +210,7 @@ it('applies the notification profile and loads notification history', async () =
 
     // Act
     await choose('#notification-profile', 'presentation');
-    await press('.extra-panel input[type=checkbox]');
+    await press('[role=switch][aria-label="Smart reminders"]');
     await click('Apply');
     await click('Notification history');
     await tick();
