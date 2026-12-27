@@ -101,6 +101,8 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
         setCompose({ kind: 'new', prefill });
     };
     const revive = async () => {
+        // Listing again may no longer have the open conversation, a filtered list above all.
+        pin(listed);
         await list.refresh();
         await opened.read();
     };

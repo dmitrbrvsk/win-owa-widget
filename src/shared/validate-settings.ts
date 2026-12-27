@@ -1,8 +1,9 @@
 import { sanitizeHotkeys } from './hotkeys';
-import { MAIL_SIGNATURE_LIMIT, validMailText } from './mail-fields';
+import { MAIL_SIGNATURE_LIMIT } from './mail-fields';
 import { POSITIONS, SOUND_OPTIONS } from './reminder-options';
 import { MAX_SERVER_URL_LENGTH, serverKey } from './server-url';
 import { TRAY_MODES } from './settings-types';
+import { clean } from './text';
 import { type AppSettings, type SettingsUpdate } from './types';
 import { bool, intIn, isObj, oneOf, text } from './validation-fields';
 
@@ -25,10 +26,12 @@ export function isFingerprint(v: unknown): v is string {
     return typeof v === 'string' && FINGERPRINT_RE.test(v);
 }
 
-/** Goes into letters as it is, so it must be text a letter can be sent with. */
+/** Goes into letters as it is, so what a letter cannot be sent with is dropped. */
 function signature(value: unknown, fallback: string) {
-    const lines = text(value, MAIL_SIGNATURE_LIMIT, fallback).replaceAll(/\r\n?/g, '\n');
-    return validMailText(lines) ? lines : fallback;
+    if (typeof value !== 'string') return fallback;
+    const lines = clean(value.replaceAll(/\r\n?/g, '\n'), MAIL_SIGNATURE_LIMIT);
+    // Lone surrogates too: the limit may cut a pair in half.
+    return lines.replaceAll(/[\uFFFE\uFFFF\uD800-\uDFFF]/gu, '');
 }
 
 /** Rebuilds settings from untrusted input: unknown keys vanish, numbers are clamped. */

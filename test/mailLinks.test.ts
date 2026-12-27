@@ -17,7 +17,7 @@ it.each([
         'https://bank.example <https://evil.example/>',
     ],
 ])('keeps the address a link hides: %s', (html, text) =>
-    expect(htmlToText(html, { links: true })).toBe(text),
+    expect(htmlToText(html, { linkBudget: 1000 })).toBe(text),
 );
 
 it('leaves link addresses out unless asked for them', () =>
@@ -98,3 +98,53 @@ it('does not take the punctuation of a sentence into a link', () =>
         'https://x.com/a.b',
         'https://x.com/c?d=1',
     ]));
+
+it.each([
+    'https://ru.wikipedia.org/wiki/Foo_(bar)',
+    "https://x.com/Anna's_(1).docx",
+    'https://x.com/a?q=what?',
+])('opens a hidden address whole: %s', (href) => {
+    for (const label of ['here', href]) {
+        const text = htmlToText(`<a href="${href}">${label}</a>`, { linkBudget: 1000 });
+
+        expect(linksInText(text)).toEqual([new URL(href).href]);
+    }
+});
+
+it('makes a bare www address clickable', () =>
+    expect(
+        linksInText(htmlToText('<a href="https://www.x.com/">www.x.com</a>', { linkBudget: 1000 })),
+    ).toEqual(['https://www.x.com/']));
+
+it('never lets the addresses push out the text of a letter', async () => {
+    const links = Array.from(
+        { length: 60 },
+        (_, i) => `<a href="https://x.com/${i}/${'a'.repeat(400)}">link</a> `,
+    );
+    const item = {
+        ref: { id: 'id' },
+        bodyHtml: `${links.join('')}${'word '.repeat(400)}the end`,
+        to: [],
+        cc: [],
+        attachments: [],
+        hiddenRecipientCount: 0,
+    };
+    const client = { message: async () => item } as unknown as MailOperations;
+
+    const message = await expandedMessage(client, 'id');
+
+    expect(message.truncated).toBe(false);
+    expect(message.body).toMatch(/the end$/);
+    expect(linksInText(message.body).length).toBeGreaterThan(30);
+});
+
+it.each([
+    ['closing tags nothing opened', `${' '.repeat(500_000)}${'</a>'.repeat(50_000)}`],
+    ['a great many links', '<a href="https://x.com/1">word</a> '.repeat(60_000)],
+])('reads a hostile letter quickly: %s', (_name, html) => {
+    const started = performance.now();
+
+    htmlToText(html, { linkBudget: 20_000 });
+
+    expect(performance.now() - started).toBeLessThan(1500);
+});

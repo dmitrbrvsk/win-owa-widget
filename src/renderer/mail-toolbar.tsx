@@ -9,7 +9,6 @@ import { ipcMessage } from './hooks';
 import { Icon } from './icons';
 import { CLASSIC_FOLDER } from './use-mail-list';
 
-/** Keyed by the visit of a folder, so that choosing one clears what was typed before. */
 const filterNames: Record<MailFilter, [string, string]> = {
     all: ['Все письма', 'All mail'],
     unread: ['Непрочитанные', 'Unread'],
@@ -27,6 +26,7 @@ interface SearchProps {
     onFilter: (filter: MailFilter) => void;
 }
 
+/** Keyed by the visit of a folder, so that choosing one clears what was typed before. */
 function MailSearch({ all, filter, locked, searching, en, onQuery, onFilter }: SearchProps) {
     const [input, setInput] = useState('');
     const placeholder = all

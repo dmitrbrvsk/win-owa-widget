@@ -171,6 +171,8 @@ export class MailSession {
             ctx,
             () => ctx.backend.thread(id, thread.deleted),
             (result) => {
+                // Opened once, it may be read again: a filtered list no longer has it once read.
+                this.threads.set(id, { ...thread, until: Infinity });
                 for (const item of result.messages) this.loaded.remember(item.id, item);
             },
         );

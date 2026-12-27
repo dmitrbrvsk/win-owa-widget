@@ -132,6 +132,18 @@ it('reloads a stale list and opens the conversation', async () => {
     expect(document.body.textContent).not.toContain('Refresh mail');
 });
 
+it('keeps a conversation open when listing again no longer has it', async () => {
+    await setup({ mailMarkRead: false });
+    api.mailChange.mockRejectedValueOnce(new Error(MAIL_STALE));
+    await open('first');
+    api.mailList.mockResolvedValue({ messages: [row('second')] });
+
+    await click('Flag');
+
+    expect(api.mailChange).toHaveBeenCalledTimes(2);
+    expect(document.querySelector('.mail-thread article')).not.toBeNull();
+});
+
 it('lists again and repeats loading a message and its file gone stale', async () => {
     await setup();
     const file = { id: 'f', name: 'plan.txt', size: 10, contentType: 'text/plain' };

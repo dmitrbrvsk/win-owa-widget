@@ -1,5 +1,5 @@
 // Plain text from an HTML message body. Decode only bounded entity names and numeric references.
-import { isHttpLink, safeUrl } from './meeting-url';
+import { isHttpLink, linksInText, safeUrl } from './meeting-url';
 
 const ENTITIES: Record<string, string> = {
     amp: '&',
@@ -68,31 +68,52 @@ function webAddress(tag: string) {
     return isHttpLink(raw.toLowerCase()) ? safeUrl(raw) : null;
 }
 
-/** Follows the `<a>` tags and tells what to add after a link so that where it leads is not lost. */
-function linkAddresses() {
-    let open: { href: string | null; from: number } | undefined;
-    return (source: string, out: string) => {
+/** What to write for the text of a link, so that where it leads is not lost. */
+function linkText(href: string, label: string) {
+    const shown = label.trim();
+    // A link around a picture alone says nothing.
+    if (!shown) return label;
+    if (safeUrl(shown) !== href) return `${label} <${href}>`;
+    // The text is the address itself: it stays unless only a part of it would be clickable.
+    return linksInText(shown)[0] === href ? label : `<${href}>`;
+}
+
+/**
+ * Follows the `<a>` tags and writes the addresses, `budget` characters of them at most. Only the
+ * pieces of one link are ever joined: joining the whole text for each would take a hostile letter
+ * minutes to read.
+ */
+function linkAddresses(budget: number) {
+    let open: { href: string; from: number } | undefined;
+    let room = budget;
+    return (source: string, parts: string[]) => {
         if (!source.startsWith('/')) {
-            open = { href: webAddress(source), from: out.length };
-            return '';
+            const href = webAddress(source);
+            open = href ? { href, from: parts.length } : undefined;
+            return;
         }
-        const { href, from } = open ?? { href: null, from: 0 };
+        if (!open) return;
+        const { href, from } = open;
         open = undefined;
-        const shown = out.slice(from).trim();
-        // A link around a picture alone says nothing; one that shows its address says it all.
-        return href && shown && safeUrl(shown) !== href ? ` <${href}>` : '';
+        const label = parts.slice(from).join('');
+        const written = linkText(href, label);
+        const cost = written.length - label.length;
+        if (cost > room) return;
+        room -= cost;
+        parts.length = from;
+        parts.push(written);
     };
 }
 
 /**
  * Converts cleaned HTML to readable plain text; strips scripts, styles and comments.
- * With `links` the address behind the text of a link is written after it.
+ * A `linkBudget` writes the address behind the text of a link after it, in angle brackets.
  */
-export function htmlToText(html: string, { links = false } = {}): string {
-    let out = '';
+export function htmlToText(html: string, { linkBudget = 0 } = {}): string {
+    const parts: string[] = [];
     let i = 0;
     let pre = 0;
-    const address = linkAddresses();
+    const address = linkBudget > 0 ? linkAddresses(linkBudget) : undefined;
     while (i < html.length) {
         const ch = html[i];
         if (ch !== '<') {
@@ -100,7 +121,7 @@ export function htmlToText(html: string, { links = false } = {}): string {
             const end = next === -1 ? html.length : next;
             // Outside <pre> a tab or a line break in the source is only a space.
             const raw = html.slice(i, end);
-            out += decodeEntities(pre > 0 ? raw : raw.replaceAll(/[\t\r\n]+/g, ' '));
+            parts.push(decodeEntities(pre > 0 ? raw : raw.replaceAll(/[\t\r\n]+/g, ' ')));
             i = end;
             continue;
         }
@@ -121,12 +142,13 @@ export function htmlToText(html: string, { links = false } = {}): string {
             continue;
         }
         if (name === 'pre') pre = Math.max(0, pre + (tag.startsWith('/') ? -1 : 1));
-        out += separator(name, tag);
+        parts.push(separator(name, tag));
         // The tag as written: its address must keep its case.
-        if (links && name === 'a') out += address(source, out);
+        if (name === 'a') address?.(source, parts);
         i = close + 1;
     }
-    return out
+    return parts
+        .join('')
         .split('\n')
         .map((line) =>
             line

@@ -79,6 +79,11 @@ export function MailComposer({
         set({ body: next.body });
     }
     async function send() {
+        // The signature fills the field, so "required" no longer tells that something was written.
+        if (compose.kind !== 'forward' && fields.body.trim() === start.body.trim()) {
+            setError(en ? 'Write the message.' : 'Напишите текст письма.');
+            return;
+        }
         const people = isAddressed(compose.kind) ? finishRecipients(fields.recipients) : NOBODY;
         if (!('to' in people)) {
             setError(recipientProblem(people, t, en));

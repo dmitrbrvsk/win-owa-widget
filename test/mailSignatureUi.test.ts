@@ -47,6 +47,18 @@ it('signs a reply too', async () => {
     expect(editor().value).toBe('\n\nAnna\nSales');
 });
 
+it('asks for words of your own before a signed reply goes', async () => {
+    await openWindow();
+    const send = vi.spyOn(api, 'mailSend');
+    await act(async () => document.querySelector<HTMLButtonElement>('.mail-row')!.click());
+    await click('Reply');
+
+    await click('Send');
+
+    expect(send).not.toHaveBeenCalled();
+    expect(document.querySelector('[role=alert]')!.textContent).toBe('Write the message.');
+});
+
 it('edits the signature in the settings while mail is on', async () => {
     const change = vi.fn();
     const settings = {
