@@ -15,15 +15,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Tray popup: the day schedule is visible at once. Invitations, favorites, colleagues, the briefing and Focus Time fold into a row of cards, and Focus Time only appears when there is a free window.
 - Finding a time opens next week once this week has no working hours left.
 - Meeting card: the reply buttons sit higher, preparation is folded, and Decline asks for a second click.
-- Full calendar: the daily briefing and Focus Time moved to the right panel, and the week opens at the current time.
+- Full calendar: the daily briefing and Focus Time moved to the right panel, and the current week opens at the current time, any other week at its first meeting.
 - Settings: a single **Save** button, a section list on top, **Invitation checks** under **New meetings**, and reminder rules are turned off with checkboxes instead of −1.
-- Reminder: **Join** is the first button, and the default lead time is 5 minutes.
+- Reminder: **Join** is the first button, and the default lead time is 5 minutes. Right before the start **Snooze** shortens its wait, so the reminder does not come after the meeting has begun.
 - New meeting: **All day** sits next to the date, rare options are folded, and frequent places sit under the location field.
 - Errors stay on screen until closed, and the footer says how old the data is.
 
 ### Fixed
 
-- Unfinished replies, checklists and links survive when the widget closes its hidden window.
+- Unfinished replies, checklists and links survive when the window hides, is reopened from the tray or is closed by the widget.
 - Contrast of past meetings and secondary text, labels of settings fields, and attendee responses that no longer rely on color alone.
 - Privacy mode opens at the current or next meeting.
 - Texts and formats: the same date style in every window, empty days read “Free”, namesakes under “Frequent” show their address, and the day's meetings are counted one way everywhere.
