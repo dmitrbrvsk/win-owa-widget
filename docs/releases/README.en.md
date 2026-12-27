@@ -47,18 +47,9 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory "$tmp/site"
 
 [http://127.0.0.1:8000/#releases](http://127.0.0.1:8000/#releases)
 
-## SignPath Foundation application
+## Release verification
 
-OWA Widget is an [MIT-licensed](../../LICENSE) Windows tray calendar for on-premises Exchange. It provides meeting reminders, scheduling and invitation responses. The [project website](https://dmitrbrvsk.github.io/win-owa-widget/) includes a demo with fictional data. [GitHub Releases](https://github.com/dmitrbrvsk/win-owa-widget/releases) provides per-user NSIS installers for x64 and ARM64 and a portable x64 ZIP. The [Build workflow](../../.github/workflows/build.yml) publishes checksums and GitHub attestations. For [v1.13.0](https://github.com/dmitrbrvsk/win-owa-widget/releases/tag/v1.13.0), see the [successful release build](https://github.com/dmitrbrvsk/win-owa-widget/actions/runs/50679784401).
-
-Before [applying](https://signpath.org/apply), check the [Foundation's terms](https://signpath.org/terms).
-
-- Confirm the roles in the [Code signing policy](../../CODE_SIGNING.en.md) and MFA for all team members on GitHub and, when provisioned, SignPath.
-- Verify that the website and latest release link to both policies after publication. Keep the absolute policy links in both release templates. Include a recent successful release build and verifiable project usage in the application.
-- Review bundled component licenses and [third-party notices](../../THIRD_PARTY_NOTICES.txt). Confirm the scope of Electron and NSIS binaries with the Foundation. Keep the separate Node.js MCP adapter out of the initial request.
-- Check the [privacy policy](../../PRIVACY.en.md) against the build submitted for signing. Version 1.13.0 enables background checks and Windows startup by default. For builds with first-run choices, verify that skipping the tour leaves both options off on a clean profile. Test both NSIS and portable builds.
-
-After approval, configure verified builds, file metadata restrictions and manual approval for each request. Verify the signed files before generating WinGet hashes, checksums and attestations. Keep the unsigned warning until the first verified signed release.
+Keep the [code signing policy](../../CODE_SIGNING.en.md) and [privacy policy](../../PRIVACY.en.md) links in both templates. Check the [third-party notices](../../THIRD_PARTY_NOTICES.txt) against the bundled components. Keep the unsigned installer warning until you verify the Authenticode signatures. If you sign a release, verify the signatures before generating WinGet hashes, checksums and GitHub attestations.
 
 ## Build and recovery
 
