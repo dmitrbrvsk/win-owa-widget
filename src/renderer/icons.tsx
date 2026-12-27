@@ -8,7 +8,9 @@ const P: Record<string, React.ReactNode> = {
     external: (
         <path d='M13 4h7v7m0-7L10 14M9 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4' />
     ),
-    command: <path d='m5 6 6 6-6 6M13 18h6' />,
+    // A bolt reads as "quick actions"; a terminal prompt did not.
+    command: <path d='M13 3 5 14h6l-1 7 9-11h-6z' />,
+    question: <path d='M9 9a3 3 0 1 1 4.4 2.6c-.9.5-1.4 1.2-1.4 2.2V15m0 3.5v.1' />,
     expand: <path d='M9 3H3v6M15 3h6v6M3 15v6h6M21 15v6h-6' />,
     lock: (
         <React.Fragment>

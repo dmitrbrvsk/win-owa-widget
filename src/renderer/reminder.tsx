@@ -88,6 +88,8 @@ export function Reminder({ snap }: { snap: Snapshot }) {
     }, []);
     if (!payload || !first) return null;
     const until = minutesBetween(now, new Date(first.start));
+    // A snooze must not outlast the wait: remind again a minute before the start, not after it.
+    const snoozeMinutes = until <= 0 || until > 5 ? 5 : Math.max(1, until - 1);
     const join = (e: CalendarEvent) => {
         const url = joinUrlForActions(e);
         if (url) void api.openUrl(url).then(() => api.closeWindow());
@@ -147,18 +149,6 @@ export function Reminder({ snap }: { snap: Snapshot }) {
                                 {e.organizer ? ` · ${e.organizer}` : ''}
                             </div>
                         </div>
-                        <button
-                            className='btn compact'
-                            type='button'
-                            onClick={() => {
-                                void api
-                                    .openCalendar({ eventId: e.id })
-                                    .then(() => api.closeWindow());
-                            }}
-                        >
-                            {lang === 'ru' ? 'Подготовиться' : 'Prepare'}
-                        </button>
-                        <LateNotice event={e} ru={lang === 'ru'} />
                         {joinUrlForActions(e) && (
                             <button
                                 type='button'
@@ -176,6 +166,18 @@ export function Reminder({ snap }: { snap: Snapshot }) {
                                     ` ${joinHost(e.platform, joinUrlForActions(e))}`}
                             </button>
                         )}
+                        <button
+                            className='btn compact'
+                            type='button'
+                            onClick={() => {
+                                void api
+                                    .openCalendar({ eventId: e.id })
+                                    .then(() => api.closeWindow());
+                            }}
+                        >
+                            {lang === 'ru' ? 'Подготовиться' : 'Prepare'}
+                        </button>
+                        <LateNotice event={e} ru={lang === 'ru'} />
                     </div>
                 ))}
             </div>
@@ -184,10 +186,10 @@ export function Reminder({ snap }: { snap: Snapshot }) {
                     type='button'
                     className='btn compact'
                     onClick={() => {
-                        void api.snoozeReminder(5);
+                        void api.snoozeReminder(snoozeMinutes);
                     }}
                 >
-                    {t.snooze}
+                    {t.snooze(snoozeMinutes)}
                 </button>
             </div>
         </div>

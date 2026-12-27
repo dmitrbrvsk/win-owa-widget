@@ -68,7 +68,7 @@ it('holds the settings open for a typed password', async () => {
     expect(held()).toBe(true);
 });
 
-it('holds the settings open until reminder preferences are applied', async () => {
+it('holds the settings open until reminder preferences are saved', async () => {
     // Arrange
     const { snap } = await demo();
     await render(h(Settings, { snap }));
@@ -76,7 +76,8 @@ it('holds the settings open until reminder preferences are applied', async () =>
     // Act
     await choose('#notification-profile', 'quiet');
     const changed = held();
-    await click('Apply');
+    await click(t.save);
+    await tick();
 
     // Assert
     expect([changed, held()]).toEqual([true, false]);

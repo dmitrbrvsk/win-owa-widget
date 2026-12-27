@@ -19,6 +19,7 @@ import { api } from './api';
 import { useFreeTime } from './free-time';
 import { useI18n, useNow } from './hooks';
 import { isTextEntry } from './text-entry';
+import { useToast } from './toast';
 
 export function usePopup(snap: Snapshot) {
     const now = useNow(15_000);
@@ -29,7 +30,7 @@ export function usePopup(snap: Snapshot) {
     const [palette, setPalette] = useState(false);
     const [open, setOpen] = useState<CalendarEvent | null>(null);
     const [invitesOpen, setInvitesOpen] = useState(false);
-    const [toastMsg, setToastMsg] = useState<string | null>(null);
+    const { message: toastMsg, toast } = useToast();
     const [searching, setSearching] = useState(false);
     const [query, setQuery] = useState('');
     const [activeHit, setActiveHit] = useState(0);
@@ -123,11 +124,6 @@ export function usePopup(snap: Snapshot) {
         else searchInput.current?.focus();
     }, [open]);
 
-    const toast = useCallback((m: string) => {
-        setToastMsg(m);
-        setTimeout(() => setToastMsg(null), 2200);
-    }, []);
-
     const join = useCallback((e: CalendarEvent) => {
         const url = joinUrlForActions(e);
         if (url) void api.openUrl(url);
@@ -172,7 +168,6 @@ export function usePopup(snap: Snapshot) {
         showEvent,
         open,
         day,
-        setToastMsg,
         shownEvents,
         t,
         lang,
@@ -225,7 +220,7 @@ export function usePopup(snap: Snapshot) {
             workday,
             dayEvents,
         },
-        popupFooter: { sync, t, setToastMsg, snap, toast, day, ago },
+        popupFooter: { sync, t, snap, toast, day, ago },
     };
 }
 

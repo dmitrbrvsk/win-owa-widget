@@ -72,5 +72,5 @@ it('sends Russian alternatives as tentative and tolerates a failed lookup', asyn
     // Assert
     expect(toast).toHaveBeenCalledWith('offline');
     expect(send.mock.calls[0][0].comment).toContain('Предлагаю другое время');
-    expect(toast).toHaveBeenCalledWith('Предложение отправлено');
+    expect(toast).toHaveBeenCalledWith('Предложение отправлено', 'done');
 });

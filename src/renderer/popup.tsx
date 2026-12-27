@@ -8,6 +8,7 @@ import { ipcMessage } from './hooks';
 import { PopupFooter } from './popup-footer';
 import { PopupHeader } from './popup-header';
 import { PopupSchedule } from './popup-schedule';
+import { Toast } from './toast';
 import { usePopup } from './use-popup';
 
 export function Popup({ snap }: { snap: Snapshot }) {
@@ -19,7 +20,6 @@ export function Popup({ snap }: { snap: Snapshot }) {
         showEvent,
         open,
         day,
-        setToastMsg,
         shownEvents,
         t,
         lang,
@@ -59,7 +59,7 @@ export function Popup({ snap }: { snap: Snapshot }) {
                     onExpand={() => {
                         void api
                             .openCalendar({ day: calendarDateValue(day), eventId: open.id })
-                            .catch((e) => setToastMsg(ipcMessage(e)));
+                            .catch((e) => toast(ipcMessage(e)));
                     }}
                     event={
                         shownEvents.find((e) => e.id === open.id) ??
@@ -74,11 +74,7 @@ export function Popup({ snap }: { snap: Snapshot }) {
                     toast={toast}
                 />
             )}
-            {toastMsg && (
-                <div className='toast' role='status'>
-                    {toastMsg}
-                </div>
-            )}
+            <Toast message={toastMsg} toast={toast} t={t} />
         </div>
     );
 }

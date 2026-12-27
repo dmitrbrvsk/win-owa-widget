@@ -240,7 +240,7 @@ for example `НАСТР-03`. The original Cyrillic IDs are retained in this tran
 - **Steps:**
   1. Clear the address and enter `ivanov@company.ru`.
   2. Inspect the hint below the field.
-- **Expected result:** The field is marked invalid. A red message explains that this is an email address rather than a server address and asks for the Outlook Web App address from the browser address bar. **Save address** is disabled.
+- **Expected result:** The field is marked invalid. A red message explains that this is an email address rather than a server address and asks for the Outlook Web App address from the browser address bar. **Save** reports the same problem and changes nothing.
 - **Priority:** high
 
 ### НАСТР-02 — Sign in with the Windows account and empty credentials
@@ -294,7 +294,7 @@ for example `НАСТР-03`. The original Cyrillic IDs are retained in this tran
 - **Title:** Changing servers requires native confirmation
 - **Preconditions:** A server is configured and working.
 - **Steps:**
-  1. Replace the server address and click **Save address**.
+  1. Replace the server address and click **Save**.
   2. Read the Windows dialog.
   3. Confirm the connection.
 - **Expected result:** The dialog names the new server and warns that it will receive credentials or Windows account authentication data. Cancel is the default. After confirmation, the address changes and the meeting list is cleared and loaded again.
@@ -305,7 +305,7 @@ for example `НАСТР-03`. The original Cyrillic IDs are retained in this tran
 - **Title:** Cancelling a server change changes nothing
 - **Preconditions:** A server is configured, and a different address has been entered.
 - **Steps:**
-  1. Click **Save address**.
+  1. Click **Save**.
   2. Cancel in the Windows dialog.
 - **Expected result:** A red message explains that the server change was cancelled and the address was not changed. The app continues using the old server, with the existing meetings intact.
 - **Priority:** high
@@ -782,11 +782,11 @@ for example `НАСТР-03`. The original Cyrillic IDs are retained in this tran
 ### НАПОМ-01 — Windows notification reminder from the installed build
 - **ID:** НАПОМ-01
 - **Title:** Windows notification reminder from the installed build
-- **Preconditions:** The **installed** build is running. **How to show the reminder** is **Automatic**, the reminder is set to one minute before the meeting (the default), and Windows Do not disturb is off.
+- **Preconditions:** The **installed** build is running. **How to show the reminder** is **Automatic**, the reminder is set to five minutes before the meeting (the default), and Windows Do not disturb is off.
 - **Steps:**
-  1. Create a meeting starting in three minutes.
-  2. Wait until one minute remains.
-- **Expected result:** A Windows notification appears with **Meeting in 1 min**, the title, time, organizer, a dropdown offering **Snooze for 5 / 10 / 15 min**, and action buttons. It stays until acted upon rather than disappearing automatically.
+  1. Create a meeting starting in six minutes.
+  2. Wait until five minutes remain.
+- **Expected result:** A Windows notification appears with **Meeting in 5 min**, the title, time, organizer, a dropdown offering **Snooze for 5 / 10 / 15 min**, and action buttons. It stays until acted upon rather than disappearing automatically.
 - **Priority:** high
 
 ### НАПОМ-02 — Join from a notification
@@ -1787,7 +1787,7 @@ Start with these areas:
 - **My team.** Open Find free time, add two or three addresses and open **My team**: statuses appear in 30-minute steps along with the next free window. Wait about two minutes: the update time changes. Select attendees and click **Find 30 min**: only they remain in the search.
 - **Watch for a slot.** Choose a week and duration, open **Watch for a slot**, set hours and click **Start watch**. Start four watches: the fourth is rejected with a message. Stop one: the button counter decreases. Wait for a match: a "A time opened up" notification arrives with **Create meeting** and **Skip** buttons; notifications require the Work profile and change notifications. **Skip** looks for the next option, **Create meeting** opens the draft at that time after rechecking. Close and reopen the search window: the watch continues. Enable Privacy mode: the watch stops.
 - **Share availability.** Open **Share availability**, choose 7 days, a 30-minute interval and the UTC zone: the text is recalculated and contains only dates, times and the zone. Click **Copy** and paste into an empty file: only text is copied, with no meeting titles or addresses. Use the tray shortcut: today and tomorrow from 30 minutes are copied.
-- **Invitation checks.** Create a meeting with an attendee, no description or location, outside working hours: the **Review invitation** window shows warnings. **Back to meeting** returns to the form, **Continue to confirmation** opens the normal native dialog. Fill in the description and location: warnings disappear. In Settings → **Invitation checks**, set internal domains as a comma-separated list and apply: an external address in the same domain is no longer warned about. Disable an individual check and save: that warning disappears.
+- **Invitation checks.** Create a meeting with an attendee, no description or location, outside working hours: the **Review invitation** window shows warnings. **Back to meeting** returns to the form, **Continue to confirmation** opens the normal native dialog. Fill in the description and location: warnings disappear. In Settings → New meetings → **Invitation checks**, set internal domains as a comma-separated list and save: an external address in the same domain is no longer warned about. Disable an individual check and save: that warning disappears.
 - **Resolve conflict.** Open **Resolve conflict** on a meeting with an overlap and click **Find another time**: up to three options within seven days appear. For an organizer, selecting an option opens the editor with the new time; **Shorten by 15 min** is available only when it resolves the conflict. For someone else's invitation, a **Tentative** reply with options sends them in the comment after confirmation.
 - **Reply check.** In your own meeting, open **Favorites, replies, category and checklist**, enable the last-hour check, mark a key attendee and click **Save locally**. Reopen the card: the setting and marks persist. In the last hour before a meeting with a decline or tentative reply, a notification appears.
 - **Video conferences.** In the meeting editor click **Add video conference**, choose **Personal meeting link**, enter `https://team.ktalk.ru/myroom` and save. The link is inserted into **Location** or the description; a second click is disabled with a **Link already added** hint. Enter `http://…` — rejected. Choose **New Talk room**, enter `team.ktalk.ru` and a key: creating a room requires native confirmation and the key is never shown in the interface. On a connection error, check Talk rooms before retrying. **Forget settings** clears the saved configuration.

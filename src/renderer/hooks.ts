@@ -56,3 +56,22 @@ export const eventColor = (e: CalendarEvent) =>
 export function joinHost(platform: MeetingPlatform, link: string | undefined): string {
     return platform === 'generic' ? (urlHost(link) ?? '') : '';
 }
+
+/**
+ * A button whose action reaches other people asks twice: the first press arms it, and it disarms
+ * itself if the second does not follow. `confirmed` is true on that second press of the same key.
+ */
+export function useConfirmPress() {
+    const [armed, setArmed] = useState<string | null>(null);
+    useEffect(() => {
+        if (!armed) return;
+        const timer = setTimeout(() => setArmed(null), 4000);
+        return () => clearTimeout(timer);
+    }, [armed]);
+    const confirmed = (key: string) => {
+        const second = armed === key;
+        setArmed(second ? null : key);
+        return second;
+    };
+    return { armed, confirmed };
+}

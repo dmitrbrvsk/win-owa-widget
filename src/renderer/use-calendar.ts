@@ -12,6 +12,7 @@ import { api } from './api';
 import { useCalendarPlanning } from './calendar-planning';
 import { useFreeTime } from './free-time';
 import { ipcMessage, useI18n, useNow } from './hooks';
+import { useToast } from './toast';
 
 export function useCalendar(snap: Snapshot) {
     const { t, lang } = useI18n(snap);
@@ -26,7 +27,7 @@ export function useCalendar(snap: Snapshot) {
     const [query, setQuery] = useState('');
     const [advancedOpen, setAdvancedOpen] = useState(false);
     const [activeHit, setActiveHit] = useState(0);
-    const [message, setMessage] = useState('');
+    const { message, toast: setMessage } = useToast();
     const input = useRef<HTMLInputElement>(null);
     const liveEvents = useRef(snap.events);
     useEffect(() => {
@@ -53,7 +54,7 @@ export function useCalendar(snap: Snapshot) {
             alive = false;
             off();
         };
-    }, []);
+    }, [setMessage]);
 
     useEffect(() => {
         const find = (event: KeyboardEvent) => {
@@ -71,12 +72,6 @@ export function useCalendar(snap: Snapshot) {
         window.addEventListener('keydown', find);
         return () => window.removeEventListener('keydown', find);
     }, [palette]);
-
-    useEffect(() => {
-        if (!message) return;
-        const timer = setTimeout(() => setMessage(''), 5000);
-        return () => clearTimeout(timer);
-    }, [message]);
 
     const { dayEvents, selected, selectedId } = useMemo(
         () => calendarDayView(day, shownEvents, snap.events, card),

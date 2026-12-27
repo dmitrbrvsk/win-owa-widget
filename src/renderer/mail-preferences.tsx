@@ -18,6 +18,7 @@ export function MailPreferences({
     const rows = [
         {
             key: 'mailEnabled',
+            keywords: 'включить почту enable mail',
             title: en ? 'Enable mail (experimental)' : 'Включить почту (экспериментально)',
             label: en ? 'Enable mail' : 'Включить почту',
             hint: en
@@ -26,6 +27,7 @@ export function MailPreferences({
         },
         {
             key: 'mailMarkRead',
+            keywords: 'прочитано прочитанным mark read',
             title: en ? 'Mark as read when opened' : 'Отмечать прочитанным при открытии',
             label: en ? 'Mark as read when opened' : 'Отмечать прочитанным при открытии',
             hint: en
@@ -35,10 +37,17 @@ export function MailPreferences({
     ] as const;
     return (
         <Fragment>
-            <h2>{en ? 'Mail' : 'Почта'}</h2>
-            <div className='card'>
+            <h2 id='mail-title' data-keywords='почта письма mail email exchange'>
+                {en ? 'Mail' : 'Почта'}
+            </h2>
+            <div className='card' role='group' aria-labelledby='mail-title'>
                 {(settings.mailEnabled ? rows : rows.slice(0, 1)).map((row) => (
-                    <div className='setting-row' key={row.key}>
+                    <div
+                        className='setting-row'
+                        key={row.key}
+                        data-setting={row.title}
+                        data-keywords={row.keywords}
+                    >
                         <div className='label'>
                             {row.title}
                             <div className='hint'>{row.hint}</div>

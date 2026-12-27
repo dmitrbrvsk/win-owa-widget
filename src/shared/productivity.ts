@@ -131,3 +131,11 @@ export function canSuggestFocus(
                     Math.max(5, syncMinutes * 2) * 60_000))
     );
 }
+
+/** The configured working hours, in the shape the day calculations take. */
+export const workdayOf = (snap: Snapshot): Workday => ({
+    startHour: snap.settings.workdayStartHour,
+    endHour: snap.settings.workdayEndHour,
+});
+
+export const isoTime = (ms: number) => new Date(ms).toISOString();

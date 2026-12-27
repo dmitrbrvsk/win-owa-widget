@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useLayoutEffect } from 'react';
 
 import { calendarDateValue } from '../shared/calendar';
 import { displayTitle, eventsOnDay, isEffectivelyCancelled, sameDay } from '../shared/events';
@@ -54,12 +55,28 @@ export function WeekOverview({
         },
     );
     const hoursCount = (endMin - startMin) / 60;
-    const { scroll, header, hourPx } = useCalendarScale<HTMLElement>(hoursCount, scale, 54);
+    const {
+        scroll: scrollRef,
+        header,
+        hourPx,
+    } = useCalendarScale<HTMLElement>(hoursCount, scale, 54);
     const height = hoursCount * hourPx;
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const weekKey = calendarDateValue(days[0].date);
+    // Open at the current time when the week holds today, as the day view does.
+    useLayoutEffect(() => {
+        const anchor = days.some((d) => sameDay(now, d.date))
+            ? nowMin
+            : Math.min(endMin, ...days.flatMap((d) => d.blocks.map((b) => b.startMin)));
+        if (scrollRef.current)
+            scrollRef.current.scrollTop = Math.max(0, ((anchor - 60 - startMin) * hourPx) / 60);
+        // Once per week: clock ticks and sync must not move what the person scrolled to.
+        // eslint-disable-next-line react-x/exhaustive-deps
+    }, [weekKey]);
     const hours = Array.from({ length: hoursCount }, (_, i) => startMin / 60 + i);
     return (
         <section
-            ref={scroll}
+            ref={scrollRef}
             className='week-scroll'
             aria-label={ru ? 'Недельный календарь' : 'Weekly calendar'}
         >
@@ -190,19 +207,12 @@ export function WeekOverview({
                                 </React.Fragment>
                             );
                         })}
-                        {sameDay(date, now) &&
-                            now.getHours() * 60 + now.getMinutes() >= startMin &&
-                            now.getHours() * 60 + now.getMinutes() < endMin && (
-                                <div
-                                    className='week-now'
-                                    style={{
-                                        top:
-                                            ((now.getHours() * 60 + now.getMinutes() - startMin) *
-                                                hourPx) /
-                                            60,
-                                    }}
-                                />
-                            )}
+                        {sameDay(date, now) && nowMin >= startMin && nowMin < endMin && (
+                            <div
+                                className='week-now'
+                                style={{ top: ((nowMin - startMin) * hourPx) / 60 }}
+                            />
+                        )}
                     </div>
                 ))}
             </div>

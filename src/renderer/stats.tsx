@@ -156,7 +156,10 @@ export function Stats({ snap }: { snap: Snapshot }) {
                                 value={t.statsPercent(Math.round(stats.shareOfWork * 100))}
                                 hint={t.statsShareHint(hoursText(stats.workHours, t))}
                             />
-                            <Metric label={t.statsCount} value={String(stats.meetings)} />
+                            <Metric
+                                label={t.statsCount(stats.meetings)}
+                                value={String(stats.meetings)}
+                            />
                             <Metric
                                 label={t.statsAvg}
                                 value={
@@ -179,7 +182,7 @@ export function Stats({ snap }: { snap: Snapshot }) {
                                 }
                             />
                             <Metric
-                                label={t.statsBackToBack}
+                                label={t.statsBackToBack(stats.backToBack)}
                                 value={String(stats.backToBack)}
                                 hint={t.statsBackToBackHint}
                             />

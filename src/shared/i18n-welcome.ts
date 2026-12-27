@@ -50,7 +50,7 @@ export const ruWelcome = {
     searchPlaceholder: 'Поиск по встречам',
     searchClose: 'Закрыть поиск',
     searchHint:
-        'Ищу по названию, организатору, месту, категории и описанию загруженных встреч (7 дней назад и 30 вперёд). Участников в списке нет, по ним искать нельзя.',
+        'Ищу по названию, организатору, месту, категории и описанию загруженных встреч (7 дней назад и 30 вперёд). Участников здесь нет — искать по ним можно в расширенном поиске.',
     searchNothing: 'Ничего не найдено',
     searchFound: (n: number) => `Найдено: ${n}`,
     searchLimited: (n: number) => `Показаны первые ${n}. Уточните запрос, чтобы увидеть остальные`,
@@ -106,7 +106,7 @@ export const enWelcome: typeof ruWelcome = {
     searchPlaceholder: 'Search meetings',
     searchClose: 'Close search',
     searchHint:
-        'Searches the title, organizer, location, category and description of the loaded meetings (7 days back and 30 ahead). The list has no attendees, so they cannot be searched.',
+        'Searches the title, organizer, location, category and description of the loaded meetings (7 days back and 30 ahead). Attendees are not listed here; use the advanced search to find meetings by them.',
     searchNothing: 'Nothing found',
     searchFound: (n) => `Found: ${n}`,
     searchLimited: (n) => `Showing the first ${n}. Refine the search to see the rest`,

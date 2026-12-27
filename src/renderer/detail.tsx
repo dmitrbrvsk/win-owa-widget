@@ -160,6 +160,30 @@ function EventDetail(props: Props) {
                     </button>
                 </div>
 
+                {/* What the person came for comes first: the answer and what helps to give it. */}
+                <ConflictNote event={event} events={events} t={t} lang={lang} toast={toast} />
+                <MeetingActions {...meetingActions} />
+                {props.snap && props.now && !meetingActions.series && (
+                    <InvitationImpact
+                        event={event}
+                        snap={props.snap}
+                        ru={lang === 'ru'}
+                        details={details}
+                        now={props.now}
+                    />
+                )}
+
+                {details?.attachments?.length ? (
+                    <MeetingFiles
+                        key={event.changeKey}
+                        id={event.id}
+                        files={details.attachments}
+                        lang={lang}
+                    />
+                ) : null}
+                <MeetingDescription {...meetingDescription} />
+                <MeetingNote eventId={event.id} t={t} />
+
                 <MeetingPreparation
                     key={JSON.stringify(['preparation', account, event.id])}
                     event={event}
@@ -177,33 +201,9 @@ function EventDetail(props: Props) {
                     toast={toast}
                 />
                 {event.isRecurring && <SeriesConflicts event={event} events={events} lang={lang} />}
-                {props.snap && props.now && !meetingActions.series && (
-                    <InvitationImpact
-                        event={event}
-                        snap={props.snap}
-                        ru={lang === 'ru'}
-                        details={details}
-                        now={props.now}
-                    />
-                )}
-                <ConflictNote event={event} events={events} t={t} lang={lang} toast={toast} />
                 {meetingActions.notify && !meetingActions.series && (
                     <AlternativeTimes event={event} events={events} lang={lang} toast={toast} />
                 )}
-
-                <MeetingActions {...meetingActions} />
-
-                {details?.attachments?.length ? (
-                    <MeetingFiles
-                        key={event.changeKey}
-                        id={event.id}
-                        files={details.attachments}
-                        lang={lang}
-                    />
-                ) : null}
-                <MeetingDescription {...meetingDescription} />
-
-                <MeetingNote eventId={event.id} t={t} />
             </div>
         </div>
     );

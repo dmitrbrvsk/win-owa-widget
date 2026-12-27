@@ -1,7 +1,6 @@
 import { calendarDayLoaded } from '../shared/productivity';
 
 import { DayFree } from './free-time';
-import { FocusTime } from './productivity';
 import { Timeline } from './timeline';
 import { type usePopup } from './use-popup';
 
@@ -16,7 +15,6 @@ type DayScheduleProps = Pick<
     | 'freeTime'
     | 'workday'
     | 'dayEvents'
-    | 'toast'
     | 'join'
     | 'setOpen'
 >;
@@ -31,7 +29,6 @@ export function DaySchedule({
     freeTime,
     workday,
     dayEvents,
-    toast,
     join,
     setOpen,
 }: DayScheduleProps) {
@@ -45,16 +42,13 @@ export function DaySchedule({
     return (
         <>
             {loaded && (
-                <>
-                    <DayFree
-                        {...freeTime}
-                        isToday={isToday}
-                        workdayOver={now.getHours() >= workday.endHour}
-                        t={t}
-                        lang={lang}
-                    />
-                    <FocusTime snap={snap} day={day} now={now} onError={toast} />
-                </>
+                <DayFree
+                    {...freeTime}
+                    isToday={isToday}
+                    workdayOver={now.getHours() >= workday.endHour}
+                    t={t}
+                    lang={lang}
+                />
             )}
             <Timeline
                 events={dayEvents}

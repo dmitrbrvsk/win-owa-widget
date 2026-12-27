@@ -11,6 +11,8 @@ import { AttendanceControls } from './attendance-controls';
 import { ipcMessage } from './hooks';
 import { Icon } from './icons';
 import { type ExtrasEditor, refreshEditor } from './meeting-extras-editor';
+import { type ShowToast } from './toast';
+import { useUnsavedInput } from './unsaved-input';
 
 const tr = (lang: Lang, ru: string, en: string) => (lang === 'ru' ? ru : en);
 const colorNames: Record<MeetingExtras['color'], [string, string]> = {
@@ -35,13 +37,16 @@ export function MeetingExtrasPanel({
     account: string;
     lang: Lang;
     details: EventDetails | null;
-    toast: (message: string) => void;
+    toast: ShowToast;
 }) {
     const colorId = useId();
     const [editor, setEditor] = useState<ExtrasEditor | null>(null);
     const data = editor?.draft;
     const [task, setTask] = useState('');
     const [busy, setBusy] = useState(false);
+    useUnsavedInput(
+        !!task.trim() || JSON.stringify(editor?.draft) !== JSON.stringify(editor?.base),
+    );
     const demoLocale = isBrowserDemo ? lang : undefined;
     useEffect(() => {
         let alive = true;
@@ -69,7 +74,7 @@ export function MeetingExtrasPanel({
         try {
             const saved = await api.saveMeetingExtras(account, event.id, editor.draft, editor.base);
             setEditor({ account, eventId: event.id, base: saved, draft: saved });
-            toast(tr(lang, 'Сохранено локально', 'Saved locally'));
+            toast(tr(lang, 'Сохранено локально', 'Saved locally'), 'done');
         } catch (e) {
             toast(ipcMessage(e));
         } finally {

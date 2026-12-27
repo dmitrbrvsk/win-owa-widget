@@ -10,7 +10,7 @@ import {
     type PersonSuggestion,
 } from '../src/shared/types';
 
-import { button, click, key, render, snapshot, t, typeText } from './uiWidget';
+import { button, check, click, key, render, snapshot, t, typeText } from './uiWidget';
 
 const api = vi.hoisted(() => ({
     getCreatePrefill: vi.fn<OwaApi['getCreatePrefill']>(),
@@ -268,7 +268,7 @@ it('sends private time off through the inclusive last day as an exclusive local 
 
     // Act
     await click('Time off');
-    await click('Private');
+    await check('.create-more input[type=checkbox]');
     const timeInput = document.querySelector('input[type=time]');
     const [, through] = document.querySelectorAll<HTMLInputElement>('input[type=date]');
     await typeText(through, '2027-01-13');

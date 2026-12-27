@@ -3,19 +3,34 @@ import { type AppSettings, type Snapshot } from '../shared/types';
 import { api } from './api';
 import { ConnectionSettings } from './connection-settings';
 import { ExtraSettings } from './extra-settings';
+import { CheckControls } from './invitation-review';
 import { MailPreferences } from './mail-preferences';
 import { Preferences } from './preferences';
 import { PrivacyLink } from './privacy-choices';
+import { SettingsNav } from './settings-nav';
 import { SettingsSearch } from './settings-search';
 import { FreeTimeRow, HotkeySettings } from './shortcut-settings';
 import { SupportSettings } from './support-settings';
 import { ToolbarSettings } from './toolbar-settings';
 import { UpdateCheck } from './update-check';
+import { useExtraPreferences } from './use-extra-preferences';
 import { useSettings } from './use-settings';
 
 export function Settings({ snap }: { snap: Snapshot }) {
-    const { t, s, setS, lang, save, saved, connectionSettings, preferences, supportSettings } =
-        useSettings(snap);
+    const extras = useExtraPreferences(snap);
+    const {
+        t,
+        s,
+        setS,
+        lang,
+        save,
+        saved,
+        saveError,
+        connectionSettings,
+        preferences,
+        supportSettings,
+    } = useSettings(snap, extras.save);
+    const ru = lang === 'ru';
     return (
         <div
             className='settings'
@@ -31,7 +46,10 @@ export function Settings({ snap }: { snap: Snapshot }) {
             }}
         >
             <h1>{t.settingsTitle}</h1>
-            <SettingsSearch lang={lang} />
+            <div className='settings-top'>
+                <SettingsSearch lang={lang} />
+                <SettingsNav lang={lang} />
+            </div>
 
             <ConnectionSettings {...connectionSettings} />
             <Preferences {...preferences} />
@@ -57,6 +75,7 @@ export function Settings({ snap }: { snap: Snapshot }) {
                     <div className='label'>{t.theme}</div>
                     <select
                         className='field'
+                        aria-label={t.theme}
                         value={s.theme}
                         onChange={(e) =>
                             setS({ ...s, theme: e.target.value as AppSettings['theme'] })
@@ -75,6 +94,7 @@ export function Settings({ snap }: { snap: Snapshot }) {
                     <div className='label'>{t.language}</div>
                     <select
                         className='field'
+                        aria-label={t.language}
                         value={s.language}
                         onChange={(e) =>
                             setS({ ...s, language: e.target.value as AppSettings['language'] })
@@ -93,6 +113,7 @@ export function Settings({ snap }: { snap: Snapshot }) {
                     <div className='label'>{t.popupSize}</div>
                     <select
                         className='field'
+                        aria-label={t.popupSize}
                         value={s.popupSize}
                         onChange={(e) =>
                             setS({ ...s, popupSize: e.target.value as AppSettings['popupSize'] })
@@ -158,7 +179,21 @@ export function Settings({ snap }: { snap: Snapshot }) {
             >
                 {lang === 'ru' ? 'Напоминания и мини-виджет' : 'Reminders and mini widget'}
             </h2>
-            <ExtraSettings key={snap.participantGroups.account} snap={snap} />
+            <ExtraSettings key={snap.participantGroups.account} snap={snap} extras={extras} />
+
+            <h2
+                id='meetings-title'
+                data-keywords='проверки приглашения новые встречи invitation checks new meetings'
+            >
+                {ru ? 'Новые встречи' : 'New meetings'}
+            </h2>
+            <div role='group' aria-labelledby='meetings-title'>
+                <CheckControls
+                    value={extras.prefs.checks}
+                    ru={ru}
+                    save={(checks) => extras.change({ checks })}
+                />
+            </div>
             <UpdateCheck version={snap.version} t={t} notice={snap.updateNotice} />
             <PrivacyLink lang={lang} />
             <SupportSettings {...supportSettings} />
@@ -196,6 +231,11 @@ export function Settings({ snap }: { snap: Snapshot }) {
                 {saved && (
                     <span className='msg ok' role='status'>
                         {t.saved}
+                    </span>
+                )}
+                {saveError && (
+                    <span className='msg bad' role='alert'>
+                        {saveError}
                     </span>
                 )}
             </div>

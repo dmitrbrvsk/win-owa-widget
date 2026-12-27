@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { weekStart, weekWindow } from '../shared/availability';
+import { firstOpenWeek, weekStart, weekWindow } from '../shared/availability';
 import { emailKey } from '../shared/email';
 import { localPeople } from '../shared/meeting-form';
 import {
@@ -24,7 +24,8 @@ export function useAvailability(snap: Snapshot) {
 
     const [prefs, setPrefs] = useState<SmartPreferences>(DEFAULT_SMART_PREFERENCES);
     const [duration, setDuration] = useState(60);
-    const [week, setWeek] = useState(() => weekStart(new Date()));
+    const openWeek = () => firstOpenWeek(new Date(), snap.settings.workdayEndHour);
+    const [week, setWeek] = useState(openWeek);
     const [weekends, setWeekends] = useState(false);
     const [response, setResponse] = useState<{ key: string; value: AvailabilityResult } | null>(
         null,
@@ -174,6 +175,7 @@ export function useAvailability(snap: Snapshot) {
         attendees,
         setDuration,
         setWeek,
+        openWeek,
         setPrefs,
         accountsKey,
         lang,

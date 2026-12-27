@@ -16,6 +16,7 @@ import { api, isBrowserDemo } from './api';
 import { ipcMessage } from './hooks';
 import { type ReplyMode } from './reply-panel';
 import { isTextEntry } from './text-entry';
+import { type ShowToast } from './toast';
 
 // Exchange attendees do not have separate IDs; retain identity and distinguish repeated entries.
 function keyedAttendees(attendees: EventAttendee[]) {
@@ -41,7 +42,7 @@ export interface Props {
     onClose: () => void;
     onExpand?: () => void;
     onJoin: (e: CalendarEvent) => void;
-    toast: (msg: string) => void;
+    toast: ShowToast;
 }
 
 /** Escape is not the card's when a dialog is in front, or comes from a field whose text closing would throw away. */
@@ -139,7 +140,7 @@ export function useEventDetail({
         setBusy(true);
         try {
             const res = await api.cancelMeeting(event.id);
-            toast(res.status === 'cancelled' ? t.cancelMeetingNote : t.cancelMeetingDone);
+            toast(res.status === 'cancelled' ? t.cancelMeetingNote : t.cancelMeetingDone, 'done');
             if (res.status !== 'cancelled') onClose();
         } catch (e) {
             toast(`${t.cancelMeetingFailed}: ${ipcMessage(e)}`);
@@ -159,6 +160,7 @@ export function useEventDetail({
                     : lang === 'ru'
                       ? 'Ответ сохранен без письма'
                       : 'Saved without notifying the organizer',
+                'done',
             );
         } catch (e) {
             toast(ipcMessage(e));
@@ -169,7 +171,7 @@ export function useEventDetail({
 
     const copy = async (text: string) => {
         await api.copyText(text);
-        toast(t.copied);
+        toast(t.copied, 'done');
     };
 
     // Exactly what the native "Copy…" menu puts on the clipboard: a title kept as it came, with its

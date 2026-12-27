@@ -55,8 +55,8 @@ export const ruMeetings = {
     conflictTitle: (n: number): string =>
         n === 1 ? 'Пересекается с вашей встречей' : 'Пересекается с вашими встречами',
     conflictTag: 'пересекается',
-    conflictDecline: 'Отклонить',
-    conflictDeclineSure: 'Точно отклонить?',
+    conflictDecline: 'Отклонить ту',
+    declineSure: 'Точно отклонить?',
     conflictDeclined: 'Встреча отклонена',
     conflictMore: (n: number) => `и ещё ${n}`,
     // Reply to an invitation with a comment, or with another time
@@ -163,8 +163,8 @@ export const enMeetings: typeof ruMeetings = {
     conflictTitle: (n: number) =>
         n === 1 ? 'Overlaps one of your meetings' : 'Overlaps your meetings',
     conflictTag: 'overlaps',
-    conflictDecline: 'Decline',
-    conflictDeclineSure: 'Really decline?',
+    conflictDecline: 'Decline that one',
+    declineSure: 'Really decline?',
     conflictDeclined: 'Meeting declined',
     conflictMore: (n: number) => `and ${n} more`,
     // Reply to an invitation with a comment, or with another time

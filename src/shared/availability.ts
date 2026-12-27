@@ -32,6 +32,7 @@ export {
     statusOfDigit,
     digitOfStatus,
     weekStart,
+    firstOpenWeek,
     weekWindow,
     slotCount,
 } from './availability-slots';

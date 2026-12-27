@@ -4,9 +4,20 @@ import { type BrowserWindow, dialog } from 'electron';
 import { uiLang } from './app-actions';
 import { runtime } from './app-runtime';
 
-/** Asks before such a window closes. `onKeep` undoes whatever was waiting for it to go. */
-export function guardUnsavedInput(win: BrowserWindow, onKeep?: () => void) {
+interface Guard {
+    /** Undoes whatever was waiting for the window to go. */
+    onKeep?: () => void;
+    /** False when nobody asked for the close: the window then simply stays. */
+    shouldAsk?: () => boolean;
+}
+
+/** Asks before such a window closes. */
+export function guardUnsavedInput(
+    win: BrowserWindow,
+    { onKeep, shouldAsk = () => true }: Guard = {},
+) {
     win.webContents.on('will-prevent-unload', (event) => {
+        if (!shouldAsk()) return;
         const ru = uiLang() === 'ru';
         const answer = dialog.showMessageBoxSync(win, {
             type: 'warning',

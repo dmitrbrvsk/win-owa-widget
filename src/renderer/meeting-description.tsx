@@ -1,18 +1,21 @@
 import * as React from 'react';
 
 import { type AgendaNode } from '../shared/agenda';
+import { type Dict } from '../shared/i18n';
 import { isHttpLink, safeUrl, splitByLinks, urlHost } from '../shared/meeting-url';
-import { type ResponseType } from '../shared/types';
+import { type EventAttendee, type ResponseType } from '../shared/types';
 
 import { api } from './api';
+import { Icon } from './icons';
 import { type useEventDetail } from './use-event-detail';
 
-const RESP_COLOR: Record<ResponseType, string> = {
-    accepted: 'var(--ok)',
-    tentative: 'var(--warn)',
-    declined: 'var(--danger)',
-    organizer: 'var(--accent)',
-    notResponded: 'var(--fg3)',
+/** Each answer differs by shape as well as by colour. */
+const RESPONSE_MARK: Record<ResponseType, { color: string; icon: string }> = {
+    accepted: { color: 'var(--ok)', icon: 'check' },
+    tentative: { color: 'var(--warn)', icon: 'question' },
+    declined: { color: 'var(--danger)', icon: 'x' },
+    organizer: { color: 'var(--accent)', icon: 'person' },
+    notResponded: { color: 'var(--fg3)', icon: 'clock' },
 };
 
 const initials = (name: string) =>
@@ -22,6 +25,22 @@ const initials = (name: string) =>
         .slice(0, 2)
         .map((w) => w[0]?.toUpperCase())
         .join('');
+
+function Attendee({ attendee, t }: { attendee: EventAttendee; t: Dict }) {
+    const mark = RESPONSE_MARK[attendee.response];
+    const answer = t.responseName[attendee.response];
+    return (
+        <div className='attendee'>
+            <span className='avatar'>{initials(attendee.name)}</span>
+            <span className='grow nowrap' title={attendee.email}>
+                {attendee.name}
+            </span>
+            <span className='response' role='img' aria-label={answer} title={answer}>
+                <Icon name={mark.icon} size={14} color={mark.color} />
+            </span>
+        </div>
+    );
+}
 
 /** Turns bare https links in plain text into anchors, without touching anything else. */
 export function linkify(text: string, onOpen: (url: string) => void) {
@@ -138,16 +157,7 @@ export function MeetingDescription({
                         {t.required} · {required.length}
                     </div>
                     {visible.map(({ attendee: a, key }) => (
-                        <div className='attendee' key={key}>
-                            <span className='avatar'>{initials(a.name)}</span>
-                            <span className='grow nowrap' title={a.email}>
-                                {a.name}
-                            </span>
-                            <span
-                                className='resp-dot'
-                                style={{ background: RESP_COLOR[a.response] }}
-                            />
-                        </div>
+                        <Attendee key={key} attendee={a} t={t} />
                     ))}
                     {required.length > COLLAPSE && (
                         <button
@@ -166,16 +176,7 @@ export function MeetingDescription({
                         {t.optional} · {optional.length}
                     </div>
                     {visibleOptional.map(({ attendee: a, key }) => (
-                        <div className='attendee' key={key}>
-                            <span className='avatar'>{initials(a.name)}</span>
-                            <span className='grow nowrap' title={a.email}>
-                                {a.name}
-                            </span>
-                            <span
-                                className='resp-dot'
-                                style={{ background: RESP_COLOR[a.response] }}
-                            />
-                        </div>
+                        <Attendee key={key} attendee={a} t={t} />
                     ))}
                     {optional.length > COLLAPSE && (
                         <button

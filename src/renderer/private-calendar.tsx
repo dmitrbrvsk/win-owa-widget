@@ -9,7 +9,7 @@ import { type Snapshot } from '../shared/types';
 
 import { AccountFilters, useCalendarEvents } from './account-controls';
 import { api } from './api';
-import { ipcMessage, useI18n } from './hooks';
+import { ipcMessage, useI18n, useNow } from './hooks';
 import { Icon } from './icons';
 import { MeetingPager, useMeetingPage } from './meeting-pager';
 
@@ -31,11 +31,18 @@ export function PrivateCalendar({ snap }: { snap: Snapshot }) {
         .toSorted(
             (a, b) => Number(b.isAllDay) - Number(a.isAllDay) || a.start.localeCompare(b.start),
         );
-    const page = useMeetingPage(events);
+    const now = useNow(60_000);
+    // Times are all that shows here, so the list opens on the meeting under way or coming next.
+    const currentId = sameDay(day, now)
+        ? events.find((e) => !e.isAllDay && Date.parse(e.end) > now.getTime())?.id
+        : undefined;
+    const page = useMeetingPage(events, currentId);
     const rows = useRef<HTMLDivElement>(null);
     const dayKey = day.toDateString();
     useLayoutEffect(() => {
-        if (rows.current) rows.current.scrollTop = 0;
+        if (!rows.current) return;
+        rows.current.scrollTop = 0;
+        rows.current.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
     }, [page.page, dayKey]);
     const shift = (n: number) => {
         setDay((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
@@ -109,6 +116,7 @@ export function PrivateCalendar({ snap }: { snap: Snapshot }) {
                             className={`private-event${isEffectivelyCancelled(e) ? ' cancelled' : ''}`}
                             key={e.id}
                             role='listitem'
+                            aria-current={e.id === currentId ? 'time' : undefined}
                             aria-posinset={page.start + index}
                             aria-setsize={page.total}
                         >

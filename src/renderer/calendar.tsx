@@ -11,11 +11,13 @@ import { CalendarFooter } from './calendar-footer';
 import { CalendarHeader } from './calendar-header';
 import { CommandPalette } from './command-palette';
 import { Detail } from './detail';
+import { FocusTime } from './focus-time';
 import { DayFree } from './free-time';
 import { Icon } from './icons';
 import { SearchResults } from './meeting-search';
-import { CalendarOverview, DailyBriefing, FocusTime } from './productivity';
+import { CalendarOverview, DailyBriefing } from './productivity';
 import { Timeline } from './timeline';
+import { Toast } from './toast';
 import { useCalendar } from './use-calendar';
 import { Vacation } from './vacation';
 
@@ -110,15 +112,6 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                             </React.Fragment>
                         ) : loaded || dayEvents.length > 0 ? (
                             <React.Fragment>
-                                {today && <DailyBriefing snap={snap} now={now} />}
-                                {loaded && (
-                                    <FocusTime
-                                        snap={snap}
-                                        day={day}
-                                        now={now}
-                                        onError={setMessage}
-                                    />
-                                )}
                                 <AllDayMeetings
                                     key={day.toDateString()}
                                     events={allDay}
@@ -176,10 +169,22 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                                 toast={setMessage}
                             />
                         ) : (
-                            <div className='calendar-placeholder'>
-                                <Icon name='calendar' size={40} />
-                                <h2>{t.calendarChooseMeeting}</h2>
-                                <p>{t.calendarChooseHint}</p>
+                            // With no meeting chosen the panel carries the day, not the schedule beside it.
+                            <div className='calendar-day-panel scroll'>
+                                {today && <DailyBriefing snap={snap} now={now} />}
+                                {loaded && (
+                                    <FocusTime
+                                        snap={snap}
+                                        day={day}
+                                        now={now}
+                                        onError={setMessage}
+                                    />
+                                )}
+                                <div className='calendar-placeholder'>
+                                    <Icon name='calendar' size={40} />
+                                    <h2>{t.calendarChooseMeeting}</h2>
+                                    <p>{t.calendarChooseHint}</p>
+                                </div>
                             </div>
                         )}
                     </aside>
@@ -210,11 +215,7 @@ export function Calendar({ snap }: { snap: Snapshot }) {
                     onEvent={open}
                 />
             )}
-            {message && (
-                <div className='toast' role='status'>
-                    {message}
-                </div>
-            )}
+            <Toast message={message} toast={setMessage} t={t} />
         </main>
     );
 }

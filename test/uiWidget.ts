@@ -74,6 +74,10 @@ export async function click(label: string) {
     await act(async () => button(label).click());
 }
 
+export async function check(selector: string) {
+    await act(async () => document.querySelector<HTMLInputElement>(selector)!.click());
+}
+
 // Use the native setter so React observes an edit instead of a programmatic value assignment.
 export async function typeText(field: HTMLInputElement | HTMLTextAreaElement, value: string) {
     const proto =

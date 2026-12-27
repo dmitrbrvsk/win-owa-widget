@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import { duration } from '../shared/format';
+import { dateRange, duration } from '../shared/format';
 import { meetingInsights } from '../shared/meeting-insights';
 import {
     type MeetingStats,
@@ -59,7 +59,9 @@ export function MeetingInsights({
         [previousEvents, previous, workday],
     );
     const format = (minutes: number) => duration(Math.round(minutes), t);
-    const previousRange = `${new Date(previous.start).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB')} – ${new Date(previous.end - 1).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB')}`;
+    const signedTime = (minutes: number) =>
+        `${{ '-1': '−', '0': '', '1': '+' }[Math.sign(Math.round(minutes))]}${format(Math.abs(minutes))}`;
+    const previousRange = dateRange(new Date(previous.start), new Date(previous.end - 1), lang);
     const totalMeetingMinutes = insights.recurringMinutes + insights.singleMinutes;
     const recurringPercent = totalMeetingMinutes
         ? Math.round((insights.recurringMinutes * 100) / totalMeetingMinutes)
@@ -80,7 +82,7 @@ export function MeetingInsights({
     return (
         <section className='insights'>
             <div className='row insights-heading'>
-                <h2 className='grow'>Meeting Insights</h2>
+                <h2 className='grow'>{label.title}</h2>
                 <button
                     type='button'
                     className='btn compact'
@@ -117,7 +119,7 @@ export function MeetingInsights({
                         <InsightMetric
                             label='Focus Time'
                             value={format(insights.focusMinutes)}
-                            detail={`${label.previous}: ${format(comparison.insights.focusMinutes)} · ${signed(insights.focusMinutes - comparison.insights.focusMinutes)} ${label.minutes}`}
+                            detail={`${label.previous}: ${format(comparison.insights.focusMinutes)} · ${signedTime(insights.focusMinutes - comparison.insights.focusMinutes)}`}
                         />
                     </div>
                 ) : (
