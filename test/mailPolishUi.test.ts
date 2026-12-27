@@ -8,7 +8,7 @@ import { letter, open, renderThreads, rows, type ThreadApi } from './mailThreadF
 import { click, typeText } from './uiWidget';
 
 const api = vi.hoisted(() => ({}) as Record<keyof MailApi, ReturnType<typeof vi.fn>>);
-vi.mock('../src/renderer/api', () => ({ api }));
+vi.mock('../src/renderer/api', () => ({ api, isBrowserDemo: false }));
 
 const older = (id: string) => letter(id, { received: '2027-01-10T09:00:00Z' });
 

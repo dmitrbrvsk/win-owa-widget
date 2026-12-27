@@ -6,10 +6,10 @@ import { Mail } from '../src/renderer/mail';
 import { mailMock } from '../src/renderer/mail-mock';
 import { type MailApi, type MailThreadView } from '../src/shared/mail';
 
-import { button, click, render, snapshot, typeText } from './uiWidget';
+import { button, click, noDirectory, render, snapshot, typeText } from './uiWidget';
 
 const api = vi.hoisted(() => ({}) as MailApi);
-vi.mock('../src/renderer/api', () => ({ api }));
+vi.mock('../src/renderer/api', () => ({ api, isBrowserDemo: false }));
 
 function setup(language: 'ru' | 'en' = 'en') {
     const snap = snapshot();
@@ -17,6 +17,7 @@ function setup(language: 'ru' | 'en' = 'en') {
     snap.settings.language = language;
     Object.assign(
         api,
+        noDirectory,
         mailMock(() => snap),
     );
     return snap;

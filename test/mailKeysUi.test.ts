@@ -6,16 +6,17 @@ import { Mail } from '../src/renderer/mail';
 import { mailMock } from '../src/renderer/mail-mock';
 import { type MailApi } from '../src/shared/mail';
 
-import { click, render, snapshot, typeText } from './uiWidget';
+import { click, noDirectory, render, snapshot, typeText } from './uiWidget';
 
 const api = vi.hoisted(() => ({}) as MailApi);
-vi.mock('../src/renderer/api', () => ({ api }));
+vi.mock('../src/renderer/api', () => ({ api, isBrowserDemo: false }));
 
 async function setup() {
     const snap = snapshot();
     snap.settings.mailEnabled = true;
     Object.assign(
         api,
+        noDirectory,
         mailMock(() => snap),
     );
     await render(createElement(Mail, { snap }));

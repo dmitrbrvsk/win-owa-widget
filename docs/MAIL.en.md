@@ -9,7 +9,7 @@ The mail window is off by default. The setting is global. Select the mailbox in 
 1. Open Settings, enable **Enable mail (experimental)** and press **Save** at the bottom.
 2. Open **Mail…** from the tray menu, or use the **Mail** inbox icon in the widget or calendar. The envelope in the calendar opens the separate [outbox](GUIDE.en.md#outbox).
 3. Choose an account and folder. Enter a search term and press Enter or the search button. Select **All folders** for mailbox-wide search. Clear the query to return to the list.
-4. Open a conversation. The newest message is expanded; select an earlier one to open it. Select an attachment name to preview it or **Save** to choose a destination. **Reply**, **Reply all** and **Forward** apply to the individual message. **New email** opens a plain-text composer. Separate addresses with commas.
+4. Open a conversation. The newest message is expanded; select an earlier one to open it. Select an attachment name to preview it or **Save** to choose a destination. **Reply**, **Reply all** and **Forward** apply to the individual message. **New email** opens a plain-text composer. The To and Cc fields suggest people from your meetings and from the Exchange directory of the selected account; you can also type addresses or paste a whole list.
 5. Verify the recipients and subject in the native confirmation, then press **Send**. Exchange saves a copy in Sent Items.
 
 To disable mail, turn off the setting and save. Its window closes and its in-memory draft is discarded without asking. Privacy mode also closes the window and blocks requests. An already started read may finish at the server, but its result is discarded.

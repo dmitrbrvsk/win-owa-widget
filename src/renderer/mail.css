@@ -127,7 +127,8 @@
     gap: 14px;
 }
 
-.mail-compose label {
+.mail-compose label,
+.mail-compose .mail-people {
     display: flex;
     flex-direction: column;
     gap: 6px;

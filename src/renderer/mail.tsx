@@ -220,6 +220,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                 >
                     {compose ? (
                         <MailComposer
+                            snap={snap}
                             account={account}
                             en={en}
                             compose={compose}

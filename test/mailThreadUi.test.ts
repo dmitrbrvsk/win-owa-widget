@@ -8,7 +8,7 @@ import { letter, open, renderThreads, row, rows, type ThreadApi } from './mailTh
 import { button, click, typeText } from './uiWidget';
 
 const api = vi.hoisted(() => ({}) as Record<keyof MailApi, ReturnType<typeof vi.fn>>);
-vi.mock('../src/renderer/api', () => ({ api }));
+vi.mock('../src/renderer/api', () => ({ api, isBrowserDemo: false }));
 
 const threads = {
     first: [

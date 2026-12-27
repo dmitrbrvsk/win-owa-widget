@@ -40,7 +40,7 @@ it('hides mail until opted in and renders hostile email as inert text', async ()
                     builder.onLoad({ filter: /src[\\/]renderer[\\/]api\.ts$/ }, () => ({
                         loader: 'ts',
                         contents:
-                            'export const api = new Proxy({}, {get() { throw new Error("Unexpected mail API access"); }});',
+                            'export const isBrowserDemo = false; export const api = new Proxy({}, {get() { throw new Error("Unexpected mail API access"); }});',
                     }));
                 },
             },

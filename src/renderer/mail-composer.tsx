@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react';
 
+import { type Dict } from '../shared/i18n';
 import {
     MAIL_BODY_LIMIT,
     type MailDraft,
@@ -7,9 +8,18 @@ import {
     replyAddresses,
     replyAllAddresses,
 } from '../shared/mail';
+import { MAIL_WINDOW_RECIPIENTS } from '../shared/mail-fields';
+import {
+    type FinishedRecipients,
+    finishRecipients,
+    NO_RECIPIENTS,
+    type Recipients,
+} from '../shared/mail-recipient-input';
+import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
-import { ipcMessage } from './hooks';
+import { ipcMessage, useI18n } from './hooks';
+import { MailRecipients } from './mail-recipients';
 import { useUnsavedInput } from './unsaved-input';
 
 export interface Compose {
@@ -27,41 +37,62 @@ const titles = {
 };
 
 interface Fields {
-    to: string;
-    cc: string;
+    recipients: Recipients;
     subject: string;
     body: string;
 }
 
-const addressesIn = (field: string) => field.split(/[,;\s]+/).filter(Boolean);
+type People = Extract<FinishedRecipients, { to: string[] }>;
 
-function draftOf({ kind, source }: Compose, { to, cc, subject, body }: Fields): MailDraft {
-    const copies = addressesIn(cc);
-    const people = { to: addressesIn(to), ...(copies.length > 0 && { cc: copies }) };
+const NOBODY: People = { to: [], cc: [] };
+
+/** A new letter and a forward are addressed by hand; a reply takes its addresses from the letter. */
+const isAddressed = (kind: MailDraft['kind']) => kind === 'new' || kind === 'forward';
+
+function recipientProblem(problem: Exclude<FinishedRecipients, People>, t: Dict, en: boolean) {
+    if ('invalid' in problem) return t.peopleBadAddress(problem.invalid);
+    if ('tooMany' in problem) return t.peopleTooMany(MAIL_WINDOW_RECIPIENTS);
+    return en ? 'Add a recipient.' : 'Добавьте получателя.';
+}
+
+function draftOf(
+    { kind, source }: Compose,
+    { subject, body }: Fields,
+    { to, cc }: People,
+): MailDraft {
+    const people = { to, ...(cc.length > 0 && { cc }) };
     if (kind === 'new') return { kind, ...people, subject, body };
     const replyToId = source!.id;
     return kind === 'forward' ? { kind, replyToId, ...people, body } : { kind, replyToId, body };
 }
 
 export function MailComposer({
+    snap,
     account,
     compose,
     en,
     onClose,
     onSent,
 }: {
+    snap: Snapshot;
     account: string;
     compose: Compose;
     en: boolean;
     onClose: () => void;
     onSent: () => void;
 }) {
-    const [fields, setFields] = useState<Fields>({ to: '', cc: '', subject: '', body: '' });
+    const { t } = useI18n(snap);
+    const [fields, setFields] = useState<Fields>({
+        recipients: NO_RECIPIENTS,
+        subject: '',
+        body: '',
+    });
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [uncertain, setUncertain] = useState(false);
     const set = (patch: Partial<Fields>) => setFields((old) => ({ ...old, ...patch }));
-    const typed = !!Object.values(fields).join('').trim();
+    const { to, cc, toDraft, ccDraft } = fields.recipients;
+    const typed = !![to, cc, toDraft, ccDraft, fields.subject, fields.body].join('').trim();
     useUnsavedInput(typed);
     const close = () => {
         const question = en ? 'Discard the unsent draft?' : 'Удалить неотправленный черновик?';
@@ -69,10 +100,15 @@ export function MailComposer({
         if (!typed || window.confirm(question)) onClose();
     };
     async function send() {
+        const people = isAddressed(compose.kind) ? finishRecipients(fields.recipients) : NOBODY;
+        if (!('to' in people)) {
+            setError(recipientProblem(people, t, en));
+            return;
+        }
         setBusy(true);
         setError('');
         try {
-            const result = await api.mailSend(account, draftOf(compose, fields));
+            const result = await api.mailSend(account, draftOf(compose, fields, people));
             if (result.status === 'sent') onSent();
             if (result.status === 'uncertain') setUncertain(true);
         } catch (e) {
@@ -91,11 +127,15 @@ export function MailComposer({
         >
             <h2>{titles[compose.kind][en ? 1 : 0]}</h2>
             <Envelope
+                snap={snap}
                 compose={compose}
                 fields={fields}
                 en={en}
                 disabled={busy || uncertain}
                 onChange={set}
+                onRecipients={(update) =>
+                    setFields((old) => ({ ...old, recipients: update(old.recipients) }))
+                }
             />
             <label>
                 {en ? 'Message' : 'Текст письма'}
@@ -128,43 +168,35 @@ export function MailComposer({
 
 /** Recipients and subject: typed for a new letter, shown when the original decides them. */
 function Envelope({
+    snap,
     compose: { kind, source, own },
     fields,
     en,
     disabled,
     onChange,
+    onRecipients,
 }: {
+    snap: Snapshot;
     compose: Compose;
     fields: Fields;
     en: boolean;
     disabled: boolean;
     onChange: (patch: Partial<Fields>) => void;
+    onRecipients: (update: (old: Recipients) => Recipients) => void;
 }) {
-    const typed = kind === 'new' || kind === 'forward';
+    const addressed = isAddressed(kind);
     // Exchange lists a limited number of people; only these answers depend on the rest.
     const partial = source?.recipientsIncomplete && (kind === 'reply_all' || own);
     return (
         <Fragment>
-            {typed ? (
-                <Fragment>
-                    <AddressField
-                        label={
-                            en
-                                ? 'To (email addresses separated by commas)'
-                                : 'Кому (адреса через запятую)'
-                        }
-                        value={fields.to}
-                        required={true}
-                        disabled={disabled}
-                        onChange={(to) => onChange({ to })}
-                    />
-                    <AddressField
-                        label={en ? 'Cc' : 'Копия'}
-                        value={fields.cc}
-                        disabled={disabled}
-                        onChange={(cc) => onChange({ cc })}
-                    />
-                </Fragment>
+            {addressed ? (
+                <MailRecipients
+                    snap={snap}
+                    en={en}
+                    value={fields.recipients}
+                    disabled={disabled}
+                    onChange={onRecipients}
+                />
             ) : (
                 <p>
                     {en ? 'To:' : 'Кому:'}{' '}
@@ -173,7 +205,7 @@ function Envelope({
                     )}
                 </p>
             )}
-            {!typed && partial && (
+            {!addressed && partial && (
                 <p className='hint'>
                     {en
                         ? 'Not all recipients are listed here. Check them in the confirmation.'
@@ -196,34 +228,6 @@ function Envelope({
                 <p>{source!.subject}</p>
             )}
         </Fragment>
-    );
-}
-
-function AddressField({
-    label,
-    value,
-    required = false,
-    disabled,
-    onChange,
-}: {
-    label: string;
-    value: string;
-    required?: boolean;
-    disabled: boolean;
-    onChange: (value: string) => void;
-}) {
-    return (
-        <label>
-            {label}
-            <input
-                className='field'
-                value={value}
-                maxLength={5200}
-                required={required}
-                disabled={disabled}
-                onChange={(e) => onChange(e.target.value)}
-            />
-        </label>
     );
 }
 

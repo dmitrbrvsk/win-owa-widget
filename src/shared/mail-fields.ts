@@ -2,6 +2,8 @@ import { dedupeEmails, isEmail } from './email';
 import { hasHiddenChars } from './text';
 
 export const MAIL_BODY_LIMIT = 20_000;
+/** Addresses one letter typed in the mail window may have, "To" and "Cc" together. */
+export const MAIL_WINDOW_RECIPIENTS = 20;
 
 export interface Letter {
     to: string[];

@@ -9,7 +9,7 @@ import { letter, open, renderThreads, type ThreadApi } from './mailThreadFixture
 import { click, snapshot, typeText } from './uiWidget';
 
 const api = vi.hoisted(() => ({}) as Record<keyof MailApi, ReturnType<typeof vi.fn>>);
-vi.mock('../src/renderer/api', () => ({ api }));
+vi.mock('../src/renderer/api', () => ({ api, isBrowserDemo: false }));
 
 const addressed: Partial<MailMessage> = {
     to: [{ name: 'Мария', address: 'maria@example.com' }],

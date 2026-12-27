@@ -6,7 +6,7 @@ import { Mail } from '../src/renderer/mail';
 import { MailButton } from '../src/renderer/mail-button';
 import { DemoMailbox } from '../src/shared/mail-demo';
 
-import { button, click, render, snapshot, typeText } from './uiWidget';
+import { button, click, noDirectory, render, snapshot, typeText } from './uiWidget';
 
 const api = vi.hoisted(() => ({
     mailFolders: vi.fn(async () => []),
@@ -24,7 +24,9 @@ vi.mock('../src/renderer/api', () => ({
         onMailTarget: () => () => {},
         onMailChanged: () => () => {},
     }),
+    isBrowserDemo: false,
 }));
+Object.assign(api, noDirectory);
 
 async function individualMessages() {
     const folder = document.querySelector<HTMLSelectElement>('.mail-nav select')!;

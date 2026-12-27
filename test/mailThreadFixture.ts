@@ -5,7 +5,7 @@ import { Mail } from '../src/renderer/mail';
 import { type MailApi, type MailMessage, type MailSummary } from '../src/shared/mail';
 import { DemoMailbox } from '../src/shared/mail-demo';
 
-import { render, snapshot } from './uiWidget';
+import { noDirectory, render, snapshot } from './uiWidget';
 
 export type ThreadApi = Partial<Record<keyof MailApi, ReturnType<typeof vi.fn>>>;
 
@@ -38,7 +38,7 @@ export async function renderThreads(
     const snap = snapshot();
     snap.settings.mailEnabled = true;
     snap.settings.mailMarkRead = mailMarkRead;
-    Object.assign(api, {
+    Object.assign(api, noDirectory, {
         mailFolders: vi.fn(async () => new DemoMailbox().folders()),
         mailList: vi.fn(async () => ({ messages: listed.map(row) })),
         mailTarget: api.mailTarget ?? vi.fn(async () => null),

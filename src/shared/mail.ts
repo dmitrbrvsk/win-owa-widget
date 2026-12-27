@@ -1,6 +1,7 @@
 import { type FileAction, type FileResult, type MeetingFile } from './calendar-types';
 import { dedupeEmails } from './email';
 import {
+    MAIL_WINDOW_RECIPIENTS,
     mailBody,
     mailRecipients,
     mailSubject,
@@ -186,7 +187,7 @@ export function parseMailDraft(raw: unknown): MailDraft {
     if (r.kind === 'reply' || r.kind === 'reply_all')
         return { kind: r.kind, replyToId: mailId(r.replyToId), body };
     if (r.kind !== 'new' && r.kind !== 'forward') throw new Error('Invalid mail draft');
-    const { to, cc } = mailRecipients(r.to, r.cc ?? [], 20);
+    const { to, cc } = mailRecipients(r.to, r.cc ?? [], MAIL_WINDOW_RECIPIENTS);
     return r.kind === 'forward'
         ? { kind: 'forward', replyToId: mailId(r.replyToId), to, cc, body }
         : { kind: 'new', to, cc, subject: mailSubject(r.subject, 200), body };
