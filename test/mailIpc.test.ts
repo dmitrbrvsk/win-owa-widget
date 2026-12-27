@@ -56,6 +56,7 @@ describe('mail IPC is gated independently of calendar access', () => {
         type Handler = (event: IpcMainInvokeEvent, ...args: unknown[]) => unknown;
         const sendMail = vi.fn();
         const bind = vi.fn();
+        const check = vi.fn(async () => {});
         const thread = vi.fn(async () => ({ messages: [] }));
         const change = vi.fn(async (refs: Array<{ id: string }>) =>
             refs.map(({ id }) => ({ id: `${id}-moved` })),
@@ -89,6 +90,7 @@ describe('mail IPC is gated independently of calendar access', () => {
             popup: () => ui.popup as unknown as BrowserWindow,
             watch: () =>
                 ({
+                    check,
                     items: () => [{ id: 'unread' }],
                     has: (_account: string, id: string) => id === 'unread',
                 }) as unknown as MailWatch,
@@ -98,7 +100,18 @@ describe('mail IPC is gated independently of calendar access', () => {
         });
         const call = (name: string, sender: unknown = ui.contents, ...args: unknown[]) =>
             handlers.get(name)!({ sender } as IpcMainInvokeEvent, ...args);
-        return { settings, inbox, controller, call, confirm, sendMail, change, bind, thread };
+        return {
+            settings,
+            inbox,
+            controller,
+            call,
+            confirm,
+            sendMail,
+            change,
+            bind,
+            thread,
+            check,
+        };
     }
     it('does not open a window or query any email while off', () => {
         const f = setup();
@@ -195,6 +208,8 @@ describe('mail IPC is gated independently of calendar access', () => {
             status: 'changed',
         });
         expect(f.change).toHaveBeenCalledTimes(2);
+        // The unread number and the tray list follow what was done in the window.
+        expect(f.check.mock.calls).toEqual([['acc'], ['acc']]);
         await expect(move()).rejects.toThrow('Refresh mail');
     });
     it('blocks mail during privacy mode even if it is enabled', () => {

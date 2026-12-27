@@ -22,6 +22,7 @@ import { useMailActions } from './use-mail-actions';
 import { useMailFolders } from './use-mail-folders';
 import { useMailKeys } from './use-mail-keys';
 import { useMailList } from './use-mail-list';
+import { useMailNews } from './use-mail-news';
 import { useMailTarget } from './use-mail-target';
 import { retryStale, useMailThread, useReadOnOpen } from './use-mail-thread';
 import { useRowSteps } from './use-row-steps';
@@ -71,11 +72,20 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
 
     function show(ids: string[], edit: MailEdit) {
         const row = rowEdit(applyToThread(messages, ids, edit).filter(inView), edit);
-        if (row?.action === 'move') steps.leaving();
+        if (row?.action === 'move') {
+            steps.leaving();
+            pin('');
+        }
         if (row) list.patch(listed, row);
         opened.patch(ids, edit);
         recount((value) => value + 1);
     }
+    useMailNews(snap.selectedAccountId, () => {
+        // The open conversation stays readable even if new mail pushes it off the loaded rows.
+        pin(selected);
+        recount((value) => value + 1);
+        return list.refresh();
+    });
     const keepUnread = useReadOnOpen(account, opened, mailMarkRead, (ids) =>
         show(ids, { action: 'read' }),
     );

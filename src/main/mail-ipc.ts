@@ -134,11 +134,21 @@ export function registerMail(deps: Dependencies) {
             throw new Error('Список писем доступен только окну у трея / Tray popup only');
         return deps.watch()?.items() ?? [];
     });
+    /** The unread number and the tray list follow what was done in the window. */
+    async function recheck<T>(sender: WebContents, done: Promise<T>) {
+        const result = await done;
+        void deps.watch()?.check(deps.context(sender).id);
+        return result;
+    }
     deps.handle(IPC.mailChange, (e, account, ids, action, folder) =>
-        sessionFor(e.sender).change(account, ids, action, folder),
+        recheck(e.sender, sessionFor(e.sender).change(account, ids, action, folder)),
     );
-    deps.handle(IPC.mailUndo, (e, account, token) => sessionFor(e.sender).undo(account, token));
-    deps.handle(IPC.mailSeen, (e, account, ids) => sessionFor(e.sender).seen(account, ids));
+    deps.handle(IPC.mailUndo, (e, account, token) =>
+        recheck(e.sender, sessionFor(e.sender).undo(account, token)),
+    );
+    deps.handle(IPC.mailSeen, (e, account, ids) =>
+        recheck(e.sender, sessionFor(e.sender).seen(account, ids)),
+    );
     deps.handle(IPC.mailFolders, (e, account) => sessionFor(e.sender).folders(account));
     deps.handle(IPC.mailList, (e, account, folder, query, cursor) =>
         sessionFor(e.sender).list(account, folder, query, cursor),

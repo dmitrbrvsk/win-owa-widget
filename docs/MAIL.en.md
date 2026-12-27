@@ -27,6 +27,17 @@ To disable mail, turn off the setting and save. Its window closes and its in-mem
 - New plain-text mail: up to 20 recipients across To and Cc, a 200-character subject and a 20,000-character body.
 - Unsent drafts are not saved. Closing a draft or a window with typed text asks first.
 
+## New mail
+
+The app checks the Inbox after each calendar sync. Mail has no schedule and no Exchange connection of its own.
+
+- **Notification.** **Notify about new mail** shows a Windows notification with the sender and the subject. When one check brings several messages, it gives their number and senders. The first check after startup notifies about nothing.
+- **Tray popup.** **Show mail in the tray window** adds a **Mail** block with the unread count and the five latest unread conversations of all visible accounts.
+- Clicking a message in the block, or a notification about one message, opens that conversation in the mail window; a notification about several opens the Inbox of the account. A typed draft is kept: the message opens once you close it.
+- An open mail window reads its list again when a check finds changes.
+
+Both settings are on by default and apply while mail is on. Privacy mode stops the check and removes the block and the notifications already shown.
+
 ## Acting on messages
 
 - Read marks, flags, **Move to…** and **Delete** apply at once, without a native confirmation. The buttons above a conversation act on its messages in the open folder; the buttons below a sender act on that one message.
@@ -48,11 +59,11 @@ They work in any keyboard layout while the cursor is not in a text field or a li
 | `N` | New email |
 | `Delete` | Delete the conversation |
 
-Editing server drafts, background mail notifications and offline mail are not included. Use OWA for those workflows.
+Editing server drafts and offline mail are not included. Use OWA for those workflows.
 
 ## Data and delivery
 
-This module fetches mail only in its open window, on user action. Message contents and drafts are not written to disk, broadcast in calendar snapshots or passed from this window to MCP. Switching accounts clears the view. Reading is restricted to IDs recently listed for the selected mailbox.
+This module fetches message text and attachments only in its open window, on user action. The background check reads the unread count of the Inbox and, for the messages listed, the sender, subject and time. These stay in memory and appear in the tray block, notifications and the mail window. Senders and subjects are not written to disk or the log; only the unread count goes into calendar snapshots. Message contents and drafts are not written to disk, broadcast in calendar snapshots or passed from this window to MCP. Switching accounts clears the view. Reading is restricted to IDs recently listed for the selected mailbox.
 
 The main process validates fields and recipients, limits requests and requires native send consent. Sending is the only action of the mail window that needs it. The dialog shows the account, recipients, subject and the entire message. Long messages span several pages, with Send available only on the last page. Initial limits are 20 confirmed letters and 100 recipients per hour; a cancelled send does not count.
 

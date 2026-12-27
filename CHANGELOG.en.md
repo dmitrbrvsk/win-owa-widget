@@ -13,8 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Experimental Exchange mail supports folders, folder and mailbox search, conversation threads, attachment preview and saving, replies to the sender or to everyone, forwarding and new messages with a Sent Items copy.
 - In the mail window, mark a message or a whole conversation read or unread, flag it, move it or send it to Deleted Items. No native confirmation is needed, and the last move can be undone.
 - An opened conversation is marked as read; this can be turned off in Settings.
+- New mail: a Windows notification and a **Mail** block in the tray popup with the unread count and the latest unread conversations. A click opens the message in the mail window. Each can be turned off on its own.
 - The mail window shows folders on the left and one list of conversations that loads more on scroll, has keys for the main actions and keeps a typed draft from being closed by accident.
-- The mail window is disabled by default and explicitly enabled in Settings. Disabling hides its entry points, closes its window and blocks new requests from that window. Privacy mode closes the mail window. MCP permissions are independent.
+- The mail window is disabled by default and explicitly enabled in Settings. Disabling hides its entry points, closes its window and blocks new requests from that window. Privacy mode closes the mail window and removes the mail block and notifications. MCP permissions are independent.
 - Native send confirmation with recipients. Uncertain delivery instructs the user to check Sent Items in OWA; sending is never retried automatically.
 
 ### Changed

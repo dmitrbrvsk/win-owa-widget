@@ -4,13 +4,14 @@ import { expect, it, vi } from 'vitest';
 
 import { type MailApi, type MailTarget } from '../src/shared/mail';
 
-import { letter, renderThreads, type ThreadApi } from './mailThreadFixture';
+import { letter, open, renderThreads, type ThreadApi } from './mailThreadFixture';
 import { click, typeText } from './uiWidget';
 
 const api = vi.hoisted(() => ({}) as Record<keyof MailApi, ReturnType<typeof vi.fn>>);
 vi.mock('../src/renderer/api', () => ({ api }));
 
 let targeted: () => void;
+let changed: (accountId?: string) => void;
 const notice = 'The letter opens after you close the draft';
 
 async function setup(target: MailTarget | null) {
@@ -20,6 +21,10 @@ async function setup(target: MailTarget | null) {
         return () => {};
     });
     Object.assign(api, { selectAccount: vi.fn(async () => {}) });
+    api.onMailChanged = vi.fn((callback: (accountId?: string) => void) => {
+        changed = callback;
+        return () => {};
+    });
     await renderThreads(
         api satisfies ThreadApi,
         { first: [letter('first-1')], far: [letter('far-1')] },
@@ -58,4 +63,32 @@ it('keeps a typed draft and opens the letter after it is closed', async () => {
     await click('Close draft');
     expect(thread()).toContain('Body of far-1');
     expect(document.body.textContent).not.toContain(notice);
+});
+
+it('reads the list again when the check found news for this account', async () => {
+    await setup(null);
+    vi.useFakeTimers();
+    await act(async () => changed('work'));
+    expect(api.mailList).toHaveBeenCalledTimes(2);
+    // Folder counts are read once a run of changes has settled.
+    await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(api.mailFolders).toHaveBeenCalledTimes(2);
+    await act(async () => changed('other'));
+    expect(api.mailList).toHaveBeenCalledTimes(2);
+});
+
+it('keeps the open conversation when news push it off the list', async () => {
+    await setup(null);
+    await open('first');
+    api.mailList.mockResolvedValue({ messages: [] });
+    await act(async () => changed('work'));
+    expect(thread()).toContain('Body of first-1');
+});
+
+it('closes a conversation opened from outside once it is deleted', async () => {
+    await setup({ conversation: 'first' });
+    await click('Delete');
+    expect(document.querySelector('.mail-empty')).not.toBeNull();
 });

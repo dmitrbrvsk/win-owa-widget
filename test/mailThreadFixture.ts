@@ -43,6 +43,7 @@ export async function renderThreads(
         mailList: vi.fn(async () => ({ messages: listed.map(row) })),
         mailTarget: api.mailTarget ?? vi.fn(async () => null),
         onMailTarget: api.onMailTarget ?? vi.fn(() => () => {}),
+        onMailChanged: api.onMailChanged ?? vi.fn(() => () => {}),
         mailThread: vi.fn(async (_account: string, id: string) => ({
             messages: structuredClone(threads[id]),
         })),
