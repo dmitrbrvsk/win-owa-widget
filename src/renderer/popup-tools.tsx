@@ -6,6 +6,7 @@ import { Favorites } from './favorites';
 import { FocusTime } from './focus-time';
 import { Icon } from './icons';
 import { PopupInvitations } from './invitation-group';
+import { PopupMail } from './popup-mail';
 import { DailyBriefing } from './productivity';
 import { type usePopup } from './use-popup';
 
@@ -72,6 +73,8 @@ export function PopupTools({
                     )}
                 </div>
             )}
+
+            <PopupMail snap={snap} lang={lang} onError={toast} />
 
             <Favorites events={events} now={now} lang={lang} onOpen={showEvent} />
             {!snap.settings.privacyMode && snap.sync.phase !== 'notConfigured' && (

@@ -89,6 +89,7 @@ function snapshotState(): SnapshotState {
             ? []
             : (runtime.accounts?.noteIds() ?? runtime.service.noteIds()),
         hasUnassignedNotes: runtime.service.hasUnassignedNotes(),
+        mailUnread: runtime.service.settings.privacyMode ? 0 : runtime.mailWatch?.unread(),
         accountRecovery: calendar.accountRecovery,
         participantGroups: runtime.service.settings.privacyMode
             ? { account: 'private', groups: [] }

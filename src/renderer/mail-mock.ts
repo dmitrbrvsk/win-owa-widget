@@ -26,6 +26,9 @@ function demoDelivery(mail: DemoMailbox, draft: MailDraft) {
     };
 }
 
+/** The demo mailbox starts with this many unread letters. */
+export const demoUnread = new DemoMailbox().unread().unread;
+
 /** Explicit browser demo only. Never provides a fallback for a broken Electron bridge. */
 export function mailMock(snapshot: () => Snapshot): MailApi {
     const mailboxes = new Map<string, DemoMailbox>();
@@ -53,6 +56,9 @@ export function mailMock(snapshot: () => Snapshot): MailApi {
             check();
             location.hash = '#/mail';
         },
+        mailUnread: async () => check().unread().items,
+        // Demo mail only changes through the windows themselves.
+        onMailChanged: () => () => {},
         mailChange: async (account, ids, action, folder) => {
             const box = check(account);
             const edit: MailEdit =

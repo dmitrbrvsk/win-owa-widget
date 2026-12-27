@@ -35,7 +35,7 @@ import {
     navigateDemo as go,
 } from './browser-demo-state';
 import { demoOutbox } from './demo-outbox';
-import { mailMock } from './mail-mock';
+import { demoUnread, mailMock } from './mail-mock';
 import { mockMcpApi } from './mcp-mock';
 import { connectPagesDemo, postPagesDemo } from './pages-demo-bridge';
 import { mockPlanningApi } from './planning-mock';
@@ -91,6 +91,7 @@ export function mockApi(): OwaApi {
         ),
         extraPreferences: snap.settings.privacyMode ? undefined : preferences.get(owner()),
         noteIds: snap.settings.privacyMode ? [] : snap.noteIds,
+        mailUnread: snap.settings.privacyMode ? 0 : demoUnread,
         participantGroups: {
             account: owner(),
             groups: snap.settings.privacyMode ? [] : groups.list(owner()),

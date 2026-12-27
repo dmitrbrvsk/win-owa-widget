@@ -79,10 +79,7 @@ export class MailService {
     }
 
     check(): Promise<MailCheck> {
-        return this.readDesktop(inboxCheck, (box) => ({
-            unread: box.folders().find((folder) => folder.id === 'inbox')!.unread,
-            items: box.list('inbox', '').messages.filter((message) => !message.isRead),
-        }));
+        return this.readDesktop(inboxCheck, (box) => box.unread());
     }
 
     // Only the desktop adapter depends on the experimental inbox switch.

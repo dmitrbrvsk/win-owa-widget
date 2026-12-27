@@ -32,6 +32,7 @@ const subscriptions = {
     onReminder: 'reminder',
     onPopupShown: 'popupShown',
     onOpenEvent: 'openEvent',
+    onMailChanged: 'mailChanged',
     onCreatePrefill: 'createPrefill',
 } as const satisfies Partial<Record<keyof OwaApi, keyof typeof IPC>>;
 
@@ -55,6 +56,7 @@ const groups = [
         'openChanges',
         'openStats',
         'openMail',
+        'mailUnread',
         'closeWindow',
         'quit',
         'getReminder',

@@ -1,4 +1,4 @@
-import { type MailCheck, type MailSummary } from '../shared/mail';
+import { type MailCheck, type MailSummary, type MailUnreadItem } from '../shared/mail';
 
 import { describeError, log } from './log';
 import { type MailService } from './mail-service';
@@ -23,6 +23,7 @@ interface Seen extends MailCheck {
     watermark: number;
 }
 
+const LISTED = 5;
 const delivered = (letter: MailSummary) => Date.parse(letter.received) || 0;
 const signature = ({ unread, items }: MailCheck) =>
     JSON.stringify([unread, items.map((item) => [item.id, item.received])]);
@@ -62,6 +63,27 @@ export class MailWatch {
         if (!this.seen.size) return;
         this.seen.clear();
         this.deps.changed();
+    }
+
+    unread(): number {
+        return this.shown().reduce((sum, { state }) => sum + state.unread, 0);
+    }
+
+    items(): MailUnreadItem[] {
+        return this.shown()
+            .flatMap(({ account: { id, label }, state }) =>
+                state.items.map((item) => ({ ...item, accountId: id, accountLabel: label })),
+            )
+            .toSorted((a, b) => delivered(b) - delivered(a))
+            .slice(0, LISTED);
+    }
+
+    /** What is known about the accounts the calendar shows now. */
+    private shown() {
+        return this.deps.accounts().flatMap((account) => {
+            const state = account.visible && this.seen.get(account.id ?? '');
+            return state ? [{ account, state }] : [];
+        });
     }
 
     private find(accountId?: string) {

@@ -1,9 +1,10 @@
 import { mailToast } from '../shared/mail-toasts';
-import { type AppSettings } from '../shared/types';
+import { type AppSettings, IPC } from '../shared/types';
 
 import { uiLang } from './app-actions';
 import { runtime } from './app-runtime';
 import { appWindows } from './app-windows';
+import { broadcast } from './broadcast';
 import { type CalendarAccounts } from './calendar-accounts';
 import { type CalendarService } from './calendar-service';
 import { MailWatch, type WatchedAccount } from './mail-watch';
@@ -28,6 +29,13 @@ const available = ({ mailEnabled, privacyMode }: AppSettings) => mailEnabled && 
 const wanted = (settings: AppSettings) =>
     available(settings) && (settings.mailNotify || settings.mailTray);
 
+/** The number goes with the snapshot; the windows that list letters read them again. */
+function announce(accountId?: string) {
+    broadcast();
+    for (const window of [appWindows.popup, appWindows.mail?.window])
+        if (window && !window.isDestroyed()) window.webContents.send(IPC.mailChanged, accountId);
+}
+
 /** Checks for new mail after each calendar sync, which already paces itself and backs off. */
 export function connectMail(lifecycle: CalendarAccounts | CalendarService) {
     const watch = new MailWatch({
@@ -43,8 +51,9 @@ export function connectMail(lifecycle: CalendarAccounts | CalendarService) {
                     { group: toastGroup(id), accountId: id },
                 );
         },
-        changed: () => {},
+        changed: announce,
     });
+    runtime.mailWatch = watch;
     lifecycle.on('synced', (accountId?: string) => {
         void watch.check(accountId);
     });

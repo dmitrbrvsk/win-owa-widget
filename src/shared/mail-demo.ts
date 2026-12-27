@@ -1,6 +1,7 @@
 import {
     canMoveTo,
     MAIL_PAGE_SIZE,
+    type MailCheck,
     type MailEdit,
     type MailMessage,
     type MailPage,
@@ -72,6 +73,13 @@ export class DemoMailbox {
             ...f,
             unread: this.all.filter((m) => m.parentFolderId === f.id && !m.isRead).length,
         }));
+    }
+
+    unread(): MailCheck {
+        return {
+            unread: this.folders().find((folder) => folder.id === 'inbox')!.unread,
+            items: this.list('inbox', '').messages.filter((message) => !message.isRead),
+        };
     }
 
     change(id: string, edit: MailEdit) {

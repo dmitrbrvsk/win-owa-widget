@@ -7,6 +7,7 @@ import { type AppUpdates } from './app-updates';
 import { type CalendarAccounts } from './calendar-accounts';
 import { type CalendarService } from './calendar-service';
 import { type HotkeyController } from './hotkeys';
+import { type MailWatch } from './mail-watch';
 import { type askNative } from './meeting-dialogs';
 import { type MeetingExtrasStore } from './meeting-extras-store';
 import { type ReminderScheduler } from './reminders';
@@ -28,6 +29,8 @@ class AppRuntime {
     updateDemo: UpdateDemo | undefined;
 
     mcp!: McpController;
+
+    mailWatch: MailWatch | undefined;
 
     accounts: CalendarAccounts | undefined;
 

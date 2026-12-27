@@ -1,8 +1,9 @@
-import { type IpcMainInvokeEvent } from 'electron';
+import { type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type CalendarService } from '../src/main/calendar-service';
 import { registerMail } from '../src/main/mail-ipc';
+import { type MailWatch } from '../src/main/mail-watch';
 import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
 import { DemoMailbox } from '../src/shared/mail-demo';
 import { IPC } from '../src/shared/types';
@@ -12,6 +13,8 @@ const ui = vi.hoisted(() => ({
     contents: {
         isDestroyed: () => false,
     },
+    popup: {},
+    popupContents: {},
     window: {
         isDestroyed: () => false,
         isMinimized: () => false,
@@ -25,7 +28,11 @@ const ui = vi.hoisted(() => ({
 }));
 vi.mock('electron', () => ({
     BrowserWindow: {
-        fromWebContents: (sender: unknown) => (sender === ui.contents ? ui.window : undefined),
+        fromWebContents: (sender: unknown) =>
+            new Map<unknown, unknown>([
+                [ui.contents, ui.window],
+                [ui.popupContents, ui.popup],
+            ]).get(sender) ?? null,
     },
 }));
 vi.mock('../src/main/windows', () => ({ createMailWindow: vi.fn(() => ui.window) }));
@@ -75,6 +82,8 @@ describe('mail IPC is gated independently of calendar access', () => {
             bind: () => {},
             label: () => 'Work',
             confirm,
+            popup: () => ui.popup as unknown as BrowserWindow,
+            watch: () => ({ items: () => [{ id: 'unread' }] }) as unknown as MailWatch,
             handle: (name, handler) => {
                 handlers.set(name, handler as Handler);
             },
@@ -104,6 +113,14 @@ describe('mail IPC is gated independently of calendar access', () => {
         // close() would let an unsent draft hold the window open in privacy mode.
         expect(ui.window.destroy).toHaveBeenCalledOnce();
         expect(() => f.call(IPC.mailInbox, ui.contents, 'owner', 0)).toThrow();
+    });
+    it('gives the unread list only to the tray popup', () => {
+        const f = setup(true);
+        expect(f.call(IPC.mailUnread, ui.popupContents)).toEqual([{ id: 'unread' }]);
+        expect(() => f.call(IPC.mailUnread, ui.contents)).toThrow();
+        expect(() => f.call(IPC.mailUnread, {})).toThrow();
+        f.settings.privacyMode = true;
+        expect(() => f.call(IPC.mailUnread, ui.popupContents)).toThrow();
     });
     it('reviews the entire desktop draft and cancels before the final send', async () => {
         const f = setup(true);

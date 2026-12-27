@@ -9,6 +9,7 @@ import { confirmMail } from './mail-confirm';
 import { createMailLimits } from './mail-limits';
 import { assertDesktopMail } from './mail-service';
 import { MailSession } from './mail-session';
+import { type MailWatch } from './mail-watch';
 import { guardUnsavedInput } from './unsaved-input';
 import { createMailWindow } from './windows';
 
@@ -18,6 +19,8 @@ interface Dependencies {
     bind(sender: WebContents): void;
     label(id?: string): string;
     confirm(options: Electron.MessageBoxOptions, parent?: BrowserWindow): Promise<number>;
+    popup(): BrowserWindow | undefined;
+    watch(): MailWatch | undefined;
     handle<A extends unknown[]>(
         channel: string,
         fn: (e: IpcMainInvokeEvent, ...args: A) => unknown,
@@ -96,6 +99,12 @@ export function registerMail(deps: Dependencies) {
         });
     }
     deps.handle(IPC.openMail, () => open());
+    deps.handle(IPC.mailUnread, (e) => {
+        permitted();
+        if (BrowserWindow.fromWebContents(e.sender) !== deps.popup())
+            throw new Error('Список писем доступен только окну у трея / Tray popup only');
+        return deps.watch()?.items() ?? [];
+    });
     deps.handle(IPC.mailChange, (e, account, ids, action, folder) =>
         sessionFor(e.sender).change(account, ids, action, folder),
     );

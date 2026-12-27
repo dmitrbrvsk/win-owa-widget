@@ -95,6 +95,36 @@ describe('the background mail check', () => {
         expect(arrived).not.toHaveBeenCalled();
     });
 
+    it('counts and lists only the accounts that are shown and still exist', async () => {
+        const second: WatchedAccount = { id: 'b', label: 'Second', visible: true, mail: { check } };
+        let accounts = [account, second];
+        watch = new MailWatch({
+            accounts: () => accounts,
+            enabled: () => true,
+            arrived,
+            changed,
+        });
+        await watch.check('a');
+        answer = [letter('n', '13:00'), letter('m', '11:00')];
+        await watch.check('b');
+        expect(watch.unread()).toBe(3);
+        expect(watch.items().map((item) => [item.id, item.accountId])).toEqual([
+            ['n', 'b'],
+            ['a', 'a'],
+            ['m', 'b'],
+        ]);
+        accounts = [{ ...account, visible: false }];
+        expect(watch.unread()).toBe(0);
+        expect(watch.items()).toEqual([]);
+    });
+
+    it('lists the five latest letters', async () => {
+        answer = [1, 2, 3, 4, 5, 6, 7].map((n) => letter(String(n), `1${n}:00`));
+        await watch.check('a');
+        expect(watch.items().map((item) => item.id)).toEqual(['7', '6', '5', '4', '3']);
+        expect(watch.unread()).toBe(7);
+    });
+
     it('checks every account', async () => {
         watch.checkAll();
         await vi.waitFor(() => expect(check).toHaveBeenCalledOnce());

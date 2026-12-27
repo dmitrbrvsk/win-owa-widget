@@ -53,6 +53,12 @@ export interface MailCheck {
     unread: number;
     items: MailSummary[];
 }
+/** One letter of the tray popup, with the account it came to. */
+export interface MailUnreadItem extends MailSummary {
+    accountId?: string;
+    /** Set only when there are several accounts to tell apart. */
+    accountLabel?: string;
+}
 export type MailDraft =
     | { kind: 'new'; to: string[]; cc?: string[]; subject: string; body: string }
     | { kind: 'reply'; replyToId: string; body: string }
@@ -118,6 +124,10 @@ export interface MailApi {
         file?: string,
     ): Promise<FileResult>;
     openMail(): Promise<void>;
+    /** The latest unread letters, for the tray popup only. */
+    mailUnread(): Promise<MailUnreadItem[]>;
+    /** A background check found something: read what is shown again. */
+    onMailChanged(callback: (accountId?: string) => void): () => void;
     mailInbox(account: string, offset: number): Promise<MailPage>;
     mailMessage(account: string, id: string): Promise<MailMessage>;
     mailSend(account: string, draft: MailDraft): Promise<MailSendResult>;
@@ -131,6 +141,8 @@ export const MAIL_IPC = {
     mailThread: 'owa:mailThread',
     mailFiles: 'owa:mailFiles',
     openMail: 'owa:openMail',
+    mailUnread: 'owa:mailUnread',
+    mailChanged: 'owa:mailChanged',
     mailInbox: 'owa:mailInbox',
     mailMessage: 'owa:mailMessage',
     mailSend: 'owa:mailSend',

@@ -2,14 +2,17 @@ import { EventEmitter } from 'node:events';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 import { runtime } from '../src/main/app-runtime';
+import { appWindows } from '../src/main/app-windows';
+import { broadcast } from '../src/main/broadcast';
 import { type CalendarService } from '../src/main/calendar-service';
 import { connectMail } from '../src/main/mail-background';
 import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
 import { dismissToastGroup, showToast } from '../src/main/toasts';
 import { type MailSummary } from '../src/shared/mail';
-import { type AppSettings } from '../src/shared/types';
+import { type AppSettings, IPC } from '../src/shared/types';
 
 vi.mock('../src/main/app-actions', () => ({ uiLang: () => 'ru' }));
+vi.mock('../src/main/broadcast', () => ({ broadcast: vi.fn() }));
 vi.mock('../src/main/toasts', () => ({ showToast: vi.fn(), dismissToastGroup: vi.fn() }));
 vi.mock('../src/main/log', () => ({
     log: { warn: vi.fn(), info: vi.fn() },
@@ -58,6 +61,16 @@ it('notifies about the letters that arrived after the first check', async () => 
         {},
         { group: 'mail:', accountId: undefined },
     );
+});
+
+it('tells the windows when the unread mail changes', async () => {
+    const send = vi.fn();
+    appWindows.popup = { isDestroyed: () => false, webContents: { send } } as never;
+    await synced();
+    expect(broadcast).toHaveBeenCalledOnce();
+    expect(send).toHaveBeenCalledExactlyOnceWith(IPC.mailChanged, undefined);
+    expect(runtime.mailWatch?.unread()).toBe(1);
+    appWindows.popup = undefined;
 });
 
 it('stays silent when notifications are off', async () => {
