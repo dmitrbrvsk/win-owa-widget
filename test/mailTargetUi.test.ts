@@ -2,7 +2,8 @@
 import { act } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { type MailApi, type MailTarget } from '../src/shared/mail';
+import { type MailApi } from '../src/shared/mail';
+import { type MailTarget } from '../src/shared/mail-target';
 
 import { letter, open, renderThreads, type ThreadApi } from './mailThreadFixture';
 import { click, typeText } from './uiWidget';

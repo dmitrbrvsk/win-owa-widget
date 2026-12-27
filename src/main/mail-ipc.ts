@@ -1,6 +1,7 @@
 import { BrowserWindow, type IpcMainInvokeEvent, type WebContents } from 'electron';
 
-import { type MailEnvelope, type MailTarget, parseMailTarget } from '../shared/mail';
+import { type MailEnvelope } from '../shared/mail';
+import { type MailTarget, parseMailTarget } from '../shared/mail-target';
 import { type AppSettings, IPC } from '../shared/types';
 
 import { mailIdentity } from './mcp/account-identity';
@@ -152,8 +153,8 @@ export function registerMail(deps: Dependencies) {
         recheck(e.sender, sessionFor(e.sender).seen(account, ids)),
     );
     deps.handle(IPC.mailFolders, (e, account) => sessionFor(e.sender).folders(account));
-    deps.handle(IPC.mailList, (e, account, folder, query, cursor) =>
-        sessionFor(e.sender).list(account, folder, query, cursor),
+    deps.handle(IPC.mailList, (e, account, ...page: [unknown, unknown, unknown, unknown]) =>
+        sessionFor(e.sender).list(account, ...page),
     );
     deps.handle(IPC.mailThread, (e, account, id) => sessionFor(e.sender).thread(account, id));
     deps.handle(IPC.mailFiles, (e, account, id, action, file) => {

@@ -152,7 +152,8 @@ const groups = [
         'openPreparationLink',
         'renameAccount',
     ],
-    ['saveMeetingExtras', 'mailList', 'mailFiles', 'mailChange'],
+    ['saveMeetingExtras', 'mailFiles', 'mailChange'],
+    ['mailList'],
 ] satisfies Request[][];
 
 it('exposes only the named widget API and accounts for every IPC channel', () => {

@@ -3,6 +3,7 @@ import {
     MAIL_BODY_LIMIT,
     MAIL_PAGE_SIZE,
     type MailCheck,
+    type MailFilter,
     type MailFolderView,
     type MailMessage,
     mailOffset,
@@ -57,11 +58,11 @@ export async function conversationList(
     folder: string,
     query: string,
     cursor?: string,
-    unreadOnly = false,
+    filter: MailFilter = 'all',
 ): Promise<MailPage> {
     const page = query
         ? await searchPage(client, folder, query, cursor)
-        : await client.conversations(folder, cursor, unreadOnly, MAIL_PAGE_SIZE);
+        : await client.conversations(folder, cursor, filter, MAIL_PAGE_SIZE);
     return {
         cursor: page.nextCursor === cursor ? undefined : page.nextCursor,
         messages: page.conversations.map((c) => ({
@@ -81,7 +82,7 @@ export async function conversationList(
 
 export async function inboxCheck(client: MailOperations): Promise<MailCheck> {
     const folders = await folderList(client);
-    const page = await conversationList(client, 'inbox', '', undefined, true);
+    const page = await conversationList(client, 'inbox', '', undefined, 'unread');
     return {
         unread: folders.find((folder) => folder.id === 'inbox')?.unread ?? 0,
         items: page.messages,

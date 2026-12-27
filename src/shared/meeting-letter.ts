@@ -1,8 +1,8 @@
 // A new letter to the people of a meeting.
 import { organizedByMe } from './events';
 import { pickInvitees } from './invitees';
-import { type MailPrefill } from './mail';
 import { MAIL_WINDOW_SUBJECT, validMailText } from './mail-fields';
+import { type MailPrefill } from './mail-target';
 import { type AttendeeKind, type CalendarEvent, type EventDetails } from './types';
 
 /** The organizer and required guests in "To", optional ones in "Cc"; nothing when nobody is left. */

@@ -85,10 +85,10 @@ export class MailService {
     // Only the desktop adapter depends on the experimental inbox switch.
     readonly desktop: MailBackend = {
         folders: () => this.readDesktop(folderList, (box) => box.folders()),
-        list: (folder, query, cursor) =>
+        list: (folder, query, cursor, filter) =>
             this.readDesktop(
-                (client) => conversationList(client, folder, query, cursor),
-                (box) => box.list(folder, query),
+                (client) => conversationList(client, folder, query, cursor, filter),
+                (box) => box.list(folder, query, filter),
             ),
         thread: (id, deleted) =>
             this.readDesktop(

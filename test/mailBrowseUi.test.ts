@@ -52,9 +52,9 @@ it('searches the selected folder and the mailbox and clears results on folder ch
     await folder('inbox');
 
     // Assert
-    expect(list).toHaveBeenCalledWith('work', 'sentitems', 'Мария', undefined);
-    expect(list).toHaveBeenCalledWith('work', 'msgfolderroot', 'Мария', undefined);
-    expect(list).toHaveBeenLastCalledWith('work', 'inbox', '', undefined);
+    expect(list).toHaveBeenCalledWith('work', 'sentitems', 'Мария', undefined, 'all');
+    expect(list).toHaveBeenCalledWith('work', 'msgfolderroot', 'Мария', undefined, 'all');
+    expect(list).toHaveBeenLastCalledWith('work', 'inbox', '', undefined, 'all');
     expect(document.querySelector<HTMLInputElement>('input[type=search]')!.value).toBe('');
     expect(rows()).toHaveLength(2);
 });
@@ -72,8 +72,8 @@ it('starts the list over when a search is cleared', async () => {
     await click('Show more');
     await typeText(input, '');
     // Assert
-    expect(list).toHaveBeenCalledWith('work', 'inbox', 'team', 'next-page');
-    expect(list).toHaveBeenLastCalledWith('work', 'inbox', '', undefined);
+    expect(list).toHaveBeenCalledWith('work', 'inbox', 'team', 'next-page', 'all');
+    expect(list).toHaveBeenLastCalledWith('work', 'inbox', '', undefined, 'all');
     expect(() => button('Show more')).toThrow();
     expect(rows()).toHaveLength(2);
 });
@@ -223,6 +223,26 @@ it('offers reply to everyone and forward, but only reply in the classic view', a
     await folder(':ews');
     await openRow(0);
     expect(replyButtons()).toEqual(['Reply']);
+});
+
+it('shows only the letters of the chosen filter, and offers none while searching', async () => {
+    const snap = setup();
+    const list = vi.spyOn(api, 'mailList');
+    await render(createElement(Mail, { snap }));
+    const filter = () => document.querySelector<HTMLSelectElement>('select.mail-filter')!;
+
+    await act(async () => {
+        filter().value = 'attachments';
+        filter().dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    expect(list).toHaveBeenLastCalledWith('work', 'inbox', '', undefined, 'attachments');
+    expect(rows()).toHaveLength(1);
+
+    await typeText(document.querySelector<HTMLInputElement>('input[type=search]')!, 'team');
+    await click('Search');
+
+    expect([filter().value, filter().disabled]).toEqual(['all', true]);
 });
 
 it('asks for a meeting with the people of the opened letter', async () => {

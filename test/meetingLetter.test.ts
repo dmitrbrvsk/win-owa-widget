@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { parseMailTarget } from '../src/shared/mail';
+import { parseMailTarget } from '../src/shared/mail-target';
 import { meetingLetter } from '../src/shared/meeting-letter';
 import { type AttendeeKind, type CalendarEvent } from '../src/shared/types';
 

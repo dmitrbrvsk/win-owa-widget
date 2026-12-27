@@ -40,7 +40,9 @@ export function createMailToolbox(options: MailFactoryOptions): Toolbox {
         ownEmail: async (accountId) => calendarFor(accountId)?.ownAddress(),
         folders: (accountId) => run(accountId, (mail) => mail.folders()),
         conversations: (folder, cursor, unreadOnly, count, accountId) =>
-            run(accountId, (mail) => mail.conversations(folder, cursor, unreadOnly, count)),
+            run(accountId, (mail) =>
+                mail.conversations(folder, cursor, unreadOnly ? 'unread' : 'all', count),
+            ),
         thread: (id, maxItems, accountId, includeDeleted) =>
             run(accountId, (mail) => mail.thread(id, maxItems, includeDeleted)),
         message: (ref, accountId) => run(accountId, (mail) => mail.message(ref)),

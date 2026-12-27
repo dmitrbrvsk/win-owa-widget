@@ -3,12 +3,11 @@ import { useState } from 'react';
 import {
     isInFolder,
     isOwnLetter,
-    mailAvailable,
     type MailEdit,
     type MailMessage,
-    type MailPrefill,
     type MailReplyKind,
 } from '../shared/mail';
+import { mailAvailable, type MailPrefill } from '../shared/mail-target';
 import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
@@ -25,6 +24,7 @@ import { useMailFolders } from './use-mail-folders';
 import { useMailKeys } from './use-mail-keys';
 import { useMailList } from './use-mail-list';
 import { useMailNews } from './use-mail-news';
+import { useMailScope } from './use-mail-scope';
 import { useMailTarget } from './use-mail-target';
 import { retryStale, useMailThread, useReadOnOpen } from './use-mail-thread';
 import { useRowSteps } from './use-row-steps';
@@ -44,18 +44,14 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
     const { account } = snap.participantGroups;
     const { mailMarkRead } = snap.settings;
 
-    const [folder, setFolder] = useState('inbox');
-    const [query, setQuery] = useState('');
-    const [all, setAll] = useState(false);
+    const where = useMailScope();
+    const { folder, query, scope, everywhere } = where;
     const [selected, select] = useState('');
     const [pinned, pin] = useState('');
     const [notice, setNotice] = useState('');
     const [compose, setCompose] = useState<Compose>();
     const [counted, recount] = useState(0);
-    const [visit, revisit] = useState(0);
-    const everywhere = all && !!query;
-    const scope = everywhere ? 'msgfolderroot' : folder;
-    const list = useMailList(account, scope, query);
+    const list = useMailList(account, scope, query, where.filter);
     const { folders, error } = useMailFolders(account, list.rev, counted);
     // A letter opened from outside may lie beyond the loaded rows of the inbox.
     const listed = listedRow(list.rows, selected, pinned);
@@ -154,10 +150,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
         clearSelection();
     };
     const showFolder = (id: string) => {
-        setAll(false);
-        setFolder(id);
-        revisit((value) => value + 1);
-        setQuery('');
+        where.showFolder(id);
         startOver();
     };
     const held = useMailTarget(account, snap.selectedAccountId, !!compose, en, (target) => {
@@ -178,11 +171,16 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                 composing={locked}
                 loading={list.loading}
                 folder={folder}
-                visit={visit}
-                all={all}
+                visit={where.visit}
+                all={where.all}
+                filter={where.filter}
+                searching={where.searching}
+                onFilter={(value) => {
+                    where.setFilter(value);
+                    startOver();
+                }}
                 onQuery={(text, inAll) => {
-                    setAll(inAll);
-                    setQuery(text);
+                    where.search(text, inAll);
                     startOver();
                 }}
                 onRefresh={() => {
@@ -209,7 +207,7 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
                 />
                 <MailList
                     en={en}
-                    searching={!!query}
+                    searching={where.searching || where.filter !== 'all'}
                     rows={list.rows}
                     loading={list.loading}
                     error={list.error}

@@ -2,6 +2,7 @@
 // One `MailClient` binds the transport; the individual operations stay pure functions over it.
 import { randomUUID } from 'node:crypto';
 
+import { type MailFilter } from '../../shared/mail';
 import { type OutgoingMail } from '../../shared/mail-fields';
 
 import { jsonObject } from './bounded-json';
@@ -92,7 +93,7 @@ export interface MailClient {
     conversations(
         folder: string | undefined,
         cursor: string | undefined,
-        unreadOnly: boolean,
+        filter: MailFilter,
         count: number,
     ): Promise<MailConversationPage>;
     thread(conversationId: string, maxItems: number, includeDeleted?: boolean): Promise<MailThread>;
@@ -158,13 +159,13 @@ export function createMailClient(transport: MailTransport): MailClient {
     async function listConversations(
         folder: string | undefined,
         cursor: string | undefined,
-        unreadOnly: boolean,
+        filter: MailFilter,
         count: number,
     ): Promise<MailConversationPage> {
         const zone = await transport.timeZone();
         const res = await transport.serviceJson(
             'FindConversation',
-            findConversationPayload(folder, cursor, unreadOnly, count, zone),
+            findConversationPayload(folder, cursor, filter, count, zone),
         );
         const json = parseOwaJson(res.text());
         ensureOk(json, 'FindConversation');

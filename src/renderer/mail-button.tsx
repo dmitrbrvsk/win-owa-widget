@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 
-import { mailAvailable } from '../shared/mail';
+import { mailAvailable } from '../shared/mail-target';
 import { type Snapshot } from '../shared/types';
 
 import { api } from './api';

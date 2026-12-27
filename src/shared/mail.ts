@@ -9,9 +9,13 @@ import {
     type OutgoingMail,
     validMailText,
 } from './mail-fields';
+import { type MailTarget } from './mail-target';
 
 export { MAIL_BODY_LIMIT } from './mail-fields';
 export const MAIL_PAGE_SIZE = 25;
+/** What a folder can be narrowed to; Exchange filters it, search results cannot be. */
+export const MAIL_FILTERS = ['all', 'unread', 'attachments', 'flagged'] as const;
+export type MailFilter = (typeof MAIL_FILTERS)[number];
 /** The main process no longer knows a listed item; the window lists again and retries. */
 export const MAIL_STALE = 'Обновите список писем / Refresh mail';
 export interface MailAddress {
@@ -60,20 +64,6 @@ export interface MailUnreadItem extends MailSummary {
     accountId?: string;
     /** Set only when there are several accounts to tell apart. */
     accountLabel?: string;
-}
-/** A new letter to start: its addresses and subject, never its content. */
-export interface MailPrefill {
-    to: string[];
-    cc: string[];
-    subject: string;
-    /** People it could not be addressed to. */
-    left?: number;
-}
-/** Where the mail window should go: an account, and a conversation or a new letter in it. */
-export interface MailTarget {
-    accountId?: string;
-    conversation?: string;
-    compose?: MailPrefill;
 }
 export type MailDraft =
     | { kind: 'new'; to: string[]; cc?: string[]; subject: string; body: string }
@@ -137,7 +127,13 @@ export interface MailApi {
         folder?: string,
     ): Promise<MailChangeResult>;
     mailFolders(account: string): Promise<MailFolderView[]>;
-    mailList(account: string, folder: string, query: string, cursor?: string): Promise<MailPage>;
+    mailList(
+        account: string,
+        folder: string,
+        query: string,
+        cursor?: string,
+        filter?: MailFilter,
+    ): Promise<MailPage>;
     mailThread(account: string, id: string): Promise<MailThreadView>;
     mailFiles(
         account: string,
@@ -191,6 +187,11 @@ export function mailId(raw: unknown): string {
     )
         throw new Error('Invalid mail id');
     return raw.trim();
+}
+export function mailFilter(raw: unknown = 'all'): MailFilter {
+    const filter = MAIL_FILTERS.find((value) => value === raw);
+    if (!filter) throw new Error('Invalid filter');
+    return filter;
 }
 export function mailOffset(raw: unknown): number {
     if (!Number.isInteger(raw) || (raw as number) < 0 || (raw as number) > 10_000)
@@ -251,37 +252,5 @@ export function replyDelivery(message: MailMessage, body: string, own = false): 
         cc: [],
         bodyType: 'Text',
         reference: { id: mailId(message.id), changeKey: mailId(message.changeKey) },
-    };
-}
-
-/** Whether the mail window and everything that leads to it may be shown. */
-export function mailAvailable({
-    mailEnabled,
-    privacyMode,
-}: {
-    mailEnabled: boolean;
-    privacyMode: boolean;
-}) {
-    return mailEnabled && !privacyMode;
-}
-
-function parsePrefill(raw: unknown): MailPrefill | undefined {
-    if (raw === undefined) return undefined;
-    const { to, cc, subject, left } = raw as MailPrefill;
-    return {
-        ...mailRecipients(to, cc, MAIL_WINDOW_RECIPIENTS, false),
-        subject: mailSubject(subject, MAIL_WINDOW_SUBJECT, false),
-        ...(Number.isInteger(left) && left! > 0 && { left }),
-    };
-}
-
-/** A target from a window: absent, or an optional account with a conversation or a letter. */
-export function parseMailTarget(raw: unknown): MailTarget | undefined {
-    if (raw === undefined) return undefined;
-    const { accountId, conversation, compose } = raw as MailTarget;
-    return {
-        accountId: accountId === undefined ? undefined : mailId(accountId),
-        conversation: conversation === undefined ? undefined : mailId(conversation),
-        compose: parsePrefill(compose),
     };
 }

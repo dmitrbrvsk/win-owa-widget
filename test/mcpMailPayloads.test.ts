@@ -32,7 +32,7 @@ describe('mail payloads and SOAP', () => {
         expect(folderTarget('custom-1')).toBe('custom-1');
         const folder = getFolderPayload('inbox', 'UTC') as Record<string, unknown>;
         expect((folder.Body as Record<string, unknown>).FolderIds).toBeDefined();
-        const page = findConversationPayload('inbox', 'key', true, 10, 'UTC') as Record<
+        const page = findConversationPayload('inbox', 'key', 'unread', 10, 'UTC') as Record<
             string,
             unknown
         >;

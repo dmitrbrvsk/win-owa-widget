@@ -159,7 +159,7 @@ it('asks for the inbox count and the first unread page', async () => {
         requestMail: async (call: (owa: unknown) => unknown) => call({ mail: () => client }),
     } as unknown as ConstructorParameters<typeof MailService>[0]);
     await expect(service.check()).resolves.toEqual({ unread: 3, items: [] });
-    expect(conversations).toHaveBeenCalledWith('inbox', undefined, true, MAIL_PAGE_SIZE);
+    expect(conversations).toHaveBeenCalledWith('inbox', undefined, 'unread', MAIL_PAGE_SIZE);
 });
 
 it('announces a successful calendar sync only', async () => {

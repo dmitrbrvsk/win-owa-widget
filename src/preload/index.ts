@@ -31,8 +31,8 @@ const api: OwaApi = {
     mailUndo: (account, token) => ipcRenderer.invoke(IPC.mailUndo, account, token),
     mailSeen: (account, messages) => ipcRenderer.invoke(IPC.mailSeen, account, messages),
     mailFolders: (account) => ipcRenderer.invoke(IPC.mailFolders, account),
-    mailList: (account, folder, query, cursor) =>
-        ipcRenderer.invoke(IPC.mailList, account, folder, query, cursor),
+    mailList: (account, folder, query, cursor, filter) =>
+        ipcRenderer.invoke(IPC.mailList, account, folder, query, cursor, filter),
     mailThread: (account, id) => ipcRenderer.invoke(IPC.mailThread, account, id),
     mailFiles: (account, message, action, file) =>
         ipcRenderer.invoke(IPC.mailFiles, account, message, action, file),

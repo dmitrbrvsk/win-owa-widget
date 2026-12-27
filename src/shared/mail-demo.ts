@@ -3,10 +3,19 @@ import {
     MAIL_PAGE_SIZE,
     type MailCheck,
     type MailEdit,
+    type MailFilter,
     type MailMessage,
     type MailPage,
+    type MailSummary,
     type MailThreadView,
 } from './mail';
+
+const MATCHES: Record<MailFilter, (row: MailSummary) => boolean> = {
+    all: () => true,
+    unread: (row) => !row.isRead,
+    attachments: (row) => row.hasAttachments,
+    flagged: (row) => !!row.isFlagged,
+};
 
 /** Whose mailbox the demo is. */
 export const DEMO_ADDRESS = 'you@example.com';
@@ -99,7 +108,7 @@ export class DemoMailbox {
         return { id, changeKey: item.changeKey };
     }
 
-    list(folder: string, query: string): MailPage {
+    list(folder: string, query: string, filter: MailFilter = 'all'): MailPage {
         const visible = this.all.filter(
             (m) => folder === 'msgfolderroot' || m.parentFolderId === folder,
         );
@@ -137,7 +146,7 @@ export class DemoMailbox {
                 isFlagged: items.some((m) => m.isFlagged),
             });
         }
-        return { messages };
+        return { messages: messages.filter(MATCHES[filter]) };
     }
 
     thread(id: string): MailThreadView {

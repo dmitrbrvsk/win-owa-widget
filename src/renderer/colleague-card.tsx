@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { colleagueSlot, type DirectoryCard } from '../shared/colleague-card';
 import { type Colleague } from '../shared/colleagues';
 import { hm, shortDay } from '../shared/format';
-import { mailAvailable } from '../shared/mail';
+import { mailAvailable } from '../shared/mail-target';
 import { type AvailabilityResult, type Snapshot } from '../shared/types';
 
 import { api } from './api';

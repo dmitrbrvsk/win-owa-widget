@@ -46,7 +46,7 @@ it('appends the next page when the list is scrolled to the end', async () => {
     await render(createElement(Mail, { snap }));
     await scrollToEnd();
     await scrollToEnd();
-    expect(list).toHaveBeenLastCalledWith('work', 'inbox', '', 'page-2');
+    expect(list).toHaveBeenLastCalledWith('work', 'inbox', '', 'page-2', 'all');
     expect(list).toHaveBeenCalledTimes(2);
     expect(rowSubjects()).toEqual(['First', 'Second']);
 });
@@ -78,6 +78,6 @@ it('lists system folders first and opens the chosen one', async () => {
     await render(createElement(Mail, { snap }));
     expect(texts('.mail-folder-name')).toEqual(['Входящие', 'Отправленные', 'Архив', 'Проекты']);
     await click('Архив');
-    expect(list).toHaveBeenLastCalledWith('work', 'archive', '', undefined);
+    expect(list).toHaveBeenLastCalledWith('work', 'archive', '', undefined, 'all');
     expect(button('Архив').getAttribute('aria-current')).toBe('true');
 });

@@ -36,7 +36,7 @@ it.each([{ Header: {} }, { Body: {} }, { Body: { Conversations: {} } }])(
         const { client, service } = mailbox();
         service.mockResolvedValueOnce(response(data));
 
-        const page = client.conversations('inbox', undefined, false, 1);
+        const page = client.conversations('inbox', undefined, 'all', 1);
 
         await expect(page).rejects.toMatchObject({ kind: 'server' });
     },
@@ -46,7 +46,7 @@ it('allows a genuine empty inbox', async () => {
     const { client, service } = mailbox();
     service.mockResolvedValueOnce(response({ Body: { Conversations: [] } }));
 
-    const page = await client.conversations('inbox', undefined, false, 1);
+    const page = await client.conversations('inbox', undefined, 'all', 1);
 
     expect(page.conversations).toEqual([]);
 });

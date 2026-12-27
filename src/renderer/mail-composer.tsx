@@ -5,7 +5,6 @@ import {
     MAIL_BODY_LIMIT,
     type MailDraft,
     type MailMessage,
-    type MailPrefill,
     replyAddresses,
     replyAllAddresses,
 } from '../shared/mail';
@@ -17,6 +16,7 @@ import {
     NO_RECIPIENTS,
     type Recipients,
 } from '../shared/mail-recipient-input';
+import { type MailPrefill } from '../shared/mail-target';
 import { type Snapshot } from '../shared/types';
 
 import { api } from './api';

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 
-import { type MailTarget } from '../shared/mail';
+import { type MailTarget } from '../shared/mail-target';
 
 import { api } from './api';
 

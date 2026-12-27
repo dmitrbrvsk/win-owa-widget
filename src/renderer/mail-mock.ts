@@ -5,12 +5,12 @@ import {
     type MailEdit,
     mailId,
     mailOffset,
-    type MailTarget,
     parseMailDraft,
     replyAllAddresses,
     replyDelivery,
 } from '../shared/mail';
 import { DEMO_ADDRESS, DemoMailbox } from '../shared/mail-demo';
+import { type MailTarget } from '../shared/mail-target';
 import { MailUndo } from '../shared/mail-undo';
 import { type OwaApi, type Snapshot } from '../shared/types';
 
@@ -100,7 +100,8 @@ export function mailMock(
             for (const id of ids) box.change(id, { action: 'read' });
         },
         mailFolders: async (account) => check(account).folders(),
-        mailList: async (account, folder, query) => check(account).list(folder, query),
+        mailList: async (account, folder, query, _cursor, filter) =>
+            check(account).list(folder, query, filter),
         mailThread: async (account, id) => check(account).thread(id),
         mailFiles: async (account, message, action, file) => {
             const box = check(account);

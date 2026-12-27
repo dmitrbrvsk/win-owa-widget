@@ -155,7 +155,7 @@
     flex: 1 1 320px;
     gap: 6px;
     align-items: center;
-    max-width: 460px;
+    max-width: 620px;
 }
 
 .mail-search .field {
@@ -233,6 +233,11 @@
 
 .mail-scope input {
     accent-color: var(--accent);
+}
+
+.mail-search .mail-filter {
+    flex: none;
+    width: auto;
 }
 
 .mail-sender {

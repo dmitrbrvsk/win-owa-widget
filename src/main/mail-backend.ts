@@ -1,6 +1,7 @@
 // What the mail window's session needs from a mailbox.
 import {
     type MailEdit,
+    type MailFilter,
     type MailFolderView,
     type MailMessage,
     type MailPage,
@@ -15,7 +16,7 @@ import { type MailDraft as OutgoingDraft } from './mail-confirm';
 export interface MailBackend {
     change(refs: MailItemRef[], edit: MailEdit, check: () => void): Promise<ChangedRefs>;
     folders(): Promise<MailFolderView[]>;
-    list(folder: string, query: string, cursor?: string): Promise<MailPage>;
+    list(folder: string, query: string, cursor?: string, filter?: MailFilter): Promise<MailPage>;
     thread(id: string, includeDeleted: boolean): Promise<MailThreadView>;
     expand(id: string): Promise<MailMessage>;
     attachment(id: string, check: () => void): Promise<Buffer>;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { type MailEdit, type MailPage, type MailSummary } from '../shared/mail';
+import { type MailEdit, type MailFilter, type MailPage, type MailSummary } from '../shared/mail';
 
 import { api } from './api';
 import { ipcMessage } from './hooks';
@@ -25,9 +25,9 @@ function appended(rows: MailSummary[], page: MailPage) {
 }
 
 /** One continuous list: pages are appended, and answers for a list already left are dropped. */
-export function useMailList(account: string, scope: string, query: string) {
+export function useMailList(account: string, scope: string, query: string, filter: MailFilter) {
     const [rev, setRev] = useState(0);
-    const key = JSON.stringify([account, scope, query, rev]);
+    const key = JSON.stringify([account, scope, query, filter, rev]);
     const [state, setState] = useState(() => blank(key));
     const current = state.key === key ? state : blank(key);
     const fetching = useRef('');
@@ -37,10 +37,10 @@ export function useMailList(account: string, scope: string, query: string) {
         async (from?: string | number) => {
             const page: MailPage = classic
                 ? await api.mailInbox(account, Number(from ?? 0))
-                : await api.mailList(account, scope, query, from as string | undefined);
+                : await api.mailList(account, scope, query, from as string | undefined, filter);
             return { page, next: page.cursor ?? page.nextOffset };
         },
-        [account, classic, scope, query],
+        [account, classic, scope, query, filter],
     );
     const load = useCallback(
         async (from: ListState) => {

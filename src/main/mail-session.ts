@@ -2,6 +2,7 @@ import {
     isOwnLetter,
     MAIL_STALE,
     type MailChangeResult,
+    mailFilter,
     type MailFolderView,
     mailId,
     mailOffset,
@@ -123,7 +124,7 @@ export class MailSession {
         );
     }
 
-    async list(account: unknown, raw: unknown, query: unknown, token?: unknown) {
+    async list(account: unknown, raw: unknown, query: unknown, token?: unknown, narrow?: unknown) {
         const ctx = this.context(account);
         const folder = mailId(raw);
         if (typeof query !== 'string' || query.length > 200 || !validMailText(query))
@@ -131,12 +132,14 @@ export class MailSession {
         const text = query.trim();
         if (folder === WHOLE_MAILBOX ? !text : folder !== 'inbox' && !this.foldersSeen.has(folder))
             throw new Error('Обновите папки / Refresh folders');
+        const filter = mailFilter(narrow);
+        if (text && filter !== 'all') throw new Error('Invalid filter');
         const cursor = token === undefined ? undefined : mailId(token);
-        const key = (value: string) => JSON.stringify([folder, text, value]);
+        const key = (value: string) => JSON.stringify([folder, text, filter, value]);
         if (cursor && !this.cursors.has(key(cursor))) throw new Error('Invalid page');
         return this.read(
             ctx,
-            () => ctx.backend.list(folder, text, cursor),
+            () => ctx.backend.list(folder, text, cursor, filter),
             (page) => {
                 if (page.cursor) this.cursors.add(key(page.cursor));
                 while (this.cursors.size > SEEN_LIMIT)

@@ -1,4 +1,4 @@
-import { mailAvailable } from '../shared/mail';
+import { mailAvailable } from '../shared/mail-target';
 import { meetingLetter } from '../shared/meeting-letter';
 import { type CalendarEvent, type EventDetails, type Snapshot } from '../shared/types';
 
