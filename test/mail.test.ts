@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { inboxSoap, messageSoap, parseInbox, parseMessage } from '../src/main/owa/ews-mail';
 import { createMessageSoap, sendResult } from '../src/main/owa/mail-send-soap';
 import { DEFAULT_SETTINGS } from '../src/main/store.defaults';
-import { parseMailDraft, replyDelivery } from '../src/shared/mail';
+import { MAIL_BODY_LIMIT, parseMailDraft, replyDelivery } from '../src/shared/mail';
 import { sanitizeSettings } from '../src/shared/validate';
 
 import { fixture, message } from './mailSessionFixture';
@@ -217,5 +217,30 @@ describe('mail access and send consent', () => {
         f.state.privacy = true;
         await expect(f.session.inbox('owner-a', 0)).rejects.toThrow();
         expect(f.backend.mailInbox).not.toHaveBeenCalled();
+    });
+});
+
+describe('meeting messages and long letters in the EWS protocol', () => {
+    const meeting = (kind: string) => item.replaceAll('t:Message>', `t:${kind}>`);
+    const got = (xml: string) =>
+        parseMessage(response('GetItem', `<t:Items>${xml}</t:Items>`), 'one');
+    it.each(['MeetingMessage', 'MeetingRequest', 'MeetingResponse', 'MeetingCancellation'])(
+        'reads a %s in the inbox and for a reply',
+        (kind) => {
+            expect(parseInbox(page(meeting(kind)), 0).messages).toHaveLength(1);
+            expect(got(meeting(kind)).from.address).toBe('colleague@example.com');
+        },
+    );
+    it('still refuses an item that is not a letter', () => {
+        expect(() => got(meeting('CalendarItem'))).toThrow('expected an email message');
+    });
+    it.each([
+        [MAIL_BODY_LIMIT, undefined],
+        [MAIL_BODY_LIMIT + 1, true],
+    ])('says whether a body of %i characters was cut', (length, truncated) => {
+        const body = `<t:Body BodyType="Text">${'x'.repeat(length)}</t:Body>`;
+        const read = got(item.replace('</t:Message>', `${body}</t:Message>`));
+        expect(read.body).toHaveLength(MAIL_BODY_LIMIT);
+        expect(read.truncated).toBe(truncated);
     });
 });

@@ -92,3 +92,56 @@ it('lists system folders first and opens the chosen one', async () => {
     expect(list).toHaveBeenLastCalledWith('work', 'archive', '', undefined, 'all');
     expect(button('Архив').getAttribute('aria-current')).toBe('true');
 });
+
+it('reads only the first page again when the check finds news', async () => {
+    const snap = setup();
+    let changed: (accountId?: string) => void = () => {};
+    vi.spyOn(api, 'onMailChanged').mockImplementation((callback) => {
+        changed = callback;
+        return () => {};
+    });
+    const at = (subject: string, day: number) => ({
+        ...row(subject, subject),
+        received: `2027-01-${day}T09:00:00Z`,
+    });
+    const list = vi
+        .spyOn(api, 'mailList')
+        .mockResolvedValueOnce({ messages: [at('Third', 12), at('Second', 11)], cursor: 'two' })
+        .mockResolvedValueOnce({ messages: [at('First', 10)], cursor: 'three' })
+        // Meanwhile "Third" was deleted elsewhere and a new letter came.
+        .mockResolvedValueOnce({ messages: [at('Fourth', 13), at('Second', 11)], cursor: 'two' })
+        .mockResolvedValueOnce({ messages: [] });
+    await render(createElement(Mail, { snap }));
+    await click('Показать ещё');
+    await act(async () => changed(snap.selectedAccountId));
+    expect(list).toHaveBeenCalledTimes(3);
+    expect(rowSubjects()).toEqual(['Fourth', 'Second', 'First']);
+    await click('Показать ещё');
+    expect(list).toHaveBeenLastCalledWith('work', 'inbox', '', 'three', 'all');
+});
+
+it('reads only the folder chosen last while another is still loading', async () => {
+    const snap = setup();
+    vi.spyOn(api, 'mailFolders').mockResolvedValue([
+        { id: 'inbox', name: 'Входящие', unread: 0 },
+        { id: 'sentitems', name: 'Отправленные', unread: 0 },
+        { id: 'archive', name: 'Архив', unread: 0 },
+        { id: 'projects', name: 'Проекты', unread: 0 },
+    ]);
+    const answers: Array<(page: { messages: MailSummary[] }) => void> = [];
+    const list = vi.spyOn(api, 'mailList').mockImplementation(
+        () =>
+            new Promise((done) => {
+                answers.push(done);
+            }),
+    );
+    await render(createElement(Mail, { snap }));
+    await click('Архив');
+    await click('Проекты');
+    await click('Отправленные');
+    expect(list).toHaveBeenCalledTimes(1);
+    await act(async () => answers[0]({ messages: [] }));
+    expect(list.mock.calls.map(([, folder]) => folder)).toEqual(['inbox', 'sentitems']);
+    await act(async () => answers[1]({ messages: [row('1', 'Latest')] }));
+    expect(rowSubjects()).toEqual(['Latest']);
+});

@@ -18,6 +18,8 @@ import { SYSTEM_FOLDERS, WHOLE_MAILBOX } from './owa/mail-payloads';
 import { type MailAddress, type MailMessage as Item } from './owa/mail-types';
 import { type MailOperations } from './mail-service';
 
+const THREAD_LIMIT = 20;
+
 export async function folderList(client: MailOperations): Promise<MailFolderView[]> {
     const folders = await client.folders();
     const seen = new Set<string>();
@@ -151,15 +153,16 @@ export async function conversation(
     id: string,
     includeDeleted: boolean,
 ): Promise<MailThreadView> {
-    const thread = await client.thread(id, 20, includeDeleted);
+    const thread = await client.thread(id, THREAD_LIMIT, includeDeleted);
     // Exchange may return only the first body or omit file metadata in a thread.
     // Fetch individual details on demand, without triggering a request per message.
-    const messages = thread.messages.slice(0, 20).map((item) => ({
+    const messages = thread.messages.slice(0, THREAD_LIMIT).map((item) => ({
         ...toMessage(item),
         canExpand: !!(item.attachmentsIncomplete || item.bodyTruncated || !item.bodyHtml),
     }));
     return {
         messages,
         incomplete: thread.incomplete || thread.totalMessageCount > messages.length,
+        ...(thread.totalMessageCount > THREAD_LIMIT && { hasOlder: true }),
     };
 }

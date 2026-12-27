@@ -5,6 +5,7 @@ import { MAIL_STALE, type MailEdit, type MailThreadView } from '../shared/mail';
 import { api } from './api';
 import { ipcMessage } from './hooks';
 import { applyToThread } from './mail-rows';
+import { useTurns } from './use-turns';
 
 const READ_AFTER_MS = 1000;
 
@@ -40,12 +41,12 @@ export function useMailThread(
         [account, id, classic],
     );
     const refresh = useEffectEvent(() => list.refresh());
-    const queue = useRef(Promise.resolve());
+    const inTurn = useTurns();
     useEffect(() => {
         if (!id) return;
         let alive = true;
         // One read at a time: what is passed over before its turn is never asked for.
-        queue.current = queue.current.then(async () => {
+        void inTurn(async () => {
             if (!alive) return;
             try {
                 const thread = await retryStale(read, async () => refresh());
@@ -57,7 +58,7 @@ export function useMailThread(
         return () => {
             alive = false;
         };
-    }, [key, id, read]);
+    }, [key, id, read, inTurn]);
 
     return {
         key,

@@ -66,3 +66,13 @@ export function draftOf(
     const replyToId = source!.id;
     return kind === 'forward' ? { kind, replyToId, ...people, body } : { kind, replyToId, body };
 }
+
+export function sentNotice(demo: boolean, en: boolean) {
+    if (demo)
+        return en
+            ? 'Demo complete. No email sent.'
+            : 'Демонстрация завершена. Письмо не отправлено.';
+    return en
+        ? 'Sent. A copy is saved in Sent Items.'
+        : 'Письмо отправлено. Копия сохранена в «Отправленных».';
+}

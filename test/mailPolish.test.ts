@@ -119,3 +119,34 @@ describe('a long list', () => {
         expect(() => loaded.require('m0')).not.toThrow();
     });
 });
+
+it.each([
+    [20, undefined],
+    [21, true],
+])('says whether %i messages of a conversation are more than are read', async (total, older) => {
+    const thread = async () => ({ messages: [], incomplete: false, totalMessageCount: total });
+    const client = { thread } as unknown as Parameters<typeof conversation>[0];
+    expect((await conversation(client, 'long', false)).hasOlder).toBe(older);
+});
+
+describe('the EWS inbox read again', () => {
+    it('keeps the open message usable', async () => {
+        const f = fixture();
+        f.backend.change = vi.fn(async (refs) => refs);
+        await f.session.inbox('owner-a', 0);
+        await f.session.message('owner-a', message.id);
+        await f.session.inbox('owner-a', 0);
+        await expect(f.session.change('owner-a', [message.id], 'flag')).resolves.toEqual({
+            status: 'changed',
+        });
+    });
+    it('lists an expired message anew', () => {
+        vi.useFakeTimers();
+        const loaded = new LoadedMessages();
+        loaded.list('one');
+        vi.advanceTimersByTime(300_000);
+        loaded.list('one');
+        expect(() => loaded.require('one')).not.toThrow();
+        vi.useRealTimers();
+    });
+});

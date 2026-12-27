@@ -21,6 +21,7 @@ import {
 import { type WeekScale } from '../shared/timeline';
 import { type CalendarEvent, type Snapshot } from '../shared/types';
 
+import { useCalendarEvents } from './account-controls';
 import { type TimeProposal } from './calendar-drag';
 import { eventColor, useI18n } from './hooks';
 import { WeekOverview } from './week-overview';
@@ -148,11 +149,13 @@ export function DailyBriefing({
     const ru = lang === 'ru';
     const day = startOfDay(now);
     const hour = snap.settings.workdayStartHour;
+    // Opens by itself in the morning, except where that would push the schedule out of sight.
     const [expanded, setExpanded] = useState(
-        now.getHours() >= hour - 1 && now.getHours() < hour + 2,
+        !compact && now.getHours() >= hour - 1 && now.getHours() < hour + 2,
     );
+    const shown = useCalendarEvents(snap);
     if (!calendarDayLoaded(day, snap)) return null;
-    const summary = dayBriefing(snap.events, day, workdayOf(snap), now);
+    const summary = dayBriefing(shown, day, workdayOf(snap), now, snap.events);
     return (
         <details
             className='productivity-card briefing-card'

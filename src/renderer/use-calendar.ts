@@ -27,7 +27,7 @@ export function useCalendar(snap: Snapshot) {
     const [query, setQuery] = useState('');
     const [advancedOpen, setAdvancedOpen] = useState(false);
     const [activeHit, setActiveHit] = useState(0);
-    const { message, toast: setMessage } = useToast();
+    const { message, toast } = useToast();
     const input = useRef<HTMLInputElement>(null);
     const liveEvents = useRef(snap.events);
     useEffect(() => {
@@ -49,12 +49,12 @@ export function useCalendar(snap: Snapshot) {
         void api
             .getCalendarSelection()
             .then(apply)
-            .catch((e) => alive && setMessage(ipcMessage(e)));
+            .catch((e) => alive && toast(ipcMessage(e)));
         return () => {
             alive = false;
             off();
         };
-    }, [setMessage]);
+    }, [toast]);
 
     useEffect(() => {
         const find = (event: KeyboardEvent) => {
@@ -103,7 +103,7 @@ export function useCalendar(snap: Snapshot) {
     };
     const join = (event: CalendarEvent) => {
         const url = joinUrlForActions(event);
-        if (url) void api.openUrl(url).catch((e) => setMessage(ipcMessage(e)));
+        if (url) void api.openUrl(url).catch((e) => toast(ipcMessage(e)));
     };
 
     return {
@@ -125,7 +125,7 @@ export function useCalendar(snap: Snapshot) {
         day,
         dayEvents,
         today,
-        setMessage,
+        toast,
         allDay,
         selectedId,
         freeTime,
@@ -152,7 +152,7 @@ export function useCalendar(snap: Snapshot) {
             setAdvancedOpen,
             lang,
             setPalette,
-            setMessage,
+            toast,
             chooseDay,
             day,
             mode,

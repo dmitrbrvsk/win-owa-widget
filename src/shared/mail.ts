@@ -105,6 +105,8 @@ export interface MailFolderView {
 export interface MailThreadView {
     messages: MailMessage[];
     incomplete?: boolean;
+    /** The conversation has more messages than were read. */
+    hasOlder?: boolean;
 }
 
 /** The addressing of a letter, without its content. */

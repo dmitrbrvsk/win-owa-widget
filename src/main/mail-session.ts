@@ -85,8 +85,7 @@ export class MailSession {
             ctx,
             () => ctx.backend.mailInbox(offset),
             (page) => {
-                if (offset === 0) this.loaded.clear();
-                for (const item of page.messages) this.loaded.remember(item.id);
+                for (const item of page.messages) this.loaded.list(item.id);
             },
         );
     }

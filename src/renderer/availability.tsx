@@ -1,4 +1,5 @@
 // Free time search: who is free, tentative, busy or away across a week, and the best times for a meeting.
+import { addDays } from '../shared/events';
 import { dateRange } from '../shared/format';
 import { DEFAULT_SMART_PREFERENCES } from '../shared/smart-availability';
 import { type Snapshot } from '../shared/types';
@@ -197,13 +198,7 @@ export function Availability({ snap }: { snap: Snapshot }) {
                 >
                     <Icon name='chevL' size={16} />
                 </button>
-                <div className='av-week tnum'>
-                    {dateRange(
-                        week,
-                        new Date(week.getFullYear(), week.getMonth(), week.getDate() + 6),
-                        lang,
-                    )}
-                </div>
+                <div className='av-week tnum'>{dateRange(week, addDays(week, 6), lang)}</div>
                 <button
                     type='button'
                     className='icon-btn'

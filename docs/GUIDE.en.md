@@ -207,7 +207,7 @@ Reminders and change messages appear as Windows notifications. Their buttons wor
 
 | Notification               | Contents                                                                                                                                                                                                                                                |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Meeting reminder           | “Meeting in N min”, title, time and organizer. A “Snooze for 5 / 10 / 15 minutes” dropdown, “Join” (an unfamiliar link's host is shown beside it) and “Snooze” buttons. If there are several meetings, “Open” replaces “Join”. Stays until you respond. |
+| Meeting reminder           | “Meeting in N min”, title, time and organizer. Each meeting has “Join” (with the service name or link host) and “Prepare”; below is “Remind me in 5 minutes”, shorter when 5 minutes or less are left. Stays until you respond.                         |
 | New invitation             | Who invited you, to what and when. An “Accept” button; clicking the text opens meeting details.                                                                                                                                                         |
 | Meeting moved or cancelled | What changed and the new time. Clicking the text opens meeting details.                                                                                                                                                                                 |
 

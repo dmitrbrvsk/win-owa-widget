@@ -71,3 +71,12 @@ it('offers Focus Time only when the day has a gap for it', async () => {
     // Assert
     expect(document.querySelector('.focus-card')).toBeNull();
 });
+
+it('leaves the briefing folded in the popup, so the schedule stays in sight', async () => {
+    // Arrange, Act
+    const { snap } = await demo();
+    await render(h(Popup, { snap }));
+
+    // Assert
+    expect(element<HTMLDetailsElement>('.popup-tools .briefing-card').open).toBe(false);
+});

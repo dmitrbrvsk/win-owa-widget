@@ -5,6 +5,7 @@ import { type MailEdit, type MailFilter, type MailPage, type MailSummary } from 
 import { api } from './api';
 import { ipcMessage } from './hooks';
 import { applyEdit } from './mail-rows';
+import { useTurns } from './use-turns';
 
 /** The one-message-at-a-time EWS view of the inbox, offered next to the real folders. */
 export const CLASSIC_FOLDER = ':ews';
@@ -24,6 +25,19 @@ function appended(rows: MailSummary[], page: MailPage) {
     return [...rows, ...page.messages.filter((message) => !seen.has(message.id))];
 }
 
+/** A fresh first page replaces the top of the list; the older rows loaded below it stay. */
+function withTop(shown: ListState, page: MailPage, next: ListState['next']) {
+    const known = new Set(shown.rows.map((row) => row.id));
+    // Nothing in common: too much has arrived to know what lies between the two.
+    if (next === undefined || page.messages.every((row) => !known.has(row.id)))
+        return { rows: page.messages, next };
+    const oldest = page.messages.at(-1)!.received;
+    const below = shown.rows.filter((row) => row.received < oldest);
+    return below.length
+        ? { rows: appended(page.messages, { messages: below }), next: shown.next }
+        : { rows: page.messages, next };
+}
+
 /** One continuous list: pages are appended, and answers for a list already left are dropped. */
 export function useMailList(account: string, scope: string, query: string, filter: MailFilter) {
     const [rev, setRev] = useState(0);
@@ -31,6 +45,7 @@ export function useMailList(account: string, scope: string, query: string, filte
     const [state, setState] = useState(() => blank(key));
     const current = state.key === key ? state : blank(key);
     const fetching = useRef('');
+    const inTurn = useTurns();
     const classic = scope === CLASSIC_FOLDER;
 
     const fetchPage = useCallback(
@@ -52,23 +67,30 @@ export function useMailList(account: string, scope: string, query: string, filte
                 setState((old) =>
                     old.key === from.key ? { ...old, loading: false, ...change(old) } : old,
                 );
-            try {
-                const { page, next } = await fetchPage(from.next);
-                settle((old) => ({ rows: appended(old.rows, page), next }));
-            } catch (e) {
-                settle(() => ({ error: ipcMessage(e) }));
-            } finally {
-                if (fetching.current === from.key) fetching.current = '';
-            }
+            await inTurn(async () => {
+                // Another list was asked for meanwhile: this one is not needed any more.
+                if (fetching.current !== from.key) return;
+                try {
+                    const { page, next } = await fetchPage(from.next);
+                    settle((old) => ({ rows: appended(old.rows, page), next }));
+                } catch (e) {
+                    settle(() => ({ error: ipcMessage(e) }));
+                } finally {
+                    if (fetching.current === from.key) fetching.current = '';
+                }
+            });
         },
-        [fetchPage],
+        [fetchPage, inTurn],
     );
     useEffect(() => {
         void Promise.resolve().then(() => load(blank(key)));
     }, [key, load]);
 
+    const show = (change: (old: ListState) => Partial<ListState>) =>
+        setState((old) => (old.key === current.key ? { ...old, ...change(old) } : old));
+
     /** Reads again as many pages as are shown, keeping the scroll position. */
-    async function refresh() {
+    async function readShown() {
         let rows: MailSummary[] = [];
         let next: ListState['next'];
         do {
@@ -77,7 +99,13 @@ export function useMailList(account: string, scope: string, query: string, filte
             rows = appended(rows, fetched.page);
             next = fetched.next;
         } while (next !== undefined && rows.length < current.rows.length);
-        setState((old) => (old.key === current.key ? { ...old, rows, next } : old));
+        show(() => ({ rows, next }));
+    }
+
+    /** For news: new letters are on the first page, and one request is all it takes. */
+    async function readTop() {
+        const { page, next } = await fetchPage();
+        show((old) => withTop(old, page, next));
     }
 
     return {
@@ -88,7 +116,8 @@ export function useMailList(account: string, scope: string, query: string, filte
         error: current.error,
         hasMore: current.next !== undefined,
         rev,
-        refresh,
+        refresh: () => inTurn(readShown),
+        refreshTop: () => inTurn(readTop),
         loadMore: () => {
             if (!current.loading && current.next !== undefined) void load(current);
         },

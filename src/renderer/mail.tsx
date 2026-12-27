@@ -14,7 +14,7 @@ import { api } from './api';
 import { useI18n } from './hooks';
 import { MailComposer } from './mail-composer';
 import { MailFolders } from './mail-folders';
-import { type Compose } from './mail-letter';
+import { type Compose, sentNotice } from './mail-letter';
 import { MailList } from './mail-list';
 import { MailNotices } from './mail-notices';
 import { applyToThread, listedRow, newestMessage, rowEdit, trashFor } from './mail-rows';
@@ -32,15 +32,6 @@ import { useRowSteps } from './use-row-steps';
 
 import './mail.css';
 
-function sentNotice(demo: boolean, en: boolean) {
-    if (demo)
-        return en
-            ? 'Demo complete. No email sent.'
-            : 'Демонстрация завершена. Письмо не отправлено.';
-    return en
-        ? 'Sent. A copy is saved in Sent Items.'
-        : 'Письмо отправлено. Копия сохранена в «Отправленных».';
-}
 function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
     const { account } = snap.participantGroups;
     const { mailMarkRead } = snap.settings;
@@ -69,21 +60,32 @@ function Mailbox({ snap, en }: { snap: Snapshot; en: boolean }) {
     };
     const steps = useRowSteps(list.rows, selected, openRow);
 
+    /** The conversation is longer than what was read: it stays open while the server is asked. */
+    async function reread(edit: MailEdit) {
+        if (edit.action !== 'move') pin(listed);
+        await list.refresh();
+        if (edit.action === 'move') opened.retry();
+    }
     function show(ids: string[], edit: MailEdit) {
+        opened.patch(ids, edit);
+        recount((value) => value + 1);
+        if (opened.thread?.hasOlder) {
+            // After a failure the list that is already shown simply stays.
+            void reread(edit).catch(() => {});
+            return;
+        }
         const row = rowEdit(applyToThread(messages, ids, edit).filter(inView), edit);
         if (row?.action === 'move') {
             steps.leaving();
             pin('');
         }
         if (row) list.patch(listed, row);
-        opened.patch(ids, edit);
-        recount((value) => value + 1);
     }
     useMailNews(snap.selectedAccountId, () => {
         // The open conversation stays readable even if new mail pushes it off the loaded rows.
         pin(listed);
         recount((value) => value + 1);
-        return list.refresh();
+        return list.refreshTop();
     });
     const keepUnread = useReadOnOpen(account, opened, mailMarkRead, (ids) =>
         show(ids, { action: 'read' }),
