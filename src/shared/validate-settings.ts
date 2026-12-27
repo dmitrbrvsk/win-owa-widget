@@ -54,6 +54,8 @@ export function sanitizeSettings(raw: unknown, base: AppSettings): AppSettings {
         privacyMode: bool(r.privacyMode, base.privacyMode),
         mailEnabled: bool(r.mailEnabled, base.mailEnabled ?? false),
         mailMarkRead: bool(r.mailMarkRead, base.mailMarkRead ?? true),
+        mailNotify: bool(r.mailNotify, base.mailNotify ?? true),
+        mailTray: bool(r.mailTray, base.mailTray ?? true),
         hotkeys: sanitizeHotkeys(r.hotkeys, base.hotkeys),
         showFreeTime: bool(r.showFreeTime, base.showFreeTime),
         welcomeDone: bool(r.welcomeDone, base.welcomeDone),

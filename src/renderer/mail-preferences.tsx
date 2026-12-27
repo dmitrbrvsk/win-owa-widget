@@ -4,7 +4,7 @@ import { type AppSettings } from '../shared/types';
 
 import { Switch } from './toolbar-settings';
 
-type MailSettings = Pick<AppSettings, 'mailEnabled' | 'mailMarkRead'>;
+type MailSettings = Pick<AppSettings, 'mailEnabled' | 'mailMarkRead' | 'mailNotify' | 'mailTray'>;
 
 export function MailPreferences({
     settings,
@@ -33,6 +33,24 @@ export function MailPreferences({
             hint: en
                 ? 'Opening a conversation marks its messages as read in Exchange.'
                 : 'Открытая переписка отмечается прочитанной в Exchange.',
+        },
+        {
+            key: 'mailNotify',
+            keywords: 'уведомления новые письма notify new mail',
+            title: en ? 'Notify about new mail' : 'Уведомлять о новых письмах',
+            label: en ? 'Notify about new mail' : 'Уведомлять о новых письмах',
+            hint: en
+                ? 'A Windows notification with the sender and the subject.'
+                : 'Уведомление Windows с отправителем и темой письма.',
+        },
+        {
+            key: 'mailTray',
+            keywords: 'трей окно письма tray popup unread',
+            title: en ? 'Show mail in the tray window' : 'Показывать почту в окне у трея',
+            label: en ? 'Show mail in the tray window' : 'Показывать почту в окне у трея',
+            hint: en
+                ? 'The number of unread messages and the latest of them.'
+                : 'Число непрочитанных и последние из них.',
         },
     ] as const;
     return (

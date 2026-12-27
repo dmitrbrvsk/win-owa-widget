@@ -41,6 +41,8 @@ export function demoSettings(params: URLSearchParams): AppSettings {
         privacyMode: false,
         mailEnabled: params.get('mail') === '1',
         mailMarkRead: true,
+        mailNotify: true,
+        mailTray: true,
         hotkeys: { ...DEFAULT_HOTKEYS },
         showFreeTime: params.get('free') !== 'off',
     };

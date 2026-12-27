@@ -84,6 +84,10 @@ export interface AppSettings extends PopupToolbarSettings {
     mailEnabled: boolean;
     /** Opening a message in the mail window marks it read. */
     mailMarkRead: boolean;
+    /** A Windows notification about new mail. */
+    mailNotify: boolean;
+    /** The unread mail block of the tray popup. */
+    mailTray: boolean;
     /** System-wide key combinations ('' = off): join the current meeting, open the widget, new meeting. */
     hotkeys: Hotkeys;
     /** Free windows and long runs of meetings on the day view. */
