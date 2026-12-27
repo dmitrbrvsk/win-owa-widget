@@ -1419,6 +1419,11 @@ svg.ico {
     min-height: 48px;
 }
 
+.setting-row.mail-signature textarea {
+    flex: 1;
+    min-width: 0;
+}
+
 .setting-row + .setting-row {
     border-top: 1px solid var(--line);
 }

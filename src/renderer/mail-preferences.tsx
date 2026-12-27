@@ -1,10 +1,14 @@
 import { Fragment } from 'react';
 
+import { MAIL_SIGNATURE_LIMIT } from '../shared/mail-fields';
 import { type AppSettings } from '../shared/types';
 
 import { Switch } from './toolbar-settings';
 
-type MailSettings = Pick<AppSettings, 'mailEnabled' | 'mailMarkRead' | 'mailNotify' | 'mailTray'>;
+type MailSettings = Pick<
+    AppSettings,
+    'mailEnabled' | 'mailMarkRead' | 'mailNotify' | 'mailTray' | 'mailSignature'
+>;
 
 export function MailPreferences({
     settings,
@@ -77,7 +81,46 @@ export function MailPreferences({
                         />
                     </div>
                 ))}
+                {settings.mailEnabled && (
+                    <Signature value={settings.mailSignature} en={en} onChange={onChange} />
+                )}
             </div>
         </Fragment>
+    );
+}
+
+function Signature({
+    value,
+    en,
+    onChange,
+}: {
+    value: string;
+    en: boolean;
+    onChange: (patch: Partial<MailSettings>) => void;
+}) {
+    const title = en ? 'Signature' : 'Подпись';
+    return (
+        <div
+            className='setting-row mail-signature'
+            data-setting={title}
+            data-keywords='подпись signature'
+        >
+            <div className='label'>
+                {title}
+                <div className='hint'>
+                    {en
+                        ? 'Added under new letters, replies and forwards.'
+                        : 'Добавляется под новыми письмами, ответами и пересылками.'}
+                </div>
+            </div>
+            <textarea
+                className='field'
+                rows={3}
+                maxLength={MAIL_SIGNATURE_LIMIT}
+                aria-label={title}
+                value={value}
+                onChange={(e) => onChange({ mailSignature: e.target.value })}
+            />
+        </div>
     );
 }

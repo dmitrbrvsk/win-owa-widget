@@ -43,6 +43,7 @@ export function demoSettings(params: URLSearchParams): AppSettings {
         mailMarkRead: true,
         mailNotify: true,
         mailTray: true,
+        mailSignature: '',
         hotkeys: { ...DEFAULT_HOTKEYS },
         showFreeTime: params.get('free') !== 'off',
     };

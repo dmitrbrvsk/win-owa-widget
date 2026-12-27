@@ -1,4 +1,5 @@
 import { sanitizeHotkeys } from './hotkeys';
+import { MAIL_SIGNATURE_LIMIT, validMailText } from './mail-fields';
 import { POSITIONS, SOUND_OPTIONS } from './reminder-options';
 import { MAX_SERVER_URL_LENGTH, serverKey } from './server-url';
 import { TRAY_MODES } from './settings-types';
@@ -22,6 +23,12 @@ const serverText = (v: unknown) =>
 
 export function isFingerprint(v: unknown): v is string {
     return typeof v === 'string' && FINGERPRINT_RE.test(v);
+}
+
+/** Goes into letters as it is, so it must be text a letter can be sent with. */
+function signature(value: unknown, fallback: string) {
+    const lines = text(value, MAIL_SIGNATURE_LIMIT, fallback).replaceAll(/\r\n?/g, '\n');
+    return validMailText(lines) ? lines : fallback;
 }
 
 /** Rebuilds settings from untrusted input: unknown keys vanish, numbers are clamped. */
@@ -56,6 +63,7 @@ export function sanitizeSettings(raw: unknown, base: AppSettings): AppSettings {
         mailMarkRead: bool(r.mailMarkRead, base.mailMarkRead ?? true),
         mailNotify: bool(r.mailNotify, base.mailNotify ?? true),
         mailTray: bool(r.mailTray, base.mailTray ?? true),
+        mailSignature: signature(r.mailSignature, base.mailSignature ?? ''),
         hotkeys: sanitizeHotkeys(r.hotkeys, base.hotkeys),
         showFreeTime: bool(r.showFreeTime, base.showFreeTime),
         welcomeDone: bool(r.welcomeDone, base.welcomeDone),

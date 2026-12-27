@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { type Dict } from '../shared/i18n';
 import {
@@ -48,11 +48,12 @@ interface Fields {
     body: string;
 }
 
-function startFields({ prefill }: Compose): Fields {
+/** A letter starts with the signature, leaving the lines above it to write in. */
+function startFields({ prefill }: Compose, signature: string): Fields {
     return {
         recipients: prefill ? { ...NO_RECIPIENTS, to: prefill.to, cc: prefill.cc } : NO_RECIPIENTS,
         subject: prefill?.subject ?? '',
-        body: '',
+        body: signature ? `\n\n${signature}` : '',
     };
 }
 
@@ -101,12 +102,14 @@ export function MailComposer({
     onSent: () => void;
 }) {
     const { t } = useI18n(snap);
-    const [start] = useState(() => startFields(compose));
+    const [start] = useState(() => startFields(compose, snap.settings.mailSignature));
     const [fields, setFields] = useState(start);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [uncertain, setUncertain] = useState(false);
     const editor = useRef<HTMLTextAreaElement>(null);
+    // A filled field starts with the caret at its end, below the signature.
+    useEffect(() => editor.current?.setSelectionRange(0, 0), []);
     const set = (patch: Partial<Fields>) => setFields((old) => ({ ...old, ...patch }));
     const typed = written(fields) !== written(start);
     useUnsavedInput(typed);
