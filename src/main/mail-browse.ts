@@ -73,6 +73,7 @@ export async function conversationList(
             received: c.lastDelivery ?? '',
             isRead: c.unreadCount === 0,
             isFlagged: c.isFlagged,
+            isImportant: c.importance === 'High',
             hasAttachments: c.hasAttachments,
             count: c.messageCount,
             preview: oneLine(c.preview, 240),

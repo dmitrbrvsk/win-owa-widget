@@ -32,6 +32,7 @@ export class DemoMailbox {
             from: { name: 'Иван Иванов', address: 'i.ivanov@example.com' },
             received: new Date().toISOString(),
             isRead: false,
+            isImportant: true,
             hasAttachments: false,
             to: [{ name: 'Вы', address: DEMO_ADDRESS }],
             cc: [],
@@ -144,6 +145,7 @@ export class DemoMailbox {
                 count: thread.length,
                 isRead: items.every((m) => m.isRead),
                 isFlagged: items.some((m) => m.isFlagged),
+                isImportant: items.some((m) => m.isImportant),
             });
         }
         return { messages: messages.filter(MATCHES[filter]) };

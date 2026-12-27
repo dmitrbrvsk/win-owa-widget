@@ -79,11 +79,15 @@ function description(change: MailChange | MailDraft, en: boolean) {
     }
     const everyone = en ? 'original To and Cc' : 'получатели и копия исходного письма';
     const to = change.to.join(', ') || `${change.original?.replyTo.join(', ')} + ${everyone}`;
-    const cc = change.cc.length ? `\n${en ? 'Cc' : 'Копия'}: ${change.cc.join(', ')}` : '';
+    const copyLine = (label: string, people: string[] = []) =>
+        people.length ? `\n${label}: ${people.join(', ')}` : '';
+    const copies =
+        copyLine(en ? 'Cc' : 'Копия', change.cc) +
+        copyLine(en ? 'Bcc' : 'Скрытая копия', change.bcc);
     return {
         prompt: sendPrompts[change.kind][en ? 1 : 0],
         approve: en ? 'Send' : 'Отправить',
-        detail: `${originalDetails(change, en)}${en ? 'To' : 'Кому'}: ${to}${cc}\n${en ? 'Subject' : 'Тема'}: ${change.subject}\n\n${change.body}`,
+        detail: `${originalDetails(change, en)}${en ? 'To' : 'Кому'}: ${to}${copies}\n${en ? 'Subject' : 'Тема'}: ${change.subject}\n\n${change.body}`,
     };
 }
 

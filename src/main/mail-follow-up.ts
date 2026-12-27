@@ -27,6 +27,7 @@ export function followUp(draft: MailFollowUpDraft, source: MessageHandle): Outgo
         kind: draft.kind,
         to: forward ? draft.to : [],
         cc: forward ? (draft.cc ?? []) : [],
+        bcc: forward ? draft.bcc : undefined,
         subject: answerSubject(forward ? 'Fw' : 'Re', source.subject),
         body: draft.body,
         bodyType: 'Text',
@@ -48,8 +49,8 @@ export async function composeMail(
 }
 
 /** How many people receive the letter; a reply to everyone names none of them itself. */
-export function addresseeCount({ kind, to, cc, original }: OutgoingDraft): number {
-    if (kind !== 'reply_all' || !original) return to.length + cc.length;
+export function addresseeCount({ kind, to, cc, bcc, original }: OutgoingDraft): number {
+    if (kind !== 'reply_all' || !original) return to.length + cc.length + (bcc?.length ?? 0);
     return new Set([...original.replyTo, ...original.recipients].map(normalizeEmail)).size;
 }
 

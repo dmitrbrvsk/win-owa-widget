@@ -121,7 +121,8 @@ export function mailMock(
             const mail = check(account);
             const draft = parseMailDraft(input);
             const delivery = demoDelivery(mail, draft);
-            const recipients = [...delivery.to, ...(delivery.cc ?? [])];
+            const hidden = 'bcc' in draft ? (draft.bcc ?? []) : [];
+            const recipients = [...delivery.to, ...(delivery.cc ?? []), ...hidden];
 
             // eslint-disable-next-line no-alert -- Explicit browser demo has no Electron native dialog.
             const allowed = window.confirm(

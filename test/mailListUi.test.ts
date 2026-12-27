@@ -51,6 +51,17 @@ it('appends the next page when the list is scrolled to the end', async () => {
     expect(rowSubjects()).toEqual(['First', 'Second']);
 });
 
+it('marks a letter of high importance in its row', async () => {
+    const snap = setup();
+    vi.spyOn(api, 'mailList').mockResolvedValue({
+        messages: [{ ...row('1', 'First'), isImportant: true }, row('2', 'Second')],
+    });
+
+    await render(createElement(Mail, { snap }));
+
+    expect(texts('.mail-row .mail-important')).toEqual(['!']);
+});
+
 it('keeps the loaded rows when the next page fails and retries it on the button', async () => {
     const snap = setup();
     vi.spyOn(api, 'mailList')

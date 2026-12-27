@@ -368,6 +368,16 @@
 }
 
 .mail-tools [aria-pressed='true'] svg,
+.mail-add-bcc {
+    align-self: flex-start;
+}
+
+.mail-important {
+    margin-right: 5px;
+    font-weight: 700;
+    color: var(--danger);
+}
+
 .mail-flag svg {
     fill: currentcolor;
 }

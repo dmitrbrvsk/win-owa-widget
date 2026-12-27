@@ -61,6 +61,7 @@ it('turns typed text into an address', () =>
     expect(finishRecipients({ ...NO_RECIPIENTS, toDraft: 'a@example.com' })).toEqual({
         to: ['a@example.com'],
         cc: [],
+        bcc: [],
     }));
 
 it('reports text that is not an address', () =>

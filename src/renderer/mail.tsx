@@ -12,8 +12,9 @@ import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
 import { useI18n } from './hooks';
-import { type Compose, MailComposer } from './mail-composer';
+import { MailComposer } from './mail-composer';
 import { MailFolders } from './mail-folders';
+import { type Compose } from './mail-letter';
 import { MailList } from './mail-list';
 import { MailNotices } from './mail-notices';
 import { applyToThread, listedRow, newestMessage, rowEdit, trashFor } from './mail-rows';

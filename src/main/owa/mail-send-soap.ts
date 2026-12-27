@@ -33,7 +33,9 @@ export function createMessageSoap(outgoing: OutgoingMail): string {
     const subject = outgoing.subject.trim();
     const subjectXml = subject ? `<t:Subject>${escapeXml(subject)}</t:Subject>` : '';
     const people =
-        recipientsXml('ToRecipients', outgoing.to) + recipientsXml('CcRecipients', outgoing.cc);
+        recipientsXml('ToRecipients', outgoing.to) +
+        recipientsXml('CcRecipients', outgoing.cc) +
+        recipientsXml('BccRecipients', outgoing.bcc ?? []);
     const ref = outgoing.reference;
     let item: string;
     if (outgoing.kind === 'new') {

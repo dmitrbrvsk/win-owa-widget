@@ -22,6 +22,8 @@ export interface MailItemRef {
 /** Built in the main process. The renderer cannot supply references for Exchange actions. */
 export interface OutgoingMail extends Letter {
     kind: 'new' | 'reply' | 'reply_all' | 'forward';
+    /** Hidden copies. */
+    bcc?: string[];
     reference?: MailItemRef;
     bodyType?: 'Text' | 'HTML';
 }
@@ -66,4 +68,16 @@ export function mailRecipients(to: unknown, cc: unknown, limit = 100, requireTo 
     if ((requireTo && !direct.length) || direct.length + copies.length > limit)
         throw new Error('Invalid recipient count');
     return { to: direct, cc: copies };
+}
+
+/** Hidden copies beside what `mailRecipients` gave: who is named in the open stays there. */
+export function mailHiddenCopies(
+    { to, cc }: Pick<Letter, 'to' | 'cc'>,
+    bcc: unknown,
+    limit: number,
+) {
+    const open = [...to, ...cc];
+    const hidden = dedupeEmails([...open, ...addresses(bcc, limit)]).slice(open.length);
+    if (open.length + hidden.length > limit) throw new Error('Invalid recipient count');
+    return hidden;
 }

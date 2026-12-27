@@ -103,6 +103,15 @@ function MailRow({
             onClick={() => onSelect(row.id)}
         >
             <span className='mail-from'>
+                {row.isImportant && (
+                    <span
+                        className='mail-important'
+                        role='img'
+                        aria-label={en ? 'High importance' : 'Высокая важность'}
+                    >
+                        !
+                    </span>
+                )}
                 {row.isFlagged && (
                     <span className='mail-flag' role='img' aria-label={en ? 'Flagged' : 'С флагом'}>
                         <Icon name='flag' size={14} />

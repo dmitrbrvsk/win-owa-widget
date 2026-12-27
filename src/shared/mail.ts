@@ -4,6 +4,7 @@ import {
     MAIL_WINDOW_RECIPIENTS,
     MAIL_WINDOW_SUBJECT,
     mailBody,
+    mailHiddenCopies,
     mailRecipients,
     mailSubject,
     type OutgoingMail,
@@ -30,6 +31,8 @@ export interface MailSummary {
     received: string;
     isRead: boolean;
     isFlagged?: boolean;
+    /** Sent with high importance. */
+    isImportant?: boolean;
     hasAttachments: boolean;
     count?: number;
     preview?: string;
@@ -66,10 +69,17 @@ export interface MailUnreadItem extends MailSummary {
     accountLabel?: string;
 }
 export type MailDraft =
-    | { kind: 'new'; to: string[]; cc?: string[]; subject: string; body: string }
+    | { kind: 'new'; to: string[]; cc?: string[]; bcc?: string[]; subject: string; body: string }
     | { kind: 'reply'; replyToId: string; body: string }
     | { kind: 'reply_all'; replyToId: string; body: string }
-    | { kind: 'forward'; replyToId: string; to: string[]; cc?: string[]; body: string };
+    | {
+          kind: 'forward';
+          replyToId: string;
+          to: string[];
+          cc?: string[];
+          bcc?: string[];
+          body: string;
+      };
 export type MailReplyKind = Exclude<MailDraft['kind'], 'new'>;
 /** Drafts whose original the main process reads in full before asking to send. */
 export type MailFollowUpDraft = Extract<MailDraft, { kind: 'reply_all' | 'forward' }>;
@@ -210,10 +220,12 @@ export function parseMailDraft(raw: unknown): MailDraft {
     if (r.kind === 'reply' || r.kind === 'reply_all')
         return { kind: r.kind, replyToId: mailId(r.replyToId), body };
     if (r.kind !== 'new' && r.kind !== 'forward') throw new Error('Invalid mail draft');
-    const { to, cc } = mailRecipients(r.to, r.cc ?? [], MAIL_WINDOW_RECIPIENTS);
+    const open = mailRecipients(r.to, r.cc ?? [], MAIL_WINDOW_RECIPIENTS);
+    const bcc = mailHiddenCopies(open, r.bcc ?? [], MAIL_WINDOW_RECIPIENTS);
+    const people = { ...open, ...(bcc.length > 0 && { bcc }) };
     return r.kind === 'forward'
-        ? { kind: 'forward', replyToId: mailId(r.replyToId), to, cc, body }
-        : { kind: 'new', to, cc, subject: mailSubject(r.subject, MAIL_WINDOW_SUBJECT), body };
+        ? { kind: 'forward', replyToId: mailId(r.replyToId), ...people, body }
+        : { kind: 'new', ...people, subject: mailSubject(r.subject, MAIL_WINDOW_SUBJECT), body };
 }
 /** A letter kept in Sent Items is the user's own: an answer to it goes where it went. */
 export function isOwnLetter(

@@ -67,6 +67,28 @@ it('sends a new letter with a copy', async () => {
     });
 });
 
+it('sends a hidden copy once it is asked for', async () => {
+    await setup();
+    await click('New email');
+    expect(inputs()).toHaveLength(3);
+
+    await click('Add Bcc');
+    const [to, , bcc, subject] = inputs();
+    await typeText(to, 'a@example.com');
+    await typeText(bcc, 'b@example.com');
+    await typeText(subject, 'Hello');
+    await typeText(comment(), 'Hi');
+    await click('Send');
+
+    expect(api.mailSend).toHaveBeenCalledExactlyOnceWith('work', {
+        kind: 'new',
+        to: ['a@example.com'],
+        bcc: ['b@example.com'],
+        subject: 'Hello',
+        body: 'Hi',
+    });
+});
+
 it('forwards a letter with a copy', async () => {
     await setup();
     await open('first');

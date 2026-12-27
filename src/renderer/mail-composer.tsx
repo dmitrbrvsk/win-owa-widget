@@ -1,39 +1,27 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 
-import { type Dict } from '../shared/i18n';
-import {
-    MAIL_BODY_LIMIT,
-    type MailDraft,
-    type MailMessage,
-    replyAddresses,
-    replyAllAddresses,
-} from '../shared/mail';
-import { MAIL_WINDOW_RECIPIENTS, MAIL_WINDOW_SUBJECT } from '../shared/mail-fields';
+import { MAIL_BODY_LIMIT, replyAddresses, replyAllAddresses } from '../shared/mail';
+import { MAIL_WINDOW_SUBJECT } from '../shared/mail-fields';
 import { insertOwnLines } from '../shared/mail-free-time';
-import {
-    type FinishedRecipients,
-    finishRecipients,
-    NO_RECIPIENTS,
-    type Recipients,
-} from '../shared/mail-recipient-input';
-import { type MailPrefill } from '../shared/mail-target';
+import { finishRecipients, type Recipients } from '../shared/mail-recipient-input';
 import { type Snapshot } from '../shared/types';
 
 import { api } from './api';
 import { leftOut } from './find-time-note';
 import { ipcMessage, useI18n } from './hooks';
 import { FreeTimeButton } from './mail-free-time';
+import {
+    type Compose,
+    draftOf,
+    type Fields,
+    isAddressed,
+    NOBODY,
+    recipientProblem,
+    startFields,
+    written,
+} from './mail-letter';
 import { MailRecipients } from './mail-recipients';
 import { useUnsavedInput } from './unsaved-input';
-
-export interface Compose {
-    kind: MailDraft['kind'];
-    source?: MailMessage;
-    /** The source is the user's own letter, so the answer goes to its recipients. */
-    own?: boolean;
-    /** What a new letter asked for from elsewhere starts with. */
-    prefill?: MailPrefill;
-}
 
 const titles = {
     new: ['Новое письмо', 'New email'],
@@ -41,50 +29,6 @@ const titles = {
     reply_all: ['Ответ всем', 'Reply to everyone'],
     forward: ['Пересылка письма', 'Forward'],
 };
-
-interface Fields {
-    recipients: Recipients;
-    subject: string;
-    body: string;
-}
-
-/** A letter starts with the signature, leaving the lines above it to write in. */
-function startFields({ prefill }: Compose, signature: string): Fields {
-    return {
-        recipients: prefill ? { ...NO_RECIPIENTS, to: prefill.to, cc: prefill.cc } : NO_RECIPIENTS,
-        subject: prefill?.subject ?? '',
-        body: signature ? `\n\n${signature}` : '',
-    };
-}
-
-/** Everything a person can fill in, to tell an untouched letter from a written one. */
-function written({ recipients: { to, cc, toDraft, ccDraft }, subject, body }: Fields) {
-    return [to, cc, toDraft, ccDraft, subject, body].join('\n').trim();
-}
-
-type People = Extract<FinishedRecipients, { to: string[] }>;
-
-const NOBODY: People = { to: [], cc: [] };
-
-/** A new letter and a forward are addressed by hand; a reply takes its addresses from the letter. */
-const isAddressed = (kind: MailDraft['kind']) => kind === 'new' || kind === 'forward';
-
-function recipientProblem(problem: Exclude<FinishedRecipients, People>, t: Dict, en: boolean) {
-    if ('invalid' in problem) return t.peopleBadAddress(problem.invalid);
-    if ('tooMany' in problem) return t.peopleTooMany(MAIL_WINDOW_RECIPIENTS);
-    return en ? 'Add a recipient.' : 'Добавьте получателя.';
-}
-
-function draftOf(
-    { kind, source }: Compose,
-    { subject, body }: Fields,
-    { to, cc }: People,
-): MailDraft {
-    const people = { to, ...(cc.length > 0 && { cc }) };
-    if (kind === 'new') return { kind, ...people, subject, body };
-    const replyToId = source!.id;
-    return kind === 'forward' ? { kind, replyToId, ...people, body } : { kind, replyToId, body };
-}
 
 export function MailComposer({
     snap,

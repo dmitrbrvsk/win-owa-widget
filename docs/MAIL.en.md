@@ -9,7 +9,7 @@ The mail window is off by default. The setting is global. Select the mailbox in 
 1. Open Settings, enable **Enable mail (experimental)** and press **Save** at the bottom.
 2. Open **Mail…** from the tray menu, or use the **Mail** inbox icon in the widget or calendar. The envelope in the calendar opens the separate [outbox](GUIDE.en.md#outbox).
 3. Choose an account and folder. Enter a search term and press Enter or the search button. Select **All folders** for mailbox-wide search. Clear the query to return to the list. A folder list can be narrowed to unread messages, messages with attachments or flagged ones; search results are not filtered.
-4. Open a conversation. The newest message is expanded; select an earlier one to open it. Select an attachment name to preview it or **Save** to choose a destination. **Reply**, **Reply all** and **Forward** apply to the individual message. **Meeting** opens the free time search with the people of the message: the sender and To as required, Cc as optional, 20 people at most, and the subject without "Re:" and "Fw:" goes into the new meeting. A signature for new letters, replies and forwards is set in Settings under Mail. **Insert free time** in the editor adds your free slots of 30 minutes or more for the next five working days: times only, no meeting titles. **New email** opens a plain-text composer. From the calendar, **Write to participants** in a meeting card (the organizer and required guests in To, optional ones in Cc, the meeting title as the subject, 20 addresses at most) and **Write** in a colleague card open the same composer. The To and Cc fields suggest people from your meetings and from the Exchange directory of the selected account; you can also type addresses or paste a whole list.
+4. Open a conversation. The newest message is expanded; select an earlier one to open it. Select an attachment name to preview it or **Save** to choose a destination. **Reply**, **Reply all** and **Forward** apply to the individual message. **Meeting** opens the free time search with the people of the message: the sender and To as required, Cc as optional, 20 people at most, and the subject without "Re:" and "Fw:" goes into the new meeting. New letters and forwards can have hidden copies: the Add Bcc button opens the field. Letters of high importance are marked with "!" in the list. A signature for new letters, replies and forwards is set in Settings under Mail. **Insert free time** in the editor adds your free slots of 30 minutes or more for the next five working days: times only, no meeting titles. **New email** opens a plain-text composer. From the calendar, **Write to participants** in a meeting card (the organizer and required guests in To, optional ones in Cc, the meeting title as the subject, 20 addresses at most) and **Write** in a colleague card open the same composer. The To and Cc fields suggest people from your meetings and from the Exchange directory of the selected account; you can also type addresses or paste a whole list.
 5. Verify the recipients and subject in the native confirmation, then press **Send**. Exchange saves a copy in Sent Items.
 
 To disable mail, turn off the setting and save. Its window closes and its in-memory draft is discarded without asking. Privacy mode also closes the window and blocks requests. An already started read may finish at the server, but its result is discarded.
@@ -50,14 +50,14 @@ Both settings are on by default and apply while mail is on. Privacy mode stops t
 
 They work in any keyboard layout while the cursor is not in a text field or a list box.
 
-| Key | Action |
-| --- | --- |
-| `↓` `↑` | Next and previous conversation |
-| `R` | Reply to the newest message |
-| `Shift`+`R` | Reply to everyone |
-| `F` | Forward |
-| `N` | New email |
-| `Delete` | Delete the conversation |
+| Key         | Action                         |
+| ----------- | ------------------------------ |
+| `↓` `↑`     | Next and previous conversation |
+| `R`         | Reply to the newest message    |
+| `Shift`+`R` | Reply to everyone              |
+| `F`         | Forward                        |
+| `N`         | New email                      |
+| `Delete`    | Delete the conversation        |
 
 Editing server drafts and offline mail are not included. Use OWA for those workflows.
 

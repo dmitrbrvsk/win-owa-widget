@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 
 import { emailKey } from '../shared/email';
 import { mergePeople } from '../shared/frequent';
@@ -11,7 +11,7 @@ import { useFrequent } from './frequent-chips';
 import { useI18n } from './hooks';
 import { PeopleField } from './people-field';
 
-/** "To" and "Cc" with the same suggestions as the meeting form: people met, then the directory. */
+/** "To", "Cc" and "Bcc" with the same suggestions as the meeting form: people met, then the directory. */
 export function MailRecipients({
     snap,
     en,
@@ -37,9 +37,12 @@ export function MailRecipients({
         [frequent.people, snap.events, source],
     );
     const taken = useMemo(
-        () => new Set([...value.to, ...value.cc].map(emailKey)),
-        [value.to, value.cc],
+        () => new Set([...value.to, ...value.cc, ...value.bcc].map(emailKey)),
+        [value.to, value.cc, value.bcc],
     );
+    const [hidden, setHidden] = useState(false);
+    // A hidden copy is rare, so its field waits to be asked for.
+    const showHidden = hidden || value.bcc.length > 0 || value.bccDraft !== '';
     const [names, setNames] = useState<Record<string, string>>({});
 
     // Updates, not values: the field adds an address and clears its text in the same event.
@@ -53,8 +56,9 @@ export function MailRecipients({
     const boxes = [
         ['to', en ? 'To' : 'Кому'],
         ['cc', en ? 'Cc' : 'Копия'],
+        ...(showHidden ? [['bcc', en ? 'Bcc' : 'Скрытая копия'] as const] : []),
     ] as const;
-    return boxes.map(([box, label]) => (
+    const fields = boxes.map(([box, label]) => (
         <div className='mail-people' key={box}>
             <span>{label}</span>
             <PeopleField
@@ -75,4 +79,19 @@ export function MailRecipients({
             />
         </div>
     ));
+    return (
+        <Fragment>
+            {fields}
+            {!showHidden && (
+                <button
+                    type='button'
+                    className='btn mail-add-bcc'
+                    disabled={disabled}
+                    onClick={() => setHidden(true)}
+                >
+                    {en ? 'Add Bcc' : 'Скрытая копия'}
+                </button>
+            )}
+        </Fragment>
+    );
 }
