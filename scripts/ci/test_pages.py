@@ -1,5 +1,6 @@
 """Offline regression tests for the release history on GitHub Pages."""
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -96,6 +97,14 @@ class PagesTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "placeholder"):
                 build(self.docs, [release("v2.0.0")], self.output)
 
+    def test_downloads_use_latest_release_outside_history(self):
+        template = (ROOT / "docs/index.html").read_text()
+        urls = re.findall(r'href="https://github.com/dmitrbrvsk/win-owa-widget/releases/([^"]*)"', template)
+        self.assertTrue(urls)
+        self.assertEqual(set(urls), {"latest"})
+        mcp = template.split('id="mcp"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('/releases/latest"', mcp)
+
     def test_video_overview_and_localized_media(self):
         build(ROOT / "docs", [release("v1.0.0")], self.output)
         page = (self.output / "index.html").read_text()
@@ -103,6 +112,10 @@ class PagesTests(unittest.TestCase):
         self.assertIn('<video id="overview-video"', page)
         for language in ("ru", "en"):
             for theme in ("light", "dark"):
+                suffix = "-en" if language == "en" else ""
+                for view in ("calendar", "invitation"):
+                    asset = self.output / "media" / f"pages-overview-{view}-{theme}{suffix}.jpg"
+                    self.assertGreater(asset.stat().st_size, 0, asset.name)
                 for extension in ("mp4", "webp"):
                     asset = self.output / "media" / f"owa-widget-{language}-{theme}.{extension}"
                     self.assertGreater(asset.stat().st_size, 0, asset.name)
